@@ -338,6 +338,7 @@ async function refreshStatsFor(userId) {
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
       topAlbums: topFromMap(albums, Math.min(TOP_N, 4)),
+      mosaic: topFromMap(albums, 9).map((a) => a.thumb).filter(Boolean).slice(0, 9),
       totals: { plays: totalPlays, hours, artists: Object.keys(artists).length },
       updatedAt: Date.now(),
     };

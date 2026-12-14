@@ -87,12 +87,33 @@
 
   /* ============================ AMBIENT (paused / idle) ============================ */
   #ambient { z-index: 3; }
-  #aleft { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1vmin; min-width: 0; height: 100%; text-align: left; }
-  #aclock { font-size: 15vmin; font-weight: 200; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
-  #astate { font-size: 2.6vmin; color: var(--muted); font-weight: 500; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #totals2 { font-size: 2.2vmin; color: var(--dim); margin-top: 0.6vmin; }
+  /* Clock "hero" square — mirrors the now-playing album-art footprint:
+     a 3x3 mosaic of album covers with an analogue clock overlaid. */
+  #aleft { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2.2vmin; min-width: 0; height: 100%; }
+  #clockface {
+    position: relative; width: min(var(--art), 72vh); aspect-ratio: 1 / 1;
+    border-radius: 2.4vmin; overflow: hidden;
+    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset;
+    background: rgba(255,255,255,0.05);
+  }
+  #mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); }
+  #mosaic .mcell { background-size: cover; background-position: center; }
+  #mosaic .mcell.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
+  #clockscrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.74) 100%); }
+  #analog { position: absolute; inset: 7%; }
+  #analog .tick { stroke: rgba(255,255,255,0.55); }
+  #analog line.hand { stroke-linecap: round; filter: drop-shadow(0 0.3vmin 0.5vmin rgba(0,0,0,0.55)); }
+  #hhour { stroke: #fff; stroke-width: 2.6; }
+  #hmin { stroke: #fff; stroke-width: 1.7; }
+  #hsec { stroke: var(--accent); stroke-width: 1; }
+  #analog .dot { fill: #fff; }
+  #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.75); }
+  .lite #hsec { display: none; }
+  #acap { display: flex; flex-direction: column; align-items: center; gap: 0.5vmin; text-align: center; max-width: min(var(--art), 72vh); }
+  #astate { font-size: 2.3vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #totals2 { font-size: 2.1vmin; color: var(--dim); margin-top: 1.6vmin; }
   #totals2 b { color: var(--fg); font-weight: 700; }
-  #aweather { font-size: 2.6vmin; color: var(--muted); margin-top: 1.2vmin; opacity: 0; transition: opacity 0.4s ease; }
+  #aweather { font-size: 2.4vmin; color: var(--muted); opacity: 0; transition: opacity 0.4s ease; }
   #aweather.show { opacity: 1; }
   #aweather .wsep { opacity: 0.38; margin: 0 0.9vmin; }
   #aweather .wt { color: var(--fg); font-weight: 600; }
@@ -171,15 +192,28 @@
   <!-- AMBIENT -->
   <section id="ambient" class="hidden-hard">
     <div id="aleft">
-      <div id="aclock">--:--</div>
-      <div id="aweather"></div>
-      <div id="astate"></div>
-      <div id="totals2"></div>
+      <div id="clockface">
+        <div id="mosaic"></div>
+        <div id="clockscrim"></div>
+        <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
+          <g id="ticks"></g>
+          <line id="hhour" class="hand" x1="50" y1="54" x2="50" y2="30" />
+          <line id="hmin" class="hand" x1="50" y1="56" x2="50" y2="20" />
+          <line id="hsec" class="hand" x1="50" y1="58" x2="50" y2="16" />
+          <circle class="dot" cx="50" cy="50" r="2.2" />
+        </svg>
+        <div id="digital">--:--</div>
+      </div>
+      <div id="acap">
+        <div id="aweather"></div>
+        <div id="astate"></div>
+      </div>
     </div>
     <div id="aright">
       <div class="sec"><h3>Top Artists</h3><div class="rowlist" id="top-artists"></div></div>
       <div class="sec"><h3>Top Tracks</h3><div class="rowlist" id="top-tracks"></div></div>
       <div class="sec"><h3>Top Albums</h3><div id="albumrow"></div></div>
+      <div id="totals2"></div>
     </div>
   </section>
 
@@ -206,7 +240,8 @@
     stage: $('stage'), art: $('art'), title: $('title'), artist: $('artist'), album: $('album'),
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
-    ambient: $('ambient'), aclock: $('aclock'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
+    ambient: $('ambient'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
+    digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), albumrow: $('albumrow'),
     pausetag: $('pausetag'),
   };
@@ -302,6 +337,7 @@
         rowItems(el.topTracks,s.topTracks,true);
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
+        renderMosaic(s.mosaic);
       }else{
         statsReady=false;
         el.topArtists.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">Gathering stats…</span></div>';
@@ -372,9 +408,36 @@
       for(var i=0;i<bars.length;i++){var on=i<filled;if(bars[i]._on!==on){bars[i].classList.toggle('played',on);bars[i]._on=on;}}
     }
   }
+  function buildTicks(){
+    if(!el.ticks)return;
+    var s='';
+    for(var i=0;i<12;i++){
+      var a=i*30*Math.PI/180, major=(i%3===0);
+      var r1=46, r2=major?39:43;
+      var x1=(50+r1*Math.sin(a)).toFixed(1), y1=(50-r1*Math.cos(a)).toFixed(1);
+      var x2=(50+r2*Math.sin(a)).toFixed(1), y2=(50-r2*Math.cos(a)).toFixed(1);
+      s+='<line class="tick" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke-width="'+(major?1.5:0.8)+'"/>';
+    }
+    el.ticks.innerHTML=s;
+  }
   function tickClock(){
-    var d=new Date(),h=d.getHours(),m=d.getMinutes(),ap=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;
-    el.aclock.textContent=h+':'+(m<10?'0':'')+m+' '+ap;
+    var d=new Date(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
+    var ap=h>=12?'PM':'AM',h12=h%12;if(h12===0)h12=12;
+    if(el.digital)el.digital.textContent=h12+':'+(m<10?'0':'')+m+' '+ap;
+    var sa=s*6, ma=m*6+s*0.1, ha=(h%12)*30+m*0.5;
+    if(el.hHour)el.hHour.setAttribute('transform','rotate('+ha.toFixed(2)+' 50 50)');
+    if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
+    if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
+  }
+  function renderMosaic(list){
+    if(!el.mosaic)return;
+    el.mosaic.innerHTML='';
+    for(var i=0;i<9;i++){
+      var c=document.createElement('div'); var t=list&&list[i];
+      if(t){ c.className='mcell'; c.style.backgroundImage="url('"+artUrl(t)+"')"; }
+      else { c.className='mcell empty'; }
+      el.mosaic.appendChild(c);
+    }
   }
 
   async function poll(){
@@ -394,12 +457,13 @@
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
 
+  buildTicks(); renderMosaic([]);
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);
   setInterval(pollWeather,600000);
   setInterval(tickProgress, LITE ? 1000 : 300);
-  setInterval(tickClock,10000);
+  setInterval(tickClock, LITE ? 30000 : 1000);
   keepAwake();
 })();
 </script>
