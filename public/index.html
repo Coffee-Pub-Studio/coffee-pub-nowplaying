@@ -74,7 +74,7 @@
   /* Landscape: art LEFT, info RIGHT */
   @media (orientation: landscape) {
     :root { --art: 60vmin; }
-    #stage { flex-direction: row; gap: 6vmin; padding: 6vmin 7vmin; text-align: left; }
+    #stage { flex-direction: row; justify-content: flex-start; gap: 6vmin; padding: 6vmin 7vmin; text-align: left; }
     #info { align-items: flex-start; max-width: 46vw; }
     #title { font-size: 6vmin; }
     #artist { font-size: 3.8vmin; }
@@ -114,7 +114,7 @@
   .alb .c { font-size: 1.6vmin; color: var(--dim); }
 
   @media (orientation: landscape) {
-    #ambient { flex-direction: row; gap: 8vmin; padding: 6vmin 7vmin; text-align: left; }
+    #ambient { flex-direction: row; justify-content: flex-start; gap: 6vmin; padding: 6vmin 7vmin; text-align: left; }
     #aleft { align-items: flex-start; }
     #aright { max-width: 54vw; }
     #albumrow { justify-content: flex-start; }
