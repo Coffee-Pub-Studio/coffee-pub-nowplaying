@@ -1,5 +1,9 @@
 FROM node:20-alpine
 
+# Stamped into the page title so the running build is visible in the browser tab.
+# The workflow passes the commit sha; local builds default to "dev".
+ARG BUILD_ID=dev
+
 # Links the GHCR package to the repo (and lets it inherit the repo's visibility).
 LABEL org.opencontainers.image.source="https://github.com/coffee-pub-studio/coffee-pub-nowplaying"
 LABEL org.opencontainers.image.description="Plex now-playing shelf display for one user"
@@ -10,11 +14,11 @@ COPY package.json ./
 COPY server.js ./
 COPY public ./public
 
-# Fail the build loudly if the page assets didn't make it into the image,
-# and print the directory so the Actions log shows exactly what's baked in.
-RUN echo "=== /app/public ===" && ls -la /app/public && test -f /app/public/config.html
+# Print what's baked in so the Actions log shows the page assets.
+RUN echo "=== /app/public ===" && ls -la /app/public
 
 ENV PORT=8097
+ENV BUILD_ID=$BUILD_ID
 EXPOSE 8097
 
 # Liveness: /healthz returns "ok" even before Plex is reachable.

@@ -45,6 +45,7 @@ if (!PLEX_BASE_URL || !PLEX_TOKEN) {
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
+const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 
 // ---- Config (persisted to DATA_DIR/config.json) ----------------------------
 // Shape:
@@ -417,7 +418,7 @@ function json(res, obj, code) {
 }
 function servePage(res, file) {
   try {
-    const html = fs.readFileSync(file);
+    const html = fs.readFileSync(file, 'utf8').replace(/__BUILD__/g, BUILD_ID);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(html);
   } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
