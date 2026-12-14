@@ -94,6 +94,10 @@
   #astate { font-size: 2.6vmin; color: var(--muted); font-weight: 500; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #totals2 { font-size: 2.2vmin; color: var(--dim); margin-top: 0.6vmin; }
   #totals2 b { color: var(--fg); font-weight: 700; }
+  #aweather { font-size: 2.6vmin; color: var(--muted); margin-top: 1.2vmin; opacity: 0; transition: opacity 0.4s ease; }
+  #aweather.show { opacity: 1; }
+  #aweather .wsep { opacity: 0.38; margin: 0 0.9vmin; }
+  #aweather .wt { color: var(--fg); font-weight: 600; }
 
   #aright { display: flex; flex-direction: column; gap: 3.2vmin; width: 100%; max-width: 92vw; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
@@ -160,6 +164,7 @@
   <section id="ambient" class="hidden-hard">
     <div id="aleft">
       <div id="aclock">--:--</div>
+      <div id="aweather"></div>
       <div id="astate"></div>
       <div id="totals2"></div>
     </div>
@@ -185,6 +190,9 @@
   // slower progress tick. Enable with ?lite=1 in the kiosk URL.
   var LITE = _qp.has('lite') && _qp.get('lite') !== '0';
   if (LITE) document.documentElement.classList.add('lite');
+  // Which user's playback this frame shows (?user=<id>); blank = server default.
+  var USER = _qp.get('user') || '';
+  function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
   var el = {
@@ -192,7 +200,7 @@
     stage: $('stage'), art: $('art'), title: $('title'), artist: $('artist'), album: $('album'),
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
-    ambient: $('ambient'), aclock: $('aclock'), astate: $('astate'), totals2: $('totals2'),
+    ambient: $('ambient'), aclock: $('aclock'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), albumrow: $('albumrow'),
     pausetag: $('pausetag'),
   };
@@ -281,7 +289,7 @@
   }
   async function pollStats(){
     try{
-      var r=await fetch('/api/stats',{cache:'no-store'});var s=await r.json();
+      var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
         rowItems(el.topArtists,s.topArtists,false);
@@ -294,6 +302,21 @@
         el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent='';
       }
     }catch(e){/* keep last */}
+  }
+
+  // ---- weather (ambient screen) ----
+  function renderWeather(w){
+    if(!w||!w.enabled||w.temp==null){ el.aweather.textContent=''; el.aweather.classList.remove('show'); return; }
+    var parts=[];
+    parts.push('<span class="wt">'+(w.icon?w.icon+' ':'')+w.temp+'°'+(w.unit||'')+'</span>');
+    if(w.text)parts.push(escapeHtml(w.text));
+    if(w.hi!=null&&w.lo!=null)parts.push('H:'+w.hi+'° L:'+w.lo+'°');
+    if(w.label)parts.push(escapeHtml(w.label));
+    el.aweather.innerHTML=parts.map(function(x,i){return(i?'<span class="wsep">·</span>':'')+x;}).join('');
+    el.aweather.classList.add('show');
+  }
+  async function pollWeather(){
+    try{ var r=await fetch(api('/api/weather'),{cache:'no-store'}); renderWeather(await r.json()); }catch(e){/* keep last */}
   }
 
   // ---- screen switches ----
@@ -350,7 +373,7 @@
 
   async function poll(){
     try{
-      var res=await fetch('/api/nowplaying',{cache:'no-store'});var d=await res.json();
+      var res=await fetch(api('/api/nowplaying'),{cache:'no-store'});var d=await res.json();
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
       else if(d.state==='paused'){
         if(!pauseStart) pauseStart=Date.now();
@@ -365,9 +388,10 @@
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
 
-  tickClock(); poll(); pollStats();
+  tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);
+  setInterval(pollWeather,600000);
   setInterval(tickProgress, LITE ? 1000 : 300);
   setInterval(tickClock,10000);
   keepAwake();

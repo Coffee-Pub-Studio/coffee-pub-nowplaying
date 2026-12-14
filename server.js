@@ -1,17 +1,23 @@
 'use strict';
 
 /**
- * plex-nowplaying
- * Zero-dependency service that shows what ONE Plex user is listening to, plus
- * an ambient screen (clock over last cover + their all-time listening stats).
+ * coffee-pub-nowplaying
+ * Shows what Plex users are listening to (Plexamp playback), plus an ambient
+ * screen (clock + weather + all-time listening stats). One install can serve
+ * several people — each physical frame opens /?user=<id>.
+ *
  * The Plex token stays server-side; album art is proxied through /art.
  *
  * Endpoints:
- *   GET /                 the display page
- *   GET /api/nowplaying   JSON: current track (or idle, with last track)
- *   GET /api/stats        JSON: his top artists/tracks/albums + totals
- *   GET /art?path=...     proxied Plex image
- *   GET /healthz          "ok"
+ *   GET /                     the display page (?user=<id>)
+ *   GET /config               the settings page
+ *   GET /api/nowplaying?user= JSON: current track (or idle, with last track)
+ *   GET /api/stats?user=      JSON: top artists/tracks/albums + totals
+ *   GET /api/weather?user=    JSON: current weather for the user's location
+ *   GET /api/config           JSON: current config (no secrets)  [POST to save]
+ *   GET /api/geocode?q=       JSON: city search (Open-Meteo), for the config UI
+ *   GET /art?path=...         proxied Plex image
+ *   GET /healthz              "ok"
  */
 
 const http = require('http');
@@ -19,43 +25,172 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
-// ---- Config ----------------------------------------------------------------
+// ---- Environment (connection + seed values) --------------------------------
 const PORT = parseInt(process.env.PORT || '8097', 10);
 const PLEX_BASE_URL = (process.env.PLEX_BASE_URL || '').replace(/\/+$/, '');
 const PLEX_TOKEN = process.env.PLEX_TOKEN || '';
-const MATCH_USER = (process.env.PLEX_USERNAME || '').trim().toLowerCase();
-const MATCH_PLAYER = (process.env.PLAYER_NAME || '').trim().toLowerCase();
 const POLL_MS = Math.max(1000, parseInt(process.env.POLL_INTERVAL_MS || '3000', 10));
 const STATS_REFRESH_MS = Math.max(60000, parseInt(process.env.STATS_REFRESH_MS || '900000', 10)); // 15 min
+const WEATHER_REFRESH_MS = Math.max(300000, parseInt(process.env.WEATHER_REFRESH_MS || '900000', 10)); // 15 min
 const TOP_N = Math.max(3, parseInt(process.env.TOP_N || '5', 10));
 const HISTORY_PAGE = 1000;
-const HISTORY_MAX_PAGES = 10; // cap work; totals still use true totalSize
-const DATA_DIR = process.env.DATA_DIR || ''; // optional: persists the stats cache across restarts
+const HISTORY_MAX_PAGES = 10;
+const DATA_DIR = process.env.DATA_DIR || '';
 
 if (!PLEX_BASE_URL || !PLEX_TOKEN) {
-  console.error('[plex-nowplaying] Missing PLEX_BASE_URL or PLEX_TOKEN.');
+  console.error('[nowplaying] Missing PLEX_BASE_URL or PLEX_TOKEN.');
   process.exit(1);
 }
 
-const INDEX_PATH = path.join(__dirname, 'public', 'index.html');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
+const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
 
-// ---- State -----------------------------------------------------------------
-let latest = { state: 'starting', updatedAt: Date.now() };
-let lastTrack = null;                              // last track we saw (for ambient backdrop)
-let hisAccountId = process.env.PLEX_ACCOUNT_ID || null;
-let stats = { ready: false, updatedAt: 0 };
+// ---- Config (persisted to DATA_DIR/config.json) ----------------------------
+// Shape:
+// { users: [ { id, label, plexUsername, playerName, accountId,
+//              weather: { enabled, lat, lon, label, unit } } ],
+//   defaultUserId, display: { pauseGraceMs, lite } }
+let config = { users: [], defaultUserId: null, display: { pauseGraceMs: 20000, lite: false } };
 
+function configPath() { return DATA_DIR ? path.join(DATA_DIR, 'config.json') : ''; }
+function slug(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'user';
+}
+function uniqueId(base, taken) {
+  let id = slug(base), n = 2;
+  while (taken.has(id)) { id = slug(base) + '-' + n; n++; }
+  taken.add(id);
+  return id;
+}
+
+function normalizeConfig(raw) {
+  const out = { users: [], defaultUserId: null, display: { pauseGraceMs: 20000, lite: false } };
+  const taken = new Set();
+  const users = Array.isArray(raw && raw.users) ? raw.users : [];
+  for (const u of users) {
+    if (!u || typeof u !== 'object') continue;
+    const id = u.id && !taken.has(u.id) ? (taken.add(u.id), u.id)
+      : uniqueId(u.id || u.plexUsername || u.label || 'user', taken);
+    const w = (u.weather && typeof u.weather === 'object') ? u.weather : {};
+    out.users.push({
+      id,
+      label: String(u.label || u.plexUsername || id),
+      plexUsername: String(u.plexUsername || '').trim(),
+      playerName: String(u.playerName || '').trim(),
+      accountId: u.accountId != null ? u.accountId : null,
+      weather: {
+        enabled: !!w.enabled,
+        lat: (typeof w.lat === 'number' && isFinite(w.lat)) ? w.lat : null,
+        lon: (typeof w.lon === 'number' && isFinite(w.lon)) ? w.lon : null,
+        label: String(w.label || ''),
+        unit: w.unit === 'celsius' ? 'celsius' : 'fahrenheit',
+      },
+    });
+  }
+  if (raw && raw.display && typeof raw.display === 'object') {
+    const g = parseInt(raw.display.pauseGraceMs, 10);
+    out.display.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
+    out.display.lite = !!raw.display.lite;
+  }
+  const def = raw && raw.defaultUserId;
+  out.defaultUserId = out.users.some((x) => x.id === def) ? def : (out.users[0] ? out.users[0].id : null);
+  return out;
+}
+
+function seedConfigFromEnv() {
+  const username = (process.env.PLEX_USERNAME || '').trim();
+  const user = {
+    id: username ? slug(username) : 'default',
+    label: username || 'Now Playing',
+    plexUsername: username,
+    playerName: (process.env.PLAYER_NAME || '').trim(),
+    accountId: process.env.PLEX_ACCOUNT_ID || null,
+    weather: { enabled: false, lat: null, lon: null, label: '', unit: 'fahrenheit' },
+  };
+  return normalizeConfig({ users: [user], defaultUserId: user.id, display: { pauseGraceMs: 20000, lite: false } });
+}
+
+function loadConfig() {
+  const p = configPath();
+  if (p) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+      config = normalizeConfig(raw);
+      console.log(`[nowplaying] loaded config from ${p} (${config.users.length} user(s))`);
+      rebuildRuntime();
+      return;
+    } catch (e) { /* no config yet */ }
+  }
+  config = seedConfigFromEnv();
+  console.log(`[nowplaying] seeded config from env (user "${config.users[0] && config.users[0].plexUsername || '(any)'}")`);
+  rebuildRuntime();
+  saveConfig(); // persist the seed so the config page has something to edit
+}
+
+function saveConfig() {
+  const p = configPath();
+  if (!p) return;
+  try { fs.writeFileSync(p, JSON.stringify(config, null, 2)); }
+  catch (e) { console.warn('[nowplaying] could not save config:', e.message || e); }
+}
+
+// ---- Per-user runtime state ------------------------------------------------
+const runtime = new Map(); // userId -> { latest, lastTrack, accountId, stats, weather, weatherAt }
+
+function rebuildRuntime() {
+  const keep = new Set();
+  for (const u of config.users) {
+    keep.add(u.id);
+    if (!runtime.has(u.id)) {
+      runtime.set(u.id, {
+        latest: { state: 'starting', updatedAt: Date.now() },
+        lastTrack: null,
+        accountId: u.accountId || null,
+        stats: { ready: false, updatedAt: 0 },
+        weather: { enabled: !!(u.weather && u.weather.enabled) },
+        weatherAt: 0,
+      });
+    } else {
+      // keep live data, refresh the account id hint from config
+      const r = runtime.get(u.id);
+      if (u.accountId && !r.accountId) r.accountId = u.accountId;
+      r.weather.enabled = !!(u.weather && u.weather.enabled);
+    }
+  }
+  for (const id of Array.from(runtime.keys())) if (!keep.has(id)) runtime.delete(id);
+}
+
+function cfgUser(id) { return config.users.find((u) => u.id === id) || null; }
+function pickUserId(reqId) {
+  if (reqId && runtime.has(reqId)) return reqId;
+  if (config.defaultUserId && runtime.has(config.defaultUserId)) return config.defaultUserId;
+  return config.users[0] ? config.users[0].id : null;
+}
+
+// ---- Stats cache (DATA_DIR/stats.json, keyed by user) ----------------------
 function statsCachePath() { return DATA_DIR ? path.join(DATA_DIR, 'stats.json') : ''; }
 function loadStatsCache() {
   const p = statsCachePath(); if (!p) return;
   try {
-    const s = JSON.parse(fs.readFileSync(p, 'utf8'));
-    if (s && s.ready) { stats = s; console.log('[plex-nowplaying] loaded cached stats from', p); }
+    const obj = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (obj && obj.users && typeof obj.users === 'object') {
+      for (const [id, s] of Object.entries(obj.users)) {
+        if (runtime.has(id) && s && s.ready) runtime.get(id).stats = s;
+      }
+      console.log('[nowplaying] loaded cached stats from', p);
+    } else if (obj && obj.ready && obj.topArtists) {
+      // legacy single-user cache -> assign to the default user
+      const id = config.defaultUserId;
+      if (id && runtime.has(id)) { runtime.get(id).stats = obj; console.log('[nowplaying] migrated legacy stats cache ->', id); }
+    }
   } catch (e) { /* no cache yet */ }
 }
 function saveStatsCache() {
   const p = statsCachePath(); if (!p) return;
-  try { fs.writeFileSync(p, JSON.stringify(stats)); } catch (e) { /* data dir not writable; ignore */ }
+  const users = {};
+  for (const [id, r] of runtime) if (r.stats && r.stats.ready) users[id] = r.stats;
+  try { fs.writeFileSync(p, JSON.stringify({ version: 2, users })); } catch (e) { /* ignore */ }
 }
 
 // ---- Plex helpers ----------------------------------------------------------
@@ -67,131 +202,138 @@ async function plexFetch(plexPath) {
   return res;
 }
 
-function sessionMatches(m) {
+function sessionMatchesUser(m, u) {
   if (m.type !== 'track') return false;
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
-  const userOk = MATCH_USER ? user === MATCH_USER : true;
-  const playerOk = MATCH_PLAYER ? player.includes(MATCH_PLAYER) : true;
+  const wantUser = (u.plexUsername || '').toLowerCase();
+  const wantPlayer = (u.playerName || '').toLowerCase();
+  const userOk = wantUser ? user === wantUser : true;
+  const playerOk = wantPlayer ? player.includes(wantPlayer) : true;
   return userOk && playerOk;
 }
 
-// ---- Now playing poll ------------------------------------------------------
+function trackFromSession(m) {
+  const media = (m.Media && m.Media[0]) || {};
+  return {
+    state: (m.Player && m.Player.state) || 'playing',
+    title: m.title || '',
+    artist: m.grandparentTitle || '',
+    album: m.parentTitle || '',
+    year: m.parentYear || m.year || null,
+    duration: m.duration || 0,
+    viewOffset: m.viewOffset || 0,
+    thumb: m.thumb || m.parentThumb || m.grandparentThumb || '',
+    player: (m.Player && (m.Player.title || m.Player.product)) || '',
+    user: (m.User && m.User.title) || '',
+    format: (media.container || media.audioCodec || '').toUpperCase(),
+    bitrate: media.bitrate || null,
+    rating: typeof m.userRating === 'number' ? m.userRating : null,
+    playCount: m.viewCount || 0,
+    lastViewedAt: m.lastViewedAt || null,
+    updatedAt: Date.now(),
+  };
+}
+
+// ---- Now playing poll (one request, split across users) --------------------
 async function poll() {
+  let items = null, err = null;
   try {
     const res = await plexFetch('/status/sessions');
     const data = await res.json();
-    const items = (data && data.MediaContainer && data.MediaContainer.Metadata) || [];
-    const m = items.find(sessionMatches);
+    items = (data && data.MediaContainer && data.MediaContainer.Metadata) || [];
+  } catch (e) {
+    err = e;
+    console.error('[nowplaying] poll error:', e.message || e);
+  }
 
+  for (const u of config.users) {
+    const r = runtime.get(u.id);
+    if (!r) continue;
+    if (err) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; continue; }
+    const m = items.find((x) => sessionMatchesUser(x, u));
     if (m) {
-      // Learn his account id from the live session if we don't have it yet.
-      if (!hisAccountId && m.User && m.User.id) {
-        hisAccountId = m.User.id;
-        refreshStats().catch(() => {});
+      if (!r.accountId && m.User && m.User.id) {
+        r.accountId = m.User.id;
+        if (!u.accountId) { u.accountId = m.User.id; saveConfig(); }
+        refreshStatsFor(u.id).catch(() => {});
       }
-      const media = (m.Media && m.Media[0]) || {};
-      const track = {
-        state: (m.Player && m.Player.state) || 'playing',
-        title: m.title || '',
-        artist: m.grandparentTitle || '',
-        album: m.parentTitle || '',
-        year: m.parentYear || m.year || null,
-        duration: m.duration || 0,
-        viewOffset: m.viewOffset || 0,
-        thumb: m.thumb || m.parentThumb || m.grandparentThumb || '',
-        player: (m.Player && (m.Player.title || m.Player.product)) || '',
-        user: (m.User && m.User.title) || '',
-        format: (media.container || media.audioCodec || '').toUpperCase(),
-        bitrate: media.bitrate || null,
-        rating: typeof m.userRating === 'number' ? m.userRating : null,
-        playCount: m.viewCount || 0,
-        lastViewedAt: m.lastViewedAt || null,
-        updatedAt: Date.now(),
-      };
-      lastTrack = { title: track.title, artist: track.artist, album: track.album, thumb: track.thumb };
-      latest = track;
+      const track = trackFromSession(m);
+      r.lastTrack = { title: track.title, artist: track.artist, album: track.album, thumb: track.thumb };
+      r.latest = track;
     } else {
-      latest = { state: 'idle', last: lastTrack, updatedAt: Date.now() };
+      r.latest = { state: 'idle', last: r.lastTrack, updatedAt: Date.now() };
     }
-  } catch (err) {
-    latest = { state: 'error', message: String((err && err.message) || err), last: lastTrack, updatedAt: Date.now() };
-    console.error('[plex-nowplaying] poll error:', err.message || err);
   }
 }
 
-// ---- Resolve his Plex account id (for stats) -------------------------------
-async function resolveAccount() {
-  if (hisAccountId) return;
+// ---- Resolve account ids for stats -----------------------------------------
+async function resolveAccounts() {
+  const need = config.users.filter((u) => u.plexUsername && !(runtime.get(u.id) || {}).accountId);
+  if (!need.length) return;
   try {
     const res = await plexFetch('/accounts');
     const data = await res.json();
     const accounts = (data.MediaContainer && (data.MediaContainer.Account || data.MediaContainer.Directory)) || [];
-    const match = accounts.find((a) => (a.name || a.title || '').toLowerCase() === MATCH_USER);
-    if (match) {
-      hisAccountId = match.id;
-      console.log(`[plex-nowplaying] resolved account "${MATCH_USER}" -> id ${hisAccountId}`);
-    } else {
-      console.warn(`[plex-nowplaying] could not resolve account for "${MATCH_USER}" from /accounts; will learn from a live session.`);
+    for (const u of need) {
+      const want = u.plexUsername.toLowerCase();
+      const match = accounts.find((a) => (a.name || a.title || '').toLowerCase() === want);
+      if (match) {
+        const r = runtime.get(u.id); if (r) r.accountId = match.id;
+        u.accountId = match.id;
+        console.log(`[nowplaying] resolved "${u.plexUsername}" -> account ${match.id}`);
+      }
     }
+    saveConfig();
   } catch (e) {
-    console.warn('[plex-nowplaying] /accounts lookup failed:', e.message || e);
+    console.warn('[nowplaying] /accounts lookup failed:', e.message || e);
   }
 }
 
-// ---- Stats from his play history -------------------------------------------
-function topFromMap(map, n) {
-  return Object.values(map).sort((a, b) => b.count - a.count).slice(0, n);
-}
+// ---- Stats from play history -----------------------------------------------
+function topFromMap(map, n) { return Object.values(map).sort((a, b) => b.count - a.count).slice(0, n); }
 
-async function refreshStats() {
-  if (!hisAccountId) { await resolveAccount(); }
-  if (!hisAccountId) { if (!stats.ready) stats = { ready: false, reason: 'no-account', updatedAt: Date.now() }; return; }
+async function refreshStatsFor(userId) {
+  const u = cfgUser(userId); const r = runtime.get(userId);
+  if (!u || !r) return;
+  if (!r.accountId) { await resolveAccounts(); }
+  if (!r.accountId) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', updatedAt: Date.now() }; return; }
 
   try {
     const artists = {}, tracks = {}, albums = {};
     let totalPlays = 0, sumDur = 0, fetched = 0;
-
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
       const res = await plexFetch(
-        `/status/sessions/history/all?accountID=${encodeURIComponent(hisAccountId)}` +
+        `/status/sessions/history/all?accountID=${encodeURIComponent(r.accountId)}` +
         `&sort=viewedAt:desc&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_PAGE}`
       );
       const data = await res.json();
       const mc = (data && data.MediaContainer) || {};
-      const items = (mc.Metadata || []).filter((e) => e.type === 'track');
-      if (page === 0) totalPlays = mc.totalSize || items.length;
-
-      for (const e of items) {
+      const list = (mc.Metadata || []).filter((e) => e.type === 'track');
+      if (page === 0) totalPlays = mc.totalSize || list.length;
+      for (const e of list) {
         fetched++;
         if (e.duration) sumDur += e.duration;
         const artist = e.grandparentTitle || 'Unknown';
         const aKey = e.grandparentRatingKey || artist;
         (artists[aKey] || (artists[aKey] = { name: artist, count: 0 })).count++;
-
         const tKey = e.ratingKey || (artist + '|' + (e.title || ''));
         (tracks[tKey] || (tracks[tKey] = { title: e.title || '', artist, count: 0 })).count++;
-
         const album = e.parentTitle || '';
         const alKey = e.parentRatingKey || (artist + '|' + album);
         const al = albums[alKey] || (albums[alKey] = { album, artist, thumb: e.parentThumb || e.grandparentThumb || '', count: 0 });
         al.count++;
         if (!al.thumb && (e.parentThumb || e.thumb)) al.thumb = e.parentThumb || e.thumb;
       }
-
-      const total = mc.totalSize || items.length;
-      if (start + HISTORY_PAGE >= total || items.length === 0) break;
+      const total = mc.totalSize || list.length;
+      if (start + HISTORY_PAGE >= total || list.length === 0) break;
     }
-
-    // Approximate all-time listening hours: avg track length * true total plays.
     const avgDur = fetched > 0 ? sumDur / fetched : 0;
     const estMs = avgDur * totalPlays;
     const hours = estMs > 0 ? Math.round(estMs / 3600000) : null;
-
-    stats = {
-      ready: true,
-      timeframe: 'all-time',
+    r.stats = {
+      ready: true, timeframe: 'all-time',
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
       topAlbums: topFromMap(albums, Math.min(TOP_N, 4)),
@@ -199,66 +341,171 @@ async function refreshStats() {
       updatedAt: Date.now(),
     };
     saveStatsCache();
-    console.log(`[plex-nowplaying] stats refreshed: ${totalPlays} plays, ${stats.topArtists.length} top artists`);
+    console.log(`[nowplaying] stats refreshed for ${userId}: ${totalPlays} plays`);
   } catch (e) {
-    console.error('[plex-nowplaying] stats error:', e.message || e);
-    if (!stats.ready) stats = { ready: false, reason: 'error', message: String(e.message || e), updatedAt: Date.now() };
+    console.error(`[nowplaying] stats error for ${userId}:`, e.message || e);
+    if (!r.stats.ready) r.stats = { ready: false, reason: 'error', message: String(e.message || e), updatedAt: Date.now() };
   }
 }
+function refreshAllStats() { for (const u of config.users) refreshStatsFor(u.id).catch(() => {}); }
 
-// ---- HTTP ------------------------------------------------------------------
+// ---- Weather (Open-Meteo, no API key) --------------------------------------
+const WMO = {
+  0: ['Clear', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'],
+  3: ['Overcast', '☁️'], 45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'],
+  51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌦️'],
+  56: ['Freezing drizzle', '🌧️'], 57: ['Freezing drizzle', '🌧️'],
+  61: ['Light rain', '🌧️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'],
+  66: ['Freezing rain', '🌧️'], 67: ['Freezing rain', '🌧️'],
+  71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '🌨️'],
+  77: ['Snow grains', '🌨️'], 80: ['Rain showers', '🌦️'], 81: ['Rain showers', '🌦️'],
+  82: ['Heavy showers', '⛈️'], 85: ['Snow showers', '🌨️'], 86: ['Snow showers', '🌨️'],
+  95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm', '⛈️'], 99: ['Thunderstorm', '⛈️'],
+};
+function describeCode(c) { return WMO[c] || ['', '🌡️']; }
+
+async function refreshWeatherFor(userId, force) {
+  const u = cfgUser(userId); const r = runtime.get(userId);
+  if (!u || !r) return;
+  const w = u.weather || {};
+  if (!w.enabled || typeof w.lat !== 'number' || typeof w.lon !== 'number') { r.weather = { enabled: false }; return; }
+  if (!force && Date.now() - (r.weatherAt || 0) < WEATHER_REFRESH_MS && r.weather && r.weather.enabled) return;
+  try {
+    const unit = w.unit === 'celsius' ? 'celsius' : 'fahrenheit';
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}` +
+      `&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,apparent_temperature,weather_code` +
+      `&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error('weather ' + res.status);
+    const d = await res.json();
+    const cur = d.current || {};
+    const daily = d.daily || {};
+    const [text, icon] = describeCode(cur.weather_code);
+    r.weather = {
+      enabled: true,
+      label: w.label || '',
+      unit: unit === 'celsius' ? 'C' : 'F',
+      temp: Math.round(cur.temperature_2m),
+      feels: cur.apparent_temperature != null ? Math.round(cur.apparent_temperature) : null,
+      code: cur.weather_code, text, icon,
+      hi: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0]) : null,
+      lo: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0]) : null,
+      updatedAt: Date.now(),
+    };
+    r.weatherAt = Date.now();
+  } catch (e) {
+    // keep any previous reading; only report error if we never had one
+    if (!r.weather || !r.weather.enabled || r.weather.temp == null) r.weather = { enabled: true, error: String(e.message || e) };
+  }
+}
+function refreshAllWeather(force) { for (const u of config.users) refreshWeatherFor(u.id, force).catch(() => {}); }
+
+// ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
   if (!/^\/(library|photo)\//.test(p)) { res.writeHead(400); return res.end('bad path'); }
   try {
     const upstream = await plexFetch(p);
     const buf = Buffer.from(await upstream.arrayBuffer());
-    res.writeHead(200, {
-      'Content-Type': upstream.headers.get('content-type') || 'image/jpeg',
-      'Cache-Control': 'public, max-age=86400',
-    });
+    res.writeHead(200, { 'Content-Type': upstream.headers.get('content-type') || 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     res.end(buf);
   } catch (e) { res.writeHead(502); res.end('art error'); }
 }
-
-function json(res, obj) {
-  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+function json(res, obj, code) {
+  res.writeHead(code || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
   res.end(JSON.stringify(obj));
+}
+function servePage(res, file) {
+  try {
+    const html = fs.readFileSync(file);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(html);
+  } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
+}
+function publicConfig() {
+  return {
+    users: config.users.map((u) => ({
+      id: u.id, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+      hasAccount: !!u.accountId,
+      weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
+    })),
+    defaultUserId: config.defaultUserId,
+    display: config.display,
+    canPersist: !!configPath(),
+  };
+}
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let data = '', size = 0;
+    req.on('data', (c) => { size += c.length; if (size > (limit || 262144)) { reject(new Error('too large')); req.destroy(); } else data += c; });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+async function geocode(res, u) {
+  const q = (u.searchParams.get('q') || '').trim();
+  if (!q) return json(res, { results: [] });
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`;
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
+    const d = await r.json();
+    const results = (d.results || []).map((x) => ({
+      name: x.name, admin1: x.admin1 || '', country: x.country_code || x.country || '',
+      lat: x.latitude, lon: x.longitude,
+      label: [x.name, x.admin1, x.country_code].filter(Boolean).join(', '),
+    }));
+    json(res, { results });
+  } catch (e) { json(res, { results: [], error: String(e.message || e) }); }
 }
 
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end('bad request'); }
+  const p = u.pathname;
 
-  if (u.pathname === '/api/nowplaying') return json(res, latest);
-  if (u.pathname === '/api/stats') return json(res, stats);
-  if (u.pathname === '/art') return serveArt(res, u);
-  if (u.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
-  if (u.pathname === '/' || u.pathname === '/index.html') {
-    // Read fresh each request so editing index.html on the NAS takes effect on
-    // reload — no container restart needed for front-end tweaks.
-    try {
-      const html = fs.readFileSync(INDEX_PATH);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(html);
-    } catch (e) {
-      res.writeHead(500, { 'Content-Type': 'text/plain' });
-      return res.end('index.html not found');
+  if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.latest : { state: 'no-users' }); }
+  if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
+  if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
+  if (p === '/api/geocode') return geocode(res, u);
+  if (p === '/api/config') {
+    if (req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const incoming = JSON.parse(body || '{}');
+        config = normalizeConfig(incoming);
+        rebuildRuntime();
+        saveConfig();
+        resolveAccounts().then(refreshAllStats).catch(() => {});
+        refreshAllWeather(true);
+        return json(res, { ok: true, config: publicConfig() });
+      } catch (e) { return json(res, { ok: false, error: String(e.message || e) }, 400); }
     }
+    return json(res, publicConfig());
   }
+  if (p === '/art') return serveArt(res, u);
+  if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (p === '/config' || p === '/config.html') return servePage(res, CONFIG_PAGE_PATH);
+  if (p === '/' || p === '/index.html') return servePage(res, INDEX_PATH);
+
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end('not found');
 });
 
 // ---- Boot ------------------------------------------------------------------
+loadConfig();
+loadStatsCache();
+
 server.listen(PORT, () => {
-  console.log(`[plex-nowplaying] listening on :${PORT}`);
-  console.log(`[plex-nowplaying] Plex: ${PLEX_BASE_URL}  user="${MATCH_USER || '(any)'}"`);
+  console.log(`[nowplaying] listening on :${PORT}`);
+  console.log(`[nowplaying] Plex: ${PLEX_BASE_URL}  users: ${config.users.map((x) => x.id).join(', ') || '(none)'}`);
 });
 
-setInterval(poll, POLL_MS);
 poll();
+setInterval(poll, POLL_MS);
 
-loadStatsCache();
-resolveAccount().then(() => refreshStats()).catch(() => {});
-setInterval(() => { refreshStats().catch(() => {}); }, STATS_REFRESH_MS);
+resolveAccounts().then(refreshAllStats).catch(() => {});
+setInterval(refreshAllStats, STATS_REFRESH_MS);
+
+refreshAllWeather(true);
+setInterval(() => refreshAllWeather(false), 60000); // check often; actual fetch is rate-limited per user

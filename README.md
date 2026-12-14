@@ -109,10 +109,30 @@ set to full-screen; the page already requests a screen Wake Lock on its own.
 
 ---
 
+## Settings, multiple people & weather
+
+Open **`/config`** in a browser (e.g. `http://<qnap>:8099/config`) for a settings
+page — no file editing needed:
+
+- **Multiple people, one install.** Add a person per frame (a label + their exact
+  Plex username). Each frame opens its own link: `…/?user=<id>`. One container and
+  one Plex token serve everyone — his frame shows his playback, yours shows yours.
+- **Weather** (optional, per person): toggle it on, search a city, pick a result.
+  Uses [Open‑Meteo](https://open-meteo.com) — **no API key**. Shows on the clock screen.
+- **Display defaults:** pause grace, and lite mode (baked into each frame's link).
+
+`PLEX_USERNAME` in the compose just **seeds the first person** on first run; after
+that, manage everyone from `/config` (saved to `config.json` in your `/config` volume).
+`/config` is unauthenticated — fine on your LAN; don't expose it to the public internet.
+
 ## Endpoints
 
-- `GET /` — the display page
-- `GET /api/nowplaying` — JSON: `{ state, title, artist, album, year, duration, viewOffset, thumb, player, user }`
+- `GET /` — the display page (`?user=<id>` selects the person; `?lite=1`, `?grace=<ms>`)
+- `GET /config` — the settings page
+- `GET /api/nowplaying?user=<id>` — JSON current track (or idle, with last track)
+- `GET /api/stats?user=<id>` — top artists/tracks/albums + totals
+- `GET /api/weather?user=<id>` — current weather for that person's location
+- `GET /api/config` — current config (no secrets); `POST` to save
 - `GET /art?path=<plex-thumb-path>` — proxied album art (token added server-side)
 - `GET /healthz` — `ok`
 
