@@ -1,0 +1,25 @@
+# QNAP Container Station — Create Application (the compose box).
+# Pulls the prebuilt image from GHCR. No source files on the NAS, no build.
+#
+# The image is built & published automatically by GitHub Actions on every push
+# to main:  ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest  (amd64 + arm64)
+#
+# The single volume below is OPTIONAL — it only persists the stats cache
+# (stats.json) across restarts so the ambient screen has numbers immediately.
+# Remove it and the app still works; it just rebuilds stats on first run.
+
+services:
+  coffee-pub-nowplaying:
+    image: ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest
+    container_name: coffee-pub-nowplaying
+    restart: unless-stopped
+    ports:
+      - "8099:8097"   # host 8099 (8097 was already in use on this QNAP)
+    volumes:
+      - /share/appdata/coffee-pub-nowplaying:/config   # stats cache only (optional)
+    environment:
+      - PLEX_BASE_URL=http://10.10.10.XX:32400   # <-- your Plex server's LAN IP
+      - PLEX_TOKEN=PASTE_TOKEN_HERE              # <-- his Plex token
+      - PLEX_USERNAME=HIS_PLEX_USERNAME          # <-- his exact Plex username
+      - DATA_DIR=/config                         # stats cache persists here
+      - POLL_INTERVAL_MS=3000

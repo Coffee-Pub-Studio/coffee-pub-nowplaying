@@ -37,47 +37,53 @@ In Plex: **Settings → Users & Sharing** — use the **username** shown for his
 account (not the email, not the display name, unless that's what's shown there).
 We'll confirm the exact string against a live session in step 5.
 
-## 3. Deploy on the QNAP
+## 3. Deploy on the QNAP (GHCR image — recommended)
 
-Copy this whole `plex-nowplaying/` folder next to your existing
-`docker-compose.yml`. Add the service block from `docker-compose.snippet.yml`
-into that compose file, and set:
+The image is built automatically by GitHub Actions and published to
+`ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest` (multi-arch, amd64 + arm64).
+
+In Container Station → **Create Application**, paste the contents of
+`docker-compose.ghcr.yml` into the compose box and fill in three values:
 
 - `PLEX_BASE_URL` — your Plex server as reachable **from the QNAP** on the LAN,
   e.g. `http://10.10.10.20:32400`. (If Plex runs *on* the QNAP, use the QNAP's
   own LAN IP, not `localhost`, since this runs in a container.)
+- `PLEX_TOKEN` — from step 1. It lives right in the compose `environment:`
+  block — no `.env` file needed.
 - `PLEX_USERNAME` — from step 2.
-- `PLAYER_NAME` — optional. Leave off at first.
 
-Put the token in a `.env` file beside the compose file:
+> **One-time:** after the first CI build, make the GHCR package public so the NAS
+> can pull it without logging in — on GitHub open the repo → **Packages** →
+> `coffee-pub-nowplaying` → **Package settings** → **Change visibility → Public**.
+> (Or keep it private and `docker login ghcr.io` on the QNAP with a PAT that has
+> `read:packages`.)
 
-```
-PLEX_TOKEN=your_real_token_here
-```
+**To update later:** push to `main` (CI rebuilds `:latest`), then in Container
+Station pull the new image and recreate the container.
 
-Then:
+### Alternative: run from source (no image)
 
-```
-docker compose up -d --build plex-nowplaying
-```
+Use `docker-compose.containerstation.yml` instead — it runs a stock
+`node:20-alpine` against the source mounted at `/config`. Clone the repo into
+`/share/appdata/coffee-pub-nowplaying` and `git pull` to update.
 
 ## 4. Point the tablet at it
 
 Using your existing remote access into the San Jose network, the tablet opens:
 
 ```
-http://<however-you-reach-the-QNAP>:8097/
+http://<however-you-reach-the-QNAP>:8099/
 ```
 
-(Whatever host/port your remote access exposes for the QNAP, with the service's
-port `8097`.)
+(Whatever host/port your remote access exposes for the QNAP, with the host
+port `8099` from the compose.)
 
 ## 5. Verify the filter
 
 Have him play something in Plexamp. On any browser, hit:
 
 ```
-http://<qnap>:8097/api/nowplaying
+http://<qnap>:8099/api/nowplaying
 ```
 
 You should see his track as JSON. If it shows `"state":"idle"` while he's
