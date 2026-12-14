@@ -91,7 +91,7 @@
      a 3x3 mosaic of album covers with an analogue clock overlaid. */
   #aleft { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2.2vmin; min-width: 0; height: 100%; }
   #clockface {
-    position: relative; width: min(var(--art), 72vh); aspect-ratio: 1 / 1;
+    position: relative; width: var(--art); height: var(--art);
     border-radius: 2.4vmin; overflow: hidden;
     box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset;
     background: rgba(255,255,255,0.05);
@@ -113,12 +113,13 @@
   #analog .dot { fill: #fff; stroke: rgba(0,0,0,0.55); stroke-width: 0.7; }
   #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
   .lite #hsec { display: none; }
-  #acap { display: flex; flex-direction: column; align-items: center; gap: 0.5vmin; text-align: center; max-width: min(var(--art), 72vh); }
-  #astate { font-size: 2.3vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Playback status line — lives in the right zone for now (zone rework pending). */
+  #astate { font-size: 2.2vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #astate:empty { display: none; }
   #totals2 { font-size: 2.1vmin; color: var(--dim); margin-top: 1.6vmin; }
   #totals2 b { color: var(--fg); font-weight: 700; }
-  /* Weather sits in the upper-right of the clock face, opposite the digital time. */
-  #aweather { position: absolute; right: 5.5%; top: 4.5%; max-width: 62%; text-align: right;
+  /* Weather sits in the upper-left of the clock face, diagonally opposite the time. */
+  #aweather { position: absolute; left: 5.5%; top: 4.5%; max-width: 62%; text-align: left;
     font-size: 2.1vmin; color: rgba(255,255,255,0.92); line-height: 1.25;
     text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); opacity: 0; transition: opacity 0.4s ease; }
   #aweather.show { opacity: 1; }
@@ -212,11 +213,9 @@
         <div id="aweather"></div>
         <div id="digital">--:--</div>
       </div>
-      <div id="acap">
-        <div id="astate"></div>
-      </div>
     </div>
     <div id="aright">
+      <div id="astate"></div>
       <div class="sec"><h3>Top Artists</h3><div class="rowlist" id="top-artists"></div></div>
       <div class="sec"><h3>Top Tracks</h3><div class="rowlist" id="top-tracks"></div></div>
       <div class="sec"><h3>Top Albums</h3><div id="albumrow"></div></div>
