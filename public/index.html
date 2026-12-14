@@ -100,23 +100,30 @@
   #mosaic .mcell { background-size: cover; background-position: center; }
   #mosaic .mcell.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
   #clockscrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.74) 100%); }
-  #analog { position: absolute; inset: 7%; }
-  #analog .tick { stroke: rgba(255,255,255,0.55); }
-  #analog line.hand { stroke-linecap: round; filter: drop-shadow(0 0.3vmin 0.5vmin rgba(0,0,0,0.55)); }
-  #hhour { stroke: #fff; stroke-width: 2.6; }
-  #hmin { stroke: #fff; stroke-width: 1.7; }
-  #hsec { stroke: var(--accent); stroke-width: 1; }
-  #analog .dot { fill: #fff; }
-  #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.75); }
+  #analog { position: absolute; inset: 6%; overflow: visible; }
+  /* Hour markers: white dots with a dark edge + shadow, matching the hands. */
+  #analog .pip { fill: #fff; stroke: rgba(0,0,0,0.5); stroke-width: 0.5; filter: drop-shadow(0 0.2vmin 0.4vmin rgba(0,0,0,0.55)); }
+  /* Hands: a dark halo line beneath a bright core line, so they read over any art. */
+  #analog .hand { filter: drop-shadow(0 0.35vmin 0.7vmin rgba(0,0,0,0.55)); }
+  #analog .hand line { stroke-linecap: round; }
+  #analog .hand .halo { stroke: rgba(0,0,0,0.7); }
+  #hhour .halo { stroke-width: 5.0; } #hhour .core { stroke: #fff; stroke-width: 3.2; }
+  #hmin  .halo { stroke-width: 3.8; } #hmin  .core { stroke: #fff; stroke-width: 2.3; }
+  #hsec  .halo { stroke-width: 2.2; } #hsec  .core { stroke: var(--accent); stroke-width: 1.3; }
+  #analog .dot { fill: #fff; stroke: rgba(0,0,0,0.55); stroke-width: 0.7; }
+  #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
   .lite #hsec { display: none; }
   #acap { display: flex; flex-direction: column; align-items: center; gap: 0.5vmin; text-align: center; max-width: min(var(--art), 72vh); }
   #astate { font-size: 2.3vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #totals2 { font-size: 2.1vmin; color: var(--dim); margin-top: 1.6vmin; }
   #totals2 b { color: var(--fg); font-weight: 700; }
-  #aweather { font-size: 2.4vmin; color: var(--muted); opacity: 0; transition: opacity 0.4s ease; }
+  /* Weather sits in the upper-right of the clock face, opposite the digital time. */
+  #aweather { position: absolute; right: 5.5%; top: 4.5%; max-width: 62%; text-align: right;
+    font-size: 2.1vmin; color: rgba(255,255,255,0.92); line-height: 1.25;
+    text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); opacity: 0; transition: opacity 0.4s ease; }
   #aweather.show { opacity: 1; }
-  #aweather .wsep { opacity: 0.38; margin: 0 0.9vmin; }
-  #aweather .wt { color: var(--fg); font-weight: 600; }
+  #aweather .wsep { opacity: 0.4; margin: 0 0.6vmin; }
+  #aweather .wt { font-weight: 700; }
 
   #aright { display: flex; flex-direction: column; justify-content: center; gap: 2.6vmin; min-width: 0; height: 100%; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
@@ -197,15 +204,15 @@
         <div id="clockscrim"></div>
         <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
           <g id="ticks"></g>
-          <line id="hhour" class="hand" x1="50" y1="54" x2="50" y2="30" />
-          <line id="hmin" class="hand" x1="50" y1="56" x2="50" y2="20" />
-          <line id="hsec" class="hand" x1="50" y1="58" x2="50" y2="16" />
-          <circle class="dot" cx="50" cy="50" r="2.2" />
+          <g id="hhour" class="hand"><line class="halo" x1="50" y1="55" x2="50" y2="31"/><line class="core" x1="50" y1="55" x2="50" y2="31"/></g>
+          <g id="hmin" class="hand"><line class="halo" x1="50" y1="57" x2="50" y2="20"/><line class="core" x1="50" y1="57" x2="50" y2="20"/></g>
+          <g id="hsec" class="hand"><line class="halo" x1="50" y1="59" x2="50" y2="16"/><line class="core" x1="50" y1="59" x2="50" y2="16"/></g>
+          <circle class="dot" cx="50" cy="50" r="2.4" />
         </svg>
+        <div id="aweather"></div>
         <div id="digital">--:--</div>
       </div>
       <div id="acap">
-        <div id="aweather"></div>
         <div id="astate"></div>
       </div>
     </div>
@@ -232,6 +239,9 @@
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
+  // Clock mosaic density (?tiles=1|9|25): single cover, 3x3 (default), or 5x5.
+  var TILES = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 9; })();
+  var GRID = Math.round(Math.sqrt(TILES)); // 1, 3, or 5 per side
   function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -353,7 +363,6 @@
     parts.push('<span class="wt">'+(w.icon?w.icon+' ':'')+w.temp+'°'+(w.unit||'')+'</span>');
     if(w.text)parts.push(escapeHtml(w.text));
     if(w.hi!=null&&w.lo!=null)parts.push('H:'+w.hi+'° L:'+w.lo+'°');
-    if(w.label)parts.push(escapeHtml(w.label));
     el.aweather.innerHTML=parts.map(function(x,i){return(i?'<span class="wsep">·</span>':'')+x;}).join('');
     el.aweather.classList.add('show');
   }
@@ -393,7 +402,7 @@
     }else{ // idle
       var last=d.last;
       if(last&&last.title){ el.astate.textContent='Last played  ·  '+last.title+(last.artist?('  —  '+last.artist):''); setBackdrop(last.thumb,true); }
-      else { el.astate.textContent='Nothing playing'; setBackdrop(null,true); }
+      else { el.astate.textContent=''; setBackdrop(null,true); }
     }
     current={}; // force re-render when a track resumes
   }
@@ -413,10 +422,9 @@
     var s='';
     for(var i=0;i<12;i++){
       var a=i*30*Math.PI/180, major=(i%3===0);
-      var r1=46, r2=major?39:43;
-      var x1=(50+r1*Math.sin(a)).toFixed(1), y1=(50-r1*Math.cos(a)).toFixed(1);
-      var x2=(50+r2*Math.sin(a)).toFixed(1), y2=(50-r2*Math.cos(a)).toFixed(1);
-      s+='<line class="tick" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke-width="'+(major?1.5:0.8)+'"/>';
+      var r=45, rr=major?2.0:1.1;
+      var cx=(50+r*Math.sin(a)).toFixed(1), cy=(50-r*Math.cos(a)).toFixed(1);
+      s+='<circle class="pip" cx="'+cx+'" cy="'+cy+'" r="'+rr+'"/>';
     }
     el.ticks.innerHTML=s;
   }
@@ -431,8 +439,10 @@
   }
   function renderMosaic(list){
     if(!el.mosaic)return;
+    el.mosaic.style.gridTemplateColumns='repeat('+GRID+',1fr)';
+    el.mosaic.style.gridTemplateRows='repeat('+GRID+',1fr)';
     el.mosaic.innerHTML='';
-    for(var i=0;i<9;i++){
+    for(var i=0;i<TILES;i++){
       var c=document.createElement('div'); var t=list&&list[i];
       if(t){ c.className='mcell'; c.style.backgroundImage="url('"+artUrl(t)+"')"; }
       else { c.className='mcell empty'; }
