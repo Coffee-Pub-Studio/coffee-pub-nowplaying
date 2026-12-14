@@ -123,6 +123,11 @@
   }
   #pausetag.show { opacity: 1; }
 
+  /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
+  .lite #backdrop { filter: blur(16px) saturate(1.2) brightness(0.48); transition: opacity 0.4s ease; }
+  .lite #backdrop.ambient { filter: blur(18px) saturate(1.15) brightness(0.6); }
+  .lite #wave .bar { transition: none; }
+
   .hidden-hard { display: none !important; }
 </style>
 </head>
@@ -176,6 +181,10 @@
   // ambient/stats screen (so a quick pause doesn't flip the whole display).
   var _qp = new URLSearchParams(location.search);
   var PAUSE_GRACE_MS = _qp.has('grace') ? parseInt(_qp.get('grace'), 10) : 20000;
+  // Lite mode for low-power displays (e.g. Raspberry Pi 2/3): lighter blur and a
+  // slower progress tick. Enable with ?lite=1 in the kiosk URL.
+  var LITE = _qp.has('lite') && _qp.get('lite') !== '0';
+  if (LITE) document.documentElement.classList.add('lite');
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
   var el = {
@@ -359,7 +368,7 @@
   tickClock(); poll(); pollStats();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);
-  setInterval(tickProgress,300);
+  setInterval(tickProgress, LITE ? 1000 : 300);
   setInterval(tickClock,10000);
   keepAwake();
 })();
