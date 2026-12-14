@@ -87,7 +87,7 @@
   #ambient {
     position: fixed; inset: 0; z-index: 3;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 5vmin; padding: 6vmin; text-align: center;
+    gap: 5vmin; padding: 5vmin; text-align: center;
   }
   #aleft { display: flex; flex-direction: column; align-items: center; gap: 1vmin; flex: 0 0 auto; }
   #aclock { font-size: 15vmin; font-weight: 200; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -114,7 +114,7 @@
   .alb .c { font-size: 1.6vmin; color: var(--dim); }
 
   @media (orientation: landscape) {
-    #ambient { flex-direction: row; gap: 8vmin; text-align: left; }
+    #ambient { flex-direction: row; gap: 8vmin; padding: 6vmin 7vmin; text-align: left; }
     #aleft { align-items: flex-start; }
     #aright { max-width: 54vw; }
     #albumrow { justify-content: flex-start; }
