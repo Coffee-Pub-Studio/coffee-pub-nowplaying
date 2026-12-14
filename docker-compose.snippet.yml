@@ -1,0 +1,18 @@
+# Add this service to your existing docker-compose.yml on the QNAP, then:
+#   docker compose up -d --build plex-nowplaying
+#
+# Put the real token in a .env file next to your compose file (never commit it):
+#   PLEX_TOKEN=xxxxxxxxxxxxxxxxxxxx
+
+  plex-nowplaying:
+    build: ./plex-nowplaying          # folder containing the Dockerfile
+    container_name: plex-nowplaying
+    restart: unless-stopped
+    ports:
+      - "8097:8097"
+    environment:
+      - PLEX_BASE_URL=http://10.10.10.XX:32400   # your Plex server, as reachable FROM the QNAP (LAN IP)
+      - PLEX_TOKEN=${PLEX_TOKEN}                  # pulled from your .env file
+      - PLEX_USERNAME=his_plex_username           # exact Plex account username of your father-in-law
+      # - PLAYER_NAME=Plexamp                     # optional extra filter (matches player/app name)
+      - POLL_INTERVAL_MS=3000

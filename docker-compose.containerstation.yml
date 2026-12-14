@@ -1,0 +1,31 @@
+# QNAP Container Station — Create Application (the compose box).
+# Matches your /share/appdata/<app>:/config convention: ONE volume.
+#
+# In File Station, put the app's files here (the contents of the zip's
+# plex-nowplaying/ folder — server.js, package.json, public/):
+#   /share/appdata/plex-nowplaying/
+#       ├── server.js
+#       ├── package.json
+#       └── public/index.html
+# The app also writes its stats cache (stats.json) into this same folder.
+#
+# No build, no registry, no .env file: a stock Node image runs the mounted
+# code (this app has zero npm dependencies). Fill in the 3 placeholders.
+
+services:
+  plex-nowplaying:
+    image: node:20-alpine
+    container_name: plex-nowplaying
+    restart: unless-stopped
+    working_dir: /config
+    command: node server.js
+    ports:
+      - "8099:8097"   # host 8099 (8097 was already in use on this QNAP)
+    volumes:
+      - /share/appdata/plex-nowplaying:/config
+    environment:
+      - PLEX_BASE_URL=http://10.10.10.XX:32400   # <-- your Plex server's LAN IP
+      - PLEX_TOKEN=PASTE_TOKEN_HERE              # <-- his Plex token
+      - PLEX_USERNAME=HIS_PLEX_USERNAME          # <-- his exact Plex username
+      - DATA_DIR=/config                         # stats cache persists here
+      - POLL_INTERVAL_MS=3000

@@ -1,0 +1,13 @@
+{
+  "name": "plex-nowplaying",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal now-playing display for a single Plex user's music playback.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

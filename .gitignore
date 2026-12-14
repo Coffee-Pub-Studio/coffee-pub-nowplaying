@@ -1,0 +1,17 @@
+# Secrets — never commit the real Plex token
+.env
+.env.local
+*.env
+
+# Runtime data / stats cache (DATA_DIR)
+data/
+stats.json
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
