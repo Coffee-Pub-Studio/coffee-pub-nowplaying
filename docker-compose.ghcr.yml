@@ -1,8 +1,11 @@
 # QNAP Container Station — Create Application (the compose box).
 # Pulls the prebuilt image from GHCR. No source files on the NAS, no build.
 #
-# The image is built & published automatically by GitHub Actions on every push
-# to main:  ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest  (amd64 + arm64)
+# The image is built & published automatically by GitHub Actions:
+#   - every push to main     -> :latest  (rolling)
+#   - every version tag vX.Y.Z -> :vX.Y.Z and :X.Y.Z  (immutable)
+# This compose PINS a version so the kiosk only changes when you cut a release.
+# To move the frame to a new release: bump the tag below, re-pull, recreate.
 #
 # The single volume below is OPTIONAL — it only persists the stats cache
 # (stats.json) across restarts so the ambient screen has numbers immediately.
@@ -10,7 +13,7 @@
 
 services:
   coffee-pub-nowplaying:
-    image: ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest
+    image: ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:v1.0.0
     container_name: coffee-pub-nowplaying
     restart: unless-stopped
     ports:
