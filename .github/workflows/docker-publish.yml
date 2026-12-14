@@ -61,5 +61,7 @@ jobs:
             BUILD_ID=${{ github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # No layer cache: the gha cache was serving a stale `public/` layer
+          # (from before the config page existed) into every rebuild, so clean
+          # pulls still shipped the old files. Always build from the real source.
+          no-cache: true

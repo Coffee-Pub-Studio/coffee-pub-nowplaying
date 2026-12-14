@@ -14,8 +14,10 @@ COPY package.json ./
 COPY server.js ./
 COPY public ./public
 
-# Print what's baked in so the Actions log shows the page assets.
-RUN echo "=== /app/public ===" && ls -la /app/public
+# Print what's baked in, and REFUSE to build an image missing the page assets.
+RUN echo "=== /app/public ===" && ls -la /app/public \
+    && test -f /app/public/config.html \
+    && grep -q __BUILD__ /app/public/index.html
 
 ENV PORT=8097
 ENV BUILD_ID=$BUILD_ID
