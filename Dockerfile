@@ -10,6 +10,10 @@ COPY package.json ./
 COPY server.js ./
 COPY public ./public
 
+# Fail the build loudly if the page assets didn't make it into the image,
+# and print the directory so the Actions log shows exactly what's baked in.
+RUN echo "=== /app/public ===" && ls -la /app/public && test -f /app/public/config.html
+
 ENV PORT=8097
 EXPOSE 8097
 
