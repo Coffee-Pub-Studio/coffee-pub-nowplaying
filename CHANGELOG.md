@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-14
+
+First release. A plug-it-in-and-forget "now playing" shelf display that mirrors
+one person's Plexamp listening, served from the QNAP and shown full-screen on a
+wall-mounted tablet.
+
+### Added
+- **Now-playing screen** — album art with a blurred art backdrop, title, artist,
+  and album · year.
+- **Detail row** — audio format, bitrate, and the track's star rating (hidden
+  gracefully when a track is unrated).
+- **Waveform progress bar** — Plexamp-style amber waveform, seeded per track so
+  it's stable, with a smooth elapsed/remaining time counter.
+- **Play stats** on the now-playing view.
+- **Ambient screen** (shown when paused/idle) — large clock over the last-played
+  cover plus all-time listening stats: top artists, top tracks, top albums, and
+  totals (tracks played · distinct artists).
+- **20-second pause grace** before the display switches from now-playing to the
+  ambient screen, so brief pauses don't flip the frame.
+- **Responsive layouts** — landscape puts art on the left and info on the right;
+  portrait stacks them. Screen Wake Lock keeps the display awake.
+- **One-user filter** — only the configured Plex username's music is shown, so
+  the owner's own playback elsewhere is ignored.
+- **Privacy by design** — Plex is polled locally and the token stays server-side;
+  the tablet only ever loads one URL, with no token on the device.
+- **Zero runtime dependencies** — a single Node service; config is all via
+  environment variables.
+- **Deployment** — QNAP Container Station compose files (prebuilt GHCR image, and
+  a run-from-source alternative), a `Dockerfile` with a `/healthz` healthcheck,
+  and a GitHub Actions workflow that builds and publishes a multi-arch
+  (amd64 + arm64) image to GHCR on every push to `main` and on version tags.
+- **Hardware guide** — `FLASHING.md` for putting LineageOS on a Fire HD 8
+  (8th gen, "karnak") to run the frame without Fire OS.
+
+[Unreleased]: https://github.com/coffee-pub-studio/coffee-pub-nowplaying/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/coffee-pub-studio/coffee-pub-nowplaying/releases/tag/v1.0.0
