@@ -11,7 +11,12 @@
     --muted: rgba(255, 255, 255, 0.62);
     --dim: rgba(255, 255, 255, 0.34);
     --accent: #f0b429;
-    --art: 46vmin;
+    /* Shared layout: symmetric outer padding (top=bottom, left=right) and a
+       square art that fits whatever zone it's in — narrow or wide. */
+    --art: min(42vw, 80vh);
+    --pad-h: 5vw;
+    --pad-v: 5vh;
+    --gap: 4vmin;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -38,18 +43,20 @@
   }
 
   /* ============================ PLAYING ============================ */
-  #stage {
-    position: relative; z-index: 2; height: 100%; width: 100%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3.4vmin; padding: 5vmin; text-align: center;
+  /* Shared skeleton for BOTH screens: two equal zones, symmetric padding. */
+  #stage, #ambient {
+    position: fixed; inset: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr;
+    align-items: center; gap: var(--gap); padding: var(--pad-v) var(--pad-h);
   }
+  #stage { z-index: 2; }
   #art-wrap {
     width: var(--art); height: var(--art); border-radius: 2.4vmin; overflow: hidden;
     box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06) inset;
-    background: rgba(255,255,255,0.04); flex: 0 0 auto;
+    background: rgba(255,255,255,0.04); justify-self: center; align-self: center;
   }
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #info { display: flex; flex-direction: column; align-items: center; max-width: 92vw; min-width: 0; }
+  #info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; height: 100%; text-align: left; }
 
   #title {
     font-size: 5vmin; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; max-width: 100%;
@@ -64,32 +71,23 @@
   #stars .off { color: rgba(255,255,255,0.22); }
   .detail-hidden { display: none !important; }
 
-  #progress-wrap { width: min(var(--art), 86vw); margin-top: 0.6vmin; }
+  #progress-wrap { width: 100%; max-width: 70vmin; margin-top: 0.6vmin; }
   #wave { display: flex; align-items: center; gap: 0.5%; height: 7vmin; width: 100%; }
   #wave .bar { flex: 1 1 auto; border-radius: 999px; background: rgba(255,255,255,0.20); transition: background-color 0.25s linear; min-width: 0; }
   #wave .bar.played { background: var(--accent); }
   #times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 2vmin; color: var(--muted); margin-top: 0.8vmin; }
-  #nowstats { margin-top: 0.4vmin; font-size: 1.9vmin; color: var(--dim); font-weight: 500; text-align: center; }
+  #nowstats { margin-top: 0.4vmin; font-size: 1.9vmin; color: var(--dim); font-weight: 500; text-align: left; }
 
-  /* Landscape: art LEFT, info RIGHT */
+  /* Landscape: larger type. Layout is handled by the shared zone grid above. */
   @media (orientation: landscape) {
-    :root { --art: 60vmin; }
-    #stage { flex-direction: row; justify-content: flex-start; gap: 6vmin; padding: 6vmin 7vmin; text-align: left; }
-    #info { align-items: flex-start; max-width: 46vw; }
     #title { font-size: 6vmin; }
     #artist { font-size: 3.8vmin; }
     #album { font-size: 2.7vmin; }
-    #progress-wrap { width: 44vw; max-width: 70vmin; }
-    #nowstats { text-align: left; }
   }
 
   /* ============================ AMBIENT (paused / idle) ============================ */
-  #ambient {
-    position: fixed; inset: 0; z-index: 3;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 5vmin; padding: 5vmin; text-align: center;
-  }
-  #aleft { display: flex; flex-direction: column; align-items: center; gap: 1vmin; flex: 0 0 auto; }
+  #ambient { z-index: 3; }
+  #aleft { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1vmin; min-width: 0; height: 100%; text-align: left; }
   #aclock { font-size: 15vmin; font-weight: 200; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
   #astate { font-size: 2.6vmin; color: var(--muted); font-weight: 500; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #totals2 { font-size: 2.2vmin; color: var(--dim); margin-top: 0.6vmin; }
@@ -99,7 +97,7 @@
   #aweather .wsep { opacity: 0.38; margin: 0 0.9vmin; }
   #aweather .wt { color: var(--fg); font-weight: 600; }
 
-  #aright { display: flex; flex-direction: column; gap: 3.2vmin; width: 100%; max-width: 92vw; }
+  #aright { display: flex; flex-direction: column; justify-content: center; gap: 2.6vmin; min-width: 0; height: 100%; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
   .sec h3 { font-size: 1.9vmin; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin-bottom: 1.2vmin; font-weight: 700; }
   .rowlist { display: flex; flex-direction: column; gap: 0.9vmin; }
@@ -114,10 +112,20 @@
   .alb .c { font-size: 1.6vmin; color: var(--dim); }
 
   @media (orientation: landscape) {
-    #ambient { flex-direction: row; justify-content: flex-start; gap: 6vmin; padding: 6vmin 7vmin; text-align: left; }
-    #aleft { align-items: flex-start; }
-    #aright { max-width: 54vw; }
     #albumrow { justify-content: flex-start; }
+  }
+
+  /* Portrait / narrow: stack the two zones vertically, centered. */
+  @media (orientation: portrait) {
+    :root { --art: min(82vw, 40vh); --gap: 3vmin; }
+    #stage, #ambient {
+      grid-template-columns: 1fr; grid-template-rows: auto auto;
+      align-content: center; align-items: start; justify-items: center;
+    }
+    #info, #aleft { align-items: center; text-align: center; height: auto; }
+    #aright { height: auto; }
+    #nowstats { text-align: center; }
+    #albumrow { justify-content: center; }
   }
 
   #pausetag {
@@ -169,10 +177,8 @@
       <div id="totals2"></div>
     </div>
     <div id="aright">
-      <div class="twocol">
-        <div class="sec"><h3>Top Artists</h3><div class="rowlist" id="top-artists"></div></div>
-        <div class="sec"><h3>Top Tracks</h3><div class="rowlist" id="top-tracks"></div></div>
-      </div>
+      <div class="sec"><h3>Top Artists</h3><div class="rowlist" id="top-artists"></div></div>
+      <div class="sec"><h3>Top Tracks</h3><div class="rowlist" id="top-tracks"></div></div>
       <div class="sec"><h3>Top Albums</h3><div id="albumrow"></div></div>
     </div>
   </section>
