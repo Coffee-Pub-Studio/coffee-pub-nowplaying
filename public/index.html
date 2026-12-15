@@ -186,6 +186,38 @@
   .bars .rk { width: 3.4vmin; flex: 0 0 auto; text-align: left; }
   .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
   .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
+  /* Top tracks: hero #1 + grid of the rest */
+  .trk { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 2.6vmin; }
+  .trk .hero { display: flex; gap: 2.4vmin; align-items: center; }
+  .trk .hero .th { width: 29vmin; height: 29vmin; border-radius: 1.2vmin; font-size: 7vmin; }
+  .trk .hero .hrk { position: absolute; left: 1vmin; top: 1vmin; z-index: 2; height: 3.8vmin; min-width: 3.8vmin; padding: 0 1.2vmin; box-sizing: border-box; border-radius: 2vmin; background: rgba(0,0,0,.62); color: var(--accent); font-weight: 800; font-size: 2.2vmin; display: flex; align-items: center; justify-content: center; }
+  .trk .hero .hw { position: relative; flex: 0 0 auto; }
+  .trk .hero .ht { font-size: 3.1vmin; font-weight: 700; line-height: 1.12; }
+  .trk .hero .ha { font-size: 2.1vmin; color: var(--muted); margin-top: 0.6vmin; }
+  .trk .hero .hn { font-size: 5.8vmin; font-weight: 800; color: var(--accent); line-height: 1; margin-top: 2vmin; }
+  .trk .hero .hn small { font-size: 1.7vmin; color: var(--dim); font-weight: 500; margin-left: 0.8vmin; }
+  .trk .rest { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2.4vmin 1.1vmin; }
+  .trk .cb { display: flex; gap: 1vmin; align-items: center; min-width: 0; }
+  .trk .cb .r { font-size: 1.8vmin; color: var(--accent); font-weight: 800; width: 2.4vmin; flex: 0 0 auto; text-align: center; }
+  .trk .cb .th { width: 7.8vmin; height: 7.8vmin; border-radius: 0.7vmin; font-size: 2.2vmin; }
+  .trk .cb .tx { min-width: 0; }
+  .trk .cb .t { font-size: 1.5vmin; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .trk .cb .a { font-size: 1.2vmin; color: var(--muted); margin-top: 0.2vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trk .cb .c { font-size: 1.2vmin; color: var(--dim); margin-top: 0.1vmin; }
+  .trk .th { flex: 0 0 auto; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #efe7d6; box-shadow: 0 0.4vmin 1.2vmin rgba(0,0,0,0.45); }
+  .trk .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Top artists: size-by-plays treemap */
+  .tree { position: relative; flex: 1 1 auto; min-height: 0; }
+  .tree .tile { position: absolute; box-sizing: border-box; }
+  .tree .tin { position: absolute; inset: 0.25vmin; border-radius: 1vmin; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 800; color: rgba(255,255,255,0.8); }
+  .tree .tin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tree .sh { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.8), rgba(0,0,0,.05) 62%); }
+  .tree .lb { position: absolute; left: 1.1vmin; right: 0.9vmin; bottom: 0.9vmin; }
+  .tree .nm { font-weight: 700; line-height: 1.1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree .ct { color: var(--accent); font-weight: 700; margin-top: 0.2vmin; }
+  .tree .rkb { position: absolute; left: 0.8vmin; top: 0.8vmin; min-width: 2.6vmin; height: 2.6vmin; padding: 0 0.7vmin; box-sizing: border-box; border-radius: 1.4vmin; background: rgba(0,0,0,.62); color: var(--accent); font-weight: 800; font-size: 1.5vmin; display: flex; align-items: center; justify-content: center; }
+  .tree .tile.sm .rkb { left: auto; right: 0.6vmin; top: 0.6vmin; }
+  .vert .tree { flex: none; height: 56vmin; width: 82vmin; max-width: 100%; }
   .vizbox svg { display: block; width: 100%; height: auto; }
   #days svg { height: 100%; }
   .vizbox .hc { fill: var(--accent); }
@@ -275,8 +307,8 @@
     <div id="aright">
       <div id="astate"></div>
       <div id="spages">
-        <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="rowlist bars" id="top-artists"></div></div>
-        <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="rowlist bars" id="top-tracks"></div></div>
+        <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="tree" id="top-artists"></div></div>
+        <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="trk" id="top-tracks"></div></div>
         <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div id="albumrow"></div></div>
         <div class="spage sec" id="pg-activity">
           <div id="blk-heat"><h3>When you listen</h3><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
@@ -578,6 +610,66 @@
     });
   }
   function escapeHtml(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  // ---- top tracks: hero #1 + the rest ----
+  function trackHero(container,list){
+    var sig=JSON.stringify(list||[]); if(container._sig===sig) return; container._sig=sig;
+    container.innerHTML='';
+    if(!list||!list.length) return;
+    var h=list[0], hero=document.createElement('div'); hero.className='hero';
+    var hw=document.createElement('div'); hw.className='hw';
+    var hr=document.createElement('span'); hr.className='hrk'; hr.textContent='1';
+    hw.appendChild(thumbEl(h,'track')); hw.appendChild(hr);
+    var tx=document.createElement('div');
+    tx.innerHTML='<div class="ht">'+escapeHtml(h.title||'')+'</div><div class="ha">'+escapeHtml(h.artist||'')+'</div><div class="hn">'+h.count+'<small>plays</small></div>';
+    hero.appendChild(hw); hero.appendChild(tx); container.appendChild(hero);
+    var rest=document.createElement('div'); rest.className='rest';
+    list.slice(1).forEach(function(x,i){
+      var c=document.createElement('div'); c.className='cb';
+      var r=document.createElement('span'); r.className='r'; r.textContent=i+2;
+      var t=document.createElement('div'); t.className='tx';
+      t.innerHTML='<div class="t">'+escapeHtml(x.title||'')+'</div><div class="a">'+escapeHtml(x.artist||'')+'</div><div class="c">'+x.count+' plays</div>';
+      c.appendChild(r); c.appendChild(thumbEl(x,'track')); c.appendChild(t); rest.appendChild(c);
+    });
+    container.appendChild(rest);
+  }
+  // ---- top artists: treemap, tile area ~ plays ----
+  function squarify(items,x,y,w,h,out){
+    if(!items.length||w<=0||h<=0) return;
+    var tot=0,k; for(k=0;k<items.length;k++) tot+=items[k].v;
+    var short=Math.min(w,h), row=[], best=1e9, i=0;
+    function worst(r){ var sum=0,j; for(j=0;j<r.length;j++) sum+=r[j].v; var side=sum/tot*w*h/short, m=0; for(j=0;j<r.length;j++){ var l=r[j].v/sum*short; m=Math.max(m,side/l,l/side); } return m; }
+    while(i<items.length){ var t=row.concat([items[i]]), wst=worst(t); if(row.length&&wst>best) break; row=t; best=wst; i++; }
+    var s2=0; for(k=0;k<row.length;k++) s2+=row[k].v;
+    var side=s2/tot*w*h/short, o=0;
+    row.forEach(function(e){ var l=e.v/s2*short; if(w>=h) out.push({e:e,x:x,y:y+o,w:side,h:l}); else out.push({e:e,x:x+o,y:y,w:l,h:side}); o+=l; });
+    var rest=items.slice(i);
+    if(w>=h) squarify(rest,x+side,y,w-side,h,out); else squarify(rest,x,y+side,w,h-side,out);
+  }
+  function layoutTree(c){
+    var list=c._list; if(!list||!list.length) return;
+    var W=c.clientWidth,H=c.clientHeight; if(W<50||H<50) return;
+    var key=W+'x'+H; if(c._lk===key&&c._built) return; c._lk=key; c._built=true;
+    var out=[]; squarify(list.map(function(a,i){return{a:a,i:i,v:Math.max(1,a.count||1)};}),0,0,W,H,out);
+    c.innerHTML='';
+    out.forEach(function(o){
+      var a=o.e.a, t=document.createElement('div'); t.className='tile'+(o.h<H*0.12?' sm':'');
+      t.style.cssText='left:'+o.x+'px;top:'+o.y+'px;width:'+o.w+'px;height:'+o.h+'px';
+      var fs=Math.max(12,Math.min(38,Math.sqrt(o.w*o.h)/11));
+      var tin=document.createElement('div'); tin.className='tin';
+      function ph(){ tin.style.background=artGradientCss(a.name,''); tin.insertBefore(document.createTextNode(monoInitials(a.name)),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
+      if(a.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(a.thumb); tin.appendChild(im); } else ph();
+      var sh=document.createElement('div'); sh.className='sh'; tin.appendChild(sh);
+      var rk=document.createElement('span'); rk.className='rkb'; rk.textContent=o.e.i+1; tin.appendChild(rk);
+      var lb=document.createElement('div'); lb.className='lb';
+      lb.innerHTML='<div class="nm" style="font-size:'+fs+'px">'+escapeHtml(a.name||'')+'</div><div class="ct" style="font-size:'+Math.max(11,fs-4)+'px">'+a.count+' plays</div>';
+      tin.appendChild(lb); t.appendChild(tin); c.appendChild(t);
+    });
+  }
+  function artistTree(c,list){
+    var sig=JSON.stringify(list||[]); if(c._sig!==sig){ c._sig=sig; c._list=list; c._built=false; c.innerHTML=''; }
+    if(!c._ro && typeof ResizeObserver!=='undefined'){ c._ro=new ResizeObserver(function(){ c._built=false; layoutTree(c); }); c._ro.observe(c); }
+    layoutTree(c);
+  }
   function renderAlbums(list){
     el.albumrow.innerHTML='';
     (list||[]).forEach(function(a){
@@ -653,8 +745,8 @@
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
-        rowItems(el.topArtists,(s.topArtists||[]).slice(0,10),'artist');
-        rowItems(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
+        artistTree(el.topArtists,(s.topArtists||[]).slice(0,10));
+        trackHero(el.topTracks,(s.topTracks||[]).slice(0,10));
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
         lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
@@ -663,7 +755,7 @@
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
       }else{
         statsReady=false; setPages({});
-        el.topArtists.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">Gathering stats…</span></div>';
+        el.topArtists.innerHTML='<div style="color:var(--dim);font-size:2.3vmin">Gathering stats…</div>'; el.topArtists._list=null;
         el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent=''; el.topArtists._sig=''; el.topTracks._sig='';
       }
     }catch(e){/* keep last */}
