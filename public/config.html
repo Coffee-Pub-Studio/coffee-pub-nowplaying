@@ -116,6 +116,13 @@
           <input type="number" class="grace" min="0" max="600" step="1">
         </div>
         <div class="f">
+          <label class="lbl">Now‑playing style</label>
+          <select class="npStyle">
+            <option value="standard">Standard — album cover</option>
+            <option value="lp">Rotating LP — spinning record</option>
+          </select>
+        </div>
+        <div class="f">
           <label class="lbl">Album placeholder (no cover art)</label>
           <select class="artStyle">
             <option value="monogram">Monogram — initials on a gradient</option>
@@ -162,7 +169,7 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram'};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard'};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -210,6 +217,7 @@
       $('.lite',node).checked=!!d.lite;
       $('.clockStyle',node).value=d.clockStyle==='rounded'?'rounded':'default';
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
+      $('.npStyle',node).value=d.npStyle==='lp'?'lp':'standard';
       $('.tiles',node).value=String(d.tiles||9);
       $('.overlayColor',node).value=d.overlayColor||'#000000';
       var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
@@ -218,6 +226,7 @@
       $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
       $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
       $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
+      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=e.target.value==='lp'?'lp':'standard'; });
       $('.tiles',node).addEventListener('change',function(e){ d.tiles=parseInt(e.target.value,10)||9; });
       $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
       $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
