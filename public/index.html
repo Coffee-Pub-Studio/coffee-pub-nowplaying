@@ -983,12 +983,13 @@
     {n:'blue',a:'#4a6a8a',b:'#1d3248'},{n:'red',a:'#d23a40',b:'#7e1219'},{n:'green',a:'#58685f',b:'#27322c'}
   ];
   function updatePhone(pct,off,dur){
-    var f=document.getElementById('ph-fill'), k=document.getElementById('ph-knob'); if(!f||!k) return;
-    var x0=32.5, w=35, x=x0+w*Math.max(0,Math.min(1,pct||0));
-    f.setAttribute('x2',x.toFixed(2)); k.setAttribute('cx',x.toFixed(2));
+    var w=document.getElementById('ph-wave'); if(!w) return;
+    var bars=w.children, n=bars.length, k=Math.floor(n*Math.max(0,Math.min(1,pct||0)));
+    if(w._k!==k){ w._k=k; var h=(current&&current.thumb)?artHues(current.artist,current.album).h2:20;
+      for(var i=0;i<n;i++) bars[i].setAttribute('fill', i<k ? 'hsl('+h+',70%,72%)' : 'rgba(255,255,255,0.3)'); }
     var a=document.getElementById('ph-el'), b=document.getElementById('ph-rem');
     if(a) a.textContent=fmt(off||0);
-    if(b) b.textContent=dur?('-'+fmt(Math.max(0,dur-(off||0)))):'';
+    if(b) b.textContent=dur?fmt(dur):'';
   }
   function buildPhone(d){
     var FONT='-apple-system,"SF Pro Text","Helvetica Neue","Segoe UI",Arial,sans-serif';
@@ -1000,45 +1001,61 @@
     var paused=(d.state==='paused');
     var defs=
       '<linearGradient id="phfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+fr.a+'"/><stop offset="0.5" stop-color="'+fr.b+'"/><stop offset="1" stop-color="'+fr.a+'"/></linearGradient>'+
-      '<linearGradient id="phbg" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="hsl('+g.h1+',45%,30%)"/><stop offset="1" stop-color="hsl('+g.h2+',40%,10%)"/></linearGradient>'+
+      '<linearGradient id="phbg" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="hsl('+g.h1+',32%,20%)"/><stop offset="1" stop-color="hsl('+g.h2+',28%,8%)"/></linearGradient>'+
       '<linearGradient id="phgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.14)"/><stop offset="0.38" stop-color="rgba(255,255,255,0.03)"/><stop offset="0.39" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
       '<clipPath id="phsc"><rect x="28.4" y="3.4" width="43.2" height="93.2" rx="6"/></clipPath>'+
-      '<clipPath id="phart"><rect x="32.5" y="13" width="35" height="35" rx="1.8"/></clipPath>'+
+      '<clipPath id="phart"><rect x="30.4" y="11" width="39.2" height="39.2" rx="1.2"/></clipPath>'+
       '<filter id="phsh" x="-20%" y="-8%" width="140%" height="120%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
       '<filter id="phas" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.3" flood-color="#000" flood-opacity="0.5"/></filter>';
-    var art= d.thumb ? '<rect x="32.5" y="13" width="35" height="35" rx="1.8" fill="#111" filter="url(#phas)"/><image href="'+artUrl(d.thumb)+'" x="32.5" y="13" width="35" height="35" preserveAspectRatio="xMidYMid slice" clip-path="url(#phart)"/>'
-      : '<rect x="32.5" y="13" width="35" height="35" rx="1.8" fill="hsl('+g.h1+',50%,32%)" filter="url(#phas)"/><circle cx="50" cy="30.5" r="10" fill="hsl('+g.h2+',60%,55%)" opacity="0.6"/>';
-    var tx=32.5, W='rgba(255,255,255,';
+    var art= d.thumb ? '<rect x="30.4" y="11" width="39.2" height="39.2" rx="1.2" fill="#111" filter="url(#phas)"/><image href="'+artUrl(d.thumb)+'" x="30.4" y="11" width="39.2" height="39.2" preserveAspectRatio="xMidYMid slice" clip-path="url(#phart)"/>'
+      : '<rect x="30.4" y="11" width="39.2" height="39.2" rx="1.2" fill="hsl('+g.h1+',50%,32%)" filter="url(#phas)"/><circle cx="50" cy="30.6" r="11" fill="hsl('+g.h2+',60%,55%)" opacity="0.6"/>';
+    var W='rgba(255,255,255,', NB=36, wv='', wr=mulberry32(seedFrom((d.title||'')+'|'+(d.album||'')+'|wv'));
+    for(var wi=0;wi<NB;wi++){ var env=0.45+0.55*Math.sin(Math.PI*(wi+0.5)/NB), hh=Math.max(0.5,(0.25+wr()*0.75)*env*5.2); wv+='<rect x="'+(37+wi*0.75).toFixed(2)+'" y="'+(56-hh/2).toFixed(2)+'" width="0.5" height="'+hh.toFixed(2)+'" rx="0.25" fill="'+W+'0.3)"/>'; }
+    var stars=Math.max(0,Math.min(5,Math.round((d.rating||0)/2))), starStr='';
+    for(var si=0;si<5;si++) starStr+='<tspan fill="'+(si<stars?'#f2f2f2':W+'0.28)')+'">★</tspan>';
+    var fmtTxt=(d.format||'').toUpperCase(), brTxt=d.bitrate?(d.bitrate+' kbps'):'';
     var play = paused
-      ? '<polygon points="48.2,73.2 48.2,81.2 54.6,77.2" fill="#fff"/>'
-      : '<rect x="47.6" y="73" width="1.9" height="8.4" rx="0.5" fill="#fff"/><rect x="51.5" y="73" width="1.9" height="8.4" rx="0.5" fill="#fff"/>';
+      ? '<polygon points="48.6,79.4 48.6,86.6 54.4,83" fill="#fff"/>'
+      : '<rect x="47.8" y="79.3" width="1.7" height="7.4" rx="0.4" fill="#fff"/><rect x="50.6" y="79.3" width="1.7" height="7.4" rx="0.4" fill="#fff"/>';
     var screen=
       '<rect x="28.4" y="3.4" width="43.2" height="93.2" rx="6" fill="url(#phbg)"/>'+
       '<g clip-path="url(#phsc)">'+
-        // status bar
-        '<text x="34" y="7.6" font-family="'+FONT+'" font-size="2.4" font-weight="600" fill="#fff">9:41</text>'+
-        '<rect x="43.8" y="4.4" width="12.4" height="3.4" rx="1.7" fill="#000"/>'+
-        '<g fill="#fff"><rect x="60" y="6.6" width="0.7" height="1" rx="0.2"/><rect x="61.1" y="6.1" width="0.7" height="1.5" rx="0.2"/><rect x="62.2" y="5.6" width="0.7" height="2" rx="0.2"/><rect x="63.3" y="5.1" width="0.7" height="2.5" rx="0.2"/></g>'+
-        '<rect x="65.4" y="5.2" width="4" height="2.2" rx="0.7" fill="none" stroke="'+W+'0.6)" stroke-width="0.25"/><rect x="65.8" y="5.6" width="2.9" height="1.4" rx="0.4" fill="#fff"/>'+
-        '<rect x="46" y="9.6" width="8" height="0.7" rx="0.35" fill="'+W+'0.35)"/>'+
+        // status bar (Android style, punch-hole camera)
+        '<text x="31.4" y="7.4" font-family="'+FONT+'" font-size="2.2" font-weight="500" fill="#fff">14:00</text>'+
+        '<circle cx="50" cy="5.6" r="1.1" fill="#000"/>'+
+        '<text x="57" y="7.4" text-anchor="end" font-family="'+FONT+'" font-size="1.9" font-weight="500" fill="#fff">LTE</text>'+
+        '<polygon points="57.8,7.6 60,7.6 60,5.4" fill="#fff"/>'+
+        '<rect x="61.4" y="5.3" width="1.5" height="2.5" rx="0.3" fill="#fff"/><text x="70.6" y="7.4" text-anchor="end" font-family="'+FONT+'" font-size="1.9" font-weight="500" fill="#fff">100%</text>'+
+        '<rect x="46" y="9.2" width="8" height="0.7" rx="0.35" fill="'+W+'0.4)"/>'+
         art+
-        '<text x="'+tx+'" y="55.6" font-family="'+FONT+'" font-size="'+fit(title,3.5,35).toFixed(2)+'" font-weight="700" fill="#fff">'+esc(title)+'</text>'+
-        '<text x="'+tx+'" y="59.6" font-family="'+FONT+'" font-size="'+fit(artist,3,35).toFixed(2)+'" fill="'+W+'0.62)">'+esc(artist)+'</text>'+
-        '<line x1="'+tx+'" y1="65" x2="67.5" y2="65" stroke="'+W+'0.28)" stroke-width="0.7" stroke-linecap="round"/>'+
-        '<line id="ph-fill" x1="'+tx+'" y1="65" x2="'+tx+'" y2="65" stroke="#fff" stroke-width="0.7" stroke-linecap="round"/>'+
-        '<circle id="ph-knob" cx="'+tx+'" cy="65" r="0.95" fill="#fff"/>'+
-        '<text id="ph-el" x="'+tx+'" y="68.8" font-family="'+FONT+'" font-size="2.2" fill="'+W+'0.55)">0:00</text>'+
-        '<text id="ph-rem" x="67.5" y="68.8" text-anchor="end" font-family="'+FONT+'" font-size="2.2" fill="'+W+'0.55)"></text>'+
+        // waveform seek bar with elapsed / total at the ends
+        '<text id="ph-el" x="31" y="56.7" font-family="'+FONT+'" font-size="2" fill="'+W+'0.8)">0:00</text>'+
+        '<text id="ph-rem" x="69" y="56.7" text-anchor="end" font-family="'+FONT+'" font-size="2" fill="'+W+'0.8)"></text>'+
+        '<g id="ph-wave">'+wv+'</g>'+
+        // artist / title / album, centred like Plexamp
+        '<text x="50" y="63.4" text-anchor="middle" font-family="'+FONT+'" font-size="'+fit(artist,2.7,38).toFixed(2)+'" fill="'+W+'0.85)">'+esc(artist)+'</text>'+
+        '<text x="50" y="67.2" text-anchor="middle" font-family="'+FONT+'" font-size="'+fit(title,3,38).toFixed(2)+'" font-weight="700" fill="#fff">'+esc(title)+'</text>'+
+        '<text x="50" y="70.8" text-anchor="middle" font-family="'+FONT+'" font-size="'+fit(trunc(d.album,34),2.5,38).toFixed(2)+'" fill="'+W+'0.55)">'+esc(trunc(d.album,34))+'</text>'+
+        // format, stars, bitrate
+        '<text x="35" y="76.2" text-anchor="middle" font-family="'+FONT+'" font-size="2" fill="'+W+'0.45)">'+esc(fmtTxt)+'</text>'+
+        '<text x="50" y="76.4" text-anchor="middle" font-family="'+FONT+'" font-size="2.7" letter-spacing="0.3">'+starStr+'</text>'+
+        '<text x="65" y="76.2" text-anchor="middle" font-family="'+FONT+'" font-size="2" fill="'+W+'0.45)">'+esc(brTxt)+'</text>'+
         // transport
-        '<g fill="#fff"><polygon points="41.4,73.4 41.4,81 35.6,77.2"/><rect x="34.2" y="73.4" width="1.2" height="7.6"/></g>'+
-        '<g fill="#fff" transform="translate(0 0)">'+play+'</g>'+
-        '<g fill="#fff"><polygon points="58.6,73.4 58.6,81 64.4,77.2"/><rect x="64.6" y="73.4" width="1.2" height="7.6"/></g>'+
-        // volume
-        '<g fill="'+W+'0.5)"><polygon points="32.5,86.4 33.8,86.4 35.4,85 35.4,89 33.8,87.6 32.5,87.6"/></g>'+
-        '<line x1="37.6" y1="86.8" x2="62.5" y2="86.8" stroke="'+W+'0.28)" stroke-width="0.7" stroke-linecap="round"/><line x1="37.6" y1="86.8" x2="52" y2="86.8" stroke="'+W+'0.8)" stroke-width="0.7" stroke-linecap="round"/>'+
-        '<polygon points="64.2,86.4 65.5,86.4 67.1,85 67.1,89 65.5,87.6 64.2,87.6" fill="'+W+'0.5)"/>'+
-        // home indicator
-        '<rect x="43" y="93.2" width="14" height="0.8" rx="0.4" fill="#fff"/>'+
+        '<circle cx="50" cy="83" r="5" fill="'+W+'0.16)"/>'+play+
+        '<g fill="#fff"><polygon points="40.4,80.6 40.4,85.4 36.4,83"/><rect x="34.6" y="80.6" width="1.1" height="4.8"/></g>'+
+        '<g fill="#fff"><polygon points="59.6,80.6 59.6,85.4 63.6,83"/><rect x="64.3" y="80.6" width="1.1" height="4.8"/></g>'+
+        // bottom tool row: queue, visualiser, shuffle (active), more, repeat, home, cast
+        '<g stroke="'+W+'0.7)" stroke-width="0.35" stroke-linecap="round" fill="none" transform="translate(0 -1.6)">'+
+          '<path d="M31.6 90 H34.6 M31.6 91.5 H34.6 M31.6 93 H33.4"/>'+
+          '<rect x="36.4" y="89.8" width="3" height="3" rx="0.6"/><circle cx="37.9" cy="91.3" r="0.6"/>'+
+          '<path d="M44.8 90.4 H46.2 L48.8 93 H49.8 M44.8 93 H46.2 L48.8 90.4 H49.8"/>'+
+          '<path d="M55 91.5 h0.1 M56 91.5 h0.1 M57 91.5 h0.1"/>'+
+          '<path d="M61 90.4 H64 Q65 90.4 65 91.4 V92 M61 93 H64 M62 89.6 L61 90.4 L62 91.2"/>'+
+          '<path d="M67.4 93 V90 H69.4 V93 Z"/>'+
+        '</g>'+
+        '<rect x="43.2" y="87.4" width="7.4" height="4.8" rx="1.1" fill="'+W+'0.14)"/>'+
+        // gesture bar
+        '<rect x="43" y="94.9" width="14" height="0.8" rx="0.4" fill="#fff"/>'+
         '<rect x="28.4" y="3.4" width="43.2" height="93.2" fill="url(#phgl)"/>'+
       '</g>';
     var body=
