@@ -109,7 +109,9 @@
   #analog .blade { fill: #efe7d6; stroke: rgba(0,0,0,0.42); stroke-width: 0.6; stroke-linejoin: round; }
   #hsec .sln { stroke: #7c2f2f; stroke-width: 1.0; stroke-linecap: round; }
   #hsec .swt { fill: #7c2f2f; stroke: rgba(0,0,0,0.3); stroke-width: 0.3; }
-  #analog .dot { stroke: rgba(0,0,0,0.3); stroke-width: 0.4; }
+  /* Small cream hub with a subtle inner pin — no chrome. */
+  #analog .dot { fill: #efe7d6; stroke: rgba(0,0,0,0.4); stroke-width: 0.4; }
+  #analog .pin { fill: #b2a789; }
   #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
   .lite #hsec { display: none; }
   /* Playback status line — lives in the right zone for now (zone rework pending). */
@@ -203,18 +205,12 @@
         <div id="mosaic"></div>
         <div id="clockscrim"></div>
         <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <radialGradient id="hubgrad" cx="38%" cy="32%" r="78%">
-              <stop offset="0%" stop-color="#fdfeff"/>
-              <stop offset="45%" stop-color="#c7ccd4"/>
-              <stop offset="100%" stop-color="#5f646d"/>
-            </radialGradient>
-          </defs>
           <g id="ticks"></g>
-          <g id="hhour" class="hand"><polygon class="blade" points="50,26 52.6,40 51.2,52 48.8,52 47.4,40"/></g>
-          <g id="hmin" class="hand"><polygon class="blade" points="50,17 52.3,34 51.1,52 48.9,52 47.7,34"/></g>
-          <g id="hsec" class="hand"><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/><line class="sln" x1="50" y1="49" x2="50" y2="16"/></g>
-          <circle class="dot" cx="50" cy="50" r="4.0" fill="url(#hubgrad)" />
+          <g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/></g>
+          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/></g>
+          <g id="hsec" class="hand"><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/><line class="sln" x1="50" y1="52" x2="50" y2="3"/></g>
+          <circle class="dot" cx="50" cy="50" r="2.8" />
+          <circle class="pin" cx="50" cy="50" r="1.0" />
         </svg>
         <div id="aweather"></div>
         <div id="digital">--:--</div>
