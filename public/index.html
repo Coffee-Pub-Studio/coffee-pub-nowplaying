@@ -238,8 +238,9 @@
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
-  // Clock mosaic density (?tiles=1|9|25): single cover, 3x3 (default), or 5x5.
-  var TILES = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 9; })();
+  // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
+  var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();
+  var TILES = TILES_FROM_URL || 9;
   var GRID = Math.round(Math.sqrt(TILES)); // 1, 3, or 5 per side
   function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
@@ -250,12 +251,12 @@
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
     ambient: $('ambient'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
-    digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'),
+    digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), albumrow: $('albumrow'),
     pausetag: $('pausetag'),
   };
 
-  var current = {}, localOffset = 0, lastTickTs = 0, playing = false, bars = [];
+  var current = {}, localOffset = 0, lastTickTs = 0, playing = false, bars = [], lastMosaic = [];
 
   function fmt(ms) { if (!ms || ms < 0) ms = 0; var s = Math.floor(ms/1000), m = Math.floor(s/60); s %= 60; return m + ':' + (s<10?'0':'') + s; }
   function sameTrack(a, b) { return a && b && a.title===b.title && a.artist===b.artist && a.album===b.album; }
@@ -346,7 +347,7 @@
         rowItems(el.topTracks,s.topTracks,true);
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
-        renderMosaic(s.mosaic);
+        lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
       }else{
         statsReady=false;
         el.topArtists.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">Gathering stats…</span></div>';
@@ -449,6 +450,26 @@
     }
   }
 
+  // ---- display config (clock tiles + album overlay), set in /config ----
+  function hexToRgb(h){ h=String(h||'').replace('#',''); if(h.length===3)h=h.replace(/(.)/g,'$1$1'); var n=parseInt(h,16); if(!isFinite(n))return[0,0,0]; return [(n>>16)&255,(n>>8)&255,n&255]; }
+  function applyOverlay(color,op){
+    if(!el.clockscrim)return;
+    var rgb=hexToRgb(color), base=Math.max(0,Math.min(1,isFinite(op)?op:0.5));
+    function c(m){ return 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+Math.min(1,base*m).toFixed(3)+')'; }
+    // Keep the centre lighter than the edge so the hands stay legible.
+    el.clockscrim.style.background='radial-gradient(circle at 50% 46%, '+c(0.52)+' 0%, '+c(1.0)+' 60%, '+c(1.48)+' 100%)';
+  }
+  function applyDisplay(d){
+    d=d||{};
+    if(!TILES_FROM_URL && (d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.round(Math.sqrt(TILES)); }
+    applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
+    renderMosaic(lastMosaic);
+  }
+  function loadDisplayConfig(){
+    fetch('/api/config',{cache:'no-store'}).then(function(r){return r.json();})
+      .then(function(c){ applyDisplay(c&&c.display); }).catch(function(){ applyDisplay(null); });
+  }
+
   async function poll(){
     try{
       var res=await fetch(api('/api/nowplaying'),{cache:'no-store'});var d=await res.json();
@@ -466,7 +487,7 @@
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
 
-  buildTicks(); renderMosaic([]);
+  buildTicks(); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);

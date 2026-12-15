@@ -52,7 +52,10 @@ const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
-let config = { users: [], defaultUserId: null, display: { pauseGraceMs: 20000, lite: false } };
+function defaultDisplay() {
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5 };
+}
+let config = { users: [], defaultUserId: null, display: defaultDisplay() };
 
 function configPath() { return DATA_DIR ? path.join(DATA_DIR, 'config.json') : ''; }
 function slug(s) {
@@ -66,7 +69,7 @@ function uniqueId(base, taken) {
 }
 
 function normalizeConfig(raw) {
-  const out = { users: [], defaultUserId: null, display: { pauseGraceMs: 20000, lite: false } };
+  const out = { users: [], defaultUserId: null, display: defaultDisplay() };
   const taken = new Set();
   const users = Array.isArray(raw && raw.users) ? raw.users : [];
   for (const u of users) {
@@ -90,9 +93,15 @@ function normalizeConfig(raw) {
     });
   }
   if (raw && raw.display && typeof raw.display === 'object') {
-    const g = parseInt(raw.display.pauseGraceMs, 10);
+    const d = raw.display;
+    const g = parseInt(d.pauseGraceMs, 10);
     out.display.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
-    out.display.lite = !!raw.display.lite;
+    out.display.lite = !!d.lite;
+    const t = parseInt(d.tiles, 10);
+    out.display.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;
+    out.display.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
+    const o = parseFloat(d.overlayOpacity);
+    out.display.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
   }
   const def = raw && raw.defaultUserId;
   out.defaultUserId = out.users.some((x) => x.id === def) ? def : (out.users[0] ? out.users[0].id : null);
@@ -109,7 +118,7 @@ function seedConfigFromEnv() {
     accountId: process.env.PLEX_ACCOUNT_ID || null,
     weather: { enabled: false, lat: null, lon: null, label: '', unit: 'fahrenheit' },
   };
-  return normalizeConfig({ users: [user], defaultUserId: user.id, display: { pauseGraceMs: 20000, lite: false } });
+  return normalizeConfig({ users: [user], defaultUserId: user.id, display: defaultDisplay() });
 }
 
 function loadConfig() {

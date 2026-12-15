@@ -76,7 +76,25 @@
         <label class="chk"><input type="checkbox" id="lite" /> Lite mode by default (low‑power screens like a Pi 2)</label>
       </div>
     </div>
-    <div class="dim" style="margin-top:8px">These bake into each frame's link below. Orientation is set on the Pi itself (see KIOSK.md).</div>
+    <div class="row" style="margin-top:12px">
+      <div class="f">
+        <label class="lbl">Clock tiles (paused screen)</label>
+        <select id="tiles">
+          <option value="1">Single cover</option>
+          <option value="9">3 × 3 — 9 covers</option>
+          <option value="25">5 × 5 — 25 covers</option>
+        </select>
+      </div>
+      <div class="f">
+        <label class="lbl">Album overlay colour</label>
+        <input type="color" id="overlayColor" />
+      </div>
+      <div class="f">
+        <label class="lbl">Album overlay dimming (<span id="overlayPct">50</span>%)</label>
+        <input type="range" id="overlayOpacity" min="0" max="100" step="1" />
+      </div>
+    </div>
+    <div class="dim" style="margin-top:8px">Grace &amp; lite bake into each frame's link below; the clock tiles and overlay are saved on the server and apply to every screen. Orientation is set on the Pi itself (see KIOSK.md).</div>
   </div>
 </div>
 
@@ -130,7 +148,8 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var state={ users:[], defaultUserId:null, display:{pauseGraceMs:20000,lite:false}, canPersist:true };
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5};
+  var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
   function slug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'user'; }
@@ -201,6 +220,9 @@
   function gather(){
     state.display.pauseGraceMs=Math.max(0,(parseInt($('#grace').value,10)||0)*1000);
     state.display.lite=$('#lite').checked;
+    state.display.tiles=parseInt($('#tiles').value,10)||9;
+    state.display.overlayColor=$('#overlayColor').value||'#000000';
+    state.display.overlayOpacity=(parseInt($('#overlayOpacity').value,10)||0)/100;
     // default user: prefer a marked one, else first
     var def=state.users.find(function(x){return x._wantDefault;}) || state.users.find(function(x){return state.defaultUserId&&x.id===state.defaultUserId;});
     // read the checked radio
@@ -220,9 +242,13 @@
   function load(){
     fetch('/api/config').then(function(r){return r.json();}).then(function(c){
       state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'}};});
-      state.defaultUserId=c.defaultUserId; state.display=c.display||{pauseGraceMs:20000,lite:false}; state.canPersist=c.canPersist!==false;
+      state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;
       $('#grace').value=Math.round((state.display.pauseGraceMs||20000)/1000);
       $('#lite').checked=!!state.display.lite;
+      $('#tiles').value=String(state.display.tiles||9);
+      $('#overlayColor').value=state.display.overlayColor||'#000000';
+      var _op=Math.round((state.display.overlayOpacity!=null?state.display.overlayOpacity:0.5)*100);
+      $('#overlayOpacity').value=_op; $('#overlayPct').textContent=_op;
       $('#persistHint').style.display=state.canPersist?'none':'';
       if(!state.users.length) addUser(); else render();
       setStatus(state.users.length+' person(s) configured','');
@@ -247,6 +273,7 @@
   $('#save').addEventListener('click',save);
   $('#grace').addEventListener('input',render);
   $('#lite').addEventListener('change',function(){ state.display.lite=$('#lite').checked; render(); });
+  $('#overlayOpacity').addEventListener('input',function(){ $('#overlayPct').textContent=$('#overlayOpacity').value; });
   load();
 })();
 </script>
