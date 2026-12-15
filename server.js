@@ -387,7 +387,7 @@ async function refreshStatsFor(userId) {
       ready: true, timeframe: 'all-time',
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
-      topAlbums: topFromMap(albums, Math.min(TOP_N, 6)),
+      topAlbums: topFromMap(albums, TOP_N),
       mosaic: topFromMap(albums, 25).map((a) => a.thumb).filter(Boolean).slice(0, 25),
       totals: { plays: totalPlays, hours, artists: Object.keys(artists).length },
       activity: { heat, daily, dailyEnd: todayIdx },

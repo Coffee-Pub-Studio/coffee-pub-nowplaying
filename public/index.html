@@ -138,8 +138,6 @@
   .lite #hsec { display: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
-  #totals2 { font-size: 2.1vmin; color: var(--dim); margin-top: 1.6vmin; }
-  #totals2 b { color: var(--fg); font-weight: 700; }
   /* Weather sits in the upper-left of the clock face, diagonally opposite the time. */
   #aweather { position: absolute; left: 5.5%; top: 4.5%; max-width: 62%; text-align: left;
     font-size: 2.1vmin; color: rgba(239,231,214,0.95); line-height: 1.25;
@@ -149,9 +147,6 @@
   #aweather .wt { font-weight: 700; }
 
   #aright { display: flex; flex-direction: column; justify-content: space-between; gap: 2.6vmin; min-width: 0; height: var(--art); align-self: center; }
-  #afoot { display: flex; align-items: center; justify-content: space-between; gap: 3vmin; width: 100%; max-width: 76vmin; }
-  #afoot #pager { margin-top: 0; }
-  #afoot #totals2 { margin-top: 0; text-align: right; white-space: nowrap; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
   .sec h3 { font-size: 1.9vmin; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin-bottom: 1.2vmin; font-weight: 700; }
   .rowlist { display: flex; flex-direction: column; gap: 0.9vmin; }
@@ -159,11 +154,6 @@
   .it .rk { color: var(--accent); font-weight: 700; flex: 0 0 auto; width: 2.4vmin; text-align: right; }
   .it .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; text-align: left; }
   .it .ct { color: var(--dim); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
-  #albumrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vmin; width: 100%; }
-  .alb { min-width: 0; }
-  .alb img { width: 100%; aspect-ratio: 1; height: auto; border-radius: 1.2vmin; object-fit: cover; background: rgba(255,255,255,0.06); display: block; }
-  .alb .t { font-size: 1.7vmin; color: var(--muted); margin-top: 0.7vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .alb .c { font-size: 1.6vmin; color: var(--dim); }
   /* Rotating stats pages: all stacked in one grid cell so the layout never reflows between pages. */
   #spages { display: grid; width: 100%; max-width: 76vmin; flex: 1 1 auto; min-height: 0; }
   .spage.sec { display: flex; flex-direction: column; min-height: 0; }
@@ -172,9 +162,6 @@
   .spage { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
   .spage.on { opacity: 1; visibility: visible; transition: opacity 0.6s ease; }
   .lite .spage, .lite .spage.on { transition: none; }
-  #pager { display: flex; gap: 1vmin; margin-top: 0.4vmin; min-height: 1vmin; }
-  #pager i { width: 1vmin; height: 1vmin; border-radius: 50%; background: rgba(255,255,255,0.22); display: block; }
-  #pager i.on { background: var(--accent); }
   .bars { gap: 1.5vmin; }
   .bars .it { display: flex; align-items: center; gap: 1.4vmin; }
   .bars .bd { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.55vmin; }
@@ -189,30 +176,6 @@
   .bars .rk { width: 3.4vmin; flex: 0 0 auto; text-align: left; }
   .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
   .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
-  /* Top tracks: hero #1 + grid of the rest. Sized in "u" = 1% of the art square so it always fits the zone beside it. */
-  .trk { --u: calc(var(--art) / 100); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: calc(3.8 * var(--u)); }
-  .trk .hero { display: flex; gap: calc(3 * var(--u)); align-items: center; }
-  .trk .hero .th { width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: calc(1.6 * var(--u)); font-size: calc(8 * var(--u)); }
-  .trk .hero .hw { position: relative; flex: 0 0 auto; }
-  .trk .rkb, .trk .hero .hrk { position: absolute; left: calc(1 * var(--u)); top: calc(1 * var(--u)); z-index: 2; box-sizing: border-box; border-radius: 999px; background: rgba(0,0,0,.62); color: var(--accent); font-weight: 800; display: flex; align-items: center; justify-content: center; }
-  .trk .hero .hrk { height: calc(5 * var(--u)); min-width: calc(5 * var(--u)); padding: 0 calc(1.4 * var(--u)); font-size: calc(2.9 * var(--u)); }
-  .trk .rkb { height: calc(3.6 * var(--u)); min-width: calc(3.6 * var(--u)); padding: 0 calc(0.9 * var(--u)); font-size: calc(2.1 * var(--u)); left: calc(0.6 * var(--u)); top: calc(0.6 * var(--u)); }
-  .trk .hero .ht { font-size: calc(4.2 * var(--u)); font-weight: 700; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .trk .hero .hw + div { min-width: 0; }
-  .trk .hero .ha { font-size: calc(2.8 * var(--u)); color: var(--muted); margin-top: calc(0.8 * var(--u)); }
-  .trk .hero .hn { font-size: calc(7.4 * var(--u)); font-weight: 800; color: var(--accent); line-height: 1; margin-top: calc(2.4 * var(--u)); }
-  .trk .hero .hn small { font-size: calc(2.3 * var(--u)); color: var(--dim); font-weight: 500; margin-left: calc(1 * var(--u)); }
-  .trk .rest { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: calc(3.8 * var(--u)) calc(1.8 * var(--u)); }
-  .trk .cb { display: flex; gap: calc(1.4 * var(--u)); align-items: center; min-width: 0; }
-  .trk .cb .tw { position: relative; flex: 0 0 auto; }
-  .trk .cb .th { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: calc(1.1 * var(--u)); font-size: calc(3.4 * var(--u)); }
-  .trk .cb .tx { min-width: 0; }
-  .trk .cb .t { font-size: calc(2.3 * var(--u)); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .trk .cb .a { font-size: calc(1.7 * var(--u)); color: var(--muted); margin-top: calc(0.3 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .trk .cb .c { font-size: calc(1.7 * var(--u)); color: var(--dim); margin-top: calc(0.1 * var(--u)); }
-  .trk .th { flex: 0 0 auto; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #efe7d6; box-shadow: 0 0.4vmin 1.2vmin rgba(0,0,0,0.45); }
-  .trk .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  /* Top artists: size-by-plays treemap */
   .tree { position: relative; flex: 1 1 auto; min-height: 0; }
   .tree .tile { position: absolute; box-sizing: border-box; }
   .tree .tin { position: absolute; inset: 0.25vmin; border-radius: 1vmin; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 800; color: rgba(255,255,255,0.8); }
@@ -222,12 +185,20 @@
   .tree .nm { font-weight: 700; line-height: 1.1; color: #efe7d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tree .ct { color: var(--accent); font-weight: 700; margin-top: 0.2vmin; }
   .tree .rkb { position: absolute; left: 0.8vmin; top: 0.8vmin; min-width: 2.6vmin; height: 2.6vmin; padding: 0 0.7vmin; box-sizing: border-box; border-radius: 1.4vmin; background: rgba(0,0,0,.62); color: var(--accent); font-weight: 800; font-size: 1.5vmin; display: flex; align-items: center; justify-content: center; }
+  .tree .sb { color: rgba(239,231,214,0.72); font-weight: 500; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree .tile.sm .sb { display: none; }
   .tree .tile.sm .rkb { left: auto; right: 0.6vmin; top: 0.6vmin; }
   .vert .tree { flex: none; height: 56vmin; width: 82vmin; max-width: 100%; }
+  .vert #totals { height: 40vmin; }
   .vizbox svg { display: block; width: 100%; height: auto; }
   #days svg { height: 100%; }
   .vizbox .hc { fill: var(--accent); }
   .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
+  #totals { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: repeat(2, minmax(0,1fr)); gap: 1.6vmin; }
+  #totals .sc { background: rgba(255,255,255,0.05); border-radius: 1.4vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0; padding: 0 1vmin; }
+  #totals .sn { font-size: 4.8vmin; font-weight: 800; color: var(--fg); line-height: 1; font-variant-numeric: tabular-nums; }
+  #totals .sc.hi .sn { color: var(--accent); }
+  #totals .sl { font-size: 1.8vmin; color: var(--muted); margin-top: 1.1vmin; letter-spacing: 0.04em; }
   .cap { font-size: 2vmin; color: var(--muted); margin-top: 1vmin; }
   #blk-days { margin-top: 2.2vmin; }
   .sub { font-size: 1.7vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 1vmin; }
@@ -243,13 +214,11 @@
   .vert #info, .vert #aleft { align-items: center; text-align: center; height: auto; }
   .vert #aright { height: auto; align-items: center; justify-content: center; }
   .vert #spages { flex: none; } .vert #days { min-height: 16vmin; }
-  .vert #afoot { justify-content: center; flex-wrap: wrap; }
   .vert #nowstats { text-align: center; }
   /* Vertical forced on a landscape-shaped screen: less height to work with, so compact the stats pages. */
   @media (min-aspect-ratio: 1/1) {
     html.vert { --art: min(82vw, 34vh); }
     .vert .bars .it:nth-child(n+5) { display: none; }
-    .vert #albumrow .alb:nth-child(n+4) { display: none; }
   }
 
   #pausetag {
@@ -315,14 +284,14 @@
     <div id="aright">
       <div id="spages">
         <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="tree" id="top-artists"></div></div>
-        <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="trk" id="top-tracks"></div></div>
-        <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div id="albumrow"></div></div>
+        <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="tree" id="top-tracks"></div></div>
+        <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div class="tree" id="top-albums"></div></div>
+        <div class="spage sec" id="pg-totals"><h3>By the numbers</h3><div id="totals"></div></div>
         <div class="spage sec" id="pg-activity">
           <div id="blk-heat"><h3>When you listen</h3><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
           <div id="blk-days"><h3>Last 30 days</h3><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
         </div>
       </div>
-      <div id="afoot"><div id="pager"></div><div id="totals2"></div></div>
     </div>
   </section>
 
@@ -377,9 +346,9 @@
     stage: $('stage'), art: $('art'), artph: $('artph'), lp: $('lp'), lpArm: null, title: $('title'), artist: $('artist'), album: $('album'),
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
-    ambient: $('ambient'), aweather: $('aweather'), totals2: $('totals2'),
+    ambient: $('ambient'), aweather: $('aweather'), totals: $('totals'),
     digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
-    topArtists: $('top-artists'), topTracks: $('top-tracks'), albumrow: $('albumrow'),
+    topArtists: $('top-artists'), topTracks: $('top-tracks'), topAlbums: $('top-albums'),
     pausetag: $('pausetag'),
   };
 
@@ -773,37 +742,6 @@
   }
   function escapeHtml(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   // ---- top tracks: hero #1 + the rest ----
-  function trackHero(container,list){
-    var sig=JSON.stringify(list||[]); if(container._sig===sig) return; container._sig=sig;
-    container.innerHTML='';
-    if(!list||!list.length) return;
-    var h=list[0], hero=document.createElement('div'); hero.className='hero';
-    var hw=document.createElement('div'); hw.className='hw';
-    var hr=document.createElement('span'); hr.className='hrk'; hr.textContent='1';
-    hw.appendChild(thumbEl(h,'track')); hw.appendChild(hr);
-    var tx=document.createElement('div');
-    tx.innerHTML='<div class="ht">'+escapeHtml(h.title||'')+'</div><div class="ha">'+escapeHtml(h.artist||'')+'</div><div class="hn">'+h.count+'<small>plays</small></div>';
-    hero.appendChild(hw); hero.appendChild(tx); container.appendChild(hero);
-    var rest=document.createElement('div'); rest.className='rest';
-    list.slice(1).forEach(function(x,i){
-      var c=document.createElement('div'); c.className='cb';
-      var r=document.createElement('span'); r.className='rkb'; r.textContent=i+2;
-      var t=document.createElement('div'); t.className='tx';
-      t.innerHTML='<div class="t">'+escapeHtml(x.title||'')+'</div><div class="a">'+escapeHtml(x.artist||'')+'</div><div class="c">'+x.count+' plays</div>';
-      var tw=document.createElement('div'); tw.className='tw'; tw.appendChild(thumbEl(x,'track')); tw.appendChild(r);
-      c.appendChild(tw); c.appendChild(t); rest.appendChild(c);
-    });
-    container.appendChild(rest);
-    fitTracks(container);
-    if(!container._ro && typeof ResizeObserver!=='undefined'){ container._ro=new ResizeObserver(function(){ fitTracks(container); }); container._ro.observe(container); }
-  }
-  // The tracks page is sized from the album-art square; when the space is shorter than that (e.g. the
-  // "Last played" line is showing) shrink it to fit rather than running into the footer.
-  function fitTracks(c){
-    c.style.removeProperty('--u');
-    var need=c.scrollHeight, have=c.clientHeight;
-    if(have>0 && need>have+1) c.style.setProperty('--u','calc(var(--art) / 100 * '+Math.max(0.5,have/need-0.01).toFixed(3)+')');
-  }
   // ---- top artists: treemap, tile area ~ plays ----
   function squarify(items,x,y,w,h,out){
     if(!items.length||w<=0||h<=0) return;
@@ -821,49 +759,41 @@
     var list=c._list; if(!list||!list.length) return;
     var W=c.clientWidth,H=c.clientHeight; if(W<50||H<50) return;
     var key=W+'x'+H; if(c._lk===key&&c._built) return; c._lk=key; c._built=true;
-    var out=[]; squarify(list.map(function(a,i){return{a:a,i:i,v:Math.max(1,a.count||1)};}),0,0,W,H,out);
+    var kind=c._kind||'artist', out=[]; squarify(list.map(function(a,i){return{a:a,i:i,v:Math.max(1,a.count||1)};}),0,0,W,H,out);
     c.innerHTML='';
     out.forEach(function(o){
-      var a=o.e.a, t=document.createElement('div'); t.className='tile'+(o.h<H*0.12?' sm':'');
+      var a=o.e.a, nmTxt=kind==='track'?a.title:(kind==='album'?a.album:a.name), sbTxt=kind==='artist'?'':(a.artist||''), t=document.createElement('div'); t.className='tile'+(o.h<H*0.15?' sm':'');
       t.style.cssText='left:'+o.x+'px;top:'+o.y+'px;width:'+o.w+'px;height:'+o.h+'px';
       var fs=Math.max(12,Math.min(38,Math.sqrt(o.w*o.h)/11));
       var tin=document.createElement('div'); tin.className='tin';
-      function ph(){ tin.style.background=artGradientCss(a.name,''); if(o.h>=H*0.2&&Math.min(o.w,o.h)>70) tin.insertBefore(document.createTextNode(monoInitials(a.name)),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
+      function ph(){ tin.style.background=artGradientCss(kind==='artist'?a.name:(a.artist||nmTxt),kind==='artist'?'':nmTxt); if(o.h>=H*0.28&&Math.min(o.w,o.h)>90){ tin.style.alignItems='flex-start'; tin.style.paddingTop=(o.h*0.14)+'px'; } if(o.h>=H*0.28&&Math.min(o.w,o.h)>90) tin.insertBefore(document.createTextNode(monoInitials(kind==='artist'?a.name:(a.artist||nmTxt))),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
       if(a.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(a.thumb); tin.appendChild(im); } else ph();
       var sh=document.createElement('div'); sh.className='sh'; tin.appendChild(sh);
       var rk=document.createElement('span'); rk.className='rkb'; rk.textContent=o.e.i+1; tin.appendChild(rk);
       var lb=document.createElement('div'); lb.className='lb';
-      lb.innerHTML='<div class="nm" style="font-size:'+fs+'px">'+escapeHtml(a.name||'')+'</div><div class="ct" style="font-size:'+Math.max(11,fs-4)+'px">'+a.count+' plays</div>';
+      lb.innerHTML='<div class="nm" style="font-size:'+fs+'px">'+escapeHtml(nmTxt||'')+'</div>'+(sbTxt?'<div class="sb" style="font-size:'+Math.max(11,fs-5)+'px">'+escapeHtml(sbTxt)+'</div>':'')+'<div class="ct" style="font-size:'+Math.max(11,fs-4)+'px">'+a.count+' plays</div>';
       tin.appendChild(lb); t.appendChild(tin); c.appendChild(t);
     });
   }
-  function artistTree(c,list){
+  function statTree(c,list,kind){
+    c._kind=kind;
     var sig=JSON.stringify(list||[]); if(c._sig!==sig){ c._sig=sig; c._list=list; c._built=false; c.innerHTML=''; }
     if(!c._ro && typeof ResizeObserver!=='undefined'){ c._ro=new ResizeObserver(function(){ c._built=false; layoutTree(c); }); c._ro.observe(c); }
     layoutTree(c);
   }
-  function renderAlbums(list){
-    el.albumrow.innerHTML='';
-    (list||[]).forEach(function(a){
-      var d=document.createElement('div');d.className='alb';
-      var img=a.thumb?('<img src="'+artUrl(a.thumb)+'" alt="">'):'<img alt="">';
-      d.innerHTML=img+'<div class="t">'+escapeHtml(a.album||'')+'</div><div class="c">'+a.count+' plays</div>';
-      el.albumrow.appendChild(d);
-    });
-  }
-  function renderTotals(t){
-    if(!t){el.totals2.textContent='';return;}
-    var s='<b>'+t.plays.toLocaleString()+'</b> tracks';
-    if(t.artists)s+='  ·  <b>'+t.artists.toLocaleString()+'</b> artists';
-    if(t.hours)s+='  ·  ≈<b>'+t.hours.toLocaleString()+'</b> hours';
-    el.totals2.innerHTML=s+' played';
+  function renderTotals(t,act){
+    var box=el.totals; if(!box||!t) return false;
+    function card(n,l,hi){ return '<div class="sc'+(hi?' hi':'')+'"><div class="sn">'+n+'</div><div class="sl">'+l+'</div></div>'; }
+    var s=card((t.plays||0).toLocaleString(),'tracks played',1)+card((t.artists||0).toLocaleString(),'different artists',1)+card(t.hours?('≈'+t.hours.toLocaleString()):'—','hours of music',1);
+    var d=act&&act.daily, sum=0, max=0, i;
+    if(d&&d.length){ for(i=0;i<d.length;i++){ sum+=d[i]; if(d[i]>max) max=d[i]; } }
+    s+=card(sum.toLocaleString(),'plays in 30 days')+card(d&&d.length?(sum/d.length).toFixed(1):'—','plays a day, on average')+card(max.toLocaleString(),'on your busiest day');
+    box.innerHTML=s; return true;
   }
   // ---- rotating stats pages ----
-  var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-activity'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
+  var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-activity','pg-totals'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
   function paintPages(){
     PAGE_IDS.forEach(function(id){ var e=$(id); if(e) e.classList.toggle('on', id===pageCur); });
-    var p=$('pager'); if(!p) return; p.innerHTML='';
-    if(pageList.length>1) pageList.forEach(function(id){ var i=document.createElement('i'); if(id===pageCur) i.className='on'; p.appendChild(i); });
   }
   function nextPage(){ if(pageList.length<2) return; pageCur=pageList[(pageList.indexOf(pageCur)+1)%pageList.length]; paintPages(); }
   function setupRotation(force){
@@ -917,18 +847,17 @@
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
-        artistTree(el.topArtists,(s.topArtists||[]).slice(0,10));
-        trackHero(el.topTracks,(s.topTracks||[]).slice(0,10));
-        renderAlbums(s.topAlbums);
-        renderTotals(s.totals);
+        statTree(el.topArtists,(s.topArtists||[]).slice(0,10),'artist');
+        statTree(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
+        statTree(el.topAlbums,(s.topAlbums||[]).slice(0,10),'album');
         lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
-        setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays)});
+        setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
       }else{
         statsReady=false; setPages({});
         el.topArtists.innerHTML='<div style="color:var(--dim);font-size:2.3vmin">'+((s&&s.message)?esc(s.message):'Gathering stats…')+'</div>'; el.topArtists._list=null;
-        el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent=''; el.topArtists._sig=''; el.topTracks._sig='';
+        el.topTracks.innerHTML=''; el.topAlbums.innerHTML=''; if(el.totals) el.totals.innerHTML=''; el.topArtists._sig=''; el.topTracks._sig=''; el.topAlbums._sig='';
       }
     }catch(e){/* keep last */}
   }
