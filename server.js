@@ -331,6 +331,20 @@ async function resolveAccounts() {
 }
 
 // ---- Stats from play history -----------------------------------------------
+// Plex history rows often lack `duration`; look it up per track (cached) in batches.
+const durCache = new Map();
+async function fillDurations(keyCounts) {
+  const missing = [...keyCounts.entries()].filter(([k]) => !durCache.has(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  for (let b = 0; b < 8 && b * 100 < missing.length; b++) {
+    const batch = missing.slice(b * 100, b * 100 + 100);
+    try {
+      const res = await plexFetch('/library/metadata/' + batch.join(','));
+      const data = await res.json();
+      for (const m of ((data.MediaContainer || {}).Metadata || [])) if (m.duration) durCache.set(String(m.ratingKey), m.duration);
+      for (const k of batch) if (!durCache.has(k)) durCache.set(k, 0); // gone from library; don't ask again
+    } catch (e) { console.warn('[nowplaying] duration lookup failed:', e.message || e); break; }
+  }
+}
 function topFromMap(map, n) { return Object.values(map).sort((a, b) => b.count - a.count).slice(0, n); }
 
 async function refreshStatsFor(userId) {
@@ -343,6 +357,7 @@ async function refreshStatsFor(userId) {
     const artists = {}, tracks = {}, albums = {};
     const heat = new Array(168).fill(0), daily = new Array(30).fill(0), todayIdx = Math.floor(Date.now() / 86400000);
     let totalPlays = 0, sumDur = 0, fetched = 0;
+    const keyCounts = new Map();
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
       const res = await plexFetch(
@@ -362,6 +377,7 @@ async function refreshStatsFor(userId) {
           if (k >= 0 && k < 30) daily[29 - k]++;
         }
         if (e.duration) sumDur += e.duration;
+        else if (e.ratingKey) keyCounts.set(String(e.ratingKey), (keyCounts.get(String(e.ratingKey)) || 0) + 1);
         const artist = e.grandparentTitle || 'Unknown';
         const aKey = e.grandparentRatingKey || artist;
         const ar = artists[aKey] || (artists[aKey] = { name: artist, thumb: '', count: 0 });
@@ -380,8 +396,15 @@ async function refreshStatsFor(userId) {
       const total = mc.totalSize || list.length;
       if (start + HISTORY_PAGE >= total || list.length === 0) break;
     }
-    const avgDur = fetched > 0 ? sumDur / fetched : 0;
+    let knownN = fetched - [...keyCounts.values()].reduce((a, b) => a + b, 0);
+    if (keyCounts.size) {
+      await fillDurations(keyCounts);
+      for (const [k, n] of keyCounts) { const d = durCache.get(k); if (d) { sumDur += d * n; knownN += n; } }
+    }
+    const avgDur = knownN > 0 ? sumDur / knownN : (fetched > 0 ? 230000 : 0);
     const estMs = avgDur * totalPlays;
+    const top10 = topFromMap(artists, 10).reduce((a, x) => a + x.count, 0);
+    const top10Share = fetched > 0 ? top10 / fetched : 0;
     const hours = estMs > 0 ? Math.round(estMs / 3600000) : null;
     r.stats = {
       ready: true, timeframe: 'all-time',
@@ -389,7 +412,7 @@ async function refreshStatsFor(userId) {
       topTracks: topFromMap(tracks, TOP_N),
       topAlbums: topFromMap(albums, TOP_N),
       mosaic: topFromMap(albums, 25).map((a) => a.thumb).filter(Boolean).slice(0, 25),
-      totals: { plays: totalPlays, hours, artists: Object.keys(artists).length },
+      totals: { plays: totalPlays, hours, artists: Object.keys(artists).length, top10Share },
       activity: { heat, daily, dailyEnd: todayIdx },
       updatedAt: Date.now(),
     };

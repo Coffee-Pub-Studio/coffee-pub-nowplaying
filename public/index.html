@@ -194,11 +194,27 @@
   #days svg { height: 100%; }
   .vizbox .hc { fill: var(--accent); }
   .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
-  #totals { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: repeat(2, minmax(0,1fr)); gap: 1.6vmin; }
-  #totals .sc { background: rgba(255,255,255,0.05); border-radius: 1.4vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0; padding: 0 1vmin; }
-  #totals .sn { font-size: 4.8vmin; font-weight: 800; color: var(--fg); line-height: 1; font-variant-numeric: tabular-nums; }
-  #totals .sc.hi .sn { color: var(--accent); }
-  #totals .sl { font-size: 1.8vmin; color: var(--muted); margin-top: 1.1vmin; letter-spacing: 0.04em; }
+  #totals { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2.4vmin; }
+  #totals .odo { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1vmin; }
+  #totals .digits { display: flex; gap: 0.7vmin; align-items: center; }
+  #totals .dg { position: relative; width: 6.6vmin; height: 9.4vmin; border-radius: 0.9vmin; background: linear-gradient(#26262b 0 49.6%, #000 49.6% 50.4%, #1b1b20 50.4%); color: #f2efe6; font-size: 6.4vmin; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; box-shadow: inset 0 0.3vmin 0.6vmin rgba(255,255,255,0.08), 0 0.4vmin 1vmin rgba(0,0,0,0.5); }
+  #totals .cm { color: var(--muted); font-size: 5vmin; font-weight: 800; align-self: flex-end; margin: 0 -0.2vmin 0.6vmin; }
+  #totals .cap { font-size: 1.9vmin; color: var(--muted); letter-spacing: 0.06em; text-align: center; }
+  #totals .cap b { color: var(--fg); font-weight: 700; }
+  #totals .row2 { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0,0.8fr) minmax(0,1.5fr); gap: 2.4vmin; }
+  #totals .pan { min-height: 0; background: rgba(255,255,255,0.05); border-radius: 1.4vmin; padding: 1.6vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vmin; }
+  #totals .donut { position: relative; flex: 1 1 auto; min-height: 0; aspect-ratio: 1; max-width: 100%; }
+  #totals .donut svg { width: 100%; height: 100%; display: block; }
+  #totals .dpct { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 3.8vmin; font-weight: 800; color: var(--fg); line-height: 1; }
+  #totals .dpct small { font-size: 1.5vmin; font-weight: 600; color: var(--muted); margin-top: 0.5vmin; letter-spacing: 0.05em; }
+  #totals .cal { flex: 1 1 auto; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); grid-template-rows: repeat(3, minmax(0,1fr)); gap: 1vmin; }
+  #totals .sheet { background: rgba(255,255,255,0.06); border-top: 0.5vmin solid var(--accent); border-radius: 0.6vmin; padding: 0.5vmin 0.7vmin; display: flex; flex-direction: column; min-height: 0; }
+  #totals .sheet b { font-size: 1.2vmin; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; margin-bottom: 0.3vmin; }
+  #totals .days { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25vmin; align-content: center; }
+  #totals .days i { aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,0.12); }
+  #totals .days i.on { background: var(--accent); }
+  #totals .days i.x { background: transparent; }
+  .vert #totals .row2 { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
   .cap { font-size: 2vmin; color: var(--muted); margin-top: 1vmin; }
   #blk-days { margin-top: 2.2vmin; }
   .sub { font-size: 1.7vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 1vmin; }
@@ -783,12 +799,29 @@
   }
   function renderTotals(t,act){
     var box=el.totals; if(!box||!t) return false;
-    function card(n,l,hi){ return '<div class="sc'+(hi?' hi':'')+'"><div class="sn">'+n+'</div><div class="sl">'+l+'</div></div>'; }
-    var s=card((t.plays||0).toLocaleString(),'tracks played',1)+card((t.artists||0).toLocaleString(),'different artists',1)+card(t.hours?('≈'+t.hours.toLocaleString()):'—','hours of music',1);
-    var d=act&&act.daily, sum=0, max=0, i;
-    if(d&&d.length){ for(i=0;i<d.length;i++){ sum+=d[i]; if(d[i]>max) max=d[i]; } }
-    s+=card(sum.toLocaleString(),'plays in 30 days')+card(d&&d.length?(sum/d.length).toFixed(1):'—','plays a day, on average')+card(max.toLocaleString(),'on your busiest day');
-    box.innerHTML=s; return true;
+    var h='', i, n=(t.plays||0).toLocaleString(), ds='';
+    for(i=0;i<n.length;i++){ ds+= n[i]===','?'<span class="cm">,</span>':'<span class="dg">'+n[i]+'</span>'; }
+    h+='<div class="odo"><div class="digits">'+ds+'</div><div class="cap"><b>tracks played</b> &middot; '+(t.artists||0).toLocaleString()+' different artists</div></div>';
+    h+='<div class="row2">';
+    var sh=t.top10Share;
+    if(typeof sh==='number'&&sh>0){
+      var pc=Math.round(sh*100), R=15.9155;
+      h+='<div class="pan"><div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="'+R+'" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>'+
+        '<circle cx="21" cy="21" r="'+R+'" fill="none" stroke="var(--accent)" stroke-width="5" stroke-dasharray="'+(sh*100).toFixed(2)+' '+(100-sh*100).toFixed(2)+'" transform="rotate(-90 21 21)"/></svg>'+
+        '<div class="dpct">'+pc+'%<small>TOP 10</small></div></div>'+
+        '<div class="cap">of everything you play is just <b>10 artists</b></div></div>';
+    } else h+='<div class="pan"></div>';
+    var hrs=t.hours||0, days=Math.floor(hrs/24), yr=new Date().getFullYear(), left=days, mn=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    h+='<div class="pan"><div class="cal">';
+    for(var m=0;m<12;m++){
+      var dim=new Date(yr,m+1,0).getDate(), off=new Date(yr,m,1).getDay(), d='';
+      for(i=0;i<off;i++) d+='<i class="x"></i>';
+      for(i=0;i<dim;i++){ d+='<i'+(left>0?' class="on"':'')+'></i>'; if(left>0) left--; }
+      h+='<div class="sheet"><b>'+mn[m]+'</b><div class="days">'+d+'</div></div>';
+    }
+    var cap = !hrs ? '' : days>365 ? '<b>'+(hrs/8760).toFixed(1)+' years</b> of music, nonstop' : '<b>'+days+' days</b> of music, nonstop &middot; '+hrs.toLocaleString()+' hours';
+    h+='</div><div class="cap">'+cap+'</div></div></div>';
+    box.innerHTML=h; return true;
   }
   // ---- rotating stats pages ----
   var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-activity','pg-totals'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
