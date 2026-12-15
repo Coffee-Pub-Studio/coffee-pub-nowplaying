@@ -1066,14 +1066,18 @@
   var NP_RAW = NP_FROM_URL || '';
   var NP_CYC = (function(){ var n=parseInt(_qp.get('cyc'),10); return isFinite(n)?Math.max(5,n):60; })();
   var NP_POOL = ['lp','cassette','8track','cd','zune','phone'];   // random / by-era pool
+  var NP_ERAS = [{style:'lp',enabled:true,from:null,to:1969},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cd',enabled:true,from:1990,to:1999},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_CYCLE_POOL = ['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'];
   function resolveNP(raw, trk){
     if(raw==='random'||raw==='decade'||raw==='cycle'){
       var key=trk?((trk.title||'')+'|'+(trk.artist||'')):'x';
       if(raw==='cycle') return NP_CYCLE_POOL[Math.floor(Date.now()/(NP_CYC*1000))%NP_CYCLE_POOL.length];
       if(raw==='decade'){
-        var y=trk&&parseInt(trk.year,10);
-        if(y){ return y<1970?'lp':y<1980?'8track':y<1990?'cassette':y<2000?'cd':y<2010?'zune':'phone'; }
+        // Your own eras: each enabled style covers from–to (blank = open-ended). Not covered → album cover.
+        var y=trk&&parseInt(trk.year,10), hit=[];
+        if(y){ for(var ei=0;ei<NP_ERAS.length;ei++){ var er=NP_ERAS[ei]; if(er.enabled && (er.from==null||y>=er.from) && (er.to==null||y<=er.to)) hit.push(er.style); } }
+        if(!hit.length) return 'standard';
+        return hit.length===1 ? hit[0] : hit[(mulberry32(seedFrom(key+'|era'))()*hit.length)|0];
       }
       return NP_POOL[(mulberry32(seedFrom(key+'|npmode'))()*NP_POOL.length)|0];
     }
@@ -1474,6 +1478,7 @@
     var wasLP=NP_LP;
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
+    if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
     NP_RAW=ns; if(!_qp.get('cyc')) NP_CYC=Math.max(5,parseInt(d.npCycleSecs,10)||60);
     NP_EFF=resolveNP(ns,current); setNPFlags(NP_EFF);
     if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_CDART!==wasCA)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);

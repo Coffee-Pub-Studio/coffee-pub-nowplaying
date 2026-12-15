@@ -54,9 +54,27 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
 const NP_CYCLE_STYLES = ['standard', 'lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone'];
+const NP_ERA_DEFAULTS = [
+  { style: 'lp', enabled: true, from: null, to: 1969 },
+  { style: 'picture', enabled: false, from: null, to: null },
+  { style: '8track', enabled: true, from: 1970, to: 1979 },
+  { style: 'cassette', enabled: true, from: 1980, to: 1989 },
+  { style: 'cassette-art', enabled: false, from: null, to: null },
+  { style: 'cd', enabled: true, from: 1990, to: 1999 },
+  { style: 'cd-art', enabled: false, from: null, to: null },
+  { style: 'zune', enabled: true, from: 2000, to: 2009 },
+  { style: 'phone', enabled: true, from: 2010, to: null },
+];
+function normalizeEras(list) {
+  const yr = function (v) { const n = parseInt(v, 10); return isFinite(n) ? Math.max(1800, Math.min(2200, n)) : null; };
+  return NP_ERA_DEFAULTS.map(function (def) {
+    const got = Array.isArray(list) ? list.find(function (e) { return e && e.style === def.style; }) : null;
+    return got ? { style: def.style, enabled: !!got.enabled, from: yr(got.from), to: yr(got.to) } : Object.assign({}, def);
+  });
+}
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -74,6 +92,7 @@ function normalizeDisplay(d) {
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
+    out.npEras = normalizeEras(d.npEras);
     if (Array.isArray(d.npCyclePool)) {
       const pool = NP_CYCLE_STYLES.filter(function (s) { return d.npCyclePool.indexOf(s) >= 0; });
       out.npCyclePool = pool.length ? pool : NP_CYCLE_STYLES.slice();

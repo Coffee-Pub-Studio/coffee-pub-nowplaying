@@ -132,6 +132,10 @@
         <label class="lbl">Styles in the cycle</label>
         <div class="cpool" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin-top:6px"></div>
       </div>
+      <div class="eraGrid" style="display:none;margin-top:12px">
+        <label class="lbl">Eras (leave a year blank for open-ended; anything not covered shows the album cover)</label>
+        <div class="eras" style="display:grid;grid-template-columns:26px 1fr 90px 14px 90px;gap:8px 10px;align-items:center;margin-top:6px"></div>
+      </div>
       <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Layout</label>
@@ -219,8 +223,9 @@
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
+  var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -284,7 +289,20 @@
         });
         lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+x[1])); cp.appendChild(lb);
       });
-      function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; } showCycle();
+      // eras: enabled box, style name, from-year, to-year
+      var eraNames={}; NP_CYCLE_LIST.forEach(function(x){ eraNames[x[0]]=x[1]; });
+      if(!Array.isArray(d.npEras)||!d.npEras.length) d.npEras=NP_ERA_DEFAULTS.map(function(e){ return {style:e.style,enabled:e.enabled,from:e.from,to:e.to}; });
+      var eg=$('.eras',node); eg.innerHTML='';
+      d.npEras.forEach(function(er){
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!er.enabled;
+        cb.addEventListener('change',function(){ er.enabled=cb.checked; });
+        var nm=document.createElement('span'); nm.textContent=eraNames[er.style]||er.style;
+        function yr(key,ph){ var i=document.createElement('input'); i.type='number'; i.min=1800; i.max=2200; i.placeholder=ph; i.value=er[key]==null?'':er[key];
+          i.addEventListener('input',function(){ var n=parseInt(i.value,10); er[key]=isFinite(n)?n:null; }); return i; }
+        var dash=document.createElement('span'); dash.textContent='–'; dash.style.textAlign='center';
+        eg.appendChild(cb); eg.appendChild(nm); eg.appendChild(yr('from','from')); eg.appendChild(dash); eg.appendChild(yr('to','to'));
+      });
+      function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; } showCycle();
       $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
