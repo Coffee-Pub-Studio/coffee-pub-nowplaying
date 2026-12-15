@@ -697,7 +697,8 @@
     var fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|8'));
     var sh=T8_SHELLS[T8_PICK[(rnd()*T8_PICK.length)|0]], ls=(rnd()*4)|0, h1=g.h1, h2=g.h2;
-    var LX=19, LY=9, LW=62, LH=73, IX=22, IW=56;
+    var LX=21, LY=8, LW=58, LH=76, IX=24, IW=52;
+    var SHELL="M20 4 H80 Q83 4 83 7 V83 L80.6 93.6 Q80 96 77.6 96 H37 V92.6 H29 V96 H22.4 Q20 96 19.4 93.6 L17 83 V7 Q17 4 20 4 Z";
     var paper, ink, sub, band;
     if(ls===2){ paper='#17181c'; ink='#f1ead8'; sub='rgba(241,234,216,0.55)'; band='hsl('+h1+',55%,38%)'; }
     else if(ls===3){ var ph=[48,30,10,205][(rnd()*4)|0]; paper='hsl('+ph+',88%,58%)'; ink='#1c1710'; sub='rgba(28,23,16,0.6)'; band='hsl('+ph+',80%,40%)'; }
@@ -714,7 +715,7 @@
       '<radialGradient id="t8stain" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(120,80,20,0.0)"/><stop offset="0.7" stop-color="rgba(120,80,20,0.16)"/><stop offset="1" stop-color="rgba(120,80,20,0)"/></radialGradient>'+
       '<clipPath id="t8lc"><rect x="'+LX+'" y="'+LY+'" width="'+LW+'" height="'+LH+'" rx="1.2"/></clipPath>'+
       '<clipPath id="t8ac"><rect x="'+artX+'" y="'+artY+'" width="'+artW+'" height="'+artH+'"/></clipPath>'+
-      '<clipPath id="t8bc"><rect x="14" y="4" width="72" height="92" rx="7.5"/></clipPath>'+
+      '<clipPath id="t8bc"><path d="'+SHELL+'"/></clipPath>'+
       '<filter id="t8sh" x="-15%" y="-8%" width="130%" height="125%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
       (LITE?'':'<filter id="t8n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0"/></filter>'+
         '<filter id="t8ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.2"/></filter>');
@@ -759,22 +760,18 @@
       sticker='<g transform="rotate('+rot+' '+(sx2+7)+' '+(sy2+3)+')"><rect x="'+sx2.toFixed(1)+'" y="'+sy2.toFixed(1)+'" width="14" height="6.4" fill="#f3e8a6" stroke="rgba(0,0,0,0.25)" stroke-width="0.25"/>'+
         '<text x="'+(sx2+7).toFixed(1)+'" y="'+(sy2+4.6).toFixed(1)+'" text-anchor="middle" font-family="'+FONT+'" font-size="3.6" font-weight="800" fill="#b3261e" fill-opacity="0.85">$'+(1+((rnd()*5)|0))+'.00</text></g>';
     }
-    var scuffs=''; for(var i=0;i<12;i++){ var ax=14+rnd()*72, ay=4+rnd()*92, al=2+rnd()*9; scuffs+='<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ax+al).toFixed(1)+'" y2="'+(ay+(rnd()-0.4)*2).toFixed(1)+'" stroke="rgba('+(sh.dk?'255,255,255':'0,0,0')+','+(0.07+rnd()*0.10).toFixed(2)+')" stroke-width="'+(0.18+rnd()*0.2).toFixed(2)+'" stroke-linecap="round"/>'; }
-    var dust=''; for(var j=0;j<28;j++){ dust+='<circle cx="'+(14+rnd()*72).toFixed(1)+'" cy="'+(4+rnd()*92).toFixed(1)+'" r="'+(0.1+rnd()*0.28).toFixed(2)+'" fill="rgba(255,250,235,'+(0.12+rnd()*0.25).toFixed(2)+')"/>'; }
+    var scuffs=''; for(var i=0;i<12;i++){ var ax=17+rnd()*66, ay=4+rnd()*92, al=2+rnd()*9; scuffs+='<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ax+al).toFixed(1)+'" y2="'+(ay+(rnd()-0.4)*2).toFixed(1)+'" stroke="rgba('+(sh.dk?'255,255,255':'0,0,0')+','+(0.07+rnd()*0.10).toFixed(2)+')" stroke-width="'+(0.18+rnd()*0.2).toFixed(2)+'" stroke-linecap="round"/>'; }
+    var dust=''; for(var j=0;j<28;j++){ dust+='<circle cx="'+(17+rnd()*66).toFixed(1)+'" cy="'+(4+rnd()*92).toFixed(1)+'" r="'+(0.1+rnd()*0.28).toFixed(2)+'" fill="rgba(255,250,235,'+(0.12+rnd()*0.25).toFixed(2)+')"/>'; }
     var edgeNum='<text x="16.4" y="15.4" text-anchor="middle" font-family="'+FONT+'" font-size="4.2" font-weight="900" fill="'+sh.num+'" fill-opacity="0.85">8</text>'+
                 '<text x="83.6" y="15.4" text-anchor="middle" font-family="'+FONT+'" font-size="4.2" font-weight="900" fill="'+sh.num+'" fill-opacity="0.85">8</text>';
     var body=
-      '<rect x="14" y="4" width="72" height="92" rx="7.5" fill="url(#t8body)" stroke="'+sh.edge+'" stroke-width="0.4"/>'+
-      (LITE?'':'<rect x="14" y="4" width="72" height="92" rx="7.5" filter="url(#t8n)" opacity="0.45" fill="#000" style="mix-blend-mode:multiply"/>')+
+      '<path d="'+SHELL+'" fill="url(#t8body)" stroke="'+sh.edge+'" stroke-width="0.4"/>'+
+      (LITE?'':'<path d="'+SHELL+'" filter="url(#t8n)" opacity="0.45" fill="#000" style="mix-blend-mode:multiply"/>')+
       // bevel: lit top-left edge, shaded bottom-right, inset shoulder
-      '<rect x="15.2" y="5.2" width="69.6" height="89.6" rx="6.4" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>'+
-      '<rect x="16.6" y="6.6" width="66.8" height="86.8" rx="5.2" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.6"/>'+
+      '<g clip-path="url(#t8bc)"><path d="'+SHELL+'" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2.4"/><path d="'+SHELL+'" transform="translate(0.7 0.9)" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.4"/></g>'+
       // label recess
       '<rect x="'+(LX-1.2)+'" y="'+(LY-1.2)+'" width="'+(LW+2.4)+'" height="'+(LH+2.4)+'" rx="1.6" fill="rgba(0,0,0,0.3)"/>'+
-      edgeNum+
-      // shallow recess along the bottom edge (no parts)
-      '<rect x="24" y="86.2" width="52" height="5.2" rx="2.4" fill="rgba(0,0,0,0.26)" stroke="rgba(255,255,255,0.08)" stroke-width="0.3"/>'+
-      '<g clip-path="url(#t8bc)">'+scuffs+dust+'<rect x="14" y="4" width="72" height="92" fill="url(#t8grime)"/></g>'+
+      '<g clip-path="url(#t8bc)">'+scuffs+dust+'<path d="'+SHELL+'" fill="url(#t8grime)"/></g>'+
       // label
       '<g clip-path="url(#t8lc)">'+
         '<rect x="'+LX+'" y="'+LY+'" width="'+LW+'" height="'+LH+'" fill="'+paper+'"/>'+
@@ -785,7 +782,7 @@
         (LITE?'':'<rect x="'+LX+'" y="'+LY+'" width="'+LW+'" height="'+LH+'" filter="url(#t8n)" opacity="0.7" fill="#000" style="mix-blend-mode:multiply"/>')+
       '</g>'+
       '<rect x="'+LX+'" y="'+LY+'" width="'+LW+'" height="'+LH+'" rx="1.2" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="0.4"/>'+tear+
-      '<rect x="14" y="4" width="72" height="92" rx="7.5" fill="url(#t8sheen)"/>';
+      '<path d="'+SHELL+'" fill="url(#t8sheen)"/>';
     el.lp.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs><g filter="url(#t8sh)">'+body+'</g></svg>';
     el.lpArm=null;
     el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
