@@ -878,14 +878,17 @@
   }
   // ---- Zune now-playing view ----
   // A well-handled Zune: the screen shows the cover, a live progress bar and the track details, like the real now-playing screen.
+  var SLV=['#b4b6bc','#85868c','#9a9ba1','#5f6066'], BRZ=['#a98259','#775334','#8d6542','#4a3120'];
   var ZN_SHELLS=[
     {a:'#2a2a2e',b:'#121214',bz:'#45454b',ring:'#2c2c30',edge:'rgba(255,255,255,0.12)',dk:1},
     {a:'#2a2a2e',b:'#121214',bz:'#45454b',ring:'#2c2c30',edge:'rgba(255,255,255,0.12)',dk:1},
-    {a:'#6a4a40',b:'#3e2620',bz:'#2b2b2e',ring:'#26262a',edge:'rgba(120,150,70,0.55)',dk:1},
+    {a:'#85502f',b:'#4a2412',bz:'#3a2a22',ring:'#2e2420',edge:'rgba(255,190,130,0.35)',dk:1,c:BRZ},
     {a:'#2f4656',b:'#16232d',bz:'#3a3f46',ring:'#26292e',edge:'rgba(255,255,255,0.14)',dk:1},
     {a:'#e6e6e2',b:'#c4c4c0',bz:'#8e8e92',ring:'#3a3a3e',edge:'rgba(0,0,0,0.2)',dk:0},
     {a:'#9a2f2a',b:'#5e1714',bz:'#3a2a2a',ring:'#2a2224',edge:'rgba(255,255,255,0.14)',dk:1},
-    {a:'#4f6a30',b:'#2a3a18',bz:'#33362c',ring:'#262a20',edge:'rgba(255,255,255,0.12)',dk:1}
+    {a:'#4f6a30',b:'#2a3a18',bz:'#33362c',ring:'#262a20',edge:'rgba(255,255,255,0.12)',dk:1},
+    {a:'#d4608c',b:'#86294f',bz:'#4a2e38',ring:'#2e2226',edge:'rgba(255,255,255,0.2)',dk:1},
+    {a:'#da6f24',b:'#8a3a0e',bz:'#4a3224',ring:'#2e241e',edge:'rgba(255,220,170,0.3)',dk:1,c:BRZ}
   ];
   function updateZune(pct,off,dur){
     var f=document.getElementById('zn-fill'), k=document.getElementById('zn-knob'); if(!f||!k) return;
@@ -903,7 +906,7 @@
     function fit(str,fs,maxW){ var w=str.length*fs*0.6; return w>maxW ? Math.max(1.6,fs*maxW/w) : fs; }
     var title=trunc(d.title,60), artist=trunc(d.artist,60), album=trunc(d.album,26);
     var defs='<linearGradient id="znbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+sh.a+'"/><stop offset="1" stop-color="'+sh.b+'"/></linearGradient>'+
-      '<linearGradient id="znbz" gradientUnits="userSpaceOnUse" x1="27" y1="5" x2="73" y2="96"><stop offset="0" stop-color="#b4b6bc"/><stop offset="0.35" stop-color="#85868c"/><stop offset="0.7" stop-color="#9a9ba1"/><stop offset="1" stop-color="#5f6066"/></linearGradient>'+
+      '<linearGradient id="znbz" gradientUnits="userSpaceOnUse" x1="27" y1="5" x2="73" y2="96"><stop offset="0" stop-color="'+(sh.c||SLV)[0]+'"/><stop offset="0.35" stop-color="'+(sh.c||SLV)[1]+'"/><stop offset="0.7" stop-color="'+(sh.c||SLV)[2]+'"/><stop offset="1" stop-color="'+(sh.c||SLV)[3]+'"/></linearGradient>'+
       '<clipPath id="znchc"><path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z"/></clipPath>'+
       '<filter id="znbr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.02 3.2" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.55"/></filter>'+
       '<linearGradient id="znbtn" x1="0.2" y1="0.1" x2="0.8" y2="0.9"><stop offset="0" stop-color="rgba(0,0,0,0.5)"/><stop offset="1" stop-color="rgba(255,255,255,0.2)"/></linearGradient>'+
