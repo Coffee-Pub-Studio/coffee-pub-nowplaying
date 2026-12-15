@@ -65,6 +65,11 @@
   #art-wrap.tapemode { box-shadow: none; background: none; overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; animation-play-state: paused; }
   .lp-playing #lp-disc { animation-play-state: running; }
+  .t8-roll { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.4s linear infinite; animation-play-state: paused; }
+  .t8-tape { animation: t8-tape 0.25s linear infinite; animation-play-state: paused; }
+  .lp-playing .t8-roll, .lp-playing .t8-tape { animation-play-state: running; }
+  .lite .t8-roll, .lite .t8-tape { animation: none; }
+  @keyframes t8-tape { to { stroke-dashoffset: 2; } }
   #lp-disc.cd-disc { animation-duration: 0.9s; transform-box: view-box; transform-origin: 50% 50%; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
   .lite #lp-disc { animation: none; }
@@ -340,11 +345,12 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='cd'||s==='standard') ? s : ''; })();
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='cd'||s==='zune'||s==='standard') ? s : ''; })();
   var NP_TAPE = (NP_FROM_URL === 'cassette' || NP_FROM_URL === 'cassette-art');
   var NP_TAPE_ART = (NP_FROM_URL === 'cassette-art');
   var NP_T8 = (NP_FROM_URL === '8track');
   var NP_CD = (NP_FROM_URL === 'cd');
+  var NP_ZN = (NP_FROM_URL === 'zune');
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -698,7 +704,7 @@
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|8'));
     var sh=T8_SHELLS[T8_PICK[(rnd()*T8_PICK.length)|0]], ls=(rnd()*4)|0, h1=g.h1, h2=g.h2;
     var LX=21, LY=8, LW=58, LH=76, IX=24, IW=52;
-    var SHELL="M20.4 4 H79.6 Q82.4 4 82.4 7 L83.4 83 L81.35 91.5 Q80.27 96 75.6 96 H35.6 L34.8 94.3 H30.5 L29.7 96 H24.4 Q19.73 96 18.65 91.5 L16.6 83 L17.6 7 Q17.6 4 20.4 4 Z";
+    var SHELL="M20.4 4 H79.6 Q82.6 4 82.6 7 V83 L81 91.5 Q80.15 96 75.6 96 H35.6 L34.8 94.3 H30.5 L29.7 96 H24.4 Q19.85 96 19 91.5 L17.4 83 V7 Q17.4 4 20.4 4 Z";
     var paper, ink, sub, band;
     if(ls===2){ paper='#17181c'; ink='#f1ead8'; sub='rgba(241,234,216,0.55)'; band='hsl('+h1+',55%,38%)'; }
     else if(ls===3){ var ph=[48,30,10,205][(rnd()*4)|0]; paper='hsl('+ph+',88%,58%)'; ink='#1c1710'; sub='rgba(28,23,16,0.6)'; band='hsl('+ph+',80%,40%)'; }
@@ -775,9 +781,12 @@
       '<rect x="'+(LX-1.2)+'" y="'+(LY-1.2)+'" width="'+(LW+2.4)+'" height="'+(LH+2.4)+'" rx="1.6" fill="rgba(0,0,0,0.3)"/>'+
       // tape-head notch: small and shallow; tape across the bottom, under a round rubber-tyred roller
       '<polygon points="29.7,96 30.5,94.3 34.8,94.3 35.6,96" fill="#08080a"/>'+
-      '<g clip-path="url(#t8cav)"><circle cx="32.65" cy="94.05" r="1.75" fill="#1c1c20" stroke="rgba(255,255,255,0.16)" stroke-width="0.2"/>'+
-      '<circle cx="32.65" cy="94.05" r="0.95" fill="url(#t8roll)" stroke="rgba(0,0,0,0.5)" stroke-width="0.15"/></g>'+
+      '<g clip-path="url(#t8cav)"><g class="t8-roll"><circle cx="32.65" cy="94.05" r="1.75" fill="#1c1c20" stroke="rgba(255,255,255,0.16)" stroke-width="0.2"/>'+
+      [0,60,120,180,240,300].map(function(a){return '<line x1="32.65" y1="92.5" x2="32.65" y2="92.85" stroke="rgba(255,255,255,0.22)" stroke-width="0.22" transform="rotate('+a+' 32.65 94.05)"/>';}).join('')+
+      '<circle cx="32.65" cy="94.05" r="0.95" fill="url(#t8roll)" stroke="rgba(0,0,0,0.5)" stroke-width="0.15"/>'+
+      '<circle cx="32.65" cy="93.5" r="0.22" fill="rgba(0,0,0,0.55)"/></g></g>'+
       '<line x1="29.7" y1="95.8" x2="35.6" y2="95.8" stroke="#5a3a1f" stroke-width="0.28"/>'+
+      '<line class="t8-tape" x1="29.7" y1="95.8" x2="35.6" y2="95.8" stroke="rgba(255,235,200,0.55)" stroke-width="0.28" stroke-dasharray="0.4 1.6"/>'+
       '<g clip-path="url(#t8bc)">'+scuffs+dust+'<path d="'+SHELL+'" fill="url(#t8grime)"/></g>'+
       // label
       '<g clip-path="url(#t8lc)">'+
@@ -867,10 +876,90 @@
     el.lpArm=null;
     el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
   }
+  // ---- Zune now-playing view ----
+  // A well-handled Zune: the screen shows the cover, a live progress bar and the track details, like the real now-playing screen.
+  var ZN_SHELLS=[
+    {a:'#2a2a2e',b:'#121214',bz:'#45454b',ring:'#2c2c30',edge:'rgba(255,255,255,0.12)',dk:1},
+    {a:'#2a2a2e',b:'#121214',bz:'#45454b',ring:'#2c2c30',edge:'rgba(255,255,255,0.12)',dk:1},
+    {a:'#6a4a40',b:'#3e2620',bz:'#2b2b2e',ring:'#26262a',edge:'rgba(120,150,70,0.55)',dk:1},
+    {a:'#2f4656',b:'#16232d',bz:'#3a3f46',ring:'#26292e',edge:'rgba(255,255,255,0.14)',dk:1},
+    {a:'#e6e6e2',b:'#c4c4c0',bz:'#8e8e92',ring:'#3a3a3e',edge:'rgba(0,0,0,0.2)',dk:0},
+    {a:'#9a2f2a',b:'#5e1714',bz:'#3a2a2a',ring:'#2a2224',edge:'rgba(255,255,255,0.14)',dk:1},
+    {a:'#4f6a30',b:'#2a3a18',bz:'#33362c',ring:'#262a20',edge:'rgba(255,255,255,0.12)',dk:1}
+  ];
+  function updateZune(pct,off,dur){
+    var f=document.getElementById('zn-fill'), k=document.getElementById('zn-knob'); if(!f||!k) return;
+    var x0=33.5, w=33, x=x0+w*Math.max(0,Math.min(1,pct||0));
+    f.setAttribute('x2',x.toFixed(2)); k.setAttribute('cx',x.toFixed(2)); k.nextSibling&&0;
+    var a=document.getElementById('zn-el'), b=document.getElementById('zn-rem');
+    if(a) a.textContent=fmt(off||0);
+    if(b) b.textContent=dur?('-'+fmt(Math.max(0,dur-(off||0)))):'';
+  }
+  function buildZune(d){
+    var FONT='"Segoe UI","Helvetica Neue",-apple-system,Arial,sans-serif', cx=50;
+    var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|zn'));
+    var sh=ZN_SHELLS[(rnd()*ZN_SHELLS.length)|0];
+    var SX=30.5, SY=8.7, SW=39, SH=52;
+    function fit(str,fs,maxW){ var w=str.length*fs*0.56; return w>maxW ? Math.max(1.6,fs*maxW/w) : fs; }
+    var title=trunc(d.title,60), artist=trunc(d.artist,60), album=trunc(d.album,60);
+    var defs='<linearGradient id="znbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+sh.a+'"/><stop offset="1" stop-color="'+sh.b+'"/></linearGradient>'+
+      '<linearGradient id="znbz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sh.bz+'"/><stop offset="1" stop-color="rgba(0,0,0,0.55)"/></linearGradient>'+
+      '<radialGradient id="znpad" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#202024"/><stop offset="1" stop-color="#050507"/></radialGradient>'+
+      '<linearGradient id="zngl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.45" stop-color="rgba(255,255,255,0.02)"/><stop offset="0.46" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
+      '<clipPath id="znbc"><rect x="24" y="2" width="52" height="96" rx="5"/></clipPath>'+
+      '<clipPath id="znsc"><rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8"/></clipPath>'+
+      '<clipPath id="znart"><rect x="32" y="11.5" width="35" height="32"/></clipPath>'+
+      '<filter id="znsh" x="-20%" y="-8%" width="140%" height="120%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
+      (LITE?'':'<filter id="znn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.4 0"/></filter>');
+    var g=artHues(d.artist,d.album);
+    var art= d.thumb ? '<rect x="32" y="11.5" width="35" height="32" fill="#111"/><image href="'+artUrl(d.thumb)+'" x="32" y="9.5" width="35" height="35" preserveAspectRatio="xMidYMid slice" clip-path="url(#znart)"/>'
+      : '<rect x="32" y="11.5" width="35" height="32" fill="hsl('+g.h1+',50%,32%)"/><circle cx="52" cy="27.5" r="10" fill="hsl('+g.h2+',60%,55%)" opacity="0.6"/>';
+    var scuffs=''; for(var i=0;i<10;i++){ var ax=24+rnd()*52, ay=2+rnd()*96, al=2+rnd()*8; scuffs+='<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ax+al).toFixed(1)+'" y2="'+(ay+(rnd()-0.4)*2).toFixed(1)+'" stroke="rgba('+(sh.dk?'255,255,255':'0,0,0')+','+(0.07+rnd()*0.10).toFixed(2)+')" stroke-width="'+(0.16+rnd()*0.2).toFixed(2)+'" stroke-linecap="round"/>'; }
+    var prints=''; for(var f=0;f<3;f++) prints+='<ellipse cx="'+(SX+4+rnd()*(SW-8)).toFixed(1)+'" cy="'+(SY+4+rnd()*(SH-8)).toFixed(1)+'" rx="'+(2+rnd()*3).toFixed(1)+'" ry="'+(1.5+rnd()*2.5).toFixed(1)+'" fill="rgba(255,255,255,0.05)" transform="rotate('+((rnd()*180)|0)+' 50 35)"/>';
+    var tx=33.5;
+    var screen=
+      '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="#000"/>'+
+      '<g clip-path="url(#znsc)">'+art+
+        '<line x1="'+tx+'" y1="46.4" x2="66.5" y2="46.4" stroke="rgba(255,255,255,0.28)" stroke-width="0.5"/>'+
+        '<line id="zn-fill" x1="'+tx+'" y1="46.4" x2="'+tx+'" y2="46.4" stroke="#fff" stroke-width="0.5"/>'+
+        '<circle id="zn-knob" cx="'+tx+'" cy="46.4" r="0.95" fill="#fff"/>'+
+        '<text id="zn-el" x="'+tx+'" y="49.4" font-family="'+FONT+'" font-size="2.3" fill="#e8e8e8">0:00</text>'+
+        '<text id="zn-rem" x="66.5" y="49.4" text-anchor="end" font-family="'+FONT+'" font-size="2.3" fill="#e8e8e8"></text>'+
+        '<text x="'+tx+'" y="53.2" font-family="'+FONT+'" font-size="'+fit(title,3.1,33).toFixed(2)+'" fill="#fff">'+esc(title)+'</text>'+
+        '<text x="'+tx+'" y="56.2" font-family="'+FONT+'" font-size="'+fit(artist,2.6,33).toFixed(2)+'" fill="#f1f1f1">'+esc(artist)+'</text>'+
+        '<text x="'+tx+'" y="59" font-family="'+FONT+'" font-size="'+fit(album,2.6,22.5).toFixed(2)+'" fill="#f1f1f1">'+esc(album)+'</text>'+
+        '<rect x="58.6" y="57.4" width="4" height="1.9" rx="0.3" fill="none" stroke="#fff" stroke-width="0.25"/><rect x="62.6" y="57.9" width="0.4" height="0.9" fill="#fff"/><rect x="59" y="57.8" width="2.8" height="1.1" fill="#fff"/>'+
+        '<polygon points="64.6,57.3 64.6,59.5 66.3,58.4" fill="#fff"/>'+
+      '</g>';
+    var bodyPaths=
+      '<rect x="24" y="2" width="52" height="96" rx="5" fill="url(#znbody)" stroke="'+sh.edge+'" stroke-width="0.5"/>'+
+      (LITE?'':'<rect x="24" y="2" width="52" height="96" rx="5" clip-path="url(#znbc)" filter="url(#znn)" opacity="0.5" fill="#000" style="mix-blend-mode:multiply"/>')+
+      // bezel: screen frame with a tab that wraps the pad
+      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H64.6 A15.4 15.4 0 0 1 35.4 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/>'+
+      screen+
+      '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.3"/>'+
+      // pad
+      '<circle cx="'+cx+'" cy="80.4" r="13.6" fill="'+sh.ring+'" stroke="rgba(255,255,255,0.18)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="10.3" fill="url(#znpad)" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="6.3" fill="#08080a" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
+      '<path d="M45.3 77.6 A6.3 6.3 0 0 1 52.5 75.2" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" stroke-linecap="round"/>'+
+      // side buttons
+      '<circle cx="31.4" cy="78.6" r="3.5" fill="rgba(0,0,0,0.18)" stroke="rgba(255,255,255,0.16)" stroke-width="0.35"/><circle cx="68.6" cy="78.6" r="3.5" fill="rgba(0,0,0,0.18)" stroke="rgba(255,255,255,0.16)" stroke-width="0.35"/>'+
+      '<path d="M32.8 78.6 H30 M30 78.6 L31.4 77.3 M30 78.6 L31.4 79.9" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<polygon points="66.6,77.4 66.6,79.8 68.4,78.6" fill="rgba(255,255,255,0.45)"/><rect x="69.1" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/><rect x="70.2" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/>'+
+      '<g clip-path="url(#znbc)">'+scuffs+'</g>'+
+      '<g clip-path="url(#znsc)">'+prints+'<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" fill="url(#zngl)"/></g>'+
+      '<rect x="24" y="2" width="52" height="96" rx="5" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="1" clip-path="url(#znbc)"/>';
+    el.lp.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs><g filter="url(#znsh)">'+bodyPaths+'</g></svg>';
+    el.lpArm=null;
+    el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
+    updateZune(current&&current.duration?Math.max(0,Math.min(1,localOffset/current.duration)):0, localOffset, current&&current.duration);
+  }
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
   function applyArt(d){
-    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD));
-    if(NP_CD){ buildCD(d); }
+    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD||NP_ZN));
+    if(NP_ZN){ buildZune(d); }
+    else if(NP_CD){ buildCD(d); }
     else if(NP_T8){ buildTape8(d); }
     else if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
@@ -1161,8 +1250,9 @@
       if(filled<bars.length){ var fp=(frac*100).toFixed(0)+'%'; bars[filled].style.background='linear-gradient(90deg, var(--accent) '+fp+', rgba(255,255,255,0.20) '+fp+')'; }
       if(NP_LP) updateTonearm(pct);
       if(NP_TAPE) updateTape(pct);
+      if(NP_ZN) updateZune(pct,localOffset,current.duration);
     }
-    if(NP_LP||NP_TAPE||NP_CD) document.documentElement.classList.toggle('lp-playing', playing);
+    if(NP_LP||NP_TAPE||NP_CD||NP_T8) document.documentElement.classList.toggle('lp-playing', playing);
   }
   function buildTicks(){
     if(!el.ticks)return;
@@ -1219,9 +1309,9 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, ns=NP_FROM_URL||d.npStyle;
-    NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC); NP_T8=(ns==='8track'); NP_CD=(ns==='cd');
-    if((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, ns=NP_FROM_URL||d.npStyle;
+    NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC); NP_T8=(ns==='8track'); NP_CD=(ns==='cd'); NP_ZN=(ns==='zune');
+    if((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
