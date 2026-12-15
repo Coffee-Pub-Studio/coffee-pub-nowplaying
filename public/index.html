@@ -915,6 +915,7 @@
       '<linearGradient id="znin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d2d31"/><stop offset="1" stop-color="#121214"/></linearGradient>'+
       '<linearGradient id="zninl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcdcda"/><stop offset="1" stop-color="#b6b6b3"/></linearGradient>'+
       '<linearGradient id="zngloss" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.30)"/><stop offset="0.28" stop-color="rgba(255,255,255,0.06)"/><stop offset="0.5" stop-color="rgba(255,255,255,0)"/><stop offset="1" stop-color="rgba(255,255,255,0.08)"/></linearGradient>'+
+      '<filter id="znbs" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="0.9" stdDeviation="0.7" flood-color="#000" flood-opacity="0.55"/></filter>'+
       '<clipPath id="znbc"><rect x="24" y="2" width="52" height="96" rx="5"/></clipPath>'+
       '<clipPath id="znsc"><rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8"/></clipPath>'+
       '<clipPath id="znart"><rect x="32" y="11.5" width="35" height="32"/></clipPath>'+
@@ -944,10 +945,13 @@
       // clear plastic cover: tinted rim, the real body inside it, then gloss on top
       '<rect x="24" y="2" width="52" height="96" rx="5" fill="url(#znbody)" stroke="'+sh.edge+'" stroke-width="0.5"/>'+
       '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+(sh.dk?'url(#znin)':'url(#zninl)')+'" stroke="rgba(0,0,0,0.45)" stroke-width="0.4"/>'+
-      '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+sh.a+'" opacity="'+(sh.dk?0.3:0.12)+'"/>'+
+      '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+sh.a+'" opacity="'+(sh.dk?0.5:0.16)+'"/>'+
+      // glass thickness: bright inner edge of the cover and a light-catching line just inside the rim
+      '<rect x="24.6" y="2.6" width="50.8" height="94.8" rx="4.5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.35"/>'+
+      '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.25"/>'+
       (LITE?'':'<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" filter="url(#znn)" opacity="0.22" fill="#000" style="mix-blend-mode:multiply"/>')+
       // bezel: screen frame with a tab that wraps the pad
-      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.4)" stroke-width="0.3"/>'+
+      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.4)" stroke-width="0.3" filter="url(#znbs)"/>'+
       '<g clip-path="url(#znchc)"><rect x="27" y="5" width="46" height="80" filter="url(#znbr)" opacity="0.28"/></g>'+
       screen+
       '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.3"/>'+
@@ -964,6 +968,7 @@
       '<polygon points="66.6,77.4 66.6,79.8 68.4,78.6" fill="rgba(255,255,255,0.45)"/><rect x="69.1" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/><rect x="70.2" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/>'+
       '<g clip-path="url(#znsc)">'+prints+'<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" fill="url(#zngl)"/></g>'+
       '<rect x="24" y="2" width="52" height="96" rx="5" fill="url(#zngloss)" clip-path="url(#znbc)"/>'+
+      '<polygon points="24,40 76,6 76,24 24,62" fill="rgba(255,255,255,0.05)" clip-path="url(#znbc)"/>'+
       '<rect x="24" y="2" width="52" height="96" rx="5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" clip-path="url(#znbc)"/>';
     el.lp.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs><g filter="url(#znsh)">'+bodyPaths+'</g></svg>';
     el.lpArm=null;
