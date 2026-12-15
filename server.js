@@ -53,9 +53,10 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
+const NP_CYCLE_STYLES = ['standard', 'lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone'];
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -73,6 +74,10 @@ function normalizeDisplay(d) {
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
+    if (Array.isArray(d.npCyclePool)) {
+      const pool = NP_CYCLE_STYLES.filter(function (s) { return d.npCyclePool.indexOf(s) >= 0; });
+      out.npCyclePool = pool.length ? pool : NP_CYCLE_STYLES.slice();
+    }
     out.layout = (d.layout === 'horizontal' || d.layout === 'vertical') ? d.layout : 'auto';
     out.showWeather = d.showWeather !== false;
     out.showDigital = d.showDigital !== false;

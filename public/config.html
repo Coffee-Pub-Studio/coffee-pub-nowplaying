@@ -150,6 +150,10 @@
           </select>
         </div>
       </div>
+      <div class="cycleGrid" style="display:none;margin-top:12px">
+        <label class="lbl">Styles in the cycle</label>
+        <div class="cpool" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin-top:6px"></div>
+      </div>
       <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Clock style</label>
@@ -206,8 +210,9 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
+  var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -259,7 +264,19 @@
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
       $('.npStyle',node).value=(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard';
       $('.npCycle',node).value=(d.npCycleSecs!=null?d.npCycleSecs:60);
-      function showCycle(){ $('.npCycleBox',node).style.display=(d.npStyle==='cycle')?'':'none'; } showCycle();
+      if(!Array.isArray(d.npCyclePool)||!d.npCyclePool.length) d.npCyclePool=NP_CYCLE_LIST.map(function(x){return x[0];});
+      var cp=$('.cpool',node); cp.innerHTML='';
+      NP_CYCLE_LIST.forEach(function(x){
+        var lb=document.createElement('label'); lb.className='chk';
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=d.npCyclePool.indexOf(x[0])>=0;
+        cb.addEventListener('change',function(){
+          var on=NP_CYCLE_LIST.map(function(y){return y[0];}).filter(function(k){ return k===x[0]?cb.checked:d.npCyclePool.indexOf(k)>=0; });
+          if(!on.length){ cb.checked=true; return; }   // keep at least one style
+          d.npCyclePool=on;
+        });
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+x[1])); cp.appendChild(lb);
+      });
+      function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; } showCycle();
       $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
