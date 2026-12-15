@@ -46,6 +46,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
 const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
+let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so open displays reload and pick them up
 
 // ---- Config (persisted to DATA_DIR/config.json) ----------------------------
 // Shape:
@@ -517,7 +518,7 @@ const server = http.createServer(async (req, res) => {
   try { u = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end('bad request'); }
   const p = u.pathname;
 
-  if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.latest : { state: 'no-users' }); }
+  if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? Object.assign({}, r.latest, { build: BUILD_ID + '.' + CONFIG_REV }) : { state: 'no-users' }); }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
   if (p === '/api/geocode') return geocode(res, u);
@@ -538,6 +539,7 @@ const server = http.createServer(async (req, res) => {
         const body = await readBody(req);
         const incoming = JSON.parse(body || '{}');
         config = normalizeConfig(incoming);
+        CONFIG_REV = Date.now().toString(36);
         rebuildRuntime();
         saveConfig();
         resolveAccounts().then(refreshAllStats).catch(() => {});

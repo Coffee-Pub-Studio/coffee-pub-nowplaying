@@ -1086,6 +1086,15 @@
   async function poll(){
     try{
       var res=await fetch(api('/api/nowplaying'),{cache:'no-store'});var d=await res.json();
+      // Self-update: the server reports its build + settings revision. If it changed since this page loaded
+      // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
+      if(d.build){
+        if(!window.__seenBuild) window.__seenBuild=d.build;
+        else if(d.build!==window.__seenBuild){
+          var last=0; try{ last=+sessionStorage.getItem('np-reload')||0; }catch(e){}
+          if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
+        }
+      }
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
       else if(d.state==='paused'){
         if(!pauseStart) pauseStart=Date.now();
