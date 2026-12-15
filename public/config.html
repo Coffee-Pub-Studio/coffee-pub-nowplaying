@@ -94,31 +94,9 @@
       <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
     </div>
 
-    <div class="weatherbox">
-      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
-      <div class="wfields" style="display:none;margin-top:12px">
-        <div class="row">
-          <div class="f">
-            <label class="lbl">Location</label>
-            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn">Search</button></div>
-            <div class="geo-results"></div>
-          </div>
-          <div class="f" style="flex:0 0 150px">
-            <label class="lbl">Units</label>
-            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
-          </div>
-        </div>
-        <div class="muted wcurrent" style="margin-top:8px"></div>
-      </div>
-    </div>
-
     <div class="dispbox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-      <div class="lbl" style="margin-bottom:10px">Clock &amp; display</div>
+      <div style="font-size:15px;font-weight:700;color:var(--fg,#f2f2f2);margin-bottom:12px">Now Playing</div>
       <div class="row">
-        <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause Grace</label>
-          <input type="number" class="grace" min="0" max="600" step="1">
-        </div>
         <div class="f">
           <label class="lbl">Now Playing Style</label>
           <select class="npStyle">
@@ -156,6 +134,44 @@
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f">
+          <label class="lbl">Layout</label>
+          <select class="layout">
+            <option value="auto">Auto — follow the screen shape</option>
+            <option value="horizontal">Horizontal — side by side</option>
+            <option value="vertical">Vertical — stacked</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="dispbox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+      <div style="font-size:15px;font-weight:700;color:var(--fg,#f2f2f2);margin-bottom:12px">Clock &amp; Stats</div>
+      <div class="row">
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Pause Grace</label>
+          <input type="number" class="grace" min="0" max="600" step="1">
+        </div>
+      </div>
+    <div class="weatherbox" style="border-top:none;padding-top:0">
+      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
+      <div class="wfields" style="display:none;margin-top:12px">
+        <div class="row">
+          <div class="f">
+            <label class="lbl">Location</label>
+            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn">Search</button></div>
+            <div class="geo-results"></div>
+          </div>
+          <div class="f" style="flex:0 0 150px">
+            <label class="lbl">Units</label>
+            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
+          </div>
+        </div>
+        <div class="muted wcurrent" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+      <div class="row" style="margin-top:12px">
+        <div class="f">
           <label class="lbl">Clock style</label>
           <select class="clockStyle">
             <option value="default">Default — tapered hands</option>
@@ -181,14 +197,6 @@
         </div>
       </div>
       <div class="row" style="margin-top:12px">
-        <div class="f">
-          <label class="lbl">Layout</label>
-          <select class="layout">
-            <option value="auto">Auto — follow the screen shape</option>
-            <option value="horizontal">Horizontal — side by side</option>
-            <option value="vertical">Vertical — stacked</option>
-          </select>
-        </div>
         <div class="f" style="flex:0 0 220px">
           <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
           <input type="number" class="statsRotate" min="0" max="120" step="1">
