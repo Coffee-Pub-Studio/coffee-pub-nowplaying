@@ -698,7 +698,7 @@
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|8'));
     var sh=T8_SHELLS[T8_PICK[(rnd()*T8_PICK.length)|0]], ls=(rnd()*4)|0, h1=g.h1, h2=g.h2;
     var LX=21, LY=8, LW=58, LH=76, IX=24, IW=52;
-    var SHELL="M20 4 H80 Q83 4 83 7 V83 L80.6 93.6 Q80 96 77.6 96 H37 V92.6 H29 V96 H22.4 Q20 96 19.4 93.6 L17 83 V7 Q17 4 20 4 Z";
+    var SHELL="M20.4 4 H79.6 Q82.4 4 82.4 7 L83.4 83 L80.8 93.8 Q80.2 96 78 96 H35.5 V94.6 H28.5 V96 H22 Q19.8 96 19.2 93.8 L16.6 83 L17.6 7 Q17.6 4 20.4 4 Z";
     var paper, ink, sub, band;
     if(ls===2){ paper='#17181c'; ink='#f1ead8'; sub='rgba(241,234,216,0.55)'; band='hsl('+h1+',55%,38%)'; }
     else if(ls===3){ var ph=[48,30,10,205][(rnd()*4)|0]; paper='hsl('+ph+',88%,58%)'; ink='#1c1710'; sub='rgba(28,23,16,0.6)'; band='hsl('+ph+',80%,40%)'; }
@@ -771,6 +771,11 @@
       '<g clip-path="url(#t8bc)"><path d="'+SHELL+'" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2.4"/><path d="'+SHELL+'" transform="translate(0.7 0.9)" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.4"/></g>'+
       // label recess
       '<rect x="'+(LX-1.2)+'" y="'+(LY-1.2)+'" width="'+(LW+2.4)+'" height="'+(LH+2.4)+'" rx="1.6" fill="rgba(0,0,0,0.3)"/>'+
+      // tape and pinch roller peeking out of two small openings along the bottom edge
+      [[40,49],[55,64]].map(function(o,ix){ var w=o[1]-o[0];
+        return '<rect x="'+o[0]+'" y="89.2" width="'+w+'" height="5.4" rx="0.8" fill="#0a0a0c" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/>'+
+          (ix===0?'<circle cx="'+(o[0]+w/2)+'" cy="92.7" r="1.9" fill="#80818a" stroke="#3a3a3e" stroke-width="0.35"/>':'')+
+          '<rect x="'+(o[0]+0.5)+'" y="90.4" width="'+(w-1)+'" height="1.5" fill="#4b3526"/><rect x="'+(o[0]+0.5)+'" y="90.4" width="'+(w-1)+'" height="0.4" fill="rgba(255,255,255,0.18)"/>'; }).join('')+
       '<g clip-path="url(#t8bc)">'+scuffs+dust+'<path d="'+SHELL+'" fill="url(#t8grime)"/></g>'+
       // label
       '<g clip-path="url(#t8lc)">'+
