@@ -350,7 +350,7 @@
   // ---- rotating-LP now-playing view ----
   // Record nearly fills the square; tonearm is a rigid arm that pivots from the right edge.
   // phi0/phi1 = arm direction (deg) at song start/end, tuned so the stylus tracks outer groove -> near label.
-  var LP = { cx:49, cy:51, Rd:44, Rl:15, Rh:1.8, Px:90, Py:20, L:42, phi0:93.44, phi1:125.37, platR:47 };
+  var LP = { cx:48, cy:50, Rd:37, Rl:14, Rh:1.8, Px:87, Py:19, L:40, phi0:99.47, phi1:125.25, platR:40, Kx:13, Ky:88 };
   function lpVecs(){
     var a=LP.phi0*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a);
     return { ux:ux, uy:uy, nx:-uy, ny:ux, ang:LP.phi0, S:{x:LP.Px+LP.L*ux, y:LP.Py+LP.L*uy} };
@@ -408,7 +408,7 @@
       '<circle cx="'+cx+'" cy="'+cy+'" r="'+(platR-0.5).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.5"/>'+
       '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rd+0.6).toFixed(1)+'" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="0.6"/>';
     // speed knob, lower-left, with 33 / stop / 45 ticks and an indicator
-    var K={x:13,y:86}, kr=5.2;
+    var K={x:LP.Kx,y:LP.Ky}, kr=5.0;
     var knob='<circle cx="'+K.x+'" cy="'+K.y+'" r="'+(kr+0.7).toFixed(1)+'" fill="#09090c"/>'+
       '<circle cx="'+K.x+'" cy="'+K.y+'" r="'+kr+'" fill="url(#lpknob)" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/>'+
       '<circle cx="'+K.x+'" cy="'+K.y+'" r="'+(kr-1.7).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
