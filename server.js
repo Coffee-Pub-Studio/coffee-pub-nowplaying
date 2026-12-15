@@ -62,7 +62,7 @@ function normalizeDisplay(d) {
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
     out.lite = !!d.lite;
     const t = parseInt(d.tiles, 10);
-    out.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;
+    out.tiles = (t === 0 || t === 1 || t === 9 || t === 25) ? t : 9;
     out.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
     const o = parseFloat(d.overlayOpacity);
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
@@ -179,7 +179,7 @@ function rebuildRuntime() {
     } else {
       // keep live data, refresh the account id hint from config
       const r = runtime.get(u.id);
-      if (u.accountId && !r.accountId) r.accountId = u.accountId;
+      if (u.accountId) r.accountId = u.accountId;
       r.weather.enabled = !!(u.weather && u.weather.enabled);
     }
   }
@@ -310,9 +310,12 @@ async function resolveAccounts() {
     const res = await plexFetch('/accounts');
     const data = await res.json();
     const accounts = (data.MediaContainer && (data.MediaContainer.Account || data.MediaContainer.Directory)) || [];
+    const names = (a) => [a.name, a.title, a.username, a.friendlyName, a.email].filter(Boolean).map((s) => String(s).toLowerCase().trim());
     for (const u of need) {
-      const want = u.plexUsername.toLowerCase();
-      const match = accounts.find((a) => (a.name || a.title || '').toLowerCase() === want);
+      const want = u.plexUsername.toLowerCase().trim();
+      const match = accounts.find((a) => names(a).includes(want))
+        || accounts.find((a) => names(a).some((n) => n.split('@')[0] === want.split('@')[0]));
+      if (!match) console.warn(`[nowplaying] no Plex account matched "${u.plexUsername}". Accounts seen: ` + accounts.map((a) => `${a.id}:${a.name || a.title || ''}`).join(', '));
       if (match) {
         const r = runtime.get(u.id); if (r) r.accountId = match.id;
         u.accountId = match.id;
@@ -332,7 +335,7 @@ async function refreshStatsFor(userId) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
   if (!r.accountId) { await resolveAccounts(); }
-  if (!r.accountId) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', updatedAt: Date.now() }; return; }
+  if (!r.accountId) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', message: 'No Plex account matched "' + (u.plexUsername || '') + '" yet. Check the username, or enter the account ID in /config.', updatedAt: Date.now() }; return; }
 
   try {
     const artists = {}, tracks = {}, albums = {};
@@ -474,7 +477,7 @@ function publicConfig() {
   return {
     users: config.users.map((u) => ({
       id: u.id, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
-      hasAccount: !!u.accountId,
+      hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
     })),
@@ -517,6 +520,17 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
   if (p === '/api/geocode') return geocode(res, u);
+  if (p === '/api/accounts') {
+    // Diagnostic: which Plex accounts the server can see (ids + names only), and how each profile resolved.
+    try {
+      const data = await (await plexFetch('/accounts')).json();
+      const accounts = (data.MediaContainer && (data.MediaContainer.Account || data.MediaContainer.Directory)) || [];
+      return json(res, {
+        plexAccounts: accounts.map((a) => ({ id: a.id, name: a.name || a.title || '' })),
+        profiles: config.users.map((x) => ({ id: x.id, plexUsername: x.plexUsername, accountId: (runtime.get(x.id) || {}).accountId || null, stats: ((runtime.get(x.id) || {}).stats || {}).reason || 'ok' })),
+      });
+    } catch (e) { return json(res, { error: String(e.message || e) }, 502); }
+  }
   if (p === '/api/config') {
     if (req.method === 'POST') {
       try {

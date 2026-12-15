@@ -347,9 +347,9 @@
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
-  var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();
+  var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
-  var GRID = Math.round(Math.sqrt(TILES)); // 1, 3, or 5 per side
+  var GRID = Math.max(1,Math.round(Math.sqrt(TILES))); // 1, 3, or 5 per side
   // Clock hand style: set in /config (display.clockStyle); ?clockstyle=rounded|default overrides.
   var STYLE_FROM_URL = (function(){ var s = _qp.get('clockstyle'); return (s==='rounded'||s==='default') ? s : ''; })();
   // Album-art placeholder style: set in /config (display.artStyle); ?artstyle=monogram|vinyl overrides.
@@ -920,7 +920,7 @@
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
       }else{
         statsReady=false; setPages({});
-        el.topArtists.innerHTML='<div style="color:var(--dim);font-size:2.3vmin">Gathering stats…</div>'; el.topArtists._list=null;
+        el.topArtists.innerHTML='<div style="color:var(--dim);font-size:2.3vmin">'+((s&&s.message)?esc(s.message):'Gathering stats…')+'</div>'; el.topArtists._list=null;
         el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent=''; el.topArtists._sig=''; el.topTracks._sig='';
       }
     }catch(e){/* keep last */}
@@ -1044,7 +1044,7 @@
   }
   function applyDisplay(d){
     d=d||{};
-    if(!TILES_FROM_URL && (d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.round(Math.sqrt(TILES)); }
+    if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
     renderMosaic(lastMosaic);
     // Clock hand style (default tapered blades vs rounded batons).

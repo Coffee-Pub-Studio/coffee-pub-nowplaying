@@ -87,7 +87,7 @@
     </div>
     <div class="row" style="margin-top:12px">
       <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)"></div>
-      <div class="f"></div>
+      <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
     </div>
 
     <div class="weatherbox">
@@ -147,6 +147,7 @@
         <div class="f">
           <label class="lbl">Clock tiles (paused screen)</label>
           <select class="tiles">
+            <option value="0">None — no album art</option>
             <option value="1">Single cover</option>
             <option value="9">3 × 3 — 9 covers</option>
             <option value="25">5 × 5 — 25 covers</option>
@@ -212,6 +213,8 @@
       $('.label',node).value=u.label||'';
       $('.plexUsername',node).value=u.plexUsername||'';
       $('.playerName',node).value=u.playerName||'';
+      $('.accountId',node).value=u.accountId||'';
+      $('.accountId',node).addEventListener('input',function(e){ u.accountId=e.target.value.trim(); });
       var isDef=(state.defaultUserId? state.defaultUserId===u.id : idx===0);
       $('.isdef',node).checked=isDef;
       var w=u.weather||{};
@@ -240,7 +243,7 @@
       $('.clockStyle',node).value=d.clockStyle==='rounded'?'rounded':'default';
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
       $('.npStyle',node).value=(d.npStyle==='lp'||d.npStyle==='picture'||d.npStyle==='cassette'||d.npStyle==='cassette-art')?d.npStyle:'standard';
-      $('.tiles',node).value=String(d.tiles||9);
+      $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
       $('.showDigital',node).checked=d.showDigital!==false;
@@ -255,7 +258,7 @@
       $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(e.target.value==='lp'||e.target.value==='picture'||e.target.value==='cassette'||e.target.value==='cassette-art')?e.target.value:'standard'; });
       $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
       $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
-      $('.tiles',node).addEventListener('change',function(e){ d.tiles=parseInt(e.target.value,10)||9; });
+      $('.tiles',node).addEventListener('change',function(e){ d.tiles=isNaN(parseInt(e.target.value,10))?9:parseInt(e.target.value,10); });
       $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
       $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
 
@@ -294,7 +297,7 @@
     state.users.forEach(function(u,i){ if(cards[i]&&$('.isdef',cards[i]).checked) def=u; });
     return {
       users: state.users.filter(function(u){return (u.plexUsername||u.label);}).map(function(u){
-        return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName,
+        return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName, accountId:u.accountId||null,
                  weather:u.weather||{enabled:false}, display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
@@ -305,7 +308,7 @@
 
   function load(){
     fetch('/api/config').then(function(r){return r.json();}).then(function(c){
-      state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
+      state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
       state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;
       $('#persistHint').style.display=state.canPersist?'none':'';
       if(!state.users.length) addUser(); else render();
@@ -320,7 +323,7 @@
     fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){return r.json();}).then(function(res){
         if(res.ok){
-          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
+          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
           state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); render();
           setStatus('Saved ✓  Frame links updated below.','ok');
         } else setStatus('Save failed: '+(res.error||'?'),'err');
