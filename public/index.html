@@ -1029,6 +1029,7 @@
         '<rect x="46" y="9.2" width="8" height="0.7" rx="0.35" fill="'+W+'0.4)"/>'+
         art+
         // waveform seek bar with elapsed / total at the ends
+        '<g transform="translate(0 6)">'+
         '<text id="ph-el" x="31" y="56.7" font-family="'+FONT+'" font-size="2" fill="'+W+'0.8)">0:00</text>'+
         '<text id="ph-rem" x="69" y="56.7" text-anchor="end" font-family="'+FONT+'" font-size="2" fill="'+W+'0.8)"></text>'+
         '<g id="ph-wave">'+wv+'</g>'+
@@ -1040,20 +1041,7 @@
         '<text x="35" y="76.2" text-anchor="middle" font-family="'+FONT+'" font-size="2" fill="'+W+'0.45)">'+esc(fmtTxt)+'</text>'+
         '<text x="50" y="76.4" text-anchor="middle" font-family="'+FONT+'" font-size="2.7" letter-spacing="0.3">'+starStr+'</text>'+
         '<text x="65" y="76.2" text-anchor="middle" font-family="'+FONT+'" font-size="2" fill="'+W+'0.45)">'+esc(brTxt)+'</text>'+
-        // transport
-        '<circle cx="50" cy="83" r="5" fill="'+W+'0.16)"/>'+play+
-        '<g fill="#fff"><polygon points="40.4,80.6 40.4,85.4 36.4,83"/><rect x="34.6" y="80.6" width="1.1" height="4.8"/></g>'+
-        '<g fill="#fff"><polygon points="59.6,80.6 59.6,85.4 63.6,83"/><rect x="64.3" y="80.6" width="1.1" height="4.8"/></g>'+
-        // bottom tool row: queue, visualiser, shuffle (active), more, repeat, home, cast
-        '<g stroke="'+W+'0.7)" stroke-width="0.35" stroke-linecap="round" fill="none" transform="translate(0 -1.6)">'+
-          '<path d="M31.6 90 H34.6 M31.6 91.5 H34.6 M31.6 93 H33.4"/>'+
-          '<rect x="36.4" y="89.8" width="3" height="3" rx="0.6"/><circle cx="37.9" cy="91.3" r="0.6"/>'+
-          '<path d="M44.8 90.4 H46.2 L48.8 93 H49.8 M44.8 93 H46.2 L48.8 90.4 H49.8"/>'+
-          '<path d="M55 91.5 h0.1 M56 91.5 h0.1 M57 91.5 h0.1"/>'+
-          '<path d="M61 90.4 H64 Q65 90.4 65 91.4 V92 M61 93 H64 M62 89.6 L61 90.4 L62 91.2"/>'+
-          '<path d="M67.4 93 V90 H69.4 V93 Z"/>'+
         '</g>'+
-        '<rect x="43.2" y="87.4" width="7.4" height="4.8" rx="1.1" fill="'+W+'0.14)"/>'+
         // gesture bar
         '<rect x="43" y="94.9" width="14" height="0.8" rx="0.4" fill="#fff"/>'+
         '<rect x="28.4" y="3.4" width="43.2" height="93.2" fill="url(#phgl)"/>'+

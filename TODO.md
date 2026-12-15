@@ -9,7 +9,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 8-track tape
 - [x] CD
 - [x] Zune (random shell colour; bronze chrome on brown/orange)
-- [~] Phone (Plexamp-style music screen) — built, awaiting feedback
+- [~] Phone (Plexamp-style music screen, no buttons) — built, awaiting feedback
 - [ ] Drop shadows under clock-face elements
 - [ ] Drop shadow under the record needle arm
 - [ ] Option: randomly choose Now Playing type
@@ -17,7 +17,6 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Option: choose Now Playing type by decade
   - 1960s and earlier = LP, 1970s = 8-track, 1980s = cassette, 1990s = CD, 2000s = Zune, 2010s+ = phone
   - Needs the release year in the now-playing data (unverified whether Plex supplies it)
-- [ ] Phone: update play/pause icon when the player pauses (currently only on track change)
 - [ ] Zune: optional config setting to pin the shell colour
 
 ## Now Playing / clock
