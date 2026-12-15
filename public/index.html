@@ -328,7 +328,7 @@
         '<radialGradient id="sheen" cx="0.34" cy="0.28" r="0.85"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.55" stop-color="rgba(255,255,255,0)"/></radialGradient></defs>'+
         '<rect width="100" height="100" fill="url(#ag)"/>'+
         '<circle cx="50" cy="50" r="42" fill="#141317"/>'+
-        '<circle cx="50" cy="50" r="42" fill="url(#sheen)"/>'+grooves+
+        '<circle cx="50" cy="50" r="42" fill="url(#sheen)"/>'+grooves+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rd-3.6).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rl+3.4).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+
         '<circle cx="50" cy="50" r="17" fill="url(#lg)"/>'+
         '<text x="50" y="43.6" text-anchor="middle" font-family="'+FONT+'" font-size="13" font-weight="800" fill="#efe7d6">'+ini+'</text>'+
         '<circle cx="50" cy="50" r="2.4" fill="#0b0a0d" stroke="rgba(255,255,255,0.14)" stroke-width="0.4"/>'+
@@ -351,7 +351,7 @@
   // ---- rotating-LP now-playing view ----
   // Record nearly fills the square; tonearm is a rigid arm that pivots from the right edge.
   // phi0/phi1 = arm direction (deg) at song start/end, tuned so the stylus tracks outer groove -> near label.
-  var LP = { cx:50, cy:50, Rd:44, Rl:15, Rh:1.8, Px:93, Py:12, L:60, phi0:98.24, phi1:122.07, platR:47, Kx:11, Ky:87 };
+  var LP = { cx:50, cy:50, Rd:44, Rl:15, Rh:1.8, Px:93, Py:12, L:60, phi0:98.24, phi1:119.58, platR:47, Kx:11, Ky:87 };
   function lpVecs(){
     var a=LP.phi0*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a);
     return { ux:ux, uy:uy, nx:-uy, ny:ux, ang:LP.phi0, S:{x:LP.Px+LP.L*ux, y:LP.Py+LP.L*uy} };
@@ -386,7 +386,7 @@
   }
   function buildLP(thumb, artist, album, fmt){
     var g=artHues(artist,album), cx=LP.cx, cy=LP.cy, Rd=LP.Rd, Rl=LP.Rl, FONT='-apple-system,Segoe UI,sans-serif', P={x:LP.Px,y:LP.Py};
-    var grooves=''; for(var r=Rd-1.5; r>Rl+1.2; r-=0.9){ var op=(Math.round(r)%5===0)?0.11:0.045; grooves+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+op+')" stroke-width="0.3"/>'; }
+    var grooves=''; for(var r=Rd-3.2; r>Rl+3.8; r-=0.9){ var op=(Math.round(r)%5===0)?0.11:0.045; grooves+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+op+')" stroke-width="0.3"/>'; }
     var label, defs='';
     if(thumb){
       defs='<clipPath id="lplab"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'"/></clipPath>';
