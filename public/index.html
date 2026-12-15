@@ -230,11 +230,14 @@
   var POLL_MS = 2500, STATS_MS = 60000, WAVE_BARS = 56;
   // Stay on the track for a grace period after pausing before switching to the
   // ambient/stats screen (so a quick pause doesn't flip the whole display).
+  // Set in /config (display.pauseGraceMs); ?grace=<ms> overrides for testing.
   var _qp = new URLSearchParams(location.search);
-  var PAUSE_GRACE_MS = _qp.has('grace') ? parseInt(_qp.get('grace'), 10) : 20000;
+  var GRACE_FROM_URL = _qp.has('grace');
+  var PAUSE_GRACE_MS = GRACE_FROM_URL ? parseInt(_qp.get('grace'), 10) : 20000;
   // Lite mode for low-power displays (e.g. Raspberry Pi 2/3): lighter blur and a
-  // slower progress tick. Enable with ?lite=1 in the kiosk URL.
-  var LITE = _qp.has('lite') && _qp.get('lite') !== '0';
+  // slower progress tick. Set in /config (display.lite); ?lite=1 overrides for testing.
+  var LITE_FROM_URL = _qp.has('lite');
+  var LITE = LITE_FROM_URL && _qp.get('lite') !== '0';
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
@@ -464,6 +467,13 @@
     if(!TILES_FROM_URL && (d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.round(Math.sqrt(TILES)); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
     renderMosaic(lastMosaic);
+    // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
+    if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
+    // Lite mode — config-driven; toggle the class and reset tick rates if it changed.
+    if(!LITE_FROM_URL){
+      var nl=!!d.lite;
+      if(nl!==LITE){ LITE=nl; document.documentElement.classList.toggle('lite',LITE); if(typeof setupTickTimers==='function') setupTickTimers(); }
+    }
   }
   function loadDisplayConfig(){
     fetch('/api/config',{cache:'no-store'}).then(function(r){return r.json();})
@@ -487,13 +497,21 @@
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
 
+  // Progress/clock tick rates depend on lite mode; reset them when config loads.
+  var progTimer = 0, clockTimer = 0;
+  function setupTickTimers(){
+    if(progTimer) clearInterval(progTimer);
+    if(clockTimer) clearInterval(clockTimer);
+    progTimer = setInterval(tickProgress, LITE ? 1000 : 300);
+    clockTimer = setInterval(tickClock, LITE ? 30000 : 1000);
+  }
+
   buildTicks(); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);
   setInterval(pollWeather,600000);
-  setInterval(tickProgress, LITE ? 1000 : 300);
-  setInterval(tickClock, LITE ? 30000 : 1000);
+  setupTickTimers();
   keepAwake();
 })();
 </script>

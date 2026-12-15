@@ -94,7 +94,7 @@
         <input type="range" id="overlayOpacity" min="0" max="100" step="1" />
       </div>
     </div>
-    <div class="dim" style="margin-top:8px">Grace &amp; lite bake into each frame's link below; the clock tiles and overlay are saved on the server and apply to every screen. Orientation is set on the Pi itself (see KIOSK.md).</div>
+    <div class="dim" style="margin-top:8px">All of these are saved on the server and apply to every screen — the frame link below is just the person. Orientation is set on the Pi itself (see KIOSK.md).</div>
   </div>
 </div>
 
@@ -156,9 +156,8 @@
 
   function frameUrl(u){
     var id=u.id||slug(u.label||u.plexUsername);
+    // Just the person — grace, lite, tiles and overlay all come from saved settings.
     var url=location.origin+'/?user='+encodeURIComponent(id);
-    if(state.display.lite) url+='&lite=1';
-    var g=parseInt($('#grace').value,10); if(isFinite(g)&&g!==20) url+='&grace='+(g*1000);
     return url;
   }
 
