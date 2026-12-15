@@ -233,7 +233,8 @@ function sessionMatchesUser(m, u) {
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
   const wantUser = (u.plexUsername || '').toLowerCase();
   const wantPlayer = (u.playerName || '').toLowerCase();
-  const userOk = wantUser ? user === wantUser : true;
+  const idOk = !!(u.accountId && m.User && m.User.id != null && String(m.User.id) === String(u.accountId));
+  const userOk = wantUser ? (user === wantUser || idOk) : true;
   const playerOk = wantPlayer ? player.includes(wantPlayer) : true;
   return userOk && playerOk;
 }
