@@ -339,10 +339,11 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='standard') ? s : ''; })();
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='cd'||s==='standard') ? s : ''; })();
   var NP_TAPE = (NP_FROM_URL === 'cassette' || NP_FROM_URL === 'cassette-art');
   var NP_TAPE_ART = (NP_FROM_URL === 'cassette-art');
   var NP_T8 = (NP_FROM_URL === '8track');
+  var NP_CD = (NP_FROM_URL === 'cd');
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -790,10 +791,78 @@
     el.lpArm=null;
     el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
   }
+  // ---- CD now-playing view ----
+  // A spinning disc, no deck: printed CD-R, coloured label, silver blank with marker pen, or a pressed album face.
+  // Each track seeds its own style and wear (scratches, fingerprints, dust). The rainbow sheen stays still while the disc turns.
+  function buildCD(d){
+    var g=artHues(d.artist,d.album), FONT='-apple-system,Segoe UI,Helvetica,Arial,sans-serif', cx=50, cy=50, R=46, H=3.6, PR=16.5;
+    var fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
+    var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|cd')), vs=(rnd()*4)|0, h1=g.h1, h2=g.h2;
+    function ring(o,i){ return 'M'+(cx-o)+' '+cy+' a'+o+' '+o+' 0 1 0 '+(o*2)+' 0 a'+o+' '+o+' 0 1 0 '+(-o*2)+' 0 M'+(cx-i)+' '+cy+' a'+i+' '+i+' 0 1 0 '+(i*2)+' 0 a'+i+' '+i+' 0 1 0 '+(-i*2)+' 0 Z'; }
+    var inkF=LITE?'':' filter="url(#cdink)"';
+    var defs='<clipPath id="cddisc"><path clip-rule="evenodd" d="'+ring(R,H)+'"/></clipPath>'+
+      '<clipPath id="cdprint"><path clip-rule="evenodd" d="'+ring(R-0.9,PR)+'"/></clipPath>'+
+      '<radialGradient id="cdsilver" cx="0.42" cy="0.38" r="0.75"><stop offset="0" stop-color="#eef0f3"/><stop offset="0.55" stop-color="#c3c7cd"/><stop offset="1" stop-color="#9ea3aa"/></radialGradient>'+
+      '<linearGradient id="cdag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl('+h1+',55%,44%)"/><stop offset="1" stop-color="hsl('+h2+',60%,22%)"/></linearGradient>'+
+      '<linearGradient id="cdrain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,60,90,0)"/><stop offset="0.2" stop-color="rgba(255,150,40,0.55)"/><stop offset="0.38" stop-color="rgba(240,240,60,0.5)"/><stop offset="0.55" stop-color="rgba(60,220,120,0.5)"/><stop offset="0.75" stop-color="rgba(70,130,255,0.55)"/><stop offset="1" stop-color="rgba(170,70,255,0)"/></linearGradient>'+
+      '<filter id="cdsh" x="-12%" y="-12%" width="124%" height="130%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
+      '<filter id="cdblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter>'+
+      (LITE?'':'<filter id="cdn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.45 0"/></filter>'+
+        '<filter id="cdink" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.25"/></filter>')+
+      '<path id="cdtop" d="M'+(cx-35)+' '+cy+' a35 35 0 1 1 70 0 a35 35 0 1 1 -70 0"/>'+
+      '<path id="cdbot" d="M'+(cx-37.5)+' '+cy+' a37.5 37.5 0 1 0 75 0"/>'+
+      '<path id="cdhub" d="M'+(cx-19.2)+' '+cy+' a19.2 19.2 0 1 1 38.4 0 a19.2 19.2 0 1 1 -38.4 0"/>';
+    var artFace= d.thumb ? '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#222"/><image href="'+artUrl(d.thumb)+'" x="'+(cx-R)+'" y="'+(cy-R)+'" width="'+(R*2)+'" height="'+(R*2)+'" preserveAspectRatio="xMidYMid slice" opacity="0.92"/>'
+      : '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="url(#cdag)"/><text x="'+cx+'" y="'+(cy-1)+'" text-anchor="middle" dominant-baseline="central" font-family="'+FONT+'" font-size="22" font-weight="800" fill="rgba(239,231,214,0.85)">'+esc(monoInitials(d.artist||d.album))+'</text>';
+    var print='', hubInk='rgba(30,30,34,0.7)';
+    if(vs===0||vs===3){
+      print=artFace;
+      if(vs===3) print+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR+0.6)+'" fill="rgba(230,234,238,0.55)"/><text font-family="'+FONT+'" font-size="2.6" font-weight="800" letter-spacing="0.5" fill="#2a2a30" fill-opacity="0.8"><textPath href="#cdhub" startOffset="25%" text-anchor="middle">COMPACT DISC  DIGITAL AUDIO'+(fmt?'  ·  '+fmt:'')+'</textPath></text>';
+    } else if(vs===1){
+      var tc='#f4ecd8';
+      print='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="hsl('+h1+',52%,38%)"/><circle cx="'+cx+'" cy="'+cy+'" r="40" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.5"/><circle cx="'+cx+'" cy="'+cy+'" r="30" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.4"/>'+
+        '<g'+inkF+'><text font-family="'+FONT+'" font-size="5.6" font-weight="800" letter-spacing="0.6" fill="'+tc+'"><textPath href="#cdtop" startOffset="25%" text-anchor="middle">'+esc(trunc((d.artist||'').toUpperCase(),26))+'</textPath></text>'+
+        '<text font-family="'+FONT+'" font-size="4.2" font-weight="700" letter-spacing="0.4" fill="'+tc+'" fill-opacity="0.85"><textPath href="#cdbot" startOffset="50%" text-anchor="middle">'+esc(trunc(d.title,30))+'</textPath></text>'+
+        (fmt?'<text x="'+cx+'" y="'+(cy+27)+'" text-anchor="middle" font-family="'+FONT+'" font-size="3" font-weight="800" letter-spacing="0.5" fill="'+tc+'" fill-opacity="0.7">'+fmt+' · 74 MIN</text>':'')+'</g>';
+    } else {
+      print='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="url(#cdsilver)"/><path d="'+ring(43.5,PR+3)+'" fill="rgba(60,50,90,0.14)" fill-rule="evenodd"/>'+
+        '<g'+inkF+' transform="rotate('+(-14+((rnd()*8)|0))+' '+cx+' '+cy+')" font-family="Marker Felt,Segoe Print,Bradley Hand,Comic Sans MS,cursive" fill="#12163a" fill-opacity="0.82" text-anchor="middle">'+
+        '<text x="'+cx+'" y="'+(cy+26)+'" font-size="6.2" font-weight="700">'+esc(trunc(d.title,15))+'</text>'+
+        '<text x="'+cx+'" y="'+(cy+33.5)+'" font-size="4.6">'+esc(trunc(d.artist,22))+'</text>'+
+        '<text x="'+cx+'" y="'+(cy-27)+'" font-size="4" fill-opacity="0.6">'+esc(trunc(d.album,24))+'</text></g>';
+    }
+    // wear that turns with the disc
+    var wear='';
+    for(var i=0;i<16;i++){ var r=PR+2+rnd()*(R-PR-3), a0=rnd()*360, sp=8+rnd()*40, x1=cx+r*Math.cos(a0*Math.PI/180), y1=cy+r*Math.sin(a0*Math.PI/180), x2=cx+r*Math.cos((a0+sp)*Math.PI/180), y2=cy+r*Math.sin((a0+sp)*Math.PI/180);
+      wear+='<path d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+(0.12+rnd()*0.22).toFixed(2)+')" stroke-width="'+(0.15+rnd()*0.2).toFixed(2)+'"/>'; }
+    for(var f=0;f<3;f++) wear+='<ellipse cx="'+(cx+(rnd()-0.5)*58).toFixed(1)+'" cy="'+(cy+(rnd()-0.5)*58).toFixed(1)+'" rx="'+(3+rnd()*4).toFixed(1)+'" ry="'+(2+rnd()*3).toFixed(1)+'" fill="rgba(255,255,255,0.10)" filter="url(#cdblur)"/>';
+    for(var k=0;k<30;k++){ var ra=rnd()*Math.PI*2, rr=PR+rnd()*(R-PR); wear+='<circle cx="'+(cx+rr*Math.cos(ra)).toFixed(1)+'" cy="'+(cy+rr*Math.sin(ra)).toFixed(1)+'" r="'+(0.1+rnd()*0.3).toFixed(2)+'" fill="rgba(255,250,235,'+(0.15+rnd()*0.3).toFixed(2)+')"/>'; }
+    var spin='<g id="lp-disc"><g clip-path="url(#cddisc)">'+
+        '<path d="'+ring(R,H)+'" fill="url(#cdsilver)" fill-rule="evenodd"/>'+
+        '<g clip-path="url(#cdprint)">'+print+'</g>'+
+        // transparent hub, stacking ring
+        '<path d="'+ring(PR,H)+'" fill="rgba(225,230,236,0.2)" fill-rule="evenodd"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-1)+'" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.5"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-5.5)+'" fill="none" stroke="rgba(0,0,0,0.14)" stroke-width="0.4"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(H+1.4)+'" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="0.5"/>'+
+        wear+
+        (LITE?'':'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" filter="url(#cdn)" opacity="0.55" fill="#000" style="mix-blend-mode:multiply"/>')+
+      '</g>'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(R-0.3)+'" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.7"/>'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(R+0.1)+'" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="0.4"/></g>';
+    // still light: rainbow wedges and a soft glare
+    var sheen='<g clip-path="url(#cddisc)" style="mix-blend-mode:screen" opacity="0.55"><rect x="'+(cx-R)+'" y="'+(cy-9)+'" width="'+(R*2)+'" height="18" fill="url(#cdrain)" transform="rotate(-38 '+cx+' '+cy+')" filter="url(#cdblur)"/>'+
+      '<rect x="'+(cx-R)+'" y="'+(cy-7)+'" width="'+(R*2)+'" height="14" fill="url(#cdrain)" transform="rotate(142 '+cx+' '+cy+')" filter="url(#cdblur)" opacity="0.8"/></g>'+
+      '<ellipse cx="'+(cx-12)+'" cy="'+(cy-16)+'" rx="30" ry="9" fill="rgba(255,255,255,0.10)" transform="rotate(-30 '+cx+' '+cy+')" clip-path="url(#cddisc)"/>';
+    el.lp.innerHTML='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs><g filter="url(#cdsh)">'+spin+sheen+'</g></svg>';
+    el.lpArm=null;
+    el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
+  }
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
   function applyArt(d){
-    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8));
-    if(NP_T8){ buildTape8(d); }
+    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD));
+    if(NP_CD){ buildCD(d); }
+    else if(NP_T8){ buildTape8(d); }
     else if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
     else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
@@ -1084,7 +1153,7 @@
       if(NP_LP) updateTonearm(pct);
       if(NP_TAPE) updateTape(pct);
     }
-    if(NP_LP||NP_TAPE) document.documentElement.classList.toggle('lp-playing', playing);
+    if(NP_LP||NP_TAPE||NP_CD) document.documentElement.classList.toggle('lp-playing', playing);
   }
   function buildTicks(){
     if(!el.ticks)return;
@@ -1141,9 +1210,9 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, ns=NP_FROM_URL||d.npStyle;
-    NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC); NP_T8=(ns==='8track');
-    if((NP_T8!==wasT8)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, ns=NP_FROM_URL||d.npStyle;
+    NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC); NP_T8=(ns==='8track'); NP_CD=(ns==='cd');
+    if((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
