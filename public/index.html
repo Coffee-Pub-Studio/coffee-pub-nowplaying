@@ -162,7 +162,10 @@
   .alb .t { font-size: 1.7vmin; color: var(--muted); margin-top: 0.7vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alb .c { font-size: 1.6vmin; color: var(--dim); }
   /* Rotating stats pages: all stacked in one grid cell so the layout never reflows between pages. */
-  #spages { display: grid; width: 100%; max-width: 76vmin; }
+  #spages { display: grid; width: 100%; max-width: 76vmin; flex: 1 1 auto; min-height: 0; }
+  .spage.sec { display: flex; flex-direction: column; min-height: 0; }
+  #blk-heat { flex: 0 0 auto; } #blk-days { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #days { flex: 1 1 auto; min-height: 0; } #days svg { height: 100%; }
   .spage { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
   .spage.on { opacity: 1; visibility: visible; transition: opacity 0.6s ease; }
   .lite .spage, .lite .spage.on { transition: none; }
@@ -173,16 +176,18 @@
   .bars .it { display: flex; align-items: center; gap: 1.4vmin; }
   .bars .bd { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.55vmin; }
   .bars .nm { font-size: 2.3vmin; }
-  .bars { gap: 1.2vmin; }
-  .bars .th { flex: 0 0 auto; width: 5.2vmin; height: 5.2vmin; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 1.9vmin; font-weight: 800; color: #efe7d6; box-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.4); }
+  .bars { gap: 0; flex: 1 1 auto; min-height: 0; justify-content: space-between; }
+  .bars .th { flex: 0 0 auto; width: 4.9vmin; height: 4.9vmin; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 1.9vmin; font-weight: 800; color: #efe7d6; box-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.4); }
   .bars .th.sq { border-radius: 0.9vmin; }
   .bars .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bars .nl { display: flex; align-items: baseline; gap: 1.2vmin; min-width: 0; }
   .bars .nl .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bars .ct { min-width: 4.2vmin; text-align: left; font-size: 2.1vmin; }
+  .bars .ct { flex: 0 0 auto; text-align: right; font-size: 2vmin; }
+  .bars .rk { width: 3.4vmin; flex: 0 0 auto; text-align: left; }
   .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
   .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
   .vizbox svg { display: block; width: 100%; height: auto; }
+  #days svg { height: 100%; }
   .vizbox .hc { fill: var(--accent); }
   .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
   .cap { font-size: 2vmin; color: var(--muted); margin-top: 1vmin; }
@@ -199,6 +204,7 @@
   }
   .vert #info, .vert #aleft { align-items: center; text-align: center; height: auto; }
   .vert #aright { height: auto; align-items: center; justify-content: center; }
+  .vert #spages { flex: none; } .vert #days { min-height: 16vmin; }
   .vert #afoot { justify-content: center; flex-wrap: wrap; }
   .vert #nowstats { text-align: center; }
   /* Vertical forced on a landscape-shaped screen: less height to work with, so compact the stats pages. */
@@ -564,11 +570,10 @@
     var max=Math.max.apply(null,list.map(function(x){return x.count||0;}))||1;
     list.forEach(function(x,i){
       var it=document.createElement('div');it.className='it';
-      var nm=x.name||x.title||''; if(kind==='track'&&x.artist) nm+=' — '+x.artist;
+      var nm=x.name||x.title||''; if(kind==='track'&&x.artist) nm+=' ('+x.artist+')';
       var w=Math.max(4,Math.round(100*x.count/max));
-      var rk=document.createElement('span'); rk.className='rk'; rk.textContent=i+1;
-      var bd=document.createElement('span'); bd.className='bd'; bd.innerHTML='<span class="nl"><span class="ct">'+x.count+'</span><span class="nm">'+escapeHtml(nm)+'</span></span><span class="bar"><i style="width:'+w+'%"></i></span>';
-      it.appendChild(rk); it.appendChild(thumbEl(x,kind)); it.appendChild(bd);
+            var bd=document.createElement('span'); bd.className='bd'; bd.innerHTML='<span class="nl"><span class="rk">'+(i+1)+'</span><span class="nm">'+escapeHtml(nm)+'</span><span class="ct">'+x.count+'</span></span><span class="bar"><i style="width:'+w+'%"></i></span>';
+      it.appendChild(thumbEl(x,kind)); it.appendChild(bd);
       container.appendChild(it);
     });
   }
@@ -584,10 +589,10 @@
   }
   function renderTotals(t){
     if(!t){el.totals2.textContent='';return;}
-    var s='<b>'+t.plays.toLocaleString()+'</b> tracks played';
+    var s='<b>'+t.plays.toLocaleString()+'</b> tracks';
     if(t.artists)s+='  ·  <b>'+t.artists.toLocaleString()+'</b> artists';
     if(t.hours)s+='  ·  ≈<b>'+t.hours.toLocaleString()+'</b> hours';
-    el.totals2.innerHTML=s;
+    el.totals2.innerHTML=s+' played';
   }
   // ---- rotating stats pages ----
   var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-activity'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
@@ -637,7 +642,7 @@
     if(!box||!d||!d.length) return false;
     var max=0, tot=0, i; for(i=0;i<d.length;i++){ tot+=d[i]; if(d[i]>max) max=d[i]; }
     if(!tot) return false;
-    var W=4.2, G=1.2, H=30, n=d.length, s='<svg viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+    var W=4.2, G=1.2, H=30, n=d.length, s='<svg viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">';
     for(i=0;i<n;i++){ var bh=Math.max(1.2,(d[i]/max)*(H-2)); s+='<rect class="hc" x="'+(i*(W+G)).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="'+W+'" height="'+bh.toFixed(1)+'" rx="1" opacity="'+(i===n-1?1:(d[i]?0.62:0.2))+'"/>'; }
     box.innerHTML=s+'</svg>';
     cap.innerHTML='<b>'+tot.toLocaleString()+'</b> plays  ·  busiest day <b>'+max+'</b>';
@@ -648,8 +653,8 @@
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
-        rowItems(el.topArtists,(s.topArtists||[]).slice(0,6),'artist');
-        rowItems(el.topTracks,(s.topTracks||[]).slice(0,6),'track');
+        rowItems(el.topArtists,(s.topArtists||[]).slice(0,10),'artist');
+        rowItems(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
         lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
