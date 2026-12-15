@@ -170,13 +170,19 @@
   .bars .it { display: flex; align-items: center; gap: 1.4vmin; }
   .bars .bd { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.55vmin; }
   .bars .nm { font-size: 2.3vmin; }
+  .bars { gap: 1.2vmin; }
+  .bars .th { flex: 0 0 auto; width: 5.2vmin; height: 5.2vmin; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 1.9vmin; font-weight: 800; color: #efe7d6; box-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.4); }
+  .bars .th.sq { border-radius: 0.9vmin; }
+  .bars .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bars .ct { min-width: 4.6vmin; text-align: right; }
   .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
   .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
   .vizbox svg { display: block; width: 100%; height: auto; }
   .vizbox .hc { fill: var(--accent); }
   .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
-  .cap { font-size: 2vmin; color: var(--muted); margin-top: 1.4vmin; }
+  .cap { font-size: 2vmin; color: var(--muted); margin-top: 1vmin; }
+  #blk-days { margin-top: 2.6vmin; }
+  .sub { font-size: 1.7vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 1vmin; }
   .cap b { color: var(--fg); font-weight: 700; }
 
   /* Portrait / narrow: stack the two zones vertically, centered. */
@@ -192,7 +198,7 @@
   /* Vertical forced on a landscape-shaped screen: less height to work with, so compact the stats pages. */
   @media (min-aspect-ratio: 1/1) {
     html.vert { --art: min(82vw, 34vh); }
-    .vert .bars .it:nth-child(n+6) { display: none; }
+    .vert .bars .it:nth-child(n+5) { display: none; }
     .vert #albumrow .alb:nth-child(n+4) { display: none; }
   }
 
@@ -260,8 +266,10 @@
         <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="rowlist bars" id="top-artists"></div></div>
         <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="rowlist bars" id="top-tracks"></div></div>
         <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div id="albumrow"></div></div>
-        <div class="spage sec" id="pg-heat"><h3>When you listen</h3><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
-        <div class="spage sec" id="pg-days"><h3>Last 30 days</h3><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
+        <div class="spage sec" id="pg-activity"><h3>Listening activity</h3>
+          <div id="blk-heat"><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
+          <div id="blk-days"><div class="sub">Last 30 days</div><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
+        </div>
       </div>
       <div id="pager"></div>
       <div id="totals2"></div>
@@ -535,16 +543,28 @@
 
   // ---- stats panel ----
   var statsReady=false;
-  function rowItems(container,list,withArtist){
+  // Top-artist / top-track rows: image (round artist photo or square album art), name, proportional bar, count.
+  function thumbEl(x,kind){
+    var d=document.createElement('span'); d.className='th'+(kind==='track'?' sq':'');
+    var nm1=kind==='track'?x.artist:x.name, nm2=kind==='track'?x.title:'';
+    function ph(){ d.textContent=monoInitials(nm1||nm2); d.style.background=artGradientCss(nm1,nm2); }
+    if(x.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(x.thumb); d.appendChild(im); }
+    else ph();
+    return d;
+  }
+  function rowItems(container,list,kind){
+    var sig=JSON.stringify(list||[]); if(container._sig===sig) return; container._sig=sig;   // unchanged -> leave the DOM (and images) alone
     container.innerHTML='';
     if(!list||!list.length){container.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">—</span></div>';return;}
     var max=Math.max.apply(null,list.map(function(x){return x.count||0;}))||1;
     list.forEach(function(x,i){
       var it=document.createElement('div');it.className='it';
-      var nm=x.name||x.title||'';
-      if(withArtist&&x.artist)nm+=' — '+x.artist;
+      var nm=x.name||x.title||''; if(kind==='track'&&x.artist) nm+=' — '+x.artist;
       var w=Math.max(4,Math.round(100*x.count/max));
-      it.innerHTML='<span class="rk">'+(i+1)+'</span><span class="bd"><span class="nm">'+escapeHtml(nm)+'</span><span class="bar"><i style="width:'+w+'%"></i></span></span><span class="ct">'+x.count+'</span>';
+      var rk=document.createElement('span'); rk.className='rk'; rk.textContent=i+1;
+      var bd=document.createElement('span'); bd.className='bd'; bd.innerHTML='<span class="nm">'+escapeHtml(nm)+'</span><span class="bar"><i style="width:'+w+'%"></i></span>';
+      var ct=document.createElement('span'); ct.className='ct'; ct.textContent=x.count;
+      it.appendChild(rk); it.appendChild(thumbEl(x,kind)); it.appendChild(bd); it.appendChild(ct);
       container.appendChild(it);
     });
   }
@@ -566,7 +586,7 @@
     el.totals2.innerHTML=s;
   }
   // ---- rotating stats pages ----
-  var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-heat','pg-days'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
+  var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-activity'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
   function paintPages(){
     PAGE_IDS.forEach(function(id){ var e=$(id); if(e) e.classList.toggle('on', id===pageCur); });
     var p=$('pager'); if(!p) return; p.innerHTML='';
@@ -613,7 +633,7 @@
     if(!box||!d||!d.length) return false;
     var max=0, tot=0, i; for(i=0;i<d.length;i++){ tot+=d[i]; if(d[i]>max) max=d[i]; }
     if(!tot) return false;
-    var W=4.2, G=1.2, H=44, n=d.length, s='<svg viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+    var W=4.2, G=1.2, H=30, n=d.length, s='<svg viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
     for(i=0;i<n;i++){ var bh=Math.max(1.2,(d[i]/max)*(H-2)); s+='<rect class="hc" x="'+(i*(W+G)).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="'+W+'" height="'+bh.toFixed(1)+'" rx="1" opacity="'+(i===n-1?1:(d[i]?0.62:0.2))+'"/>'; }
     box.innerHTML=s+'</svg>';
     cap.innerHTML='<b>'+tot.toLocaleString()+'</b> plays  ·  busiest day <b>'+max+'</b>';
@@ -624,17 +644,18 @@
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
-        rowItems(el.topArtists,s.topArtists,false);
-        rowItems(el.topTracks,s.topTracks,true);
+        rowItems(el.topArtists,(s.topArtists||[]).slice(0,6),'artist');
+        rowItems(el.topTracks,(s.topTracks||[]).slice(0,6),'track');
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
         lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
-        setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-heat':hasHeat,'pg-days':hasDays});
+        setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays)});
+        $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
       }else{
         statsReady=false; setPages({});
         el.topArtists.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">Gathering stats…</span></div>';
-        el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent='';
+        el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent=''; el.topArtists._sig=''; el.topTracks._sig='';
       }
     }catch(e){/* keep last */}
   }

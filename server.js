@@ -357,9 +357,13 @@ async function refreshStatsFor(userId) {
         if (e.duration) sumDur += e.duration;
         const artist = e.grandparentTitle || 'Unknown';
         const aKey = e.grandparentRatingKey || artist;
-        (artists[aKey] || (artists[aKey] = { name: artist, count: 0 })).count++;
+        const ar = artists[aKey] || (artists[aKey] = { name: artist, thumb: '', count: 0 });
+        ar.count++;
+        if (!ar.thumb && e.grandparentThumb) ar.thumb = e.grandparentThumb;
         const tKey = e.ratingKey || (artist + '|' + (e.title || ''));
-        (tracks[tKey] || (tracks[tKey] = { title: e.title || '', artist, count: 0 })).count++;
+        const tr = tracks[tKey] || (tracks[tKey] = { title: e.title || '', artist, thumb: '', count: 0 });
+        tr.count++;
+        if (!tr.thumb && (e.parentThumb || e.thumb)) tr.thumb = e.parentThumb || e.thumb;
         const album = e.parentTitle || '';
         const alKey = e.parentRatingKey || (artist + '|' + album);
         const al = albums[alKey] || (albums[alKey] = { album, artist, thumb: e.parentThumb || e.grandparentThumb || '', count: 0 });
