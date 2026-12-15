@@ -60,7 +60,8 @@
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
   #lp { position: absolute; inset: 0; }
-  #lp svg { width: 100%; height: 100%; display: block; }
+  #lp svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #art-wrap.lpmode { overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; animation-play-state: paused; }
   .lp-playing #lp-disc { animation-play-state: running; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
@@ -350,7 +351,7 @@
   // ---- rotating-LP now-playing view ----
   // Record nearly fills the square; tonearm is a rigid arm that pivots from the right edge.
   // phi0/phi1 = arm direction (deg) at song start/end, tuned so the stylus tracks outer groove -> near label.
-  var LP = { cx:48, cy:50, Rd:37, Rl:14, Rh:1.8, Px:87, Py:19, L:40, phi0:99.47, phi1:125.25, platR:40, Kx:13, Ky:88 };
+  var LP = { cx:49, cy:51, Rd:44, Rl:15, Rh:1.8, Px:93, Py:12, L:60, phi0:98.6, phi1:122.03, platR:47, Kx:10, Ky:90 };
   function lpVecs(){
     var a=LP.phi0*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a);
     return { ux:ux, uy:uy, nx:-uy, ny:ux, ang:LP.phi0, S:{x:LP.Px+LP.L*ux, y:LP.Py+LP.L*uy} };
@@ -426,7 +427,7 @@
       '<circle cx="'+P.x+'" cy="'+P.y+'" r="3.5" fill="#303138"/>'+
       '<circle cx="'+(P.x-1.4)+'" cy="'+(P.y-1.4)+'" r="1.2" fill="rgba(255,255,255,0.22)"/>';
     var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+
-      '<rect width="100" height="100" fill="url(#lpbg)"/>'+
+      '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>'+
       platter +
       '<g id="lp-disc"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>'+grooves+
@@ -442,6 +443,7 @@
   }
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
   function applyArt(d){
+    $("art-wrap").classList.toggle("lpmode", !!NP_LP);
     if(NP_LP){ buildLP(d.thumb,d.artist,d.album); }
     else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
     else { showArtPlaceholder(d.artist,d.album); }
