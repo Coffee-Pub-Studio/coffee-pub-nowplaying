@@ -596,7 +596,7 @@
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')));
     var sh=TAPE_SHELLS[TAPE_PICK[(rnd()*TAPE_PICK.length)|0]];
     var lstyle=withArt?0:((rnd()*4)|0);
-    var tilt=((rnd()-0.5)*2.6).toFixed(2), stripTilt=((rnd()-0.5)*0.8).toFixed(2), labDx=((rnd()-0.5)*0.9).toFixed(2), labDy=((rnd()-0.5)*0.7).toFixed(2);
+    var tilt="0", stripTilt="0", labDx=((rnd()-0.5)*0.9).toFixed(2), labDy=((rnd()-0.5)*0.7).toFixed(2);
     var h1=g.h1, h2=(h1+170)%360, paper1='hsl('+h1+',34%,80%)', paper2='hsl('+((h1+24)%360)+',38%,62%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+h2+',55%,32%)';
     if(lstyle===3){ paper1='hsl('+h1+',28%,24%)'; paper2='hsl('+h1+',32%,13%)'; }
     var onArt=withArt, dark=onArt||lstyle===3, tcol=dark?'#f3ecdc':ink, bcol=dark?'#f3ecdc':accent;
@@ -668,9 +668,9 @@
       // window
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="#09090b" stroke="#2c2c31" stroke-width="0.6"/>'+
       '<g clip-path="url(#tpwclip)">'+
+        '<path id="tp-tape" d="" fill="none" stroke="#33231a" stroke-width="0.32" stroke-linecap="round"/>'+
         '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.lMax+'" fill="#2a1c13"/>'+
         '<circle id="tp-packR" cx="'+TAPE.rx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="#2a1c13"/>'+
-        '<path id="tp-tape" d="" fill="none" stroke="#4a3322" stroke-width="0.9"/>'+
         reel(TAPE.lx)+reel(TAPE.rx)+
       '</g>'+
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="url(#tpwin)"/>'+

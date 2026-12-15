@@ -177,7 +177,6 @@
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f" style="display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap">
-          <label class="chk"><input type="checkbox" class="showWeather"> Show weather on the clock screen</label>
           <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on the clock screen</label>
         </div>
       </div>
@@ -244,9 +243,7 @@
       $('.tiles',node).value=String(d.tiles||9);
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
-      $('.showWeather',node).checked=d.showWeather!==false;
       $('.showDigital',node).checked=d.showDigital!==false;
-      $('.showWeather',node).addEventListener('change',function(e){ d.showWeather=e.target.checked; });
       $('.showDigital',node).addEventListener('change',function(e){ d.showDigital=e.target.checked; });
       $('.overlayColor',node).value=d.overlayColor||'#000000';
       var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
