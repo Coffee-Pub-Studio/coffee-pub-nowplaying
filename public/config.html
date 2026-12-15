@@ -123,6 +123,7 @@
             <option value="picture">Picture disc — the art is the record</option>
             <option value="cassette">Cassette tape — tinted label</option>
             <option value="cassette-art">Cassette tape — album art on the label</option>
+            <option value="8track">8-track tape</option>
           </select>
         </div>
         <div class="f">
@@ -242,7 +243,7 @@
       $('.lite',node).checked=!!d.lite;
       $('.clockStyle',node).value=d.clockStyle==='rounded'?'rounded':'default';
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
-      $('.npStyle',node).value=(d.npStyle==='lp'||d.npStyle==='picture'||d.npStyle==='cassette'||d.npStyle==='cassette-art')?d.npStyle:'standard';
+      $('.npStyle',node).value=(d.npStyle==='lp'||d.npStyle==='picture'||d.npStyle==='cassette'||d.npStyle==='cassette-art'||d.npStyle==='8track')?d.npStyle:'standard';
       $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
@@ -255,7 +256,7 @@
       $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
       $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
       $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
-      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(e.target.value==='lp'||e.target.value==='picture'||e.target.value==='cassette'||e.target.value==='cassette-art')?e.target.value:'standard'; });
+      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(e.target.value==='lp'||e.target.value==='picture'||e.target.value==='cassette'||e.target.value==='cassette-art'||e.target.value==='8track')?e.target.value:'standard'; });
       $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
       $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
       $('.tiles',node).addEventListener('change',function(e){ d.tiles=isNaN(parseInt(e.target.value,10))?9:parseInt(e.target.value,10); });
