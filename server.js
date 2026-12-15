@@ -53,7 +53,7 @@ const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default' };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram' };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -67,6 +67,7 @@ function normalizeDisplay(d) {
     const o = parseFloat(d.overlayOpacity);
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
+    out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
   }
   return out;
 }
