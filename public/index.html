@@ -796,6 +796,15 @@
       c.appendChild(tw); c.appendChild(t); rest.appendChild(c);
     });
     container.appendChild(rest);
+    fitTracks(container);
+    if(!container._ro && typeof ResizeObserver!=='undefined'){ container._ro=new ResizeObserver(function(){ fitTracks(container); }); container._ro.observe(container); }
+  }
+  // The tracks page is sized from the album-art square; when the space is shorter than that (e.g. the
+  // "Last played" line is showing) shrink it to fit rather than running into the footer.
+  function fitTracks(c){
+    c.style.removeProperty('--u');
+    var need=c.scrollHeight, have=c.clientHeight;
+    if(have>0 && need>have+1) c.style.setProperty('--u','calc(var(--art) / 100 * '+Math.max(0.5,have/need-0.01).toFixed(3)+')');
   }
   // ---- top artists: treemap, tile area ~ plays ----
   function squarify(items,x,y,w,h,out){
@@ -821,7 +830,7 @@
       t.style.cssText='left:'+o.x+'px;top:'+o.y+'px;width:'+o.w+'px;height:'+o.h+'px';
       var fs=Math.max(12,Math.min(38,Math.sqrt(o.w*o.h)/11));
       var tin=document.createElement('div'); tin.className='tin';
-      function ph(){ tin.style.background=artGradientCss(a.name,''); tin.insertBefore(document.createTextNode(monoInitials(a.name)),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
+      function ph(){ tin.style.background=artGradientCss(a.name,''); if(o.h>=H*0.2&&Math.min(o.w,o.h)>70) tin.insertBefore(document.createTextNode(monoInitials(a.name)),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
       if(a.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(a.thumb); tin.appendChild(im); } else ph();
       var sh=document.createElement('div'); sh.className='sh'; tin.appendChild(sh);
       var rk=document.createElement('span'); rk.className='rkb'; rk.textContent=o.e.i+1; tin.appendChild(rk);
