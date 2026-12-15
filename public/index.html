@@ -982,7 +982,7 @@
   function showPausedOrIdle(d){
     showAmbient(); playing=false;
     if(d.state==='paused'){
-      setStatus('');
+      setStatus('Paused');
       setBackdrop(d.thumb,true,d.artist,d.album);
     }else{ // idle
       var last=d.last;
