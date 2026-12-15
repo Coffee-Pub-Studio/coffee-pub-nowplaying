@@ -290,10 +290,18 @@
     return w[0].slice(0,2).toUpperCase();
   }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function artHues(artist, album){
+    var h=seedFrom((artist||'')+' ~ '+(album||'')+' ~ art'), h1=h%360;
+    return { h1:h1, h2:(h1+28+((h>>>9)%18))%360, ang:30+((h>>>3)%110),
+             s1:46+((h>>>5)%16), s2:52+((h>>>7)%16), l1:30+((h>>>11)%8), l2:18+((h>>>13)%7) };
+  }
+  function artGradientCss(artist, album){
+    var g=artHues(artist,album);
+    return 'linear-gradient('+g.ang+'deg, hsl('+g.h1+','+g.s1+'%,'+g.l1+'%), hsl('+g.h2+','+g.s2+'%,'+g.l2+'%))';
+  }
   function artPlaceholderSVG(artist, album, style){
-    var h=seedFrom((artist||'')+' ~ '+(album||'')+' ~ art');
-    var h1=h%360, h2=(h1+28+((h>>>9)%18))%360, ang=30+((h>>>3)%110);
-    var s1=46+((h>>>5)%16), s2=52+((h>>>7)%16), l1=30+((h>>>11)%8), l2=18+((h>>>13)%7);
+    var g=artHues(artist,album);
+    var h1=g.h1, h2=g.h2, ang=g.ang, s1=g.s1, s2=g.s2, l1=g.l1, l2=g.l2;
     var ini=esc(monoInitials(artist||album));
     var FONT='-apple-system,Segoe UI,system-ui,sans-serif';
     var ag='<linearGradient id="ag" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100" gradientTransform="rotate('+ang+' 50 50)">'+
@@ -326,8 +334,9 @@
     el.artph.innerHTML = artPlaceholderSVG(artist, album, ART_STYLE);
     el.artph.classList.remove('hidden-hard');
   }
-  function setBackdrop(thumb, ambient) {
+  function setBackdrop(thumb, ambient, artist, album) {
     if (thumb) { el.backdrop.style.backgroundImage = 'url("' + artUrl(thumb) + '")'; el.backdrop.classList.add('show'); }
+    else if (artist || album) { el.backdrop.style.backgroundImage = artGradientCss(artist, album); el.backdrop.classList.add('show'); }
     else { el.backdrop.classList.remove('show'); }
     el.backdrop.classList.toggle('ambient', !!ambient);
   }
@@ -448,7 +457,7 @@
       el.album.textContent=(d.album||'')+(d.year?('   ·   '+d.year):'');
       if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
       else { showArtPlaceholder(d.artist,d.album); }
-      setBackdrop(d.thumb,false);
+      setBackdrop(d.thumb,false,d.artist,d.album);
       el.tDur.textContent=fmt(d.duration);
       buildWave((d.artist||'')+'|'+(d.title||''));
       renderDetail(d); renderNowStats(d);
@@ -464,10 +473,10 @@
     showAmbient(); playing=false;
     if(d.state==='paused'){
       el.astate.textContent='Paused  ·  '+(d.title||'')+(d.artist?('  —  '+d.artist):'');
-      setBackdrop(d.thumb,true);
+      setBackdrop(d.thumb,true,d.artist,d.album);
     }else{ // idle
       var last=d.last;
-      if(last&&last.title){ el.astate.textContent='Last played  ·  '+last.title+(last.artist?('  —  '+last.artist):''); setBackdrop(last.thumb,true); }
+      if(last&&last.title){ el.astate.textContent='Last played  ·  '+last.title+(last.artist?('  —  '+last.artist):''); setBackdrop(last.thumb,true,last.artist,last.album); }
       else { el.astate.textContent=''; setBackdrop(null,true); }
     }
     current={}; // force re-render when a track resumes
@@ -566,7 +575,7 @@
         else { showPauseTag(false); showPausedOrIdle(d); }
       }
       else if(d.state==='idle'){ pauseStart=0; showPauseTag(false); showPausedOrIdle(d); }
-      else if(d.state==='error'){ pauseStart=0; showPauseTag(false); showAmbient(); el.astate.textContent='Can’t reach Plex'; setBackdrop((d.last&&d.last.thumb)||null,true); }
+      else if(d.state==='error'){ pauseStart=0; showPauseTag(false); showAmbient(); el.astate.textContent='Can’t reach Plex'; setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); }
       else{ showPauseTag(false); showAmbient(); el.astate.textContent='Starting…'; }
     }catch(e){ showPauseTag(false); showAmbient(); el.astate.textContent='Reconnecting…'; }
   }
