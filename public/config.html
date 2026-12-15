@@ -78,6 +78,13 @@
     </div>
     <div class="row" style="margin-top:12px">
       <div class="f">
+        <label class="lbl">Clock style</label>
+        <select id="clockStyle">
+          <option value="default">Default — tapered hands</option>
+          <option value="rounded">Rounded — soft batons</option>
+        </select>
+      </div>
+      <div class="f">
         <label class="lbl">Clock tiles (paused screen)</label>
         <select id="tiles">
           <option value="1">Single cover</option>
@@ -148,7 +155,7 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default'};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -222,6 +229,7 @@
     state.display.tiles=parseInt($('#tiles').value,10)||9;
     state.display.overlayColor=$('#overlayColor').value||'#000000';
     state.display.overlayOpacity=(parseInt($('#overlayOpacity').value,10)||0)/100;
+    state.display.clockStyle=$('#clockStyle').value==='rounded'?'rounded':'default';
     // default user: prefer a marked one, else first
     var def=state.users.find(function(x){return x._wantDefault;}) || state.users.find(function(x){return state.defaultUserId&&x.id===state.defaultUserId;});
     // read the checked radio
@@ -245,6 +253,7 @@
       $('#grace').value=Math.round((state.display.pauseGraceMs||20000)/1000);
       $('#lite').checked=!!state.display.lite;
       $('#tiles').value=String(state.display.tiles||9);
+      $('#clockStyle').value=state.display.clockStyle==='rounded'?'rounded':'default';
       $('#overlayColor').value=state.display.overlayColor||'#000000';
       var _op=Math.round((state.display.overlayOpacity!=null?state.display.overlayOpacity:0.5)*100);
       $('#overlayOpacity').value=_op; $('#overlayPct').textContent=_op;

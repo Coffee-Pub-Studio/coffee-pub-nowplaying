@@ -53,7 +53,7 @@ const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5 };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default' };
 }
 let config = { users: [], defaultUserId: null, display: defaultDisplay() };
 
@@ -102,6 +102,7 @@ function normalizeConfig(raw) {
     out.display.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
     const o = parseFloat(d.overlayOpacity);
     out.display.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
+    out.display.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
   }
   const def = raw && raw.defaultUserId;
   out.defaultUserId = out.users.some((x) => x.id === def) ? def : (out.users[0] ? out.users[0].id : null);

@@ -106,10 +106,18 @@
   /* 1970s JAZ-style hands: tapered cream batons, thin maroon second hand
      with a rectangular counterweight, over a chrome hub. */
   #analog .hand { filter: drop-shadow(0 0.4vmin 0.7vmin rgba(0,0,0,0.5)); }
+  /* Two hand styles: .blade = tapered (default), .round = round-capped batons. */
   #analog .blade { fill: #efe7d6; stroke: rgba(0,0,0,0.42); stroke-width: 0.6; stroke-linejoin: round; }
+  #analog .round { display: none; stroke-linecap: round; }
+  #analog .round.halo { stroke: rgba(0,0,0,0.42); }
+  #analog .round.core { stroke: #efe7d6; }
+  #hhour .round.halo { stroke-width: 6.4; } #hhour .round.core { stroke-width: 5.2; }
+  #hmin  .round.halo { stroke-width: 5.2; } #hmin  .round.core { stroke-width: 4.0; }
+  .clk-rounded #analog .blade { display: none; }
+  .clk-rounded #analog .round { display: inline; }
   #hsec .sln { stroke: #7c2f2f; stroke-width: 1.0; stroke-linecap: round; }
   #hsec .swt { fill: #7c2f2f; stroke: rgba(0,0,0,0.3); stroke-width: 0.3; }
-  /* Small cream hub with a subtle inner pin — no chrome. */
+  /* Cream hub with a subtle inner pin — part of the 70s look. */
   #analog .dot { fill: #efe7d6; stroke: rgba(0,0,0,0.4); stroke-width: 0.4; }
   #analog .pin { fill: #b2a789; }
   #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
@@ -206,11 +214,11 @@
         <div id="clockscrim"></div>
         <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
           <g id="ticks"></g>
-          <g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/></g>
-          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/></g>
+          <g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/><line class="round halo" x1="50" y1="52" x2="50" y2="21"/><line class="round core" x1="50" y1="52" x2="50" y2="21"/></g>
+          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/><line class="round halo" x1="50" y1="52" x2="50" y2="8"/><line class="round core" x1="50" y1="52" x2="50" y2="8"/></g>
           <g id="hsec" class="hand"><line class="sln" x1="50" y1="61" x2="50" y2="3"/><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/></g>
-          <circle class="dot" cx="50" cy="50" r="2.8" />
-          <circle class="pin" cx="50" cy="50" r="1.0" />
+          <circle class="dot" cx="50" cy="50" r="3.8" />
+          <circle class="pin" cx="50" cy="50" r="1.5" />
         </svg>
         <div id="aweather"></div>
         <div id="digital">--:--</div>
@@ -247,6 +255,8 @@
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();
   var TILES = TILES_FROM_URL || 9;
   var GRID = Math.round(Math.sqrt(TILES)); // 1, 3, or 5 per side
+  // Clock hand style: set in /config (display.clockStyle); ?clockstyle=rounded|default overrides.
+  var STYLE_FROM_URL = (function(){ var s = _qp.get('clockstyle'); return (s==='rounded'||s==='default') ? s : ''; })();
   function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -469,6 +479,9 @@
     if(!TILES_FROM_URL && (d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.round(Math.sqrt(TILES)); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
     renderMosaic(lastMosaic);
+    // Clock hand style (default tapered blades vs rounded batons).
+    var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
+    document.documentElement.classList.toggle('clk-rounded', style==='rounded');
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
     // Lite mode — config-driven; toggle the class and reset tick rates if it changed.
