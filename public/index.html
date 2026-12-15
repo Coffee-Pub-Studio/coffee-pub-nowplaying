@@ -558,89 +558,124 @@
     updateTonearm(pct);
   }
   // ---- cassette now-playing view ----
-  // Just the tape, drop-shadowed, a touch off-square and a little worn. Tape runs off one reel, down out of the window,
-  // across the bottom slot and back up to the other reel; the packs trade size as the song plays.
-  // Plain-label variant tints the label from the album colours; the art variant prints the cover on the label.
-  var TAPE = { rMin:4.4, rMax:7.4, lx:38, rx:62, ry:50.6 };
+  // Just the tape, drop-shadowed, off-square and worn. Every track gets its own shell colour, label style and wear.
+  // Tape leaves the outer side of each pack at a real tangent and heads down toward the corner rollers; the packs trade size as it plays.
+  // Plain-label variant tints the label from the album colours; the art variant prints a faded cover on the label.
+  var TAPE = { lx:38, rx:62, ry:50.6, lMin:4.6, lMax:8.0, rMin:4.6, rMax:14 };
+  function tapeTangent(cx,cy,r,qx,qy,side){
+    var dx=cx-qx, dy=cy-qy, d=Math.sqrt(dx*dx+dy*dy); if(d<=r+0.3) return null;
+    var phi=Math.atan2(dy,dx), al=Math.asin(r/d), t=Math.sqrt(d*d-r*r), best=null;
+    [phi-al,phi+al].forEach(function(a){ var x=qx+t*Math.cos(a), y=qy+t*Math.sin(a); if(!best || (side<0 ? x<best[0] : x>best[0])) best=[x,y]; });
+    return best;
+  }
   function updateTape(pct){
     var L=document.getElementById('tp-packL'), R=document.getElementById('tp-packR'); if(!L||!R) return;
     pct=Math.max(0,Math.min(1,pct||0));
-    var a2=TAPE.rMin*TAPE.rMin, b2=TAPE.rMax*TAPE.rMax;
-    var rl=Math.sqrt(a2+(1-pct)*(b2-a2)), rr=Math.sqrt(a2+pct*(b2-a2));
+    var la=TAPE.lMin*TAPE.lMin, lb=TAPE.lMax*TAPE.lMax, ra=TAPE.rMin*TAPE.rMin, rb=TAPE.rMax*TAPE.rMax;
+    var rl=Math.sqrt(la+(1-pct)*(lb-la)), rr=Math.sqrt(ra+pct*(rb-ra));
     L.setAttribute('r',rl.toFixed(2)); R.setAttribute('r',rr.toFixed(2));
-    var T=document.getElementById('tp-tape');
-    if(T) T.setAttribute('d',
-      'M'+(TAPE.lx-rl*0.92).toFixed(1)+' '+(TAPE.ry+rl*0.38).toFixed(1)+' L27.5 59 '+
-      'M'+(TAPE.rx+rr*0.92).toFixed(1)+' '+(TAPE.ry+rr*0.38).toFixed(1)+' L72.5 59');
+    var T=document.getElementById('tp-tape'); if(!T) return;
+    var a=tapeTangent(TAPE.lx,TAPE.ry,rl,20,63,-1), b=tapeTangent(TAPE.rx,TAPE.ry,rr,80,63,1), p='';
+    if(a) p+='M'+a[0].toFixed(2)+' '+a[1].toFixed(2)+' L20 63 ';
+    if(b) p+='M'+b[0].toFixed(2)+' '+b[1].toFixed(2)+' L80 63';
+    T.setAttribute('d',p);
   }
   function trunc(s,n){ s=String(s||''); return s.length>n ? s.slice(0,n-1).trimRight()+'…' : s; }
+  var TAPE_SHELLS=[
+    {a:'#3a3a40',b:'#1a1a1e',low:'#101013',screw:'#55565c',edge:'rgba(255,255,255,0.12)'},
+    {a:'#5b5e67',b:'#2c2e34',low:'#1b1c20',screw:'#6a6c73',edge:'rgba(255,255,255,0.18)'},
+    {a:'#ece8dc',b:'#c6c2b3',low:'#b3af9f',screw:'#9c9ca0',edge:'rgba(0,0,0,0.18)'},
+    {a:'#b23232',b:'#6e1c1c',low:'#4a1111',screw:'#8a5a5a',edge:'rgba(255,255,255,0.14)'},
+    {a:'#38609f',b:'#1d3358',low:'#14233f',screw:'#6a7a96',edge:'rgba(255,255,255,0.14)'},
+    {a:'#dccfa9',b:'#b1a178',low:'#9a8b62',screw:'#8d8567',edge:'rgba(0,0,0,0.16)'}
+  ];
+  var TAPE_PICK=[0,0,0,1,1,2,2,3,4,5];
   function buildTape(d){
     var withArt=NP_TAPE_ART && !!d.thumb;
     var g=artHues(d.artist,d.album), FONT='-apple-system,Segoe UI,Helvetica,Arial,sans-serif', fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')));
+    var sh=TAPE_SHELLS[TAPE_PICK[(rnd()*TAPE_PICK.length)|0]];
+    var lstyle=withArt?0:((rnd()*4)|0);
     var tilt=((rnd()-0.5)*2.6).toFixed(2), stripTilt=((rnd()-0.5)*0.8).toFixed(2), labDx=((rnd()-0.5)*0.9).toFixed(2), labDy=((rnd()-0.5)*0.7).toFixed(2);
-    var h1=g.h1, paper1='hsl('+h1+',34%,80%)', paper2='hsl('+((h1+24)%360)+',38%,62%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+((h1+170)%360)+',55%,32%)';
-    var onArt=withArt, tcol=onArt?'#f3ecdc':ink, bcol=onArt?'#f3ecdc':accent;
+    var h1=g.h1, h2=(h1+170)%360, paper1='hsl('+h1+',34%,80%)', paper2='hsl('+((h1+24)%360)+',38%,62%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+h2+',55%,32%)';
+    if(lstyle===3){ paper1='hsl('+h1+',28%,24%)'; paper2='hsl('+h1+',32%,13%)'; }
+    var onArt=withArt, dark=onArt||lstyle===3, tcol=dark?'#f3ecdc':ink, bcol=dark?'#f3ecdc':accent;
+    var inkFilter=LITE?'':' filter="url(#tpink)"';
     function reel(cx){
-      var s='<g transform="translate('+cx+' '+TAPE.ry+')"><g class="tp-spin"><circle r="4.3" fill="#e7e4da" stroke="#8d8e93" stroke-width="0.4"/><circle r="2.5" fill="#1a1a1e"/>';
-      for(var i=0;i<6;i++) s+='<rect x="-0.55" y="-3.9" width="1.1" height="1.9" fill="#e7e4da" transform="rotate('+(i*60)+')"/>';
-      return s+'<circle r="1.1" fill="#e7e4da"/></g></g>';
+      var s='<g transform="translate('+cx+' '+TAPE.ry+')"><g class="tp-spin"><circle r="4.3" fill="#e2dfd3" stroke="#8d8e93" stroke-width="0.4"/><circle r="2.5" fill="#1a1a1e"/>';
+      for(var i=0;i<6;i++) s+='<rect x="-0.55" y="-3.9" width="1.1" height="1.9" fill="#e2dfd3" transform="rotate('+(i*60)+')"/>';
+      return s+'<circle r="1.1" fill="#e2dfd3"/></g></g>';
     }
-    var defs='<linearGradient id="tpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset="1" stop-color="#1a1a1e"/></linearGradient>'+
+    var defs='<linearGradient id="tpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sh.a+'"/><stop offset="1" stop-color="'+sh.b+'"/></linearGradient>'+
       '<linearGradient id="tplab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+paper1+'"/><stop offset="1" stop-color="'+paper2+'"/></linearGradient>'+
       '<linearGradient id="tpwin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.18)"/><stop offset="0.5" stop-color="rgba(255,255,255,0.02)"/><stop offset="1" stop-color="rgba(255,255,255,0.07)"/></linearGradient>'+
       '<linearGradient id="tpsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.16)"/><stop offset="0.4" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
-      '<linearGradient id="tpscrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,0.05)"/><stop offset="0.55" stop-color="rgba(0,0,0,0.10)"/><stop offset="1" stop-color="rgba(0,0,0,0.55)"/></linearGradient>'+
+      '<radialGradient id="tpvig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="rgba(90,60,10,0)"/><stop offset="1" stop-color="rgba(70,45,5,0.38)"/></radialGradient>'+
       '<clipPath id="tpwclip"><rect x="24" y="42.9" width="52" height="15.4" rx="3.2"/></clipPath>'+
+      '<clipPath id="tpbclip"><rect x="3" y="20.3" width="94" height="59.4" rx="3.4"/></clipPath>'+
       '<clipPath id="tplclip"><rect x="8" y="23.4" width="84" height="40" rx="1.6"/></clipPath>'+
       '<filter id="tpsh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
-      (LITE?'':'<filter id="tpnoise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0"/></filter>');
-    var screws=[[6.4,23.6],[93.6,23.6],[6.4,76.4],[93.6,76.4]].map(function(p){var a=(rnd()*180)|0; return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.5" fill="#55565c" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><line x1="'+(p[0]-0.9)+'" y1="'+p[1]+'" x2="'+(p[0]+0.9)+'" y2="'+p[1]+'" stroke="#222" stroke-width="0.35" transform="rotate('+a+' '+p[0]+' '+p[1]+')"/>';}).join('');
+      '<filter id="tpblur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="0.9"/></filter>'+
+      (LITE?'':'<filter id="tpnoise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0"/></filter>'+
+                '<filter id="tpink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.22"/></filter>');
+    // Phillips-head screws: a cross at a random angle
+    var screws=[[6.4,23.6],[93.6,23.6],[6.4,76.4],[93.6,76.4]].map(function(p){var a=(rnd()*90)|0; return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.6" fill="'+sh.screw+'" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/>'+
+      '<g transform="rotate('+a+' '+p[0]+' '+p[1]+')" stroke="rgba(0,0,0,0.6)" stroke-width="0.34" stroke-linecap="round"><line x1="'+(p[0]-0.95)+'" y1="'+p[1]+'" x2="'+(p[0]+0.95)+'" y2="'+p[1]+'"/><line x1="'+p[0]+'" y1="'+(p[1]-0.95)+'" x2="'+p[0]+'" y2="'+(p[1]+0.95)+'"/></g>';}).join('');
     var holes=[[33,74.6,1.6],[41,74.6,1.1],[50,71.6,1.3],[59,74.6,1.1],[67,74.6,1.6]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="0.25"/>';}).join('');
-    var scuffs=''; for(var i=0;i<5;i++){ var sx=6+rnd()*88, sy=21+rnd()*58, sl=2+rnd()*7, sa=rnd()*180; scuffs+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+(sx+sl).toFixed(1)+'" y2="'+(sy+rnd()*1.2).toFixed(1)+'" stroke="rgba(255,255,255,'+(0.05+rnd()*0.07).toFixed(2)+')" stroke-width="0.25" stroke-linecap="round"/>'; }
-    var stripFill=onArt?'rgba(246,242,231,0.93)':'#f1ecdd';
+    var scuffs=''; for(var i=0;i<9;i++){ var sx=5+rnd()*90, sy=21+rnd()*58, sl=2+rnd()*9; scuffs+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+(sx+sl).toFixed(1)+'" y2="'+(sy+(rnd()-0.4)*2).toFixed(1)+'" stroke="rgba('+(sh.a==='#ece8dc'?'0,0,0':'255,255,255')+','+(0.07+rnd()*0.10).toFixed(2)+')" stroke-width="'+(0.18+rnd()*0.2).toFixed(2)+'" stroke-linecap="round"/>'; }
+    var dust=''; for(var j=0;j<26;j++){ dust+='<circle cx="'+(4+rnd()*92).toFixed(1)+'" cy="'+(21+rnd()*58).toFixed(1)+'" r="'+(0.1+rnd()*0.28).toFixed(2)+'" fill="rgba(255,250,235,'+(0.12+rnd()*0.25).toFixed(2)+')"/>'; }
+    var creases=''; for(var k=0;k<3;k++){ var cy2=25+rnd()*36, cx2=9+rnd()*30; creases+='<line x1="'+cx2.toFixed(1)+'" y1="'+cy2.toFixed(1)+'" x2="'+(cx2+20+rnd()*45).toFixed(1)+'" y2="'+(cy2+(rnd()-0.5)*4).toFixed(1)+'" stroke="rgba('+(dark?'255,255,255':'60,40,10')+',0.16)" stroke-width="0.22"/>'; }
+    var stripFill=dark&&!onArt?'rgba(243,236,220,0.92)':(onArt?'rgba(244,240,228,0.9)':'#eee7d4');
     var label;
     if(onArt){
-      label='<image href="'+artUrl(d.thumb)+'" x="8" y="23.4" width="84" height="40" preserveAspectRatio="xMidYMid slice" clip-path="url(#tplclip)"/>'+
-            '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tpscrim)"/>';
+      label='<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="hsl('+h1+',26%,15%)"/>'+
+            '<image href="'+artUrl(d.thumb)+'" x="8" y="23.4" width="84" height="40" preserveAspectRatio="xMidYMid slice" opacity="0.5" clip-path="url(#tplclip)"/>'+
+            '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="rgba(20,14,8,0.22)"/>';
     } else {
       label='<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tplab)"/>';
+      if(lstyle===1) label+='<rect x="8" y="50" width="84" height="2.2" fill="'+accent+'" opacity="0.8"/><rect x="8" y="52.6" width="84" height="1.2" fill="hsl('+((h1+40)%360)+',60%,45%)" opacity="0.8"/><rect x="8" y="54.2" width="84" height="0.8" fill="'+ink+'" opacity="0.5"/>';
+      if(lstyle===2) label+='<polygon points="60,23.4 92,23.4 92,63.4 40,63.4" fill="'+accent+'" opacity="0.28"/><polygon points="76,23.4 92,23.4 92,45 " fill="hsl('+((h1+40)%360)+',60%,45%)" opacity="0.35"/>';
+      if(lstyle===3) label+='<rect x="8" y="46" width="84" height="1.6" fill="hsl('+((h1+20)%360)+',70%,55%)" opacity="0.85"/>';
     }
     var tsw=onArt?' stroke="rgba(0,0,0,0.55)" stroke-width="0.55" paint-order="stroke"':'';
     var fw=(fmt.length*2.6+3.2);
     var body=
-      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpbody)" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>'+
-      '<path d="M20 79.7 L25 65.6 L75 65.6 L80 79.7 Z" fill="#101013" stroke="rgba(255,255,255,0.10)" stroke-width="0.3"/>'+
-      // bottom slot where the tape runs across, with its two guide rollers
-      '<rect x="26" y="66.4" width="48" height="2.6" rx="1.1" fill="#050506"/>'+
-      '<line x1="27" y1="67.7" x2="73" y2="67.7" stroke="#3b2a1e" stroke-width="0.9"/>'+
-      '<circle cx="27" cy="67.7" r="1.2" fill="#8b8c92" stroke="#2a2a2f" stroke-width="0.3"/><circle cx="73" cy="67.7" r="1.2" fill="#8b8c92" stroke="#2a2a2f" stroke-width="0.3"/>'+
-      holes + scuffs +
+      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpbody)" stroke="'+sh.edge+'" stroke-width="0.4"/>'+
+      (LITE?'':'<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" filter="url(#tpnoise)" opacity="0.45" fill="#000" style="mix-blend-mode:multiply"/>')+
+      '<path d="M20 79.7 L25 65.6 L75 65.6 L80 79.7 Z" fill="'+sh.low+'" stroke="rgba(0,0,0,0.25)" stroke-width="0.3"/>'+
+      '<rect x="26" y="66.4" width="48" height="2.6" rx="1.1" fill="rgba(0,0,0,0.55)"/>'+
+      holes + '<g clip-path="url(#tpbclip)">' + scuffs + dust + '</g>' +
       '<g transform="translate('+labDx+' '+labDy+')">'+label+
-        '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="0.5"/>'+
-        (LITE?'':'<rect x="8" y="23.4" width="84" height="40" rx="1.6" filter="url(#tpnoise)" opacity="0.5" fill="#000" style="mix-blend-mode:multiply"/>')+
-        '<g transform="rotate('+stripTilt+' 50 29.9)">'+
+        '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="rgba(190,150,70,0.10)"/>'+
+        '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tpvig)"/>'+
+        (LITE?'':'<rect x="8" y="23.4" width="84" height="40" rx="1.6" filter="url(#tpnoise)" opacity="0.7" fill="#000" style="mix-blend-mode:multiply"/>')+
+        creases+
+        '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="0.5"/>'+
+        '<g'+inkFilter+'><g transform="rotate('+stripTilt+' 50 29.9)">'+
           '<rect x="10.5" y="25.4" width="79" height="9" rx="1" fill="'+stripFill+'"/>'+
-          '<rect x="11.6" y="26.6" width="6" height="6.6" rx="0.8" fill="none" stroke="'+ink+'" stroke-width="0.5"/>'+
-          '<text x="14.6" y="31.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.6" font-weight="800" fill="'+ink+'">A</text>'+
-          '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+ink+'" fill-opacity="0.92">'+esc(trunc(d.title,30))+'</text>'+
+          '<line x1="11" y1="33.2" x2="89" y2="33.2" stroke="rgba(60,40,10,0.18)" stroke-width="0.2"/>'+
+          '<rect x="11.6" y="26.6" width="6" height="6.6" rx="0.8" fill="none" stroke="'+(dark&&!onArt?'hsl('+h1+',45%,14%)':ink)+'" stroke-width="0.5"/>'+
+          '<text x="14.6" y="31.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.6" font-weight="800" fill="'+(dark&&!onArt?'hsl('+h1+',45%,14%)':ink)+'">A</text>'+
+          '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+(dark&&!onArt?'hsl('+h1+',45%,14%)':ink)+'" fill-opacity="0.88">'+esc(trunc(d.title,30))+'</text>'+
         '</g>'+
-        '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+tcol+'"'+tsw+'>'+esc(trunc(d.artist,24))+'</text>'+
-        (fmt?('<rect x="'+(89.5-fw).toFixed(1)+'" y="35.9" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+(onArt?'rgba(0,0,0,0.35)':'none')+'" stroke="'+bcol+'" stroke-width="0.5"/>'+
-              '<text x="'+(89.5-fw/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'">'+fmt+'</text>'):'')+
-        '<rect x="8" y="59" width="84" height="4.4" rx="0.8" fill="'+(onArt?'rgba(0,0,0,0.5)':paper2)+'" opacity="'+(onArt?1:0.85)+'"/>'+
-        '<text x="11" y="62.1" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+(onArt?'#f3ecdc':ink)+'" fill-opacity="'+(onArt?0.85:0.6)+'" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
+        '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+tcol+'" fill-opacity="0.92"'+tsw+'>'+esc(trunc(d.artist,24))+'</text>'+
+        (fmt?('<rect x="'+(89.5-fw).toFixed(1)+'" y="35.9" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+(onArt?'rgba(0,0,0,0.35)':'none')+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
+              '<text x="'+(89.5-fw/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'" fill-opacity="0.9">'+fmt+'</text>'):'')+
+        '<rect x="8" y="59" width="84" height="4.4" rx="0.8" fill="'+(onArt?'rgba(0,0,0,0.5)':(dark?'rgba(0,0,0,0.35)':paper2))+'" opacity="'+(onArt?1:0.85)+'"/>'+
+        '<text x="11" y="62.1" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+(dark?'#f3ecdc':ink)+'" fill-opacity="'+(dark?0.85:0.6)+'" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
+        '</g>'+
       '</g>'+
       // window
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="#09090b" stroke="#2c2c31" stroke-width="0.6"/>'+
       '<g clip-path="url(#tpwclip)">'+
-        '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMax+'" fill="#2a1c13"/>'+
+        '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.lMax+'" fill="#2a1c13"/>'+
         '<circle id="tp-packR" cx="'+TAPE.rx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="#2a1c13"/>'+
-        '<path id="tp-tape" d="" fill="none" stroke="#3b2a1e" stroke-width="0.8"/>'+
+        '<path id="tp-tape" d="" fill="none" stroke="#4a3322" stroke-width="0.9"/>'+
         reel(TAPE.lx)+reel(TAPE.rx)+
       '</g>'+
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="url(#tpwin)"/>'+
-      '<ellipse cx="'+(38+rnd()*24).toFixed(1)+'" cy="'+(46+rnd()*8).toFixed(1)+'" rx="7" ry="1.1" fill="rgba(255,255,255,0.05)" transform="rotate(-8 50 50)"/>'+
+      '<ellipse cx="'+(36+rnd()*28).toFixed(1)+'" cy="'+(46+rnd()*8).toFixed(1)+'" rx="8" ry="1.3" fill="rgba(255,255,255,0.07)" transform="rotate(-8 50 50)" filter="url(#tpblur)"/>'+
+      '<ellipse cx="'+(30+rnd()*40).toFixed(1)+'" cy="'+(70+rnd()*6).toFixed(1)+'" rx="5" ry="2.2" fill="rgba(255,255,255,0.05)" filter="url(#tpblur)"/>'+
       screws+
       '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpsheen)"/>';
     var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs>'+
