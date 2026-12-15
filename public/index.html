@@ -698,7 +698,7 @@
     var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|8'));
     var sh=T8_SHELLS[T8_PICK[(rnd()*T8_PICK.length)|0]], ls=(rnd()*4)|0, h1=g.h1, h2=g.h2;
     var LX=21, LY=8, LW=58, LH=76, IX=24, IW=52;
-    var SHELL="M20.4 4 H79.6 Q82.4 4 82.4 7 L83.4 83 L80.8 93.8 Q80.2 96 78 96 H45.5 L43.8 93.6 H32.2 L30.5 96 H22 Q19.8 96 19.2 93.8 L16.6 83 L17.6 7 Q17.6 4 20.4 4 Z";
+    var SHELL="M20.4 4 H79.6 Q82.4 4 82.4 7 L83.4 83 L81.35 91.5 Q80.27 96 75.6 96 H35.6 L34.8 94.3 H30.5 L29.7 96 H24.4 Q19.73 96 18.65 91.5 L16.6 83 L17.6 7 Q17.6 4 20.4 4 Z";
     var paper, ink, sub, band;
     if(ls===2){ paper='#17181c'; ink='#f1ead8'; sub='rgba(241,234,216,0.55)'; band='hsl('+h1+',55%,38%)'; }
     else if(ls===3){ var ph=[48,30,10,205][(rnd()*4)|0]; paper='hsl('+ph+',88%,58%)'; ink='#1c1710'; sub='rgba(28,23,16,0.6)'; band='hsl('+ph+',80%,40%)'; }
@@ -772,11 +772,11 @@
       '<g clip-path="url(#t8bc)"><path d="'+SHELL+'" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2.4"/></g>'+
       // label recess
       '<rect x="'+(LX-1.2)+'" y="'+(LY-1.2)+'" width="'+(LW+2.4)+'" height="'+(LH+2.4)+'" rx="1.6" fill="rgba(0,0,0,0.3)"/>'+
-      // tape-head notch: shallow, tape straight across the bottom under a small rubber-tyred roller
-      '<polygon points="30.5,96 32.2,93.6 43.8,93.6 45.5,96" fill="#08080a"/>'+
-      '<path d="M36 93.6 A2 2 0 0 0 40 93.6 Z" fill="#1c1c20" stroke="rgba(255,255,255,0.14)" stroke-width="0.25"/>'+
-      '<path d="M36.9 93.6 A1.1 1.1 0 0 0 39.1 93.6 Z" fill="url(#t8roll)"/>'+
-      '<line x1="30.5" y1="95.8" x2="45.5" y2="95.8" stroke="#5a3a1f" stroke-width="0.28"/>'+
+      // tape-head notch: small and shallow; tape across the bottom, under a round rubber-tyred roller
+      '<polygon points="29.7,96 30.5,94.3 34.8,94.3 35.6,96" fill="#08080a"/>'+
+      '<path d="M31.15 94.3 A1.5 1.5 0 0 0 34.15 94.3 Z" fill="#1c1c20" stroke="rgba(255,255,255,0.14)" stroke-width="0.2"/>'+
+      '<path d="M31.8 94.3 A0.85 0.85 0 0 0 33.5 94.3 Z" fill="url(#t8roll)"/>'+
+      '<line x1="29.7" y1="95.8" x2="35.6" y2="95.8" stroke="#5a3a1f" stroke-width="0.28"/>'+
       '<g clip-path="url(#t8bc)">'+scuffs+dust+'<path d="'+SHELL+'" fill="url(#t8grime)"/></g>'+
       // label
       '<g clip-path="url(#t8lc)">'+
