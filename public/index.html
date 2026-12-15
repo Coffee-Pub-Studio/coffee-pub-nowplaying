@@ -352,8 +352,9 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='standard') ? s : ''; })();
-  var NP_LP = (NP_FROM_URL === 'lp');
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='standard') ? s : ''; })();
+  var NP_PIC = (NP_FROM_URL === 'picture');
+  var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
   var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
   var LAYOUT = 'auto';
@@ -516,17 +517,32 @@
     var refl='<ellipse cx="'+(cx-7)+'" cy="'+(cy-9)+'" rx="'+(Rd*0.78).toFixed(1)+'" ry="'+(Rd*0.5).toFixed(1)+'" fill="url(#lpsheen)" opacity="0.5" transform="rotate(-28 '+cx+' '+cy+')"/>'+
       '<rect x="'+(cx-Rd)+'" y="'+(cy-4)+'" width="'+(Rd*2)+'" height="8" fill="url(#lpstreak)" opacity="0.5" transform="rotate(118 '+cx+' '+cy+')"/>'+
       '<rect x="'+(cx-Rd)+'" y="'+(cy-3)+'" width="'+(Rd*2)+'" height="6" fill="url(#lpstreak)" opacity="0.35" transform="rotate(26 '+cx+' '+cy+')"/>';
+    // picture disc: the artwork IS the record face (clipped round), with faint grooves, a clear rim and a small hub
+    var picInner='';
+    if(NP_PIC){
+      var pg='';
+      for(var rr=Rd-1.2; rr>Rl*0.55; rr-=0.9){ pg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rr.toFixed(1)+'" fill="none" stroke="rgba(0,0,0,'+((Math.round(rr)%5===0)?0.11:0.06)+')" stroke-width="0.28"/><circle cx="'+cx+'" cy="'+(cy)+'" r="'+(rr-0.4).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.2"/>'; }
+      var face;
+      if(thumb){ face='<image href="'+artUrl(thumb)+'" x="'+(cx-Rd)+'" y="'+(cy-Rd)+'" width="'+(Rd*2)+'" height="'+(Rd*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#lppic)"/>'; }
+      else { face='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lppg)"/><text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="central" font-family="'+FONT+'" font-size="26" font-weight="800" fill="rgba(239,231,214,0.9)">'+esc(monoInitials(artist||album))+'</text>'; }
+      var ph2=(g.h1+34)%360;
+      defs+='<clipPath id="lppic"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'"/></clipPath><linearGradient id="lppg" gradientUnits="userSpaceOnUse" x1="'+(cx-Rd)+'" y1="'+(cy-Rd)+'" x2="'+(cx+Rd)+'" y2="'+(cy+Rd)+'"><stop offset="0" stop-color="hsl('+g.h1+',55%,40%)"/><stop offset="1" stop-color="hsl('+ph2+',58%,24%)"/></linearGradient>';
+      picInner='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="#0a0a0d"/>'+face+pg+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rd-0.3)+'" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rl*0.5).toFixed(1)+'" fill="rgba(8,8,12,0.28)" stroke="rgba(255,255,255,0.16)" stroke-width="0.35"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.2)" stroke-width="0.3"/>';
+    }
     var bearing='<circle cx="'+P.x+'" cy="'+P.y+'" r="6.2" fill="url(#lpbear)" stroke="rgba(0,0,0,0.5)" stroke-width="0.5"/>'+
       '<circle cx="'+P.x+'" cy="'+P.y+'" r="3.5" fill="#303138"/>'+
       '<circle cx="'+(P.x-1.4)+'" cy="'+(P.y-1.4)+'" r="1.2" fill="rgba(255,255,255,0.22)"/>';
     var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+
       '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>'+
       platter +
-      '<g id="lp-disc"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+
+      '<g id="lp-disc">'+(NP_PIC ? picInner : ('<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>'+bands+grooves+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gOut-0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gIn+0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rl+0.8).toFixed(1)+'" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="1.4"/>'+label+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
-        '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/></g>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/>'))+'</g>'+
       refl + bearing +
       '<g id="lp-arm">'+lpArmInner()+'</g>'+ knob +'</svg>';
     el.lp.innerHTML=svg; el.lpArm=el.lp.querySelector('#lp-arm');
@@ -895,8 +911,9 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    NP_LP = NP_FROM_URL ? (NP_FROM_URL==='lp') : (d.npStyle==='lp');
-    if(NP_LP!==wasLP && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    var wasPIC=NP_PIC, ns=NP_FROM_URL||d.npStyle;
+    NP_PIC=(ns==='picture'); NP_LP=(ns==='lp'||NP_PIC);
+    if((NP_LP!==wasLP||NP_PIC!==wasPIC) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }

@@ -68,7 +68,7 @@ function normalizeDisplay(d) {
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
-    out.npStyle = (d.npStyle === 'lp') ? 'lp' : 'standard';
+    out.npStyle = (d.npStyle === 'lp' || d.npStyle === 'picture') ? d.npStyle : 'standard';
     out.layout = (d.layout === 'horizontal' || d.layout === 'vertical') ? d.layout : 'auto';
     out.showWeather = d.showWeather !== false;
     out.showDigital = d.showDigital !== false;
