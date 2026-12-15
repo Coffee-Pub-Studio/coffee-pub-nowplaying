@@ -638,7 +638,7 @@
       if(lstyle===3) label+='<rect x="8" y="46" width="84" height="1.6" fill="hsl('+((h1+20)%360)+',70%,55%)" opacity="0.85"/>';
     }
     var tsw=onArt?' stroke="rgba(0,0,0,0.55)" stroke-width="0.55" paint-order="stroke"':'';
-    var fw=(fmt.length*2.6+3.2);
+    var fw=(fmt.length*2.2+2.6);
     var body=
       '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpbody)" stroke="'+sh.edge+'" stroke-width="0.4"/>'+
       (LITE?'':'<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" filter="url(#tpnoise)" opacity="0.45" fill="#000" style="mix-blend-mode:multiply"/>')+
@@ -662,11 +662,10 @@
         (function(){
           var bf=onArt?'rgba(0,0,0,0.4)':(dark?'rgba(0,0,0,0.3)':'rgba(255,255,255,0.4)'), o='';
           // format badge beside the right reel, tape length beside the left one
-          if(fmt) o+='<rect x="'+(84-fw/2).toFixed(1)+'" y="47.6" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+bf+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
-              '<text x="84" y="51.3" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'" fill-opacity="0.9">'+fmt+'</text>';
+          if(fmt) o+='<rect x="'+(84-fw/2).toFixed(1)+'" y="48" width="'+fw.toFixed(1)+'" height="4.2" rx="0.8" fill="'+bf+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
+              '<text x="84" y="51.1" text-anchor="middle" font-family="'+FONT+'" font-size="2.8" font-weight="800" fill="'+bcol+'" fill-opacity="0.9">'+fmt+'</text>';
           var mins=[30,45,46,60,90][seedFrom((d.album||'')+'|'+(d.artist||''))%5], mt='C'+mins;
-          o+='<rect x="'+(16-5.4).toFixed(1)+'" y="47.6" width="10.8" height="5" rx="0.9" fill="'+bf+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
-             '<text x="16" y="51.4" text-anchor="middle" font-family="'+FONT+'" font-size="3.4" font-weight="800" fill="'+bcol+'" fill-opacity="0.9" letter-spacing="0.2">'+mt+'</text>';
+          o+='<text x="15.2" y="51.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.1" font-weight="900" fill="'+tcol+'" fill-opacity="0.9" letter-spacing="0.1" transform="rotate(-1.3 15.2 51.6)">'+mt+'</text>';
           return o;
         })()+
         '<rect x="8" y="59" width="84" height="4.4" rx="0.8" fill="'+(onArt?'rgba(0,0,0,0.5)':(dark?'rgba(0,0,0,0.35)':paper2))+'" opacity="'+(onArt?1:0.85)+'"/>'+
