@@ -903,7 +903,9 @@
     function fit(str,fs,maxW){ var w=str.length*fs*0.6; return w>maxW ? Math.max(1.6,fs*maxW/w) : fs; }
     var title=trunc(d.title,60), artist=trunc(d.artist,60), album=trunc(d.album,26);
     var defs='<linearGradient id="znbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+sh.a+'"/><stop offset="1" stop-color="'+sh.b+'"/></linearGradient>'+
-      '<linearGradient id="znbz" gradientUnits="userSpaceOnUse" x1="27" y1="5" x2="73" y2="96"><stop offset="0" stop-color="#d4d5da"/><stop offset="0.35" stop-color="#9fa0a6"/><stop offset="0.7" stop-color="#b8b9be"/><stop offset="1" stop-color="#76777d"/></linearGradient>'+
+      '<linearGradient id="znbz" gradientUnits="userSpaceOnUse" x1="27" y1="5" x2="73" y2="96"><stop offset="0" stop-color="#b4b6bc"/><stop offset="0.35" stop-color="#85868c"/><stop offset="0.7" stop-color="#9a9ba1"/><stop offset="1" stop-color="#5f6066"/></linearGradient>'+
+      '<clipPath id="znchc"><path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z"/></clipPath>'+
+      '<filter id="znbr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.02 3.2" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.55"/></filter>'+
       '<linearGradient id="znbtn" x1="0.2" y1="0.1" x2="0.8" y2="0.9"><stop offset="0" stop-color="rgba(0,0,0,0.5)"/><stop offset="1" stop-color="rgba(255,255,255,0.2)"/></linearGradient>'+
       '<radialGradient id="znpad" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#202024"/><stop offset="1" stop-color="#050507"/></radialGradient>'+
       '<linearGradient id="zngl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.45" stop-color="rgba(255,255,255,0.02)"/><stop offset="0.46" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
@@ -942,7 +944,8 @@
       '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+sh.a+'" opacity="'+(sh.dk?0.3:0.12)+'"/>'+
       (LITE?'':'<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" filter="url(#znn)" opacity="0.22" fill="#000" style="mix-blend-mode:multiply"/>')+
       // bezel: screen frame with a tab that wraps the pad
-      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
+      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H59.5 Q56.5 63.6 56.5 66.4 Q56.5 68.4 58.16 69.27 A12.7 12.7 0 1 1 41.84 69.27 Q43.5 68.4 43.5 66.4 Q43.5 63.6 40.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.4)" stroke-width="0.3"/>'+
+      '<g clip-path="url(#znchc)"><rect x="27" y="5" width="46" height="65" filter="url(#znbr)" opacity="0.5"/></g>'+
       screen+
       '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.3"/>'+
       // chrome ring round the pad, joined to the screen bezel above by a neck
