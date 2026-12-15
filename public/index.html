@@ -58,6 +58,15 @@
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
   #artph { position: absolute; inset: 0; }
   #artph svg { width: 100%; height: 100%; display: block; }
+  /* Rotating-LP now-playing view */
+  #lp { position: absolute; inset: 0; }
+  #lp svg { width: 100%; height: 100%; display: block; }
+  #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 9s linear infinite; animation-play-state: paused; }
+  .lp-playing #lp-disc { animation-play-state: running; }
+  @keyframes lp-spin { to { transform: rotate(360deg); } }
+  .lite #lp-disc { animation: none; }
+  #lp-arm { transition: transform 0.3s linear; }
+  .lite #lp-arm { transition: none; }
   #info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; height: 100%; text-align: left; }
 
   #title {
@@ -190,7 +199,7 @@
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
-    <div id="art-wrap"><img id="art" alt="" /><div id="artph" class="hidden-hard"></div></div>
+    <div id="art-wrap"><img id="art" alt="" /><div id="artph" class="hidden-hard"></div><div id="lp" class="hidden-hard"></div></div>
     <div id="info">
       <div id="title"></div>
       <div id="artist"></div>
@@ -262,12 +271,14 @@
   // Album-art placeholder style: set in /config (display.artStyle); ?artstyle=monogram|vinyl overrides.
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
+  // Now-playing style: 'standard' or 'lp' (rotating record). ?np=lp to preview.
+  var NP_LP = (_qp.get('np') === 'lp');
   function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     backdrop: $('backdrop'),
-    stage: $('stage'), art: $('art'), artph: $('artph'), title: $('title'), artist: $('artist'), album: $('album'),
+    stage: $('stage'), art: $('art'), artph: $('artph'), lp: $('lp'), lpArm: null, title: $('title'), artist: $('artist'), album: $('album'),
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
     ambient: $('ambient'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
@@ -328,11 +339,58 @@
       '<text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-family="'+FONT+'" font-size="40" font-weight="800" fill="#efe7d6">'+ini+'</text>'+
       '</svg>';
   }
-  function showArtImage(){ el.art.classList.remove('hidden-hard'); el.artph.classList.add('hidden-hard'); }
+  function showArtImage(){ el.art.classList.remove('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.add('hidden-hard'); }
   function showArtPlaceholder(artist, album){
-    el.art.removeAttribute('src'); el.art.classList.add('hidden-hard');
+    el.art.removeAttribute('src'); el.art.classList.add('hidden-hard'); el.lp.classList.add('hidden-hard');
     el.artph.innerHTML = artPlaceholderSVG(artist, album, ART_STYLE);
     el.artph.classList.remove('hidden-hard');
+  }
+
+  // ---- rotating-LP now-playing view ----
+  var LP = { cx:46, cy:52, Rd:40, Rl:15, Rh:2.2, Px:86, Py:13, a0:-55, r0:37, sweep:-18 };
+  function lpStylus0(){ var a=LP.a0*Math.PI/180; return { x:LP.cx+LP.r0*Math.cos(a), y:LP.cy+LP.r0*Math.sin(a) }; }
+  function lpArmInner(){
+    var S=lpStylus0(), P={x:LP.Px,y:LP.Py};
+    var dx=S.x-P.x, dy=S.y-P.y, phi=Math.atan2(dy,dx)*180/Math.PI, len=Math.sqrt(dx*dx+dy*dy);
+    var ux=dx/len, uy=dy/len, cwx=P.x-ux*6, cwy=P.y-uy*6;
+    return '<line x1="'+cwx.toFixed(1)+'" y1="'+cwy.toFixed(1)+'" x2="'+S.x.toFixed(1)+'" y2="'+S.y.toFixed(1)+'" stroke="#1a1a1e" stroke-width="3.4" stroke-linecap="round"/>'+
+      '<line x1="'+P.x+'" y1="'+P.y+'" x2="'+S.x.toFixed(1)+'" y2="'+S.y.toFixed(1)+'" stroke="#cfccc6" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<circle cx="'+cwx.toFixed(1)+'" cy="'+cwy.toFixed(1)+'" r="2.8" fill="#35353b"/>'+
+      '<rect x="'+(S.x-2.2).toFixed(1)+'" y="'+(S.y-1.4).toFixed(1)+'" width="4.4" height="2.8" rx="0.6" fill="#1a1a1e" transform="rotate('+phi.toFixed(1)+' '+S.x.toFixed(1)+' '+S.y.toFixed(1)+')"/>'+
+      '<circle cx="'+S.x.toFixed(1)+'" cy="'+S.y.toFixed(1)+'" r="0.9" fill="#e9b949"/>';
+  }
+  function updateTonearm(pct){
+    if(!el.lpArm) return;
+    var th=(pct||0)*LP.sweep;
+    el.lpArm.setAttribute('transform','rotate('+th.toFixed(2)+' '+LP.Px+' '+LP.Py+')');
+  }
+  function buildLP(thumb, artist, album){
+    var g=artHues(artist,album), cx=LP.cx, cy=LP.cy, Rd=LP.Rd, Rl=LP.Rl, FONT='-apple-system,Segoe UI,sans-serif';
+    var grooves=''; for(var r=Rd-2; r>Rl+1.5; r-=2.2){ grooves+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.4"/>'; }
+    var label, defs='';
+    if(thumb){
+      defs='<clipPath id="lplab"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'"/></clipPath>';
+      label='<image href="'+artUrl(thumb)+'" x="'+(cx-Rl)+'" y="'+(cy-Rl)+'" width="'+(Rl*2)+'" height="'+(Rl*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#lplab)"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'" fill="none" stroke="rgba(0,0,0,0.4)" stroke-width="0.6"/>';
+    } else {
+      var lh2=(g.h1+34)%360;
+      defs='<linearGradient id="lplg" gradientUnits="userSpaceOnUse" x1="'+(cx-Rl)+'" y1="'+(cy-Rl)+'" x2="'+(cx+Rl)+'" y2="'+(cy+Rl)+'"><stop offset="0" stop-color="hsl('+g.h1+',55%,42%)"/><stop offset="1" stop-color="hsl('+lh2+',58%,30%)"/></linearGradient>';
+      label='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'" fill="url(#lplg)"/>'+
+        '<text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="central" font-family="'+FONT+'" font-size="11" font-weight="800" fill="#efe7d6">'+esc(monoInitials(artist||album))+'</text>';
+    }
+    var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+
+      '<radialGradient id="lpsheen" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,0.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>'+
+      '<radialGradient id="lpbg" cx="0.42" cy="0.4" r="0.78"><stop offset="0" stop-color="#201d26"/><stop offset="1" stop-color="#0c0b10"/></radialGradient></defs>'+
+      '<rect width="100" height="100" fill="url(#lpbg)"/>'+
+      '<g id="lp-disc"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="#141317"/>'+grooves+label+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#0b0a0d" stroke="rgba(255,255,255,0.12)" stroke-width="0.3"/></g>'+
+      '<ellipse cx="'+(cx-8)+'" cy="'+(cy-10)+'" rx="'+(Rd*0.9).toFixed(1)+'" ry="'+(Rd*0.55).toFixed(1)+'" fill="url(#lpsheen)" opacity="0.5" transform="rotate(-25 '+cx+' '+cy+')"/>'+
+      '<circle cx="'+LP.Px+'" cy="'+LP.Py+'" r="5" fill="#2b2b30" stroke="rgba(0,0,0,0.5)" stroke-width="0.6"/><circle cx="'+LP.Px+'" cy="'+LP.Py+'" r="2.2" fill="#43434a"/>'+
+      '<g id="lp-arm">'+lpArmInner()+'</g></svg>';
+    el.lp.innerHTML=svg; el.lpArm=el.lp.querySelector('#lp-arm');
+    el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
+    var pct=(current&&current.duration)?Math.max(0,Math.min(1,localOffset/current.duration)):0;
+    updateTonearm(pct);
   }
   function setBackdrop(thumb, ambient, artist, album) {
     if (thumb) { el.backdrop.style.backgroundImage = 'url("' + artUrl(thumb) + '")'; el.backdrop.classList.add('show'); }
@@ -455,7 +513,8 @@
     if(changed){
       el.title.textContent=d.title||''; el.artist.textContent=d.artist||'';
       el.album.textContent=(d.album||'')+(d.year?('   ·   '+d.year):'');
-      if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
+      if(NP_LP){ buildLP(d.thumb,d.artist,d.album); }
+      else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
       else { showArtPlaceholder(d.artist,d.album); }
       setBackdrop(d.thumb,false,d.artist,d.album);
       el.tDur.textContent=fmt(d.duration);
@@ -490,7 +549,9 @@
       el.tCur.textContent=fmt(localOffset);
       var filled=Math.round(pct*bars.length);
       for(var i=0;i<bars.length;i++){var on=i<filled;if(bars[i]._on!==on){bars[i].classList.toggle('played',on);bars[i]._on=on;}}
+      if(NP_LP) updateTonearm(pct);
     }
+    if(NP_LP) document.documentElement.classList.toggle('lp-playing', playing);
   }
   function buildTicks(){
     if(!el.ticks)return;
