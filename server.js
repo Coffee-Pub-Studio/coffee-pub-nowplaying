@@ -270,6 +270,26 @@ function trackFromSession(m) {
   };
 }
 
+// Plex's session list often leaves out the star rating. Look it up on the track itself
+// (cached for a minute). Note: Plex ratings belong to an account, and the token we use
+// can only see its own account's ratings.
+const ratingCache = new Map();
+async function lookupUserRating(ratingKey) {
+  const key = String(ratingKey);
+  const hit = ratingCache.get(key);
+  if (hit && Date.now() - hit.ts < 60000) return hit.v;
+  let v = null;
+  try {
+    const res = await plexFetch('/library/metadata/' + encodeURIComponent(key));
+    const data = await res.json();
+    const md = ((data.MediaContainer || {}).Metadata || [])[0] || {};
+    if (typeof md.userRating === 'number') v = md.userRating;
+  } catch (e) { /* leave unrated */ }
+  if (ratingCache.size > 500) ratingCache.clear();
+  ratingCache.set(key, { v, ts: Date.now() });
+  return v;
+}
+
 // ---- Now playing poll (one request, split across users) --------------------
 async function poll() {
   let items = null, err = null;
@@ -294,6 +314,7 @@ async function poll() {
         refreshStatsFor(u.id).catch(() => {});
       }
       const track = trackFromSession(m);
+      if (track.rating == null && m.ratingKey) track.rating = await lookupUserRating(m.ratingKey);
       // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
       // clients see a steady position instead of a stale one that jumps back on each poll.
       const pkey = track.title + '|' + track.artist + '|' + track.album, nowMs = Date.now();

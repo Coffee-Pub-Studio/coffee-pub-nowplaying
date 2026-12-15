@@ -31,6 +31,9 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Revisit all stats screens (breaks when "last played" shows; further tweaks; vertical layout unchecked)
 - [ ] Add stats on/off
 
+## Bugs
+- [~] Star ratings never show — added a lookup on the track itself when the session list omits it; needs checking on the real server (ratings are per Plex account, so another person's ratings won't be visible with the owner's token)
+
 ## Polish done
 - [x] Smooth crossfade when the Now Playing style changes
 - [x] Cassette "C" value = track minutes (6:12 → C06)
