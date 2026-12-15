@@ -64,45 +64,7 @@
   <h2>People / Frames</h2>
   <div id="users"></div>
   <button class="btn" id="addUser">+ Add a person</button>
-
-  <h2>Display defaults</h2>
-  <div class="card">
-    <div class="row">
-      <div class="f">
-        <label class="lbl">Pause grace (seconds before the clock screen)</label>
-        <input type="number" id="grace" min="0" max="600" step="1" />
-      </div>
-      <div class="f" style="display:flex;align-items:flex-end;">
-        <label class="chk"><input type="checkbox" id="lite" /> Lite mode by default (low‑power screens like a Pi 2)</label>
-      </div>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <div class="f">
-        <label class="lbl">Clock style</label>
-        <select id="clockStyle">
-          <option value="default">Default — tapered hands</option>
-          <option value="rounded">Rounded — soft batons</option>
-        </select>
-      </div>
-      <div class="f">
-        <label class="lbl">Clock tiles (paused screen)</label>
-        <select id="tiles">
-          <option value="1">Single cover</option>
-          <option value="9">3 × 3 — 9 covers</option>
-          <option value="25">5 × 5 — 25 covers</option>
-        </select>
-      </div>
-      <div class="f">
-        <label class="lbl">Album overlay colour</label>
-        <input type="color" id="overlayColor" />
-      </div>
-      <div class="f">
-        <label class="lbl">Album overlay dimming (<span id="overlayPct">50</span>%)</label>
-        <input type="range" id="overlayOpacity" min="0" max="100" step="1" />
-      </div>
-    </div>
-    <div class="dim" style="margin-top:8px">All of these are saved on the server and apply to every screen — the frame link below is just the person. Orientation is set on the Pi itself (see KIOSK.md).</div>
-  </div>
+  <div class="dim" style="margin-top:14px">Clock &amp; display settings are per person — each frame uses its own. Orientation is set on the Pi itself (see KIOSK.md).</div>
 </div>
 
 <div class="bar"><div class="inner">
@@ -143,6 +105,44 @@
           </div>
         </div>
         <div class="muted wcurrent" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="dispbox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+      <div class="lbl" style="margin-bottom:10px">Clock &amp; display</div>
+      <div class="row">
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Pause grace (seconds before the clock)</label>
+          <input type="number" class="grace" min="0" max="600" step="1">
+        </div>
+        <div class="f" style="display:flex;align-items:flex-end;">
+          <label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Clock style</label>
+          <select class="clockStyle">
+            <option value="default">Default — tapered hands</option>
+            <option value="rounded">Rounded — soft batons</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Clock tiles (paused screen)</label>
+          <select class="tiles">
+            <option value="1">Single cover</option>
+            <option value="9">3 × 3 — 9 covers</option>
+            <option value="25">5 × 5 — 25 covers</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 120px">
+          <label class="lbl">Overlay colour</label>
+          <input type="color" class="overlayColor">
+        </div>
+        <div class="f">
+          <label class="lbl">Overlay dimming (<span class="overlayPct">50</span>%)</label>
+          <input type="range" class="overlayOpacity" min="0" max="100" step="1">
+        </div>
       </div>
     </div>
 
@@ -196,6 +196,23 @@
       $('.wsearchbtn',node).addEventListener('click',function(){ doGeo(node,u); });
       $('.wsearch',node).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();doGeo(node,u);} });
 
+      // Per-person display settings
+      u.display=u.display||Object.assign({},DEF_DISPLAY);
+      var d=u.display;
+      $('.grace',node).value=Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000);
+      $('.lite',node).checked=!!d.lite;
+      $('.clockStyle',node).value=d.clockStyle==='rounded'?'rounded':'default';
+      $('.tiles',node).value=String(d.tiles||9);
+      $('.overlayColor',node).value=d.overlayColor||'#000000';
+      var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
+      $('.overlayOpacity',node).value=op; $('.overlayPct',node).textContent=op;
+      $('.grace',node).addEventListener('input',function(e){ d.pauseGraceMs=Math.max(0,(parseInt(e.target.value,10)||0)*1000); });
+      $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
+      $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
+      $('.tiles',node).addEventListener('change',function(e){ d.tiles=parseInt(e.target.value,10)||9; });
+      $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
+      $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
+
       usersEl.appendChild(node);
     });
   }
@@ -221,15 +238,9 @@
     }).catch(function(){ box.innerHTML='<span class="dim">Search failed.</span>'; });
   }
 
-  function addUser(){ state.users.push({id:null,label:'',plexUsername:'',playerName:'',weather:{enabled:false,unit:'fahrenheit'}}); render(); }
+  function addUser(){ state.users.push({id:null,label:'',plexUsername:'',playerName:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)}); render(); }
 
   function gather(){
-    state.display.pauseGraceMs=Math.max(0,(parseInt($('#grace').value,10)||0)*1000);
-    state.display.lite=$('#lite').checked;
-    state.display.tiles=parseInt($('#tiles').value,10)||9;
-    state.display.overlayColor=$('#overlayColor').value||'#000000';
-    state.display.overlayOpacity=(parseInt($('#overlayOpacity').value,10)||0)/100;
-    state.display.clockStyle=$('#clockStyle').value==='rounded'?'rounded':'default';
     // default user: prefer a marked one, else first
     var def=state.users.find(function(x){return x._wantDefault;}) || state.users.find(function(x){return state.defaultUserId&&x.id===state.defaultUserId;});
     // read the checked radio
@@ -238,7 +249,7 @@
     return {
       users: state.users.filter(function(u){return (u.plexUsername||u.label);}).map(function(u){
         return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName,
-                 weather:u.weather||{enabled:false} };
+                 weather:u.weather||{enabled:false}, display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
       display: state.display,
@@ -248,15 +259,8 @@
 
   function load(){
     fetch('/api/config').then(function(r){return r.json();}).then(function(c){
-      state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'}};});
+      state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
       state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;
-      $('#grace').value=Math.round((state.display.pauseGraceMs||20000)/1000);
-      $('#lite').checked=!!state.display.lite;
-      $('#tiles').value=String(state.display.tiles||9);
-      $('#clockStyle').value=state.display.clockStyle==='rounded'?'rounded':'default';
-      $('#overlayColor').value=state.display.overlayColor||'#000000';
-      var _op=Math.round((state.display.overlayOpacity!=null?state.display.overlayOpacity:0.5)*100);
-      $('#overlayOpacity').value=_op; $('#overlayPct').textContent=_op;
       $('#persistHint').style.display=state.canPersist?'none':'';
       if(!state.users.length) addUser(); else render();
       setStatus(state.users.length+' person(s) configured','');
@@ -270,8 +274,8 @@
     fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){return r.json();}).then(function(res){
         if(res.ok){
-          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'}};});
-          state.defaultUserId=c.defaultUserId; state.display=c.display; render();
+          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
+          state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); render();
           setStatus('Saved ✓  Frame links updated below.','ok');
         } else setStatus('Save failed: '+(res.error||'?'),'err');
       }).catch(function(){ setStatus('Save failed (network)','err'); });
@@ -279,9 +283,6 @@
 
   $('#addUser').addEventListener('click',addUser);
   $('#save').addEventListener('click',save);
-  $('#grace').addEventListener('input',render);
-  $('#lite').addEventListener('change',function(){ state.display.lite=$('#lite').checked; render(); });
-  $('#overlayOpacity').addEventListener('input',function(){ $('#overlayPct').textContent=$('#overlayOpacity').value; });
   load();
 })();
 </script>

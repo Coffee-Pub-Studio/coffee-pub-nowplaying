@@ -55,6 +55,21 @@ const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 function defaultDisplay() {
   return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default' };
 }
+function normalizeDisplay(d) {
+  const out = defaultDisplay();
+  if (d && typeof d === 'object') {
+    const g = parseInt(d.pauseGraceMs, 10);
+    out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
+    out.lite = !!d.lite;
+    const t = parseInt(d.tiles, 10);
+    out.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;
+    out.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
+    const o = parseFloat(d.overlayOpacity);
+    out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
+    out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
+  }
+  return out;
+}
 let config = { users: [], defaultUserId: null, display: defaultDisplay() };
 
 function configPath() { return DATA_DIR ? path.join(DATA_DIR, 'config.json') : ''; }
@@ -90,20 +105,12 @@ function normalizeConfig(raw) {
         label: String(w.label || ''),
         unit: w.unit === 'celsius' ? 'celsius' : 'fahrenheit',
       },
+      // Per-profile display settings. Migrate old global display onto users that lack their own.
+      display: normalizeDisplay(u.display || (raw && raw.display)),
     });
   }
-  if (raw && raw.display && typeof raw.display === 'object') {
-    const d = raw.display;
-    const g = parseInt(d.pauseGraceMs, 10);
-    out.display.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
-    out.display.lite = !!d.lite;
-    const t = parseInt(d.tiles, 10);
-    out.display.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;
-    out.display.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
-    const o = parseFloat(d.overlayOpacity);
-    out.display.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
-    out.display.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
-  }
+  // Keep a global display block as the template for brand-new profiles.
+  out.display = normalizeDisplay(raw && raw.display);
   const def = raw && raw.defaultUserId;
   out.defaultUserId = out.users.some((x) => x.id === def) ? def : (out.users[0] ? out.users[0].id : null);
   return out;
@@ -440,6 +447,7 @@ function publicConfig() {
       id: u.id, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       hasAccount: !!u.accountId,
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
+      display: u.display || defaultDisplay(),
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
