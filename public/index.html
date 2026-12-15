@@ -138,9 +138,6 @@
   .lite #hsec { display: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
-  /* Playback status line — lives in the right zone for now (zone rework pending). */
-  #astate { font-size: 2.2vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #astate:empty { display: none; }
   #totals2 { font-size: 2.1vmin; color: var(--dim); margin-top: 1.6vmin; }
   #totals2 b { color: var(--fg); font-weight: 700; }
   /* Weather sits in the upper-left of the clock face, diagonally opposite the time. */
@@ -259,9 +256,11 @@
     position: fixed; top: 4vmin; left: 50%; transform: translateX(-50%); z-index: 5;
     font-size: 2.2vmin; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
     color: var(--muted); opacity: 0; transition: opacity 0.3s ease;
+    max-width: 86vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
   }
   #pausetag.show { opacity: 1; }
 
+  /* One place for global status (Paused, Last played, connection problems): the top gutter, on every screen. */
   /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
   .lite #backdrop { filter: blur(16px) saturate(1.2) brightness(0.48); transition: opacity 0.4s ease; }
   .lite #backdrop.ambient { filter: blur(18px) saturate(1.15) brightness(0.6); }
@@ -314,7 +313,6 @@
       </div>
     </div>
     <div id="aright">
-      <div id="astate"></div>
       <div id="spages">
         <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="tree" id="top-artists"></div></div>
         <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="trk" id="top-tracks"></div></div>
@@ -379,7 +377,7 @@
     stage: $('stage'), art: $('art'), artph: $('artph'), lp: $('lp'), lpArm: null, title: $('title'), artist: $('artist'), album: $('album'),
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
-    ambient: $('ambient'), aweather: $('aweather'), astate: $('astate'), totals2: $('totals2'),
+    ambient: $('ambient'), aweather: $('aweather'), totals2: $('totals2'),
     digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), albumrow: $('albumrow'),
     pausetag: $('pausetag'),
@@ -952,7 +950,8 @@
   // ---- screen switches ----
   function showStage(){el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');}
   function showAmbient(){el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');}
-  function showPauseTag(on){el.pausetag.classList.toggle('show',!!on);}
+  function setStatus(text){ var t=el.pausetag; if(text){ t.textContent=text; t.classList.add('show'); } else { t.classList.remove('show'); } }
+  function showPauseTag(on){ setStatus(on?'Paused':''); }
 
   function showTrack(d){
     showStage();
@@ -983,12 +982,12 @@
   function showPausedOrIdle(d){
     showAmbient(); playing=false;
     if(d.state==='paused'){
-      el.astate.textContent='';
+      setStatus('');
       setBackdrop(d.thumb,true,d.artist,d.album);
     }else{ // idle
       var last=d.last;
-      if(last&&last.title){ el.astate.textContent='Last played  ·  '+last.title+(last.artist?('  —  '+last.artist):''); setBackdrop(last.thumb,true,last.artist,last.album); }
-      else { el.astate.textContent=''; setBackdrop(null,true); }
+      if(last&&last.title){ setStatus('Last played  ·  '+last.title+(last.artist?('  —  '+last.artist):'')); setBackdrop(last.thumb,true,last.artist,last.album); }
+      else { setStatus(''); setBackdrop(null,true); }
     }
     current={}; // force re-render when a track resumes
   }
@@ -1111,9 +1110,9 @@
         else { showPauseTag(false); showPausedOrIdle(d); }
       }
       else if(d.state==='idle'){ pauseStart=0; showPauseTag(false); showPausedOrIdle(d); }
-      else if(d.state==='error'){ pauseStart=0; showPauseTag(false); showAmbient(); el.astate.textContent='Can’t reach Plex'; setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); }
-      else{ showPauseTag(false); showAmbient(); el.astate.textContent='Starting…'; }
-    }catch(e){ showPauseTag(false); showAmbient(); el.astate.textContent='Reconnecting…'; }
+      else if(d.state==='error'){ pauseStart=0; showPauseTag(false); showAmbient(); setStatus('Can’t reach Plex'); setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); }
+      else{ showPauseTag(false); showAmbient(); setStatus('Starting…'); }
+    }catch(e){ showPauseTag(false); showAmbient(); setStatus('Reconnecting…'); }
   }
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
