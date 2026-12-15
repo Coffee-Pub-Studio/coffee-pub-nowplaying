@@ -132,6 +132,8 @@
   #analog .pin { fill: #b2a789; }
   #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #efe7d6; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
   .lite #hsec { display: none; }
+  .no-weather #aweather { display: none; }
+  .no-digital #digital { display: none; }
   /* Playback status line — lives in the right zone for now (zone rework pending). */
   #astate { font-size: 2.2vmin; color: var(--muted); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #astate:empty { display: none; }
@@ -898,6 +900,8 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
+    document.documentElement.classList.toggle('no-weather', d.showWeather===false);
+    document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
     // Lite mode — config-driven; toggle the class and reset tick rates if it changed.
