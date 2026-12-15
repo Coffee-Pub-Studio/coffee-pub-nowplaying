@@ -90,6 +90,10 @@
       <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
     </div>
 
+    <div class="row" style="margin-top:12px;margin-bottom:12px">
+      <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+    </div>
+
     <div class="weatherbox">
       <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
       <div class="wfields" style="display:none;margin-top:12px">
@@ -112,39 +116,38 @@
       <div class="lbl" style="margin-bottom:10px">Clock &amp; display</div>
       <div class="row">
         <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause grace (seconds before the clock)</label>
+          <label class="lbl">Pause Grace</label>
           <input type="number" class="grace" min="0" max="600" step="1">
         </div>
         <div class="f">
-          <label class="lbl">Now‑playing style</label>
+          <label class="lbl">Now Playing Style</label>
           <select class="npStyle">
-            <option value="standard">Standard — album cover</option>
-            <option value="lp">Rotating LP — spinning record</option>
-            <option value="picture">Picture disc — the art is the record</option>
-            <option value="cassette">Cassette tape — tinted label</option>
-            <option value="cassette-art">Cassette tape — album art on the label</option>
-            <option value="8track">8-track tape</option>
+            <option value="random">Random Style</option>
+            <option value="cycle">Cycle Style</option>
+            <option value="decade">By Era</option>
+            <option disabled>──────────</option>
+            <option value="standard">Album Cover</option>
+            <option value="lp">LP Record</option>
+            <option value="picture">Picture Vinyl</option>
+            <option value="cassette">Cassette</option>
+            <option value="cassette-art">Picture Cassette</option>
+            <option value="8track">8-Track Tape</option>
             <option value="cd">CD</option>
-            <option value="zune">Zune</option>
+            <option value="cd-art">Picture CD</option>
+            <option value="zune">Digital Player</option>
             <option value="phone">Phone</option>
-            <option value="random">Random — a different one each song</option>
-            <option value="cycle">Cycle — rotate every few seconds</option>
-            <option value="decade">By decade — match the album's era</option>
           </select>
         </div>
-        <div class="f" style="flex:0 0 170px">
-          <label class="lbl">Cycle every (seconds)</label>
-          <input type="number" class="npCycle" min="10" max="3600" step="5">
+        <div class="f npCycleBox" style="flex:0 0 130px;display:none">
+          <label class="lbl">Style Cycle</label>
+          <input type="number" class="npCycle" min="10" max="3600" step="5" placeholder="sec">
         </div>
         <div class="f">
-          <label class="lbl">Album placeholder (no cover art)</label>
+          <label class="lbl">Missing Cover Art</label>
           <select class="artStyle">
             <option value="monogram">Monogram — initials on a gradient</option>
             <option value="vinyl">Vinyl — record with a label</option>
           </select>
-        </div>
-        <div class="f" style="display:flex;align-items:flex-end;">
-          <label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label>
         </div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -203,7 +206,7 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','zune','phone','random','cycle','decade'];
+  var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
   var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
@@ -256,6 +259,7 @@
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
       $('.npStyle',node).value=(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard';
       $('.npCycle',node).value=(d.npCycleSecs!=null?d.npCycleSecs:60);
+      function showCycle(){ $('.npCycleBox',node).style.display=(d.npStyle==='cycle')?'':'none'; } showCycle();
       $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
@@ -268,7 +272,7 @@
       $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
       $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
       $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
-      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(NP_STYLE_OK.indexOf(e.target.value)>=0)?e.target.value:'standard'; });
+      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(NP_STYLE_OK.indexOf(e.target.value)>=0)?e.target.value:'standard'; showCycle(); });
       $('.npCycle',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.npCycleSecs=isFinite(n)?Math.max(10,Math.min(3600,n)):60; });
       $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
       $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });

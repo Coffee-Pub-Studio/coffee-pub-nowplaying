@@ -31,6 +31,14 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Revisit all stats screens (breaks when "last played" shows; further tweaks; vertical layout unchecked)
 - [ ] Add stats on/off
 
+## Settings reorganisation (in discussion)
+- [x] Style chooser: Random / Cycle / By Era, then Album Cover, LP Record, Picture Vinyl, Cassette, Picture Cassette, 8-Track Tape, CD, Picture CD, Digital Player, Phone
+- [x] Renamed labels (Pause Grace, Now Playing Style, Style Cycle, Missing Cover Art); Lite mode moved above Show weather
+- [ ] Separate views per mode — changes layouts, needs a design discussion
+  - Now Playing: Album Art and Track Details / Album Art Only / Track Details Only
+  - Clock/Stats: Clock and Stats / Clock Only / Stats Only
+- [ ] Clean up and group the rest of the settings
+
 ## Platform / security
 - [ ] Set up external access
 - [ ] Run security checks (`/config` and `/api/accounts` are currently unauthenticated)

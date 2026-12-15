@@ -53,7 +53,7 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
-const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'zune', 'phone', 'random', 'cycle', 'decade'];
+const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
   return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }

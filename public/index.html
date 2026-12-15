@@ -349,11 +349,12 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='cd'||s==='zune'||s==='phone'||s==='random'||s==='cycle'||s==='decade'||s==='standard') ? s : ''; })();
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='8track'||s==='cd'||s==='cd-art'||s==='zune'||s==='phone'||s==='random'||s==='cycle'||s==='decade'||s==='standard') ? s : ''; })();
   var NP_TAPE = (NP_FROM_URL === 'cassette' || NP_FROM_URL === 'cassette-art');
   var NP_TAPE_ART = (NP_FROM_URL === 'cassette-art');
   var NP_T8 = (NP_FROM_URL === '8track');
-  var NP_CD = (NP_FROM_URL === 'cd');
+  var NP_CD = (NP_FROM_URL === 'cd' || NP_FROM_URL === 'cd-art');
+  var NP_CDART = (NP_FROM_URL === 'cd-art');
   var NP_ZN = (NP_FROM_URL === 'zune');
   var NP_PH = (NP_FROM_URL === 'phone');
   var NP_PIC = (NP_FROM_URL === 'picture');
@@ -815,7 +816,7 @@
   function buildCD(d){
     var g=artHues(d.artist,d.album), FONT='-apple-system,Segoe UI,Helvetica,Arial,sans-serif', cx=50, cy=50, R=46, H=3.6, PR=16.5;
     var fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
-    var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|cd')), vs=(rnd()*4)|0, h1=g.h1, h2=g.h2;
+    var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')+'|cd')), vs=(function(v){ return NP_CDART?0:v; })((rnd()*4)|0), h1=g.h1, h2=g.h2;
     function ring(o,i){ return 'M'+(cx-o)+' '+cy+' a'+o+' '+o+' 0 1 0 '+(o*2)+' 0 a'+o+' '+o+' 0 1 0 '+(-o*2)+' 0 M'+(cx-i)+' '+cy+' a'+i+' '+i+' 0 1 0 '+(i*2)+' 0 a'+i+' '+i+' 0 1 0 '+(-i*2)+' 0 Z'; }
     var inkF=LITE?'':' filter="url(#cdink)"';
     var defs='<clipPath id="cddisc"><path clip-rule="evenodd" d="'+ring(R,H)+'"/></clipPath>'+
@@ -1081,7 +1082,7 @@
   }
   function setNPFlags(ns){
     NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC);
-    NP_T8=(ns==='8track'); NP_CD=(ns==='cd'); NP_ZN=(ns==='zune'); NP_PH=(ns==='phone');
+    NP_T8=(ns==='8track'); NP_CD=(ns==='cd'||ns==='cd-art'); NP_CDART=(ns==='cd-art'); NP_ZN=(ns==='zune'); NP_PH=(ns==='phone');
   }
   var NP_EFF='';
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
@@ -1445,10 +1446,10 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, ns=NP_FROM_URL||d.npStyle;
+    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     NP_RAW=ns; if(!_qp.get('cyc')) NP_CYC=Math.max(5,parseInt(d.npCycleSecs,10)||60);
     NP_EFF=resolveNP(ns,current); setNPFlags(NP_EFF);
-    if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_CDART!==wasCA)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
