@@ -903,7 +903,7 @@
     function fit(str,fs,maxW){ var w=str.length*fs*0.6; return w>maxW ? Math.max(1.6,fs*maxW/w) : fs; }
     var title=trunc(d.title,60), artist=trunc(d.artist,60), album=trunc(d.album,26);
     var defs='<linearGradient id="znbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+sh.a+'"/><stop offset="1" stop-color="'+sh.b+'"/></linearGradient>'+
-      '<linearGradient id="znbz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4d5da"/><stop offset="0.35" stop-color="#9fa0a6"/><stop offset="0.7" stop-color="#b8b9be"/><stop offset="1" stop-color="#76777d"/></linearGradient>'+
+      '<linearGradient id="znbz" gradientUnits="userSpaceOnUse" x1="27" y1="5" x2="73" y2="96"><stop offset="0" stop-color="#d4d5da"/><stop offset="0.35" stop-color="#9fa0a6"/><stop offset="0.7" stop-color="#b8b9be"/><stop offset="1" stop-color="#76777d"/></linearGradient>'+
       '<linearGradient id="znbtn" x1="0.2" y1="0.1" x2="0.8" y2="0.9"><stop offset="0" stop-color="rgba(0,0,0,0.5)"/><stop offset="1" stop-color="rgba(255,255,255,0.2)"/></linearGradient>'+
       '<radialGradient id="znpad" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#202024"/><stop offset="1" stop-color="#050507"/></radialGradient>'+
       '<linearGradient id="zngl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.45" stop-color="rgba(255,255,255,0.02)"/><stop offset="0.46" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
@@ -942,14 +942,17 @@
       '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+sh.a+'" opacity="'+(sh.dk?0.3:0.12)+'"/>'+
       (LITE?'':'<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" filter="url(#znn)" opacity="0.22" fill="#000" style="mix-blend-mode:multiply"/>')+
       // bezel: screen frame with a tab that wraps the pad
-      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H64.6 A15.4 15.4 0 0 1 35.4 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
+      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
       screen+
       '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.3"/>'+
+      // chrome ring round the pad, joined to the screen bezel above by a neck
+      '<polygon points="40,62.6 60,62.6 57,69.2 43,69.2" fill="url(#znbz)"/>'+
+      '<circle cx="50" cy="80.4" r="13.9" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
       // pad
-      '<circle cx="'+cx+'" cy="80.4" r="13.6" fill="'+sh.ring+'" stroke="rgba(255,255,255,0.18)" stroke-width="0.4"/>'+
-      '<circle cx="'+cx+'" cy="80.4" r="10.3" fill="url(#znpad)" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"/>'+
-      '<circle cx="'+cx+'" cy="80.4" r="6.3" fill="#08080a" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
-      '<path d="M45.3 77.6 A6.3 6.3 0 0 1 52.5 75.2" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" stroke-linecap="round"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="12.5" fill="'+sh.ring+'" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="9.5" fill="url(#znpad)" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="5.7" fill="#08080a" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
+      '<path d="M45.6 77.8 A5.7 5.7 0 0 1 52 75.5" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" stroke-linecap="round"/>'+
       // side buttons
       '<circle cx="31.4" cy="78.6" r="3.5" fill="url(#znbtn)" stroke="rgba(255,255,255,0.2)" stroke-width="0.35"/><circle cx="68.6" cy="78.6" r="3.5" fill="url(#znbtn)" stroke="rgba(255,255,255,0.2)" stroke-width="0.35"/>'+
       '<path d="M29.1 80.6 A3.2 3.2 0 0 0 33.7 81.4" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.35" stroke-linecap="round"/><path d="M66.3 80.6 A3.2 3.2 0 0 0 70.9 81.4" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.35" stroke-linecap="round"/>'+
