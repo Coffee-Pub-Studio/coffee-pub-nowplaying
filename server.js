@@ -32,7 +32,7 @@ const PLEX_TOKEN = process.env.PLEX_TOKEN || '';
 const POLL_MS = Math.max(1000, parseInt(process.env.POLL_INTERVAL_MS || '3000', 10));
 const STATS_REFRESH_MS = Math.max(60000, parseInt(process.env.STATS_REFRESH_MS || '900000', 10)); // 15 min
 const WEATHER_REFRESH_MS = Math.max(300000, parseInt(process.env.WEATHER_REFRESH_MS || '900000', 10)); // 15 min
-const TOP_N = Math.max(3, parseInt(process.env.TOP_N || '5', 10));
+const TOP_N = Math.max(3, parseInt(process.env.TOP_N || '8', 10));
 const HISTORY_PAGE = 1000;
 const HISTORY_MAX_PAGES = 10;
 const DATA_DIR = process.env.DATA_DIR || '';
@@ -53,7 +53,7 @@ const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard' };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', layout: 'auto', statsRotateSec: 12 };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -69,6 +69,9 @@ function normalizeDisplay(d) {
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
     out.npStyle = (d.npStyle === 'lp') ? 'lp' : 'standard';
+    out.layout = (d.layout === 'horizontal' || d.layout === 'vertical') ? d.layout : 'auto';
+    const rs = parseInt(d.statsRotateSec, 10);
+    out.statsRotateSec = isFinite(rs) ? Math.max(0, Math.min(120, rs)) : 12;
   }
   return out;
 }
@@ -279,6 +282,16 @@ async function poll() {
         refreshStatsFor(u.id).catch(() => {});
       }
       const track = trackFromSession(m);
+      // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
+      // clients see a steady position instead of a stale one that jumps back on each poll.
+      const pkey = track.title + '|' + track.artist + '|' + track.album, nowMs = Date.now();
+      if (!r.pos || r.pos.key !== pkey || r.pos.reported !== track.viewOffset || r.pos.state !== track.state) {
+        r.pos = { key: pkey, reported: track.viewOffset, state: track.state, seenAt: nowMs };
+      }
+      if (track.state === 'playing') {
+        const adv = Math.min(nowMs - r.pos.seenAt, 30000);
+        track.viewOffset = Math.min(track.duration || Infinity, r.pos.reported + adv);
+      }
       r.lastTrack = { title: track.title, artist: track.artist, album: track.album, thumb: track.thumb };
       r.latest = track;
     } else {
@@ -321,6 +334,7 @@ async function refreshStatsFor(userId) {
 
   try {
     const artists = {}, tracks = {}, albums = {};
+    const heat = new Array(168).fill(0), daily = new Array(30).fill(0), todayIdx = Math.floor(Date.now() / 86400000);
     let totalPlays = 0, sumDur = 0, fetched = 0;
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
@@ -334,6 +348,12 @@ async function refreshStatsFor(userId) {
       if (page === 0) totalPlays = mc.totalSize || list.length;
       for (const e of list) {
         fetched++;
+        if (e.viewedAt) {
+          const dt = new Date(e.viewedAt * 1000);
+          heat[dt.getUTCDay() * 24 + dt.getUTCHours()]++;           // UTC; the client shifts to local time
+          const k = todayIdx - Math.floor(e.viewedAt / 86400);
+          if (k >= 0 && k < 30) daily[29 - k]++;
+        }
         if (e.duration) sumDur += e.duration;
         const artist = e.grandparentTitle || 'Unknown';
         const aKey = e.grandparentRatingKey || artist;
@@ -356,9 +376,10 @@ async function refreshStatsFor(userId) {
       ready: true, timeframe: 'all-time',
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
-      topAlbums: topFromMap(albums, Math.min(TOP_N, 4)),
+      topAlbums: topFromMap(albums, Math.min(TOP_N, 6)),
       mosaic: topFromMap(albums, 25).map((a) => a.thumb).filter(Boolean).slice(0, 25),
       totals: { plays: totalPlays, hours, artists: Object.keys(artists).length },
+      activity: { heat, daily, dailyEnd: todayIdx },
       updatedAt: Date.now(),
     };
     saveStatsCache();

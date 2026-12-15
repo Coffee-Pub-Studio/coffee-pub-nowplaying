@@ -158,6 +158,20 @@
           <input type="range" class="overlayOpacity" min="0" max="100" step="1">
         </div>
       </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Layout</label>
+          <select class="layout">
+            <option value="auto">Auto — follow the screen shape</option>
+            <option value="horizontal">Horizontal — side by side</option>
+            <option value="vertical">Vertical — stacked</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 220px">
+          <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
+          <input type="number" class="statsRotate" min="0" max="120" step="1">
+        </div>
+      </div>
     </div>
 
     <div class="urlbar"><code class="frameurl">—</code><button class="btn ghost copy">Copy link</button></div>
@@ -169,7 +183,7 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard'};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',layout:'auto',statsRotateSec:12};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -219,6 +233,8 @@
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
       $('.npStyle',node).value=d.npStyle==='lp'?'lp':'standard';
       $('.tiles',node).value=String(d.tiles||9);
+      $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
+      $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
       $('.overlayColor',node).value=d.overlayColor||'#000000';
       var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
       $('.overlayOpacity',node).value=op; $('.overlayPct',node).textContent=op;
@@ -227,6 +243,8 @@
       $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
       $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
       $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=e.target.value==='lp'?'lp':'standard'; });
+      $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
+      $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
       $('.tiles',node).addEventListener('change',function(e){ d.tiles=parseInt(e.target.value,10)||9; });
       $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
       $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });

@@ -91,11 +91,9 @@
   #nowstats { margin-top: 3vmin; font-size: 1.9vmin; color: var(--dim); font-weight: 500; text-align: left; }
 
   /* Landscape: larger type. Layout is handled by the shared zone grid above. */
-  @media (orientation: landscape) {
-    #title { font-size: 6vmin; }
-    #artist { font-size: 3.8vmin; }
-    #album { font-size: 2.7vmin; }
-  }
+  html:not(.vert) #title { font-size: 6vmin; }
+  html:not(.vert) #artist { font-size: 3.8vmin; }
+  html:not(.vert) #album { font-size: 2.7vmin; }
 
   /* ============================ AMBIENT (paused / idle) ============================ */
   #ambient { z-index: 3; }
@@ -155,27 +153,47 @@
   .it .rk { color: var(--accent); font-weight: 700; flex: 0 0 auto; width: 2.4vmin; text-align: right; }
   .it .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; text-align: left; }
   .it .ct { color: var(--dim); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
-  #albumrow { display: flex; gap: 2vmin; justify-content: center; }
-  .alb { width: 15vmin; }
-  .alb img { width: 15vmin; height: 15vmin; border-radius: 1.2vmin; object-fit: cover; background: rgba(255,255,255,0.06); display: block; }
+  #albumrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vmin; width: 100%; }
+  .alb { min-width: 0; }
+  .alb img { width: 100%; aspect-ratio: 1; height: auto; border-radius: 1.2vmin; object-fit: cover; background: rgba(255,255,255,0.06); display: block; }
   .alb .t { font-size: 1.7vmin; color: var(--muted); margin-top: 0.7vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alb .c { font-size: 1.6vmin; color: var(--dim); }
-
-  @media (orientation: landscape) {
-    #albumrow { justify-content: flex-start; }
-  }
+  /* Rotating stats pages: all stacked in one grid cell so the layout never reflows between pages. */
+  #spages { display: grid; width: 100%; max-width: 76vmin; }
+  .spage { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
+  .spage.on { opacity: 1; visibility: visible; transition: opacity 0.6s ease; }
+  .lite .spage, .lite .spage.on { transition: none; }
+  #pager { display: flex; gap: 1vmin; margin-top: 0.4vmin; min-height: 1vmin; }
+  #pager i { width: 1vmin; height: 1vmin; border-radius: 50%; background: rgba(255,255,255,0.22); display: block; }
+  #pager i.on { background: var(--accent); }
+  .bars { gap: 1.5vmin; }
+  .bars .it { display: flex; align-items: center; gap: 1.4vmin; }
+  .bars .bd { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.55vmin; }
+  .bars .nm { font-size: 2.3vmin; }
+  .bars .ct { min-width: 4.6vmin; text-align: right; }
+  .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
+  .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
+  .vizbox svg { display: block; width: 100%; height: auto; }
+  .vizbox .hc { fill: var(--accent); }
+  .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
+  .cap { font-size: 2vmin; color: var(--muted); margin-top: 1.4vmin; }
+  .cap b { color: var(--fg); font-weight: 700; }
 
   /* Portrait / narrow: stack the two zones vertically, centered. */
-  @media (orientation: portrait) {
-    :root { --art: min(82vw, 40vh); --gap: 3vmin; }
-    #stage, #ambient {
-      grid-template-columns: 1fr; grid-template-rows: auto auto;
-      align-content: center; align-items: start; justify-items: center;
-    }
-    #info, #aleft { align-items: center; text-align: center; height: auto; }
-    #aright { height: auto; }
-    #nowstats { text-align: center; }
-    #albumrow { justify-content: center; }
+  /* Vertical (stacked) layout: chosen in /config (display.layout) or, on auto, when the screen is portrait. */
+  html.vert { --art: min(82vw, 40vh); --gap: 3vmin; }
+  .vert #stage, .vert #ambient {
+    grid-template-columns: 1fr; grid-template-rows: auto auto;
+    align-content: center; align-items: start; justify-items: center;
+  }
+  .vert #info, .vert #aleft { align-items: center; text-align: center; height: auto; }
+  .vert #aright { height: auto; align-items: center; }
+  .vert #nowstats { text-align: center; }
+  /* Vertical forced on a landscape-shaped screen: less height to work with, so compact the stats pages. */
+  @media (min-aspect-ratio: 1/1) {
+    html.vert { --art: min(82vw, 34vh); }
+    .vert .bars .it:nth-child(n+6) { display: none; }
+    .vert #albumrow .alb:nth-child(n+4) { display: none; }
   }
 
   #pausetag {
@@ -238,9 +256,14 @@
     </div>
     <div id="aright">
       <div id="astate"></div>
-      <div class="sec"><h3>Top Artists</h3><div class="rowlist" id="top-artists"></div></div>
-      <div class="sec"><h3>Top Tracks</h3><div class="rowlist" id="top-tracks"></div></div>
-      <div class="sec"><h3>Top Albums</h3><div id="albumrow"></div></div>
+      <div id="spages">
+        <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="rowlist bars" id="top-artists"></div></div>
+        <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="rowlist bars" id="top-tracks"></div></div>
+        <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div id="albumrow"></div></div>
+        <div class="spage sec" id="pg-heat"><h3>When you listen</h3><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
+        <div class="spage sec" id="pg-days"><h3>Last 30 days</h3><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
+      </div>
+      <div id="pager"></div>
       <div id="totals2"></div>
     </div>
   </section>
@@ -275,6 +298,16 @@
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
   var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='standard') ? s : ''; })();
   var NP_LP = (NP_FROM_URL === 'lp');
+  // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
+  var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
+  var LAYOUT = 'auto';
+  function applyLayout(){
+    var mode = LAYOUT_FROM_URL || LAYOUT;
+    var vert = mode==='vertical' || (mode!=='horizontal' && window.innerHeight > window.innerWidth);
+    document.documentElement.classList.toggle('vert', vert);
+  }
+  window.addEventListener('resize', applyLayout);
+  applyLayout();
   function api(pathname){ return USER ? pathname + (pathname.indexOf('?')>=0?'&':'?') + 'user=' + encodeURIComponent(USER) : pathname; }
   var pauseStart = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -289,7 +322,7 @@
     pausetag: $('pausetag'),
   };
 
-  var current = {}, localOffset = 0, lastTickTs = 0, playing = false, bars = [], lastMosaic = [];
+  var current = {}, localOffset = 0, lastTickTs = 0, playing = false, bars = [], curBar = -1, lastMosaic = [];
 
   function fmt(ms) { if (!ms || ms < 0) ms = 0; var s = Math.floor(ms/1000), m = Math.floor(s/60); s %= 60; return m + ':' + (s<10?'0':'') + s; }
   function sameTrack(a, b) { return a && b && a.title===b.title && a.artist===b.artist && a.album===b.album; }
@@ -328,7 +361,7 @@
         '<radialGradient id="sheen" cx="0.34" cy="0.28" r="0.85"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.55" stop-color="rgba(255,255,255,0)"/></radialGradient></defs>'+
         '<rect width="100" height="100" fill="url(#ag)"/>'+
         '<circle cx="50" cy="50" r="42" fill="#141317"/>'+
-        '<circle cx="50" cy="50" r="42" fill="url(#sheen)"/>'+bands+grooves+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gOut-0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gIn+0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+
+        '<circle cx="50" cy="50" r="42" fill="url(#sheen)"/>'+grooves+
         '<circle cx="50" cy="50" r="17" fill="url(#lg)"/>'+
         '<text x="50" y="43.6" text-anchor="middle" font-family="'+FONT+'" font-size="13" font-weight="800" fill="#efe7d6">'+ini+'</text>'+
         '<circle cx="50" cy="50" r="2.4" fill="#0b0a0d" stroke="rgba(255,255,255,0.14)" stroke-width="0.4"/>'+
@@ -434,7 +467,7 @@
       '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>'+
       platter +
       '<g id="lp-disc"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+
-        '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>'+grooves+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>'+bands+grooves+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gOut-0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gIn+0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rl+0.8).toFixed(1)+'" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="1.4"/>'+label+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/></g>'+
@@ -463,7 +496,7 @@
   function seedFrom(str){var h=2166136261>>>0;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
   function mulberry32(a){return function(){a|=0;a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
   function buildWave(seed){
-    el.wave.innerHTML=''; bars=[];
+    el.wave.innerHTML=''; bars=[]; curBar=-1;
     var rnd=mulberry32(seedFrom(seed||'x'));
     for(var i=0;i<WAVE_BARS;i++){
       var b=document.createElement('div'); b.className='bar';
@@ -505,11 +538,13 @@
   function rowItems(container,list,withArtist){
     container.innerHTML='';
     if(!list||!list.length){container.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">—</span></div>';return;}
+    var max=Math.max.apply(null,list.map(function(x){return x.count||0;}))||1;
     list.forEach(function(x,i){
       var it=document.createElement('div');it.className='it';
       var nm=x.name||x.title||'';
       if(withArtist&&x.artist)nm+=' — '+x.artist;
-      it.innerHTML='<span class="rk">'+(i+1)+'</span><span class="nm">'+escapeHtml(nm)+'</span><span class="ct">'+x.count+'</span>';
+      var w=Math.max(4,Math.round(100*x.count/max));
+      it.innerHTML='<span class="rk">'+(i+1)+'</span><span class="bd"><span class="nm">'+escapeHtml(nm)+'</span><span class="bar"><i style="width:'+w+'%"></i></span></span><span class="ct">'+x.count+'</span>';
       container.appendChild(it);
     });
   }
@@ -530,6 +565,60 @@
     if(t.hours)s+='  ·  ≈<b>'+t.hours.toLocaleString()+'</b> hours';
     el.totals2.innerHTML=s;
   }
+  // ---- rotating stats pages ----
+  var PAGE_IDS=['pg-artists','pg-tracks','pg-albums','pg-heat','pg-days'], pageList=['pg-artists'], pageCur='pg-artists', rotMs=12000, rotTimer=0;
+  function paintPages(){
+    PAGE_IDS.forEach(function(id){ var e=$(id); if(e) e.classList.toggle('on', id===pageCur); });
+    var p=$('pager'); if(!p) return; p.innerHTML='';
+    if(pageList.length>1) pageList.forEach(function(id){ var i=document.createElement('i'); if(id===pageCur) i.className='on'; p.appendChild(i); });
+  }
+  function nextPage(){ if(pageList.length<2) return; pageCur=pageList[(pageList.indexOf(pageCur)+1)%pageList.length]; paintPages(); }
+  function setupRotation(force){
+    if(rotTimer && !force) return;
+    if(rotTimer){ clearInterval(rotTimer); rotTimer=0; }
+    if(rotMs>0 && pageList.length>1) rotTimer=setInterval(nextPage,rotMs);
+  }
+  function setPages(avail){
+    pageList=PAGE_IDS.filter(function(id){return avail[id];});
+    if(!pageList.length) pageList=['pg-artists'];
+    if(pageList.indexOf(pageCur)<0) pageCur=pageList[0];
+    paintPages(); setupRotation(false);
+  }
+  var DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function dayPart(h){ return h>=5&&h<12?'mornings':h>=12&&h<17?'afternoons':h>=17&&h<22?'evenings':'late nights'; }
+  // Weekday x hour heat-map. The server buckets in UTC; shift to this screen's local time here.
+  function renderHeat(act){
+    var box=$('heat'), cap=$('heatcap'), heat=act&&act.heat;
+    if(!box||!heat||heat.length!==168) return false;
+    var tz=Math.round(-new Date().getTimezoneOffset()/60), L=[], i, max=0, tot=0, peak=0;
+    for(i=0;i<168;i++) L.push(0);
+    for(i=0;i<168;i++) L[(((i+tz)%168)+168)%168]=heat[i];
+    for(i=0;i<168;i++){ tot+=L[i]; if(L[i]>max){ max=L[i]; peak=i; } }
+    if(!tot) return false;
+    var order=[1,2,3,4,5,6,0], CW=7, CH=7, G=0.9, LX=11, TY=9;
+    var s='<svg viewBox="0 0 '+(LX+24*CW)+' '+(TY+7*CH)+'" xmlns="http://www.w3.org/2000/svg">';
+    [['12a',0],['6a',6],['12p',12],['6p',18]].forEach(function(t){ s+='<text x="'+(LX+t[1]*CW)+'" y="5.6" font-size="4">'+t[0]+'</text>'; });
+    order.forEach(function(dow,r){
+      s+='<text x="0" y="'+(TY+r*CH+CH*0.74).toFixed(1)+'" font-size="4.2">'+DOW[dow].slice(0,3)+'</text>';
+      for(var hr=0;hr<24;hr++){ var v=L[dow*24+hr], op=v?(0.16+0.84*Math.pow(v/max,0.55)):0.06;
+        s+='<rect class="hc" x="'+(LX+hr*CW)+'" y="'+(TY+r*CH)+'" width="'+(CW-G)+'" height="'+(CH-G)+'" rx="1.2" opacity="'+op.toFixed(2)+'"/>'; }
+    });
+    box.innerHTML=s+'</svg>';
+    cap.innerHTML='Most active: <b>'+DOW[Math.floor(peak/24)]+' '+dayPart(peak%24)+'</b>';
+    return true;
+  }
+  // Plays per day over the last 30 days.
+  function renderDays(act){
+    var box=$('days'), cap=$('dayscap'), d=act&&act.daily;
+    if(!box||!d||!d.length) return false;
+    var max=0, tot=0, i; for(i=0;i<d.length;i++){ tot+=d[i]; if(d[i]>max) max=d[i]; }
+    if(!tot) return false;
+    var W=4.2, G=1.2, H=44, n=d.length, s='<svg viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+    for(i=0;i<n;i++){ var bh=Math.max(1.2,(d[i]/max)*(H-2)); s+='<rect class="hc" x="'+(i*(W+G)).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="'+W+'" height="'+bh.toFixed(1)+'" rx="1" opacity="'+(i===n-1?1:(d[i]?0.62:0.2))+'"/>'; }
+    box.innerHTML=s+'</svg>';
+    cap.innerHTML='<b>'+tot.toLocaleString()+'</b> plays  ·  busiest day <b>'+max+'</b>';
+    return true;
+  }
   async function pollStats(){
     try{
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
@@ -540,8 +629,10 @@
         renderAlbums(s.topAlbums);
         renderTotals(s.totals);
         lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
+        var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
+        setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-heat':hasHeat,'pg-days':hasDays});
       }else{
-        statsReady=false;
+        statsReady=false; setPages({});
         el.topArtists.innerHTML='<div class="it"><span class="nm" style="color:var(--dim)">Gathering stats…</span></div>';
         el.topTracks.innerHTML=''; el.albumrow.innerHTML=''; el.totals2.textContent='';
       }
@@ -582,7 +673,14 @@
     // Resync the local clock only on a track change or a real seek/large drift;
     // otherwise let it keep running so the seconds advance smoothly between polls.
     var serverOffset=d.viewOffset||0;
-    if(changed || Math.abs(serverOffset-localOffset)>3000){ localOffset=serverOffset; lastTickTs=performance.now(); }
+    // The server extrapolates between Plex's ~10s timeline reports, so drift is normally tiny.
+    // Snap only on a track change or a real seek (>5s); otherwise ease forward and never go backwards.
+    if(changed){ localOffset=serverOffset; lastTickTs=performance.now(); }
+    else{
+      var drift=serverOffset-localOffset;
+      if(Math.abs(drift)>5000){ localOffset=serverOffset; lastTickTs=performance.now(); }
+      else if(drift>400){ localOffset+=drift*0.25; }
+    }
     playing=d.state==='playing'||d.state==='buffering'; current=d;
   }
 
@@ -605,8 +703,11 @@
     if(current&&current.duration&&bars.length){
       var pct=Math.max(0,Math.min(1,localOffset/current.duration));
       el.tCur.textContent=fmt(localOffset);
-      var filled=Math.round(pct*bars.length);
+      var posf=pct*bars.length, filled=Math.min(bars.length,Math.floor(posf)), frac=posf-filled;
+      if(curBar!==filled){ if(bars[curBar]) bars[curBar].style.background=''; curBar=filled; }
       for(var i=0;i<bars.length;i++){var on=i<filled;if(bars[i]._on!==on){bars[i].classList.toggle('played',on);bars[i]._on=on;}}
+      // The bar being played fills left-to-right, so progress moves smoothly instead of in steps.
+      if(filled<bars.length){ var fp=(frac*100).toFixed(0)+'%'; bars[filled].style.background='linear-gradient(90deg, var(--accent) '+fp+', rgba(255,255,255,0.20) '+fp+')'; }
       if(NP_LP) updateTonearm(pct);
     }
     if(NP_LP) document.documentElement.classList.toggle('lp-playing', playing);
@@ -668,6 +769,9 @@
     var wasLP=NP_LP;
     NP_LP = NP_FROM_URL ? (NP_FROM_URL==='lp') : (d.npStyle==='lp');
     if(NP_LP!==wasLP && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    // Layout + stats-page rotation.
+    LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
+    var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
     // Lite mode — config-driven; toggle the class and reset tick rates if it changed.
