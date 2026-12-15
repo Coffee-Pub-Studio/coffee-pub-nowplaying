@@ -145,7 +145,10 @@
   #aweather .wsep { opacity: 0.4; margin: 0 0.6vmin; }
   #aweather .wt { font-weight: 700; }
 
-  #aright { display: flex; flex-direction: column; justify-content: center; gap: 2.6vmin; min-width: 0; height: 100%; }
+  #aright { display: flex; flex-direction: column; justify-content: space-between; gap: 2.6vmin; min-width: 0; height: var(--art); align-self: center; }
+  #afoot { display: flex; align-items: center; justify-content: space-between; gap: 3vmin; width: 100%; max-width: 76vmin; }
+  #afoot #pager { margin-top: 0; }
+  #afoot #totals2 { margin-top: 0; text-align: right; white-space: nowrap; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
   .sec h3 { font-size: 1.9vmin; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin-bottom: 1.2vmin; font-weight: 700; }
   .rowlist { display: flex; flex-direction: column; gap: 0.9vmin; }
@@ -174,7 +177,9 @@
   .bars .th { flex: 0 0 auto; width: 5.2vmin; height: 5.2vmin; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 1.9vmin; font-weight: 800; color: #efe7d6; box-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.4); }
   .bars .th.sq { border-radius: 0.9vmin; }
   .bars .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bars .ct { min-width: 4.6vmin; text-align: right; }
+  .bars .nl { display: flex; align-items: baseline; gap: 1.2vmin; min-width: 0; }
+  .bars .nl .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bars .ct { min-width: 4.2vmin; text-align: left; font-size: 2.1vmin; }
   .bars .bar { display: block; height: 0.8vmin; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
   .bars .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.85; }
   .vizbox svg { display: block; width: 100%; height: auto; }
@@ -193,7 +198,8 @@
     align-content: center; align-items: start; justify-items: center;
   }
   .vert #info, .vert #aleft { align-items: center; text-align: center; height: auto; }
-  .vert #aright { height: auto; align-items: center; }
+  .vert #aright { height: auto; align-items: center; justify-content: center; }
+  .vert #afoot { justify-content: center; flex-wrap: wrap; }
   .vert #nowstats { text-align: center; }
   /* Vertical forced on a landscape-shaped screen: less height to work with, so compact the stats pages. */
   @media (min-aspect-ratio: 1/1) {
@@ -271,8 +277,7 @@
           <div id="blk-days"><div class="sub">Last 30 days</div><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
         </div>
       </div>
-      <div id="pager"></div>
-      <div id="totals2"></div>
+      <div id="afoot"><div id="pager"></div><div id="totals2"></div></div>
     </div>
   </section>
 
@@ -562,9 +567,8 @@
       var nm=x.name||x.title||''; if(kind==='track'&&x.artist) nm+=' — '+x.artist;
       var w=Math.max(4,Math.round(100*x.count/max));
       var rk=document.createElement('span'); rk.className='rk'; rk.textContent=i+1;
-      var bd=document.createElement('span'); bd.className='bd'; bd.innerHTML='<span class="nm">'+escapeHtml(nm)+'</span><span class="bar"><i style="width:'+w+'%"></i></span>';
-      var ct=document.createElement('span'); ct.className='ct'; ct.textContent=x.count;
-      it.appendChild(rk); it.appendChild(thumbEl(x,kind)); it.appendChild(bd); it.appendChild(ct);
+      var bd=document.createElement('span'); bd.className='bd'; bd.innerHTML='<span class="nl"><span class="ct">'+x.count+'</span><span class="nm">'+escapeHtml(nm)+'</span></span><span class="bar"><i style="width:'+w+'%"></i></span>';
+      it.appendChild(rk); it.appendChild(thumbEl(x,kind)); it.appendChild(bd);
       container.appendChild(it);
     });
   }
@@ -708,7 +712,7 @@
   function showPausedOrIdle(d){
     showAmbient(); playing=false;
     if(d.state==='paused'){
-      el.astate.textContent='Paused  ·  '+(d.title||'')+(d.artist?('  —  '+d.artist):'');
+      el.astate.textContent='';
       setBackdrop(d.thumb,true,d.artist,d.album);
     }else{ // idle
       var last=d.last;
