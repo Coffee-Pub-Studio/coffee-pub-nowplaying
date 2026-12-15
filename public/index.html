@@ -942,17 +942,15 @@
       '<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" fill="'+sh.a+'" opacity="'+(sh.dk?0.3:0.12)+'"/>'+
       (LITE?'':'<rect x="25.7" y="3.7" width="48.6" height="92.6" rx="3.6" filter="url(#znn)" opacity="0.22" fill="#000" style="mix-blend-mode:multiply"/>')+
       // bezel: screen frame with a tab that wraps the pad
-      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
+      '<path d="M27.6 6.8 Q27.6 5.4 29 5.4 H71 Q72.4 5.4 72.4 6.8 V62 Q72.4 63.6 70.8 63.6 H66.5 C61.5 63.6 59.6 67.2 60.65 71.46 A13.9 13.9 0 1 1 39.35 71.46 C40.4 67.2 38.5 63.6 33.5 63.6 H29.2 Q27.6 63.6 27.6 62 Z" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
       screen+
       '<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" rx="0.8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.3"/>'+
       // chrome ring round the pad, joined to the screen bezel above by a neck
-      '<polygon points="40,62.6 60,62.6 57,69.2 43,69.2" fill="url(#znbz)"/>'+
-      '<circle cx="50" cy="80.4" r="13.9" fill="url(#znbz)" stroke="rgba(255,255,255,0.55)" stroke-width="0.3"/>'+
       // pad
-      '<circle cx="'+cx+'" cy="80.4" r="12.5" fill="'+sh.ring+'" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/>'+
-      '<circle cx="'+cx+'" cy="80.4" r="9.5" fill="url(#znpad)" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"/>'+
-      '<circle cx="'+cx+'" cy="80.4" r="5.7" fill="#08080a" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
-      '<path d="M45.6 77.8 A5.7 5.7 0 0 1 52 75.5" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" stroke-linecap="round"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="11.2" fill="'+sh.ring+'" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="8.9" fill="url(#znpad)" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"/>'+
+      '<circle cx="'+cx+'" cy="80.4" r="5.3" fill="#08080a" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
+      '<path d="M46 77.9 A5.3 5.3 0 0 1 51.8 75.7" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.5" stroke-linecap="round"/>'+
       // side buttons
       '<circle cx="31.4" cy="78.6" r="3.5" fill="url(#znbtn)" stroke="rgba(255,255,255,0.2)" stroke-width="0.35"/><circle cx="68.6" cy="78.6" r="3.5" fill="url(#znbtn)" stroke="rgba(255,255,255,0.2)" stroke-width="0.35"/>'+
       '<path d="M29.1 80.6 A3.2 3.2 0 0 0 33.7 81.4" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.35" stroke-linecap="round"/><path d="M66.3 80.6 A3.2 3.2 0 0 0 70.9 81.4" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.35" stroke-linecap="round"/>'+
@@ -960,8 +958,6 @@
       '<polygon points="66.6,77.4 66.6,79.8 68.4,78.6" fill="rgba(255,255,255,0.45)"/><rect x="69.1" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/><rect x="70.2" y="77.4" width="0.6" height="2.4" fill="rgba(255,255,255,0.45)"/>'+
       '<g clip-path="url(#znsc)">'+prints+'<rect x="'+SX+'" y="'+SY+'" width="'+SW+'" height="'+SH+'" fill="url(#zngl)"/></g>'+
       '<rect x="24" y="2" width="52" height="96" rx="5" fill="url(#zngloss)" clip-path="url(#znbc)"/>'+
-      '<path d="M26.6 9 Q26.6 4.6 31 4.6 H44" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="0.5" stroke-linecap="round"/>'+
-      '<path d="M73.4 70 Q73.4 94.8 69 94.8 H60" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.4" stroke-linecap="round"/>'+
       '<rect x="24" y="2" width="52" height="96" rx="5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" clip-path="url(#znbc)"/>';
     el.lp.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs><g filter="url(#znsh)">'+bodyPaths+'</g></svg>';
     el.lpArm=null;
