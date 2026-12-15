@@ -62,6 +62,7 @@
   #lp { position: absolute; inset: 0; }
   #lp svg { width: 100%; height: 100%; display: block; overflow: visible; }
   #art-wrap.lpmode { overflow: visible; }
+  #art-wrap.tapemode { box-shadow: none; background: none; overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; animation-play-state: paused; }
   .lp-playing #lp-disc { animation-play-state: running; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
@@ -355,8 +356,9 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='standard') ? s : ''; })();
-  var NP_TAPE = (NP_FROM_URL === 'cassette');
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='cassette-art'||s==='standard') ? s : ''; })();
+  var NP_TAPE = (NP_FROM_URL === 'cassette' || NP_FROM_URL === 'cassette-art');
+  var NP_TAPE_ART = (NP_FROM_URL === 'cassette-art');
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -526,12 +528,13 @@
     if(NP_PIC){
       var pg='';
       for(var rr=Rd-1.2; rr>Rl*0.55; rr-=0.9){ pg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rr.toFixed(1)+'" fill="none" stroke="rgba(0,0,0,'+((Math.round(rr)%5===0)?0.11:0.06)+')" stroke-width="0.28"/><circle cx="'+cx+'" cy="'+(cy)+'" r="'+(rr-0.4).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.2"/>'; }
-      var face;
-      if(thumb){ face='<image href="'+artUrl(thumb)+'" x="'+(cx-Rd)+'" y="'+(cy-Rd)+'" width="'+(Rd*2)+'" height="'+(Rd*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#lppic)"/>'; }
+      var face, ug='';
+      for(var ur=Rd-1.0; ur>Rl*0.5; ur-=0.8){ ug+='<circle cx="'+cx+'" cy="'+cy+'" r="'+ur.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+((Math.round(ur)%5===0)?0.16:0.09)+')" stroke-width="0.3"/>'; }
+      if(thumb){ face='<image href="'+artUrl(thumb)+'" x="'+(cx-Rd)+'" y="'+(cy-Rd)+'" width="'+(Rd*2)+'" height="'+(Rd*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#lppic)" opacity="0.8"/>'; }
       else { face='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lppg)"/><text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="central" font-family="'+FONT+'" font-size="26" font-weight="800" fill="rgba(239,231,214,0.9)">'+esc(monoInitials(artist||album))+'</text>'; }
       var ph2=(g.h1+34)%360;
       defs+='<clipPath id="lppic"><circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'"/></clipPath><linearGradient id="lppg" gradientUnits="userSpaceOnUse" x1="'+(cx-Rd)+'" y1="'+(cy-Rd)+'" x2="'+(cx+Rd)+'" y2="'+(cy+Rd)+'"><stop offset="0" stop-color="hsl('+g.h1+',55%,40%)"/><stop offset="1" stop-color="hsl('+ph2+',58%,24%)"/></linearGradient>';
-      picInner='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="#0a0a0d"/>'+face+pg+
+      picInner='<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+ug+face+pg+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rd-0.3)+'" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(Rl*0.5).toFixed(1)+'" fill="rgba(8,8,12,0.28)" stroke="rgba(255,255,255,0.16)" stroke-width="0.35"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.2)" stroke-width="0.3"/>';
@@ -555,8 +558,9 @@
     updateTonearm(pct);
   }
   // ---- cassette now-playing view ----
-  // A Maxell-style tape: label strip with the title, artist on the label, a window with two reels whose tape packs
-  // trade size as the song plays. Reels turn while playing. Label tint follows the album's colour.
+  // Just the tape, drop-shadowed, a touch off-square and a little worn. Tape runs off one reel, down out of the window,
+  // across the bottom slot and back up to the other reel; the packs trade size as the song plays.
+  // Plain-label variant tints the label from the album colours; the art variant prints the cover on the label.
   var TAPE = { rMin:4.4, rMax:7.4, lx:38, rx:62, ry:50.6 };
   function updateTape(pct){
     var L=document.getElementById('tp-packL'), R=document.getElementById('tp-packR'); if(!L||!R) return;
@@ -565,54 +569,82 @@
     var rl=Math.sqrt(a2+(1-pct)*(b2-a2)), rr=Math.sqrt(a2+pct*(b2-a2));
     L.setAttribute('r',rl.toFixed(2)); R.setAttribute('r',rr.toFixed(2));
     var T=document.getElementById('tp-tape');
-    if(T) T.setAttribute('d','M'+(TAPE.lx-rl*0.8).toFixed(1)+' '+(TAPE.ry+rl*0.6).toFixed(1)+' L'+(TAPE.lx-2)+' 56.7 L'+(TAPE.rx+2)+' 56.7 L'+(TAPE.rx+rr*0.8).toFixed(1)+' '+(TAPE.ry+rr*0.6).toFixed(1));
+    if(T) T.setAttribute('d',
+      'M'+(TAPE.lx-rl*0.92).toFixed(1)+' '+(TAPE.ry+rl*0.38).toFixed(1)+' L27.5 59 '+
+      'M'+(TAPE.rx+rr*0.92).toFixed(1)+' '+(TAPE.ry+rr*0.38).toFixed(1)+' L72.5 59');
   }
   function trunc(s,n){ s=String(s||''); return s.length>n ? s.slice(0,n-1).trimRight()+'…' : s; }
   function buildTape(d){
+    var withArt=NP_TAPE_ART && !!d.thumb;
     var g=artHues(d.artist,d.album), FONT='-apple-system,Segoe UI,Helvetica,Arial,sans-serif', fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
-    var h1=g.h1, paper1='hsl('+h1+',38%,80%)', paper2='hsl('+((h1+24)%360)+',42%,60%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+((h1+170)%360)+',55%,32%)';
+    var rnd=mulberry32(seedFrom((d.title||'')+'|'+(d.artist||'')));
+    var tilt=((rnd()-0.5)*2.6).toFixed(2), stripTilt=((rnd()-0.5)*0.8).toFixed(2), labDx=((rnd()-0.5)*0.9).toFixed(2), labDy=((rnd()-0.5)*0.7).toFixed(2);
+    var h1=g.h1, paper1='hsl('+h1+',34%,80%)', paper2='hsl('+((h1+24)%360)+',38%,62%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+((h1+170)%360)+',55%,32%)';
+    var onArt=withArt, tcol=onArt?'#f3ecdc':ink, bcol=onArt?'#f3ecdc':accent;
     function reel(cx){
-      var s='<g class="tp-reel" transform="translate('+cx+' '+TAPE.ry+')"><g class="tp-spin">'+
-        '<circle r="4.3" fill="#ecebe6" stroke="#8d8e93" stroke-width="0.4"/>'+
-        '<circle r="2.5" fill="#1a1a1e"/>';
-      for(var i=0;i<6;i++){ var a=i*60*Math.PI/180; s+='<rect x="-0.55" y="-3.9" width="1.1" height="1.9" fill="#ecebe6" transform="rotate('+(i*60)+')"/>'; }
-      return s+'<circle r="1.1" fill="#ecebe6"/></g></g>';
+      var s='<g transform="translate('+cx+' '+TAPE.ry+')"><g class="tp-spin"><circle r="4.3" fill="#e7e4da" stroke="#8d8e93" stroke-width="0.4"/><circle r="2.5" fill="#1a1a1e"/>';
+      for(var i=0;i<6;i++) s+='<rect x="-0.55" y="-3.9" width="1.1" height="1.9" fill="#e7e4da" transform="rotate('+(i*60)+')"/>';
+      return s+'<circle r="1.1" fill="#e7e4da"/></g></g>';
     }
-    var defs='<linearGradient id="tpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343a"/><stop offset="1" stop-color="#17171b"/></linearGradient>'+
+    var defs='<linearGradient id="tpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset="1" stop-color="#1a1a1e"/></linearGradient>'+
       '<linearGradient id="tplab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+paper1+'"/><stop offset="1" stop-color="'+paper2+'"/></linearGradient>'+
-      '<linearGradient id="tpwin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.16)"/><stop offset="0.5" stop-color="rgba(255,255,255,0.02)"/><stop offset="1" stop-color="rgba(255,255,255,0.07)"/></linearGradient>'+
-      '<radialGradient id="tpbg" cx="0.4" cy="0.36" r="0.8"><stop offset="0" stop-color="#201d26"/><stop offset="1" stop-color="#09080c"/></radialGradient>'+
+      '<linearGradient id="tpwin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.18)"/><stop offset="0.5" stop-color="rgba(255,255,255,0.02)"/><stop offset="1" stop-color="rgba(255,255,255,0.07)"/></linearGradient>'+
       '<linearGradient id="tpsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.16)"/><stop offset="0.4" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
-      '<clipPath id="tpwclip"><rect x="24" y="42.9" width="52" height="15.4" rx="3.2"/></clipPath>';
-    var screws=[[6.4,23.6],[93.6,23.6],[6.4,76.4],[93.6,76.4]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.5" fill="#55565c" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><line x1="'+(p[0]-0.9)+'" y1="'+(p[1]-0.5)+'" x2="'+(p[0]+0.9)+'" y2="'+(p[1]+0.5)+'" stroke="#222" stroke-width="0.35"/>';}).join('');
-    var holes=[[33,73.6,1.6],[41,73.6,1.1],[50,69.4,1.3],[59,73.6,1.1],[67,73.6,1.6]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="0.25"/>';}).join('');
-    var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+
-      '<rect width="100" height="100" rx="5" fill="url(#tpbg)"/>'+
+      '<linearGradient id="tpscrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,0.05)"/><stop offset="0.55" stop-color="rgba(0,0,0,0.10)"/><stop offset="1" stop-color="rgba(0,0,0,0.55)"/></linearGradient>'+
+      '<clipPath id="tpwclip"><rect x="24" y="42.9" width="52" height="15.4" rx="3.2"/></clipPath>'+
+      '<clipPath id="tplclip"><rect x="8" y="23.4" width="84" height="40" rx="1.6"/></clipPath>'+
+      '<filter id="tpsh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#000" flood-opacity="0.65"/></filter>'+
+      (LITE?'':'<filter id="tpnoise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="'+(seedFrom(d.title||'x')%50)+'"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0"/></filter>');
+    var screws=[[6.4,23.6],[93.6,23.6],[6.4,76.4],[93.6,76.4]].map(function(p){var a=(rnd()*180)|0; return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.5" fill="#55565c" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><line x1="'+(p[0]-0.9)+'" y1="'+p[1]+'" x2="'+(p[0]+0.9)+'" y2="'+p[1]+'" stroke="#222" stroke-width="0.35" transform="rotate('+a+' '+p[0]+' '+p[1]+')"/>';}).join('');
+    var holes=[[33,74.6,1.6],[41,74.6,1.1],[50,71.6,1.3],[59,74.6,1.1],[67,74.6,1.6]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="0.25"/>';}).join('');
+    var scuffs=''; for(var i=0;i<5;i++){ var sx=6+rnd()*88, sy=21+rnd()*58, sl=2+rnd()*7, sa=rnd()*180; scuffs+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+(sx+sl).toFixed(1)+'" y2="'+(sy+rnd()*1.2).toFixed(1)+'" stroke="rgba(255,255,255,'+(0.05+rnd()*0.07).toFixed(2)+')" stroke-width="0.25" stroke-linecap="round"/>'; }
+    var stripFill=onArt?'rgba(246,242,231,0.93)':'#f1ecdd';
+    var label;
+    if(onArt){
+      label='<image href="'+artUrl(d.thumb)+'" x="8" y="23.4" width="84" height="40" preserveAspectRatio="xMidYMid slice" clip-path="url(#tplclip)"/>'+
+            '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tpscrim)"/>';
+    } else {
+      label='<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tplab)"/>';
+    }
+    var tsw=onArt?' stroke="rgba(0,0,0,0.55)" stroke-width="0.55" paint-order="stroke"':'';
+    var fw=(fmt.length*2.6+3.2);
+    var body=
       '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpbody)" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>'+
-      '<path d="M20 79.7 L25 65.6 L75 65.6 L80 79.7 Z" fill="#101013" stroke="rgba(255,255,255,0.10)" stroke-width="0.3"/>'+ holes +
-      '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tplab)"/>'+
-      // title strip
-      '<rect x="10.5" y="25.4" width="79" height="9" rx="1" fill="#f6f2e7"/>'+
-      '<rect x="11.6" y="26.6" width="6" height="6.6" rx="0.8" fill="none" stroke="'+ink+'" stroke-width="0.5"/>'+
-      '<text x="14.6" y="31.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.6" font-weight="800" fill="'+ink+'">A</text>'+
-      '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+ink+'">'+esc(trunc(d.title,30))+'</text>'+
-      // artist + format line
-      '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+ink+'">'+esc(trunc(d.artist,24))+'</text>'+
-      (fmt?('<rect x="'+(89.5-(fmt.length*2.6+3.2)).toFixed(1)+'" y="35.9" width="'+(fmt.length*2.6+3.2).toFixed(1)+'" height="5" rx="0.9" fill="none" stroke="'+accent+'" stroke-width="0.5"/>'+
-            '<text x="'+(89.5-(fmt.length*2.6+3.2)/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+accent+'">'+fmt+'</text>'):'')+
+      '<path d="M20 79.7 L25 65.6 L75 65.6 L80 79.7 Z" fill="#101013" stroke="rgba(255,255,255,0.10)" stroke-width="0.3"/>'+
+      // bottom slot where the tape runs across, with its two guide rollers
+      '<rect x="26" y="66.4" width="48" height="2.6" rx="1.1" fill="#050506"/>'+
+      '<line x1="27" y1="67.7" x2="73" y2="67.7" stroke="#3b2a1e" stroke-width="0.9"/>'+
+      '<circle cx="27" cy="67.7" r="1.2" fill="#8b8c92" stroke="#2a2a2f" stroke-width="0.3"/><circle cx="73" cy="67.7" r="1.2" fill="#8b8c92" stroke="#2a2a2f" stroke-width="0.3"/>'+
+      holes + scuffs +
+      '<g transform="translate('+labDx+' '+labDy+')">'+label+
+        '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="0.5"/>'+
+        (LITE?'':'<rect x="8" y="23.4" width="84" height="40" rx="1.6" filter="url(#tpnoise)" opacity="0.5" fill="#000" style="mix-blend-mode:multiply"/>')+
+        '<g transform="rotate('+stripTilt+' 50 29.9)">'+
+          '<rect x="10.5" y="25.4" width="79" height="9" rx="1" fill="'+stripFill+'"/>'+
+          '<rect x="11.6" y="26.6" width="6" height="6.6" rx="0.8" fill="none" stroke="'+ink+'" stroke-width="0.5"/>'+
+          '<text x="14.6" y="31.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.6" font-weight="800" fill="'+ink+'">A</text>'+
+          '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+ink+'" fill-opacity="0.92">'+esc(trunc(d.title,30))+'</text>'+
+        '</g>'+
+        '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+tcol+'"'+tsw+'>'+esc(trunc(d.artist,24))+'</text>'+
+        (fmt?('<rect x="'+(89.5-fw).toFixed(1)+'" y="35.9" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+(onArt?'rgba(0,0,0,0.35)':'none')+'" stroke="'+bcol+'" stroke-width="0.5"/>'+
+              '<text x="'+(89.5-fw/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'">'+fmt+'</text>'):'')+
+        '<rect x="8" y="59" width="84" height="4.4" rx="0.8" fill="'+(onArt?'rgba(0,0,0,0.5)':paper2)+'" opacity="'+(onArt?1:0.85)+'"/>'+
+        '<text x="11" y="62.1" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+(onArt?'#f3ecdc':ink)+'" fill-opacity="'+(onArt?0.85:0.6)+'" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
+      '</g>'+
       // window
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="#09090b" stroke="#2c2c31" stroke-width="0.6"/>'+
       '<g clip-path="url(#tpwclip)">'+
-        '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMax+'" fill="#2a1c13"/><circle cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="none"/>'+
+        '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMax+'" fill="#2a1c13"/>'+
         '<circle id="tp-packR" cx="'+TAPE.rx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="#2a1c13"/>'+
-        '<path id="tp-tape" d="" fill="none" stroke="#3b2a1e" stroke-width="0.7"/>'+
+        '<path id="tp-tape" d="" fill="none" stroke="#3b2a1e" stroke-width="0.8"/>'+
         reel(TAPE.lx)+reel(TAPE.rx)+
       '</g>'+
       '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="url(#tpwin)"/>'+
-      '<rect x="8" y="59" width="84" height="3.8" fill="'+paper2+'" opacity="0.85"/>'+
-      '<text x="11" y="62" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+ink+'" fill-opacity="0.6" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
+      '<ellipse cx="'+(38+rnd()*24).toFixed(1)+'" cy="'+(46+rnd()*8).toFixed(1)+'" rx="7" ry="1.1" fill="rgba(255,255,255,0.05)" transform="rotate(-8 50 50)"/>'+
       screws+
-      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpsheen)"/></svg>';
+      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpsheen)"/>';
+    var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs>'+defs+'</defs>'+
+      '<g filter="url(#tpsh)"><g transform="rotate('+tilt+' 50 50)">'+body+'</g></g></svg>';
     el.lp.innerHTML=svg; el.lpArm=null;
     el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
     var pct=(current&&current.duration)?Math.max(0,Math.min(1,localOffset/current.duration)):0;
@@ -620,7 +652,7 @@
   }
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
   function applyArt(d){
-    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE));
+    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE)); $("art-wrap").classList.toggle("tapemode", !!NP_TAPE);
     if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
     else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
@@ -981,9 +1013,9 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, ns=NP_FROM_URL||d.npStyle;
-    NP_PIC=(ns==='picture'); NP_TAPE=(ns==='cassette'); NP_LP=(ns==='lp'||NP_PIC);
-    if((NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, ns=NP_FROM_URL||d.npStyle;
+    NP_PIC=(ns==='picture'); NP_TAPE_ART=(ns==='cassette-art'); NP_TAPE=(ns==='cassette'||NP_TAPE_ART); NP_LP=(ns==='lp'||NP_PIC);
+    if((NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
