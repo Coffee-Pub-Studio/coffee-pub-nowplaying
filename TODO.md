@@ -31,6 +31,11 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Revisit all stats screens (breaks when "last played" shows; further tweaks; vertical layout unchecked)
 - [ ] Add stats on/off
 
+## Polish done
+- [x] Smooth crossfade when the Now Playing style changes
+- [x] Cassette "C" value = track minutes (6:12 → C06)
+- [x] Spinning parts ease in and out on play/pause
+
 ## Settings reorganisation (in discussion)
 - [x] Style chooser: Random / Cycle / By Era, then Album Cover, LP Record, Picture Vinyl, Cassette, Picture Cassette, 8-Track Tape, CD, Picture CD, Digital Player, Phone
 - [x] Renamed labels (Pause Grace, Now Playing Style, Style Cycle, Missing Cover Art); Lite mode moved above Show weather
