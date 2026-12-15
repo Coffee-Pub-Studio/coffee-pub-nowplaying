@@ -362,7 +362,7 @@
   }
   function lpArmInner(){
     var v=lpVecs(), S=v.S, P={x:LP.Px,y:LP.Py}, ux=v.ux, uy=v.uy, nx=v.nx, ny=v.ny, ang=v.ang.toFixed(1);
-    var A={x:P.x+ux*3.5,y:P.y+uy*3.5}, B={x:S.x-ux*8.4,y:S.y-uy*8.4}, wA=1.25, wB=0.85;
+    var A={x:P.x+ux*3.5,y:P.y+uy*3.5}, B={x:S.x-ux*10.4,y:S.y-uy*10.4}, wA=1.25, wB=0.85;
     var CW={x:P.x-ux*13,y:P.y-uy*13}, HC={x:S.x-ux*2.6,y:S.y-uy*2.6};
     function pt(o,w,s){return (o.x+nx*w*s).toFixed(1)+' '+(o.y+ny*w*s).toFixed(1);}
     // tube behind the pivot out to the counterweight, then the main tube to the headshell
@@ -375,12 +375,12 @@
     // headshell: rectangular cartridge with the arm entering dead-centre at its back; red stylus centred at the front
     function X(d){return (S.x+d).toFixed(1);} function Y(d){return (S.y+d).toFixed(1);}
     var head='<g transform="rotate('+ang+' '+S.x.toFixed(1)+' '+S.y.toFixed(1)+')">'+
-      '<rect x="'+X(-9.4)+'" y="'+Y(-1.2)+'" width="1.6" height="2.4" rx="0.4" fill="#8d8f96"/>'+
-      '<rect x="'+X(-8.2)+'" y="'+Y(-2.4)+'" width="8.2" height="4.8" rx="0.6" fill="#1b1b20" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/>'+
-      '<rect x="'+X(-8.2)+'" y="'+Y(-2.4)+'" width="8.2" height="1" rx="0.5" fill="rgba(255,255,255,0.10)"/>'+
-      [-5.9,-4.1,-2.3].map(function(d){return '<circle cx="'+X(d)+'" cy="'+Y(-0.9)+'" r="0.38" fill="#050507"/><circle cx="'+X(d)+'" cy="'+Y(0.9)+'" r="0.38" fill="#050507"/>';}).join('')+
-      '<line x1="'+X(-6.4)+'" y1="'+Y(2.4)+'" x2="'+X(-4.6)+'" y2="'+Y(4.3)+'" stroke="#a9a69f" stroke-width="0.6" stroke-linecap="round"/>'+
-      '<rect x="'+X(-0.9)+'" y="'+Y(-0.65)+'" width="2" height="1.3" rx="0.6" fill="#d63a2f"/></g>';
+      '<rect x="'+X(-11.6)+'" y="'+Y(-1.3)+'" width="1.8" height="2.6" rx="0.4" fill="#9a9ca3"/>'+
+      '<rect x="'+X(-10)+'" y="'+Y(-2.7)+'" width="10" height="5.4" rx="0.7" fill="#1b1b20" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/>'+
+      '<rect x="'+X(-10)+'" y="'+Y(-2.7)+'" width="10" height="1" rx="0.5" fill="rgba(255,255,255,0.10)"/>'+
+      [-7.6,-5.8,-4,-2.2].map(function(d){return '<circle cx="'+X(d)+'" cy="'+Y(-1)+'" r="0.4" fill="#050507"/><circle cx="'+X(d)+'" cy="'+Y(1)+'" r="0.4" fill="#050507"/>';}).join('')+
+      '<polyline points="'+X(-4.6)+','+Y(-2.6)+' '+X(-3.6)+','+Y(-4.9)+' '+X(-1.6)+','+Y(-5.3)+'" fill="none" stroke="#b4b1a9" stroke-width="0.65" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<rect x="'+X(-0.4)+'" y="'+Y(-0.4)+'" width="1.1" height="0.8" rx="0.3" fill="#c9c9ce"/></g>';
     var stylus='';
     return cw+tube+head+stylus;
   }
