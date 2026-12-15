@@ -659,8 +659,16 @@
           '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+(dark&&!onArt?'hsl('+h1+',45%,14%)':ink)+'" fill-opacity="0.88">'+esc(trunc(d.title,30))+'</text>'+
         '</g>'+
         '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+tcol+'" fill-opacity="0.92"'+tsw+'>'+esc(trunc(d.artist,24))+'</text>'+
-        (fmt?('<rect x="'+(89.5-fw).toFixed(1)+'" y="35.9" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+(onArt?'rgba(0,0,0,0.35)':'none')+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
-              '<text x="'+(89.5-fw/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'" fill-opacity="0.9">'+fmt+'</text>'):'')+
+        (function(){
+          var bf=onArt?'rgba(0,0,0,0.4)':(dark?'rgba(0,0,0,0.3)':'rgba(255,255,255,0.4)'), o='';
+          // format badge beside the right reel, tape length beside the left one
+          if(fmt) o+='<rect x="'+(84-fw/2).toFixed(1)+'" y="47.6" width="'+fw.toFixed(1)+'" height="5" rx="0.9" fill="'+bf+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
+              '<text x="84" y="51.3" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+bcol+'" fill-opacity="0.9">'+fmt+'</text>';
+          var mins=[30,45,46,60,90][seedFrom((d.album||'')+'|'+(d.artist||''))%5], mt='C'+mins;
+          o+='<rect x="'+(16-5.4).toFixed(1)+'" y="47.6" width="10.8" height="5" rx="0.9" fill="'+bf+'" stroke="'+bcol+'" stroke-width="0.5" stroke-opacity="0.85"/>'+
+             '<text x="16" y="51.4" text-anchor="middle" font-family="'+FONT+'" font-size="3.4" font-weight="800" fill="'+bcol+'" fill-opacity="0.9" letter-spacing="0.2">'+mt+'</text>';
+          return o;
+        })()+
         '<rect x="8" y="59" width="84" height="4.4" rx="0.8" fill="'+(onArt?'rgba(0,0,0,0.5)':(dark?'rgba(0,0,0,0.35)':paper2))+'" opacity="'+(onArt?1:0.85)+'"/>'+
         '<text x="11" y="62.1" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+(dark?'#f3ecdc':ink)+'" fill-opacity="'+(dark?0.85:0.6)+'" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
         '</g>'+
