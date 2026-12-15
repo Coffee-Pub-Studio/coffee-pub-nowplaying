@@ -66,6 +66,9 @@
   .lp-playing #lp-disc { animation-play-state: running; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
   .lite #lp-disc { animation: none; }
+  .tp-spin { transform-box: fill-box; transform-origin: center; animation: lp-spin 2.6s linear infinite reverse; animation-play-state: paused; }
+  .lp-playing .tp-spin { animation-play-state: running; }
+  .lite .tp-spin { animation: none; }
   #lp-arm { transition: transform 0.3s linear; }
   .lite #lp-arm { transition: none; }
   #info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; height: 100%; text-align: left; }
@@ -352,7 +355,8 @@
   var ARTSTYLE_FROM_URL = (function(){ var s = _qp.get('artstyle'); return (s==='monogram'||s==='vinyl') ? s : ''; })();
   var ART_STYLE = 'monogram';
   // Now-playing style: 'standard' or 'lp' (rotating record). Set in /config (display.npStyle); ?np=lp|standard overrides.
-  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='standard') ? s : ''; })();
+  var NP_FROM_URL = (function(){ var s=_qp.get('np'); return (s==='lp'||s==='picture'||s==='cassette'||s==='standard') ? s : ''; })();
+  var NP_TAPE = (NP_FROM_URL === 'cassette');
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -550,10 +554,75 @@
     var pct=(current&&current.duration)?Math.max(0,Math.min(1,localOffset/current.duration)):0;
     updateTonearm(pct);
   }
+  // ---- cassette now-playing view ----
+  // A Maxell-style tape: label strip with the title, artist on the label, a window with two reels whose tape packs
+  // trade size as the song plays. Reels turn while playing. Label tint follows the album's colour.
+  var TAPE = { rMin:4.4, rMax:7.4, lx:38, rx:62, ry:50.6 };
+  function updateTape(pct){
+    var L=document.getElementById('tp-packL'), R=document.getElementById('tp-packR'); if(!L||!R) return;
+    pct=Math.max(0,Math.min(1,pct||0));
+    var a2=TAPE.rMin*TAPE.rMin, b2=TAPE.rMax*TAPE.rMax;
+    var rl=Math.sqrt(a2+(1-pct)*(b2-a2)), rr=Math.sqrt(a2+pct*(b2-a2));
+    L.setAttribute('r',rl.toFixed(2)); R.setAttribute('r',rr.toFixed(2));
+    var T=document.getElementById('tp-tape');
+    if(T) T.setAttribute('d','M'+(TAPE.lx-rl*0.8).toFixed(1)+' '+(TAPE.ry+rl*0.6).toFixed(1)+' L'+(TAPE.lx-2)+' 56.7 L'+(TAPE.rx+2)+' 56.7 L'+(TAPE.rx+rr*0.8).toFixed(1)+' '+(TAPE.ry+rr*0.6).toFixed(1));
+  }
+  function trunc(s,n){ s=String(s||''); return s.length>n ? s.slice(0,n-1).trimRight()+'…' : s; }
+  function buildTape(d){
+    var g=artHues(d.artist,d.album), FONT='-apple-system,Segoe UI,Helvetica,Arial,sans-serif', fmt=/flac/i.test(d.format||'')?'FLAC':(/mp3/i.test(d.format||'')?'MP3':String(d.format||'').toUpperCase().slice(0,5));
+    var h1=g.h1, paper1='hsl('+h1+',38%,80%)', paper2='hsl('+((h1+24)%360)+',42%,60%)', ink='hsl('+h1+',45%,14%)', accent='hsl('+((h1+170)%360)+',55%,32%)';
+    function reel(cx){
+      var s='<g class="tp-reel" transform="translate('+cx+' '+TAPE.ry+')"><g class="tp-spin">'+
+        '<circle r="4.3" fill="#ecebe6" stroke="#8d8e93" stroke-width="0.4"/>'+
+        '<circle r="2.5" fill="#1a1a1e"/>';
+      for(var i=0;i<6;i++){ var a=i*60*Math.PI/180; s+='<rect x="-0.55" y="-3.9" width="1.1" height="1.9" fill="#ecebe6" transform="rotate('+(i*60)+')"/>'; }
+      return s+'<circle r="1.1" fill="#ecebe6"/></g></g>';
+    }
+    var defs='<linearGradient id="tpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343a"/><stop offset="1" stop-color="#17171b"/></linearGradient>'+
+      '<linearGradient id="tplab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+paper1+'"/><stop offset="1" stop-color="'+paper2+'"/></linearGradient>'+
+      '<linearGradient id="tpwin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.16)"/><stop offset="0.5" stop-color="rgba(255,255,255,0.02)"/><stop offset="1" stop-color="rgba(255,255,255,0.07)"/></linearGradient>'+
+      '<radialGradient id="tpbg" cx="0.4" cy="0.36" r="0.8"><stop offset="0" stop-color="#201d26"/><stop offset="1" stop-color="#09080c"/></radialGradient>'+
+      '<linearGradient id="tpsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.16)"/><stop offset="0.4" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
+      '<clipPath id="tpwclip"><rect x="24" y="42.9" width="52" height="15.4" rx="3.2"/></clipPath>';
+    var screws=[[6.4,23.6],[93.6,23.6],[6.4,76.4],[93.6,76.4]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.5" fill="#55565c" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><line x1="'+(p[0]-0.9)+'" y1="'+(p[1]-0.5)+'" x2="'+(p[0]+0.9)+'" y2="'+(p[1]+0.5)+'" stroke="#222" stroke-width="0.35"/>';}).join('');
+    var holes=[[33,73.6,1.6],[41,73.6,1.1],[50,69.4,1.3],[59,73.6,1.1],[67,73.6,1.6]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="0.25"/>';}).join('');
+    var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+
+      '<rect width="100" height="100" rx="5" fill="url(#tpbg)"/>'+
+      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpbody)" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>'+
+      '<path d="M20 79.7 L25 65.6 L75 65.6 L80 79.7 Z" fill="#101013" stroke="rgba(255,255,255,0.10)" stroke-width="0.3"/>'+ holes +
+      '<rect x="8" y="23.4" width="84" height="40" rx="1.6" fill="url(#tplab)"/>'+
+      // title strip
+      '<rect x="10.5" y="25.4" width="79" height="9" rx="1" fill="#f6f2e7"/>'+
+      '<rect x="11.6" y="26.6" width="6" height="6.6" rx="0.8" fill="none" stroke="'+ink+'" stroke-width="0.5"/>'+
+      '<text x="14.6" y="31.6" text-anchor="middle" font-family="'+FONT+'" font-size="4.6" font-weight="800" fill="'+ink+'">A</text>'+
+      '<text x="20.4" y="31.7" font-family="'+FONT+'" font-size="4.3" font-weight="700" fill="'+ink+'">'+esc(trunc(d.title,30))+'</text>'+
+      // artist + format line
+      '<text x="11" y="39.7" font-family="'+FONT+'" font-size="3.7" font-weight="800" font-style="italic" fill="'+ink+'">'+esc(trunc(d.artist,24))+'</text>'+
+      (fmt?('<rect x="'+(89.5-(fmt.length*2.6+3.2)).toFixed(1)+'" y="35.9" width="'+(fmt.length*2.6+3.2).toFixed(1)+'" height="5" rx="0.9" fill="none" stroke="'+accent+'" stroke-width="0.5"/>'+
+            '<text x="'+(89.5-(fmt.length*2.6+3.2)/2).toFixed(1)+'" y="39.6" text-anchor="middle" font-family="'+FONT+'" font-size="3.3" font-weight="800" fill="'+accent+'">'+fmt+'</text>'):'')+
+      // window
+      '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="#09090b" stroke="#2c2c31" stroke-width="0.6"/>'+
+      '<g clip-path="url(#tpwclip)">'+
+        '<circle id="tp-packL" cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMax+'" fill="#2a1c13"/><circle cx="'+TAPE.lx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="none"/>'+
+        '<circle id="tp-packR" cx="'+TAPE.rx+'" cy="'+TAPE.ry+'" r="'+TAPE.rMin+'" fill="#2a1c13"/>'+
+        '<path id="tp-tape" d="" fill="none" stroke="#3b2a1e" stroke-width="0.7"/>'+
+        reel(TAPE.lx)+reel(TAPE.rx)+
+      '</g>'+
+      '<rect x="24" y="42.9" width="52" height="15.4" rx="3.2" fill="url(#tpwin)"/>'+
+      '<rect x="8" y="59" width="84" height="3.8" fill="'+paper2+'" opacity="0.85"/>'+
+      '<text x="11" y="62" font-family="'+FONT+'" font-size="1.9" font-weight="700" fill="'+ink+'" fill-opacity="0.6" letter-spacing="0.3">'+esc(trunc((d.album||'').toUpperCase(),44))+'</text>'+
+      screws+
+      '<rect x="3" y="20.3" width="94" height="59.4" rx="3.4" fill="url(#tpsheen)"/></svg>';
+    el.lp.innerHTML=svg; el.lpArm=null;
+    el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
+    var pct=(current&&current.duration)?Math.max(0,Math.min(1,localOffset/current.duration)):0;
+    updateTape(pct);
+  }
   // Pick the art treatment for the current track: rotating LP, cover image, or generated placeholder.
   function applyArt(d){
-    $("art-wrap").classList.toggle("lpmode", !!NP_LP);
-    if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
+    $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE));
+    if(NP_TAPE){ buildTape(d); }
+    else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
     else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
     else { showArtPlaceholder(d.artist,d.album); }
   }
@@ -853,8 +922,9 @@
       // The bar being played fills left-to-right, so progress moves smoothly instead of in steps.
       if(filled<bars.length){ var fp=(frac*100).toFixed(0)+'%'; bars[filled].style.background='linear-gradient(90deg, var(--accent) '+fp+', rgba(255,255,255,0.20) '+fp+')'; }
       if(NP_LP) updateTonearm(pct);
+      if(NP_TAPE) updateTape(pct);
     }
-    if(NP_LP) document.documentElement.classList.toggle('lp-playing', playing);
+    if(NP_LP||NP_TAPE) document.documentElement.classList.toggle('lp-playing', playing);
   }
   function buildTicks(){
     if(!el.ticks)return;
@@ -911,9 +981,9 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasPIC=NP_PIC, ns=NP_FROM_URL||d.npStyle;
-    NP_PIC=(ns==='picture'); NP_LP=(ns==='lp'||NP_PIC);
-    if((NP_LP!==wasLP||NP_PIC!==wasPIC) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    var wasPIC=NP_PIC, wasTAPE=NP_TAPE, ns=NP_FROM_URL||d.npStyle;
+    NP_PIC=(ns==='picture'); NP_TAPE=(ns==='cassette'); NP_LP=(ns==='lp'||NP_PIC);
+    if((NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
