@@ -191,7 +191,7 @@
   .vizbox .hc { fill: var(--accent); }
   .vizbox text { fill: rgba(255,255,255,0.42); font-family: inherit; }
   .cap { font-size: 2vmin; color: var(--muted); margin-top: 1vmin; }
-  #blk-days { margin-top: 2.6vmin; }
+  #blk-days { margin-top: 2.2vmin; }
   .sub { font-size: 1.7vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 1vmin; }
   .cap b { color: var(--fg); font-weight: 700; }
 
@@ -278,9 +278,9 @@
         <div class="spage sec on" id="pg-artists"><h3>Top Artists</h3><div class="rowlist bars" id="top-artists"></div></div>
         <div class="spage sec" id="pg-tracks"><h3>Top Tracks</h3><div class="rowlist bars" id="top-tracks"></div></div>
         <div class="spage sec" id="pg-albums"><h3>Top Albums</h3><div id="albumrow"></div></div>
-        <div class="spage sec" id="pg-activity"><h3>Listening activity</h3>
-          <div id="blk-heat"><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
-          <div id="blk-days"><div class="sub">Last 30 days</div><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
+        <div class="spage sec" id="pg-activity">
+          <div id="blk-heat"><h3>When you listen</h3><div class="vizbox" id="heat"></div><div class="cap" id="heatcap"></div></div>
+          <div id="blk-days"><h3>Last 30 days</h3><div class="vizbox" id="days"></div><div class="cap" id="dayscap"></div></div>
         </div>
       </div>
       <div id="afoot"><div id="pager"></div><div id="totals2"></div></div>
