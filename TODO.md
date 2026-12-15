@@ -12,11 +12,12 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [~] Phone (Plexamp-style music screen, no buttons) — built, awaiting feedback
 - [ ] Drop shadows under clock-face elements
 - [ ] Drop shadow under the record needle arm
-- [ ] Option: randomly choose Now Playing type
-- [ ] Option: cycle Now Playing type every X seconds
-- [ ] Option: choose Now Playing type by decade
+- [x] Option: randomly choose Now Playing type (new one each song)
+- [x] Option: cycle Now Playing type every X seconds (config: "Cycle every", default 60)
+- [x] Option: choose Now Playing type by decade
   - 1960s and earlier = LP, 1970s = 8-track, 1980s = cassette, 1990s = CD, 2000s = Zune, 2010s+ = phone
-  - Needs the release year in the now-playing data (unverified whether Plex supplies it)
+  - Uses the album year from Plex (`parentYear`/`year`); tracks with no year fall back to random
+  - Not yet verified against real Plex data
 - [ ] Zune: optional config setting to pin the shell colour
 
 ## Now Playing / clock

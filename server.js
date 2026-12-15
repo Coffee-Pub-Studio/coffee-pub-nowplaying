@@ -53,8 +53,9 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
+const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -69,7 +70,9 @@ function normalizeDisplay(d) {
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
-    out.npStyle = (d.npStyle === 'lp' || d.npStyle === 'picture' || d.npStyle === 'cassette' || d.npStyle === 'cassette-art' || d.npStyle === '8track' || d.npStyle === 'cd' || d.npStyle === 'zune' || d.npStyle === 'phone') ? d.npStyle : 'standard';
+    out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
+    const cs = parseInt(d.npCycleSecs, 10);
+    out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.layout = (d.layout === 'horizontal' || d.layout === 'vertical') ? d.layout : 'auto';
     out.showWeather = d.showWeather !== false;
     out.showDigital = d.showDigital !== false;

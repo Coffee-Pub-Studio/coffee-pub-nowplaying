@@ -127,7 +127,14 @@
             <option value="cd">CD</option>
             <option value="zune">Zune</option>
             <option value="phone">Phone</option>
+            <option value="random">Random — a different one each song</option>
+            <option value="cycle">Cycle — rotate every few seconds</option>
+            <option value="decade">By decade — match the album's era</option>
           </select>
+        </div>
+        <div class="f" style="flex:0 0 170px">
+          <label class="lbl">Cycle every (seconds)</label>
+          <input type="number" class="npCycle" min="10" max="3600" step="5">
         </div>
         <div class="f">
           <label class="lbl">Album placeholder (no cover art)</label>
@@ -196,7 +203,8 @@
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','zune','phone','random','cycle','decade'];
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockStyle:'default',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
@@ -246,7 +254,8 @@
       $('.lite',node).checked=!!d.lite;
       $('.clockStyle',node).value=d.clockStyle==='rounded'?'rounded':'default';
       $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
-      $('.npStyle',node).value=(d.npStyle==='lp'||d.npStyle==='picture'||d.npStyle==='cassette'||d.npStyle==='cassette-art'||d.npStyle==='8track'||d.npStyle==='cd'||d.npStyle==='zune'||d.npStyle==='phone')?d.npStyle:'standard';
+      $('.npStyle',node).value=(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard';
+      $('.npCycle',node).value=(d.npCycleSecs!=null?d.npCycleSecs:60);
       $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
       $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
       $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
@@ -259,7 +268,8 @@
       $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
       $('.clockStyle',node).addEventListener('change',function(e){ d.clockStyle=e.target.value==='rounded'?'rounded':'default'; });
       $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
-      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(e.target.value==='lp'||e.target.value==='picture'||e.target.value==='cassette'||e.target.value==='cassette-art'||e.target.value==='8track'||e.target.value==='cd'||e.target.value==='zune'||e.target.value==='phone')?e.target.value:'standard'; });
+      $('.npStyle',node).value=(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard';
+      $('.npCycle',node).value=(d.npCycleSecs!=null?d.npCycleSecs:60);
       $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
       $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
       $('.tiles',node).addEventListener('change',function(e){ d.tiles=isNaN(parseInt(e.target.value,10))?9:parseInt(e.target.value,10); });
