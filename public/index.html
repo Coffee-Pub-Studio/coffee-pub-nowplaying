@@ -65,6 +65,7 @@
   #art-wrap.tapemode { box-shadow: none; background: none; overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; animation-play-state: paused; }
   .lp-playing #lp-disc { animation-play-state: running; }
+  #lp-disc.cd-disc { animation-duration: 0.9s; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
   .lite #lp-disc { animation: none; }
   .tp-spin { transform-box: fill-box; transform-origin: center; animation: lp-spin 2.6s linear infinite reverse; animation-play-state: paused; }
@@ -835,16 +836,22 @@
       wear+='<path d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+(0.12+rnd()*0.22).toFixed(2)+')" stroke-width="'+(0.15+rnd()*0.2).toFixed(2)+'"/>'; }
     for(var f=0;f<3;f++) wear+='<ellipse cx="'+(cx+(rnd()-0.5)*58).toFixed(1)+'" cy="'+(cy+(rnd()-0.5)*58).toFixed(1)+'" rx="'+(3+rnd()*4).toFixed(1)+'" ry="'+(2+rnd()*3).toFixed(1)+'" fill="rgba(255,255,255,0.10)" filter="url(#cdblur)"/>';
     for(var k=0;k<30;k++){ var ra=rnd()*Math.PI*2, rr=PR+rnd()*(R-PR); wear+='<circle cx="'+(cx+rr*Math.cos(ra)).toFixed(1)+'" cy="'+(cy+rr*Math.sin(ra)).toFixed(1)+'" r="'+(0.1+rnd()*0.3).toFixed(2)+'" fill="rgba(255,250,235,'+(0.15+rnd()*0.3).toFixed(2)+')"/>'; }
-    var spin='<g id="lp-disc"><g clip-path="url(#cddisc)">'+
-        '<path d="'+ring(R,H)+'" fill="url(#cdsilver)" fill-rule="evenodd"/>'+
+    // Inside the print the disc is foil under paint. The hub is either smooth silver foil or clear plastic.
+    var clearHub=rnd()<0.5, hub;
+    if(clearHub) hub='<path d="'+ring(PR,H)+'" fill="rgba(235,240,246,0.07)" fill-rule="evenodd"/>'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-0.4)+'" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/>'+
+      '<path d="M'+(cx-12)+' '+(cy-6)+' A13.5 13.5 0 0 1 '+(cx-3)+' '+(cy-13)+'" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.7" stroke-linecap="round"/>';
+    else hub='<path d="'+ring(PR,H)+'" fill="url(#cdsilver)" fill-rule="evenodd"/>'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-0.4)+'" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.6"/>';
+    var spin='<g id="lp-disc" class="cd-disc"><g clip-path="url(#cddisc)">'+
+        '<path d="'+ring(R,PR)+'" fill="url(#cdsilver)" fill-rule="evenodd"/>'+
         '<g clip-path="url(#cdprint)">'+print+'</g>'+
-        // transparent hub, stacking ring
-        '<path d="'+ring(PR,H)+'" fill="rgba(225,230,236,0.2)" fill-rule="evenodd"/>'+
-        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-1)+'" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.5"/>'+
-        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-5.5)+'" fill="none" stroke="rgba(0,0,0,0.14)" stroke-width="0.4"/>'+
+        hub+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-1)+'" fill="none" stroke="rgba(255,255,255,'+(clearHub?0.3:0.5)+')" stroke-width="0.4"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(PR-5.5)+'" fill="none" stroke="rgba(0,0,0,'+(clearHub?0.1:0.12)+')" stroke-width="0.4"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(H+1.4)+'" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="0.5"/>'+
         wear+
-        (LITE?'':'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" filter="url(#cdn)" opacity="0.55" fill="#000" style="mix-blend-mode:multiply"/>')+
+        (LITE?'':'<g clip-path="url(#cdprint)"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" filter="url(#cdn)" opacity="0.4" fill="#000" style="mix-blend-mode:multiply"/></g>')+
       '</g>'+
       '<circle cx="'+cx+'" cy="'+cy+'" r="'+(R-0.3)+'" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.7"/>'+
       '<circle cx="'+cx+'" cy="'+cy+'" r="'+(R+0.1)+'" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="0.4"/></g>';
