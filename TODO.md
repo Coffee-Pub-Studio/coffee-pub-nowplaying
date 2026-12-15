@@ -10,8 +10,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] CD
 - [x] Zune (random shell colour; bronze chrome on brown/orange)
 - [~] Phone (Plexamp-style music screen, no buttons) — built, awaiting feedback
-- [ ] Drop shadows under clock-face elements
-- [ ] Drop shadow under the record needle arm
+- [x] Drop shadows under clock-face elements
+- [x] Drop shadow under the record needle arm
 - [x] Option: randomly choose Now Playing type (new one each song)
 - [x] Option: cycle Now Playing type every X seconds (config: "Cycle every", default 60)
 - [x] Option: choose Now Playing type by decade

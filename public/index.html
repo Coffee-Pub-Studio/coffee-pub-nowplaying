@@ -125,7 +125,11 @@
   #analog .pip { fill: #efe7d6; stroke: rgba(0,0,0,0.4); stroke-width: 0.45; filter: drop-shadow(0 0.2vmin 0.4vmin rgba(0,0,0,0.5)); }
   /* 1970s JAZ-style hands: tapered cream batons, thin maroon second hand
      with a rectangular counterweight, over a chrome hub. */
-  #analog .hand { filter: drop-shadow(0 0.4vmin 0.7vmin rgba(0,0,0,0.5)); }
+  /* Shadows are cast by wrapper groups so they stay at a fixed screen-space offset as the hands turn:
+     hour + minute sit low, the second hand and hub float a little higher. */
+  #analog .hlow { filter: drop-shadow(0.35vmin 0.6vmin 0.55vmin rgba(0,0,0,0.55)); }
+  #analog .hhigh { filter: drop-shadow(0.55vmin 0.95vmin 0.7vmin rgba(0,0,0,0.5)); }
+  .lite #analog .hlow, .lite #analog .hhigh { filter: none; }
   /* Two hand styles: .blade = tapered (default), .round = round-capped batons. */
   #analog .blade { fill: #efe7d6; stroke: rgba(0,0,0,0.42); stroke-width: 0.6; stroke-linejoin: round; }
   #analog .round { display: none; stroke-linecap: round; }
@@ -293,11 +297,11 @@
         <div id="clockscrim"></div>
         <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
           <g id="ticks"></g>
-          <g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/><line class="round halo" x1="50" y1="52" x2="50" y2="21"/><line class="round core" x1="50" y1="52" x2="50" y2="21"/></g>
-          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/><line class="round halo" x1="50" y1="52" x2="50" y2="8"/><line class="round core" x1="50" y1="52" x2="50" y2="8"/></g>
-          <g id="hsec" class="hand"><line class="sln" x1="50" y1="61" x2="50" y2="3"/><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/></g>
+          <g class="hlow"><g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/><line class="round halo" x1="50" y1="52" x2="50" y2="21"/><line class="round core" x1="50" y1="52" x2="50" y2="21"/></g>
+          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/><line class="round halo" x1="50" y1="52" x2="50" y2="8"/><line class="round core" x1="50" y1="52" x2="50" y2="8"/></g></g>
+          <g class="hhigh"><g id="hsec" class="hand"><line class="sln" x1="50" y1="61" x2="50" y2="3"/><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/></g>
           <circle class="dot" cx="50" cy="50" r="3.8" />
-          <circle class="pin" cx="50" cy="50" r="1.5" />
+          <circle class="pin" cx="50" cy="50" r="1.5" /></g>
         </svg>
         <div id="aweather"></div>
         <div id="digital">--:--</div>
@@ -493,6 +497,7 @@
       '<radialGradient id="lpbg" cx="0.4" cy="0.36" r="0.8"><stop offset="0" stop-color="#201d26"/><stop offset="1" stop-color="#09080c"/></radialGradient>'+
       '<radialGradient id="lpsheen" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>'+
       '<linearGradient id="lpstreak" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,255,255,0)"/><stop offset="0.5" stop-color="rgba(255,255,255,0.10)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient>'+
+      '<filter id="lparmsh" x="-30%" y="-40%" width="170%" height="190%"><feDropShadow dx="1.7" dy="2.6" stdDeviation="1.1" flood-color="#000" flood-opacity="0.95"/></filter>'+
       '<linearGradient id="lparm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a42"/><stop offset="0.45" stop-color="#17171b"/><stop offset="1" stop-color="#050506"/></linearGradient>'+
       '<linearGradient id="lpcw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343b"/><stop offset="1" stop-color="#0d0d11"/></linearGradient>'+
       '<radialGradient id="lpbear" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#52535b"/><stop offset="1" stop-color="#17181c"/></radialGradient>'+
@@ -544,7 +549,7 @@
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rl+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.4"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+LP.Rh+'" fill="#07070a" stroke="rgba(255,255,255,0.14)" stroke-width="0.3"/>'))+'</g>'+
       refl + bearing +
-      '<g id="lp-arm">'+lpArmInner()+'</g>'+ knob +'</svg>';
+      '<g id="lp-arm"'+(LITE?'':' filter="url(#lparmsh)"')+'>'+lpArmInner()+'</g>'+ knob +'</svg>';
     el.lp.innerHTML=svg; el.lpArm=el.lp.querySelector('#lp-arm');
     el.art.classList.add('hidden-hard'); el.artph.classList.add('hidden-hard'); el.lp.classList.remove('hidden-hard');
     var pct=(current&&current.duration)?Math.max(0,Math.min(1,localOffset/current.duration)):0;
