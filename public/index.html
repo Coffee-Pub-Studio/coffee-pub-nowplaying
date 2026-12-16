@@ -119,6 +119,8 @@
   }
   #mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); }
   #mosaic .mcell { background-size: cover; background-position: center; }
+  #mosaic .mcell { position: relative; }
+  #mosaic .mcell .xf { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.2s ease-in-out; }
   #mosaic .mcell.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
   #clockscrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.74) 100%); }
   #analog { position: absolute; inset: 11%; overflow: visible; }
@@ -1455,10 +1457,27 @@
   }
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
-  function reshuffleMosaic(){
+  function reshuffleMosaic(ease){
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
     var a=pool.slice(); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
-    lastMosaic=a.slice(0,25); renderMosaic(lastMosaic);
+    lastMosaic=a.slice(0,25);
+    if(ease && el.mosaic && el.mosaic.children.length===TILES) easeMosaic(lastMosaic); else renderMosaic(lastMosaic);
+  }
+  // Crossfade each tile to its new image (preloaded first so nothing pops), staggered a little so it ripples.
+  function easeMosaic(list){
+    var cells=el.mosaic.children;
+    for(var i=0;i<TILES;i++){ (function(c,tr,i){
+      if(!tr){ return; }
+      var url=artUrl(tr), im=new Image();
+      im.onload=function(){
+        var x=document.createElement('div'); x.className='xf'; x.style.backgroundImage="url('"+url+"')";
+        x.style.transitionDelay=((i%7)*120)+'ms';
+        c.appendChild(x); c.classList.remove('empty'); c.classList.add('mcell');
+        void x.offsetWidth; x.style.opacity='1';
+        setTimeout(function(){ c.style.backgroundImage="url('"+url+"')"; if(x.parentNode) x.parentNode.removeChild(x); }, 2200+((i%7)*120)+150);
+      };
+      im.src=url;
+    })(cells[i],list&&list[i],i); }
   }
   function renderMosaic(list){
     if(!el.mosaic)return;
@@ -1489,7 +1508,7 @@
     var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
     var cm=[1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0;
     if(CLOCK_ART_TIMER){ clearInterval(CLOCK_ART_TIMER); CLOCK_ART_TIMER=0; }
-    if(cm) CLOCK_ART_TIMER=setInterval(function(){ if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(); }, cm*60000);
+    if(cm) CLOCK_ART_TIMER=setInterval(function(){ if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(true); }, cm*60000);
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     // Clock hand style (default tapered blades vs rounded batons).
     var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
