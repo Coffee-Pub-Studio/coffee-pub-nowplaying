@@ -1454,7 +1454,7 @@
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
   }
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
-  var CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
+  var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
   function reshuffleMosaic(){
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
     var a=pool.slice(); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
@@ -1487,6 +1487,9 @@
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
     var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
+    var cm=[1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0;
+    if(CLOCK_ART_TIMER){ clearInterval(CLOCK_ART_TIMER); CLOCK_ART_TIMER=0; }
+    if(cm) CLOCK_ART_TIMER=setInterval(function(){ if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(); }, cm*60000);
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     // Clock hand style (default tapered blades vs rounded batons).
     var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
