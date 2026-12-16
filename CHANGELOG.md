@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Window View** scene: the whole screen is a six-pane window (portrait: 2x3)
+  looking out on the snowy village, with frost creeping in from the pane
+  corners, snow on the ledges, a garland with lights along the top, a lit
+  wreath, and candles and greenery on the sill. Snowfall, extras and Santa
+  Flyby all work here.
+
+### Changed
+- Snowy ground (Village bank and hills, Northern Lights snowfield) now has
+  texture: soft blue drift shadows with bright crests, faint specks and
+  glinting sparkles, instead of a flat white band.
+
+### Added
 - **Turntable Base** option for the LP and Picture Vinyl styles: Classic (dark), Glass (smoked, frosts the background behind it) or Wood (walnut). Shown under Now Playing Style when an LP style can appear. `?lpbase=` overrides for testing.
 
 ### Fixed
