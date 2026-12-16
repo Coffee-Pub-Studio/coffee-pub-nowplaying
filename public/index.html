@@ -70,6 +70,9 @@
   /* Turntable: the plinth is drawn with rounded corners (5% of the art), so the frame behind it must match exactly
      or its tint, edge line and shadow poke out past the corners. */
   #art-wrap.lpmode:not(.tapemode) { background: none; border-radius: calc(var(--art) * 0.05); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6); }
+  /* Glass base: frost whatever is behind the deck. */
+  html.lp-glass #art-wrap.lpmode:not(.tapemode) { -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.45); }
+  .lite.lp-glass #art-wrap.lpmode:not(.tapemode) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(14,16,22,0.55); }
   #art-wrap.tapemode { box-shadow: none; background: none; overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; }
   .t8-roll { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.4s linear infinite; }
@@ -528,6 +531,9 @@
   var NP_PH = (NP_FROM_URL === 'phone');
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
+  // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
+  var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='wood')?s:''; })();
+  var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
   var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
   var LAYOUT = 'auto';
@@ -657,6 +663,33 @@
     var stylus='';
     return cw+tube+head+stylus;
   }
+  // The plinth the platter sits on. All three keep the same 100x100, rx=5 footprint so the frame CSS matches.
+  function lpBase(){
+    if(LP_BASE==='wood'){
+      var grain='', i, y, a, w;
+      for(i=0;i<46;i++){
+        y=(i*2.2+((i*37)%7)*0.25).toFixed(2); a=(0.6+((i*53)%10)/10).toFixed(2); w=(i%5===0)?0.55:0.25;
+        grain+='<path d="M-2 '+y+' C 25 '+(+y-a)+', 55 '+(+y+(+a))+', 102 '+(+y-a*0.5).toFixed(2)+'" fill="none" stroke="rgba('+(i%3?'40,18,6':'255,214,160')+','+(i%3?0.28:0.07)+')" stroke-width="'+w+'"/>';
+      }
+      return '<defs><linearGradient id="lpwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b3d1f"/><stop offset="0.5" stop-color="#4f2a13"/><stop offset="1" stop-color="#3a1d0c"/></linearGradient>'+
+        '<radialGradient id="lpwoodlit" cx="0.3" cy="0.25" r="0.9"><stop offset="0" stop-color="rgba(255,220,170,0.16)"/><stop offset="1" stop-color="rgba(0,0,0,0.25)"/></radialGradient>'+
+        '<clipPath id="lpbaseclip"><rect width="100" height="100" rx="5"/></clipPath></defs>'+
+        '<rect width="100" height="100" rx="5" fill="url(#lpwood)"/>'+
+        '<g clip-path="url(#lpbaseclip)">'+grain+'</g>'+
+        '<rect width="100" height="100" rx="5" fill="url(#lpwoodlit)"/>'+
+        '<rect x="0.4" y="0.4" width="99.2" height="99.2" rx="4.7" fill="none" stroke="rgba(255,225,185,0.22)" stroke-width="0.5"/>'+
+        '<rect x="1.6" y="1.6" width="96.8" height="96.8" rx="3.8" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="0.6"/>';
+    }
+    if(LP_BASE==='glass'){
+      return '<defs><linearGradient id="lpglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(190,205,225,0.20)"/><stop offset="0.5" stop-color="rgba(40,46,58,0.30)"/><stop offset="1" stop-color="rgba(10,12,18,0.45)"/></linearGradient>'+
+        '<linearGradient id="lpglare" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.35" stop-color="rgba(255,255,255,0.04)"/><stop offset="0.36" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>'+
+        '<rect width="100" height="100" rx="5" fill="url(#lpglass)"/>'+
+        '<rect width="100" height="100" rx="5" fill="url(#lpglare)"/>'+
+        '<rect x="0.35" y="0.35" width="99.3" height="99.3" rx="4.7" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.5"/>'+
+        '<rect x="1.4" y="1.4" width="97.2" height="97.2" rx="3.9" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>';
+    }
+    return '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>';
+  }
   function buildLP(thumb, artist, album, fmt){
     var g=artHues(artist,album), cx=LP.cx, cy=LP.cy, Rd=LP.Rd, Rl=LP.Rl, FONT='-apple-system,Segoe UI,sans-serif', P={x:LP.Px,y:LP.Py};
     var grooves=''; for(var r=Rd-1.9; r>Rl+6.6; r-=0.9){ var op=(Math.round(r)%5===0)?0.07:0.045; grooves+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,'+op+')" stroke-width="0.3"/>'; }
@@ -721,7 +754,7 @@
       '<circle cx="'+P.x+'" cy="'+P.y+'" r="3.5" fill="#303138"/>'+
       '<circle cx="'+(P.x-1.4)+'" cy="'+(P.y-1.4)+'" r="1.2" fill="rgba(255,255,255,0.22)"/>';
     var svg='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+
-      '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>'+
+      lpBase() +
       platter +
       '<g id="lp-disc">'+(NP_PIC ? picInner : ('<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="url(#lpvinyl)"/>'+
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+Rd+'" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>'+bands+grooves+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gOut-0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(gIn+0.2).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>'+
@@ -2591,12 +2624,14 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
+    var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='wood')?d.npLpBase:'classic');
+    document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass');
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
     NP_RAW=ns; if(!_qp.get('cyc')) NP_CYC=Math.max(5,parseInt(d.npCycleSecs,10)||60);
     NP_EFF=resolveNP(ns,current); setNPFlags(NP_EFF);
-    if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_CDART!==wasCA)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
+    if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_CDART!==wasCA)||(NP_LP&&LP_BASE!==wasBASE)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     applyViews(d.npView, d.ambientView);

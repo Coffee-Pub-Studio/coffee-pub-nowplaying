@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Turntable Base** option for the LP and Picture Vinyl styles: Classic (dark), Glass (smoked, frosts the background behind it) or Wood (walnut). Shown under Now Playing Style when an LP style can appear. `?lpbase=` overrides for testing.
+
 ### Fixed
 - LP turntable corners: the frame behind the plinth now matches its rounded corners, so no tint, edge line or square shadow shows past them.
 
