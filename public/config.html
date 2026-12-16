@@ -181,6 +181,7 @@
           <select class="npBg">
             <option value="album">Blurred Album</option>
             <option value="tiles">Sliding Tiles</option>
+            <option value="xmas">Christmas Village</option>
             <option value="color">Solid Colour</option>
           </select>
         </div>
@@ -214,6 +215,24 @@
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>
             <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="row npXmasOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Snowfall</label>
+          <select class="npXmasSnow">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="normal">Normal</option>
+            <option value="heavy">Heavy</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Chimney Smoke &amp; Shooting Stars</label>
+          <select class="npXmasExtras">
+            <option value="on">On</option>
+            <option value="off">Off</option>
           </select>
         </div>
       </div>
@@ -276,6 +295,7 @@
             <option value="framed">Album Tiles in a Frame</option>
             <option value="album">Blurred Album</option>
             <option value="tiles">Sliding Tiles</option>
+            <option value="xmas">Christmas Village</option>
             <option value="color">Solid Colour</option>
           </select>
         </div>
@@ -309,6 +329,24 @@
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>
             <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="row amXmasOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Snowfall</label>
+          <select class="amXmasSnow">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="normal">Normal</option>
+            <option value="heavy">Heavy</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Chimney Smoke &amp; Shooting Stars</label>
+          <select class="amXmasExtras">
+            <option value="on">On</option>
+            <option value="off">Off</option>
           </select>
         </div>
       </div>
@@ -415,7 +453,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -477,7 +515,7 @@
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var NPBG=['album','tiles','color'], AMBG=['framed','album','tiles','color'];
+    var NPBG=['album','tiles','xmas','color'], AMBG=['framed','album','tiles','xmas','color'];
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function showBg(){
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
@@ -486,6 +524,8 @@
       $('.artOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
       $('.npTileOpts',node).style.display=(d.npBackground==='tiles')?'':'none';
       $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
+      $('.npXmasOpts',node).style.display=(d.npBackground==='xmas')?'':'none';
+      $('.amXmasOpts',node).style.display=(d.ambientBackground==='xmas')?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
@@ -493,6 +533,8 @@
     ['np','am'].forEach(function(k){
       sel('.'+k+'TilesArt',(d[k+'TilesArt']==='recent'||d[k+'TilesArt']==='library')?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
       sel('.'+k+'TilesMins',[0,1,5,10,15,30,45,60].indexOf(+d[k+'TilesMins'])>=0?+d[k+'TilesMins']:0,function(v){ d[k+'TilesMins']=+v||0; });
+      sel('.'+k+'XmasSnow',['off','light','normal','heavy'].indexOf(d[k+'XmasSnow'])>=0?d[k+'XmasSnow']:'normal',function(v){ d[k+'XmasSnow']=v; });
+      sel('.'+k+'XmasExtras',d[k+'XmasExtras']===false?'off':'on',function(v){ d[k+'XmasExtras']=(v!=='off'); });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
     });
     showBg();
