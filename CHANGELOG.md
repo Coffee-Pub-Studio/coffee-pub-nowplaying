@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **More festive scenes.** Fireside: a fully dressed tree (bead garlands, more
+  ornaments, candy canes, many more twinkling lights), a lit wreath above the
+  mantel and on the window, lights on the curtain rod, bows on the garlands.
+  Northern Lights: a bigger cabin with roofline and fence lights, wreaths, door
+  lanterns, a decorated tree, a snowman and a lantern-lit path. Village: a lit
+  town tree by the church, a wreath and lights on the church, wreaths on nearly
+  every door and lights on more roofs.
+- Settings: Santa Flyby only shows for the Village and Northern Lights; the
+  scene option labels are shorter.
+
 ### Added
 - **Two more Christmas scenes** (Screen Background > Scenes), drawn in code like
   the village:

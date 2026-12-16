@@ -243,14 +243,14 @@
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Extra Effects (smoke, embers, shooting stars, reindeer)</label>
+          <label class="lbl">Extra Effects</label>
           <select class="npXmasExtras">
             <option value="on">On</option>
             <option value="off">Off</option>
           </select>
         </div>
-        <div class="f">
-          <label class="lbl">Santa Flyby (Village, Northern Lights)</label>
+        <div class="f npSantaBox">
+          <label class="lbl">Santa Flyby</label>
           <select class="npXmasSanta">
             <option value="off">Off</option>
             <option value="60">On the Hour</option>
@@ -380,14 +380,14 @@
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Extra Effects (smoke, embers, shooting stars, reindeer)</label>
+          <label class="lbl">Extra Effects</label>
           <select class="amXmasExtras">
             <option value="on">On</option>
             <option value="off">Off</option>
           </select>
         </div>
-        <div class="f">
-          <label class="lbl">Santa Flyby (Village, Northern Lights)</label>
+        <div class="f amSantaBox">
+          <label class="lbl">Santa Flyby</label>
           <select class="amXmasSanta">
             <option value="off">Off</option>
             <option value="60">On the Hour</option>
@@ -572,6 +572,8 @@
       $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
       $('.npXmasOpts',node).style.display=(SCN.indexOf(d.npBackground)>=0)?'':'none';
       $('.amXmasOpts',node).style.display=(SCN.indexOf(d.ambientBackground)>=0)?'':'none';
+      $('.npSantaBox',node).style.display=(d.npBackground==='xmas'||d.npBackground==='aurora')?'':'none';
+      $('.amSantaBox',node).style.display=(d.ambientBackground==='xmas'||d.ambientBackground==='aurora')?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
