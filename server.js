@@ -82,7 +82,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -129,6 +129,8 @@ function normalizeDisplay(d) {
       out[k + 'XmasSanta'] = ['off', '15', '30', '60'].includes(String(d[k + 'XmasSanta'])) ? String(d[k + 'XmasSanta']) : 'off';
       // Pattern backgrounds (public/scenes/patterns.js): scroll speed and direction.
       out[k + 'PatSpeed'] = ['still', 'slow', 'normal', 'fast'].includes(d[k + 'PatSpeed']) ? d[k + 'PatSpeed'] : 'normal';
+      // Ambient backgrounds (public/scenes/ambient.js): how fast the colours flow.
+      out[k + 'AmbSpeed'] = ['slow', 'normal', 'fast'].includes(d[k + 'AmbSpeed']) ? d[k + 'AmbSpeed'] : 'normal';
       out[k + 'PatDir'] = ['diag', 'left', 'right', 'up', 'down'].includes(d[k + 'PatDir']) ? d[k + 'PatDir'] : 'diag';
       // Background dimming, 0..1 (0.5 = the original look).
       const bd = Number(d[k + 'BgDim']);

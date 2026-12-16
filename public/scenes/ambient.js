@@ -299,6 +299,21 @@
     S.host = null; S.cv = null; S.gl = null; S.ctx2 = null; S.img = null; S.progs = {}; S.prog = null; S.id = '';
   }
 
+  // Scene engine hookup (public/scenes/engine.js): one own-DOM scene per id, all sharing this renderer.
+  function optsFrom(E) {
+    var d = (E && E.d) || {}, k = (E && E.key) || 'np';
+    return { id: E && E.id, speed: d[k + 'AmbSpeed'] || 'normal', dim: d[k + 'BgDim'] != null ? d[k + 'BgDim'] : 0.5, lite: !!(E && E.lite) };
+  }
+  if (window.NPScene && window.NPScene.register) {
+    LIST.forEach(function (x) {
+      window.NPScene.register(x.id, {
+        mount: function (host, E) { mount(host, optsFrom(E)); },
+        update: function (E) { apply(optsFrom(E)); },
+        unmount: unmount
+      });
+    });
+  }
+
   window.NPAmbient = {
     list: LIST,
     ids: LIST.map(function (x) { return x.id; }),

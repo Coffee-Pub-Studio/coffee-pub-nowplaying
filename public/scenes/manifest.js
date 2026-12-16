@@ -5,6 +5,11 @@
 (function (root) {
   var SCENES = [
     // { id: 'my-scene', label: 'My Scene', group: 'Holidays' },  // file defaults to the id; set file: 'x' to share one
+    { id: 'amb-neon', label: 'Neon Swirl', group: 'Ambient', file: 'ambient' },
+    { id: 'amb-psyche', label: 'Psychedelic', group: 'Ambient', file: 'ambient' },
+    { id: 'amb-groove', label: 'Retro Groove', group: 'Ambient', file: 'ambient' },
+    { id: 'amb-lava', label: 'Lava Lamp', group: 'Ambient', file: 'ambient' },
+    { id: 'amb-liquid', label: 'Liquid Light', group: 'Ambient', file: 'ambient' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
