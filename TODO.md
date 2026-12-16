@@ -33,6 +33,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Pattern backgrounds: check scroll smoothness on the Nvidia Shield
 - [x] Ambient backgrounds: Neon Swirl, Psychedelic, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen)
 - [ ] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution)
+- [x] Landscape backgrounds: Forest, Mountains, Beach, Ocean, Big City, Farmland (public/scenes/<id>.js)
+- [ ] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest)
 - [ ] More screensaver ideas: stats tiles drifting in, tiles flipping, Ken Burns album art, drifting bubbles
 - [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)

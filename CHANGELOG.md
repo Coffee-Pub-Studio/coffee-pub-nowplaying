@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a third in Lite mode, at 20 fps) with a simple fallback where WebGL is
   missing. Flow Speed (Slow/Normal/Fast) per screen; follows Background
   dimming. Code lives in public/scenes/ambient.js.
+- Landscape backgrounds (new "Landscapes" group in Screen Background): Forest,
+  Mountains, Beach, Ocean, Big City and Farmland. Code-drawn paper-cut scenes
+  with gentle motion and the busy parts kept to the edges so the middle stays
+  open for the text. Forest: moonlit pines, drifting mist, fireflies. Mountains:
+  alpenglow peaks mirrored in a lake, thin clouds, a circling hawk. Beach: sunset,
+  waves washing up the sand, swaying palms, a sailboat and gulls. Ocean: full
+  moon, rolling swells, a lighthouse with a slow sweeping beam, a distant ship and
+  the odd whale. Big City: skyline across a river, windows switching on and off,
+  tower beacons, bridge traffic, reflections. Farmland: patchwork fields at golden
+  hour, barn and silo, a turning windpump, swaying wheat, geese and fireflies.
+  Each lives in its own file in public/scenes/.
 - Scene engine for backgrounds in their own files (`public/scenes/`): one line
   in `scenes/manifest.js` adds a background to the server's checks, both Screen
   Background dropdowns (grouped) and the remote overlay; the scene file loads

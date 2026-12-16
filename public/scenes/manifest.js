@@ -10,6 +10,12 @@
     { id: 'amb-groove', label: 'Retro Groove', group: 'Ambient', file: 'ambient' },
     { id: 'amb-lava', label: 'Lava Lamp', group: 'Ambient', file: 'ambient' },
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Ambient', file: 'ambient' },
+    { id: 'forest', label: 'Forest', group: 'Landscapes' },
+    { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
+    { id: 'beach', label: 'Beach', group: 'Landscapes' },
+    { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
+    { id: 'city', label: 'Big City', group: 'Landscapes' },
+    { id: 'farmland', label: 'Farmland', group: 'Landscapes' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
