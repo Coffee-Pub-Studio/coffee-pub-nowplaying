@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Settings: the browser's password manager no longer fills your sign-in username into a person's Plex account ID. A hidden username field next to the password box takes the autofill instead, and the server now ignores account IDs that aren't numbers, so a bad saved value is dropped and the ID is found automatically again.
+- The Plex username box no longer shows "Drowbe" as its example text.
+
+### Added
+- **Look up** button next to Plex account ID (admin): lists the accounts on your Plex server by name and ID. Click one to fill it in.
+
 ### Changed
 - **Album tiles in the clock are now a clock setting, not a background.** "Album Tiles in a Frame" is gone from Screen Background. Clock & Stats → Presentation has a new **Clock Fill** (Album Tiles / Frosted Glass), with Clock Art, Change Clock Art, Clock tiles and the overlay shown under it when Album Tiles is picked. So the tiled clock now works over any background. Saved settings move over on their own: the old framed background becomes Blurred Album + Album Tiles, and every other background keeps its frosted clock. The remote overlay has a Clock Fill button too.
 
