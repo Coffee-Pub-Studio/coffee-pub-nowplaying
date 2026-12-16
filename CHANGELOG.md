@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- LP turntable corners: the frame behind the plinth now matches its rounded corners, so no tint, edge line or square shadow shows past them.
+
 ### Changed
 - **Remote control now uses pairing instead of a typed key.** The first time a
   display's playback button is pressed it shows a 4-digit code; approve it in
