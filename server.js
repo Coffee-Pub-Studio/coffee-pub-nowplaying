@@ -105,8 +105,8 @@ function normalizeDisplay(d) {
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
-    out.npBackground = ['album', 'color', 'tiles', 'xmas', 'fireside', 'aurora'].includes(d.npBackground) ? d.npBackground : 'album';
-    out.ambientBackground = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    out.npBackground = ['album', 'color', 'tiles', 'xmas', 'fireside', 'aurora', 'window'].includes(d.npBackground) ? d.npBackground : 'album';
+    out.ambientBackground = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora', 'window'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
     out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     out.clockShape = ['square', 'rounded', 'circle', 'arch', 'hex'].includes(d.clockShape) ? d.clockShape : 'square';

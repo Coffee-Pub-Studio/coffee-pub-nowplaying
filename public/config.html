@@ -185,6 +185,7 @@
               <option value="xmas">Christmas Village</option>
               <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
+              <option value="window">Window View</option>
             </optgroup>
             <optgroup label="Plain">
               <option value="color">Solid Colour</option>
@@ -330,6 +331,7 @@
               <option value="xmas">Christmas Village</option>
               <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
+              <option value="window">Window View</option>
             </optgroup>
             <optgroup label="Plain">
               <option value="color">Solid Colour</option>
@@ -567,7 +569,7 @@
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','fireside','aurora'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['framed','album','tiles','color'].concat(SCN);
+    var SCN=['xmas','fireside','aurora','window'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['framed','album','tiles','color'].concat(SCN);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function showBg(){
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
@@ -578,8 +580,8 @@
       $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
       $('.npXmasOpts',node).style.display=(SCN.indexOf(d.npBackground)>=0)?'':'none';
       $('.amXmasOpts',node).style.display=(SCN.indexOf(d.ambientBackground)>=0)?'':'none';
-      $('.npSantaBox',node).style.display=(d.npBackground==='xmas'||d.npBackground==='aurora')?'':'none';
-      $('.amSantaBox',node).style.display=(d.ambientBackground==='xmas'||d.ambientBackground==='aurora')?'':'none';
+      $('.npSantaBox',node).style.display=(d.npBackground==='xmas'||d.npBackground==='aurora'||d.npBackground==='window')?'':'none';
+      $('.amSantaBox',node).style.display=(d.ambientBackground==='xmas'||d.ambientBackground==='aurora'||d.ambientBackground==='window')?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
