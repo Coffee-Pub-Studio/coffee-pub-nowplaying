@@ -134,10 +134,10 @@
   html.am-clock #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
   html.am-clock #aright { display: none; }
   html.am-clock.face-analog #digital { font-size: 3.4vmin; } html.am-clock.face-analog #aweather { font-size: 2.3vmin; }
-  /* None: just the background. With the framed background the album tiles stay up on their own, without the clock. */
+  /* None: just the background. With the album-tile clock fill the tile frame stays up on its own, without the clock. */
   html.am-none #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
   html.am-none #aright, html.am-none #dial, html.am-none #analog, html.am-none #timeface, html.am-none #glass, html.am-none #aweather, html.am-none #digital { display: none !important; }
-  html.am-none:not(.am-bg-framed) #clockface { visibility: hidden; }
+  html.am-none:not(.clock-tiles) #clockface { visibility: hidden; }
   html.am-none #clockscrim { opacity: 0.35; }
   /* Stats only: the rotating stats pages use the whole screen. */
   html.am-stats #ambient { grid-template-columns: 1fr; }
@@ -186,10 +186,10 @@
   .stile.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
   .sxf { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.2s ease-in-out; }
   /* Off the framed background the clock sits on a frosted plate in the chosen shape instead of the tile mosaic. */
-  html:not(.am-bg-framed) #mosaic, html:not(.am-bg-framed) #clockscrim { display: none; }
-  html:not(.am-bg-framed) #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
-  .lite:not(.am-bg-framed) #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
-  html.am-clock:not(.am-bg-framed) #ambient { --art: min(72vh, 72vw); }
+  html:not(.clock-tiles) #mosaic, html:not(.clock-tiles) #clockscrim { display: none; }
+  html:not(.clock-tiles) #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
+  .lite:not(.clock-tiles) #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  html.am-clock:not(.clock-tiles) #ambient { --art: min(72vh, 72vw); }
   /* Christmas Village: code-drawn paper-cut scene (#xmas); see "Christmas village background" in the script. */
   #xmas { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #03131a; }
   html.show-xmas #xmas { display: block; }
@@ -2574,14 +2574,15 @@
   var XMAS_RS=0;
   window.addEventListener('resize',function(){ if(!XMAS.on) return; clearTimeout(XMAS_RS); XMAS_RS=setTimeout(function(){ if(XMAS.on){ XMAS.host=null; xmasSetup(XMAS.key,XMAS.scene); } },300); });
   // Which background is showing depends on which screen is up (Now Playing or Clock & Stats).
-  var NP_BG='album', AM_BG='framed', BG_COLOR='#14243b', BG_DIM={np:0.5,am:0.5};
+  var NP_BG='album', AM_BG='album', CLOCK_FILL='tiles', BG_COLOR='#14243b', BG_DIM={np:0.5,am:0.5};
   var NPBG_FROM_URL=(function(){ var s=_qp.get('npbg'); return (s==='album'||s==='color'||s==='tiles'||XMAS_SCENES.indexOf(s)>=0)?s:''; })();
   var AMBG_FROM_URL=(function(){ var s=_qp.get('ambg'); return (s==='framed'||s==='album'||s==='tiles'||s==='color'||XMAS_SCENES.indexOf(s)>=0)?s:''; })();
   function applyBg(){
     var cl=document.documentElement.classList, onAm=!el.ambient.classList.contains('hidden-hard');
     var bg=onAm?AM_BG:NP_BG;
     cl.toggle('show-saver',bg==='tiles'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color');
-    ['framed','album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, AM_BG===k); });
+    ['album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, AM_BG===k); });
+    cl.toggle('clock-tiles', CLOCK_FILL==='tiles');
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
     var dm=BG_DIM[onAm?'am':'np'], rs=document.documentElement.style;
     rs.setProperty('--dimc',(dm*0.16+Math.max(0,dm-0.5)*0.8).toFixed(3)); rs.setProperty('--dime',Math.min(0.95,dm*1.2).toFixed(3));
@@ -2707,7 +2708,11 @@
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     applyViews(d.npView, d.ambientView);
     NP_BG=NPBG_FROM_URL||(['album','color','tiles','xmas','fireside','aurora','window'].indexOf(d.npBackground)>=0?d.npBackground:'album');
-    AM_BG=AMBG_FROM_URL||(['framed','album','tiles','color','xmas','fireside','aurora','window'].indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed');
+    // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
+    var amb=AMBG_FROM_URL||(['framed','album','tiles','color','xmas','fireside','aurora','window'].indexOf(d.ambientBackground)>=0?d.ambientBackground:'album');
+    CLOCK_FILL=(amb==='framed')?'tiles':((d.clockFill==='frosted'||d.clockFill==='tiles')?d.clockFill:'tiles');
+    if(_qp.get('clockfill')==='tiles'||_qp.get('clockfill')==='frosted') CLOCK_FILL=_qp.get('clockfill');
+    AM_BG=(amb==='framed')?'album':amb;
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
     ['np','am'].forEach(function(k){
       var art=d[k+'TilesArt'], mins=+d[k+'TilesMins'], sp=d[k+'TilesSpeed'];
@@ -2842,7 +2847,8 @@
     am:[
       {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
       {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['flip','Flip'],['digital','Digital'],['led','LED']]},
-      {k:'ambientBackground',label:'Background',opts:[['framed','Tiles in a Frame'],['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View'],['color','Solid Colour']]}
+      {k:'clockFill',label:'Clock Fill',opts:[['tiles','Album Tiles'],['frosted','Frosted Glass']]},
+      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View'],['color','Solid Colour']]}
     ]
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }

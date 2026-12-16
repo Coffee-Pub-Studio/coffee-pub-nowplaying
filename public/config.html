@@ -323,7 +323,6 @@
           <label class="lbl">Screen Background</label>
           <select class="amBg">
             <optgroup label="Album Art">
-              <option value="framed">Album Tiles in a Frame</option>
               <option value="album">Blurred Album</option>
               <option value="tiles">Sliding Tiles</option>
             </optgroup>
@@ -404,6 +403,53 @@
           </select>
         </div>
       </div>
+      <div class="sh">Presentation</div>
+      <div class="row">
+        <div class="f">
+          <label class="lbl">Clock &amp; Stats View</label>
+          <select class="ambientView">
+            <option value="both">Clock and Stats</option>
+            <option value="clock">Clock Only</option>
+            <option value="stats">Stats Only</option>
+            <option value="none">None (Background Only)</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Clock Face</label>
+          <select class="clockFace">
+            <optgroup label="Analog">
+              <option value="classic">Classic</option>
+              <option value="sunburst">Sunburst</option>
+              <option value="ball">Ball</option>
+              <option value="modern">Modern</option>
+            </optgroup>
+            <optgroup label="Digital">
+              <option value="flip">Flip</option>
+              <option value="digital">Digital</option>
+              <option value="led">LED</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Clock Background</label>
+          <select class="clockShape">
+            <option value="square">Square</option>
+            <option value="rounded">Rounded Square</option>
+            <option value="circle">Circle</option>
+            <option value="arch">Arch</option>
+            <option value="hex">Hexagon</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Clock Fill</label>
+          <select class="clockFill">
+            <option value="tiles">Album Tiles</option>
+            <option value="frosted">Frosted Glass</option>
+          </select>
+        </div>
+      </div>
       <div class="row artOpts" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Clock Art</label>
@@ -446,45 +492,6 @@
           <input type="range" class="overlayOpacity" min="0" max="100" step="1">
         </div>
       </div>
-
-      <div class="sh">Presentation</div>
-      <div class="row">
-        <div class="f">
-          <label class="lbl">Clock &amp; Stats View</label>
-          <select class="ambientView">
-            <option value="both">Clock and Stats</option>
-            <option value="clock">Clock Only</option>
-            <option value="stats">Stats Only</option>
-            <option value="none">None (Background Only)</option>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Clock Face</label>
-          <select class="clockFace">
-            <optgroup label="Analog">
-              <option value="classic">Classic</option>
-              <option value="sunburst">Sunburst</option>
-              <option value="ball">Ball</option>
-              <option value="modern">Modern</option>
-            </optgroup>
-            <optgroup label="Digital">
-              <option value="flip">Flip</option>
-              <option value="digital">Digital</option>
-              <option value="led">LED</option>
-            </optgroup>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Clock Background</label>
-          <select class="clockShape">
-            <option value="square">Square</option>
-            <option value="rounded">Rounded Square</option>
-            <option value="circle">Circle</option>
-            <option value="arch">Arch</option>
-            <option value="hex">Hexagon</option>
-          </select>
-        </div>
-      </div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f" style="flex:0 0 240px">
           <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
@@ -507,7 +514,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -569,13 +576,13 @@
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','fireside','aurora','window'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['framed','album','tiles','color'].concat(SCN);
+    var SCN=['xmas','fireside','aurora','window'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['album','tiles','color'].concat(SCN);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function showBg(){
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
       $('.amBgColorBox',node).style.display=(d.ambientBackground==='color')?'':'none';
-      $('.framedOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
-      $('.artOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
+      $('.framedOpts',node).style.display=(d.clockFill!=='frosted')?'':'none';
+      $('.artOpts',node).style.display=(d.clockFill!=='frosted')?'':'none';
       $('.npTileOpts',node).style.display=(d.npBackground==='tiles')?'':'none';
       $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
       $('.npXmasOpts',node).style.display=(SCN.indexOf(d.npBackground)>=0)?'':'none';
@@ -584,7 +591,10 @@
       $('.amSantaBox',node).style.display=(d.ambientBackground==='xmas'||d.ambientBackground==='aurora'||d.ambientBackground==='window')?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
-    sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
+    if(d.ambientBackground==='framed'){ d.ambientBackground='album'; if(!d.clockFill) d.clockFill='tiles'; }
+    if(d.clockFill!=='frosted'&&d.clockFill!=='tiles') d.clockFill='tiles';
+    sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'album',function(v){ d.ambientBackground=v; showBg(); });
+    sel('.clockFill',d.clockFill,function(v){ d.clockFill=(v==='frosted')?'frosted':'tiles'; showBg(); });
     ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
     ['np','am'].forEach(function(k){
       sel('.'+k+'TilesArt',(d[k+'TilesArt']==='recent'||d[k+'TilesArt']==='library')?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
