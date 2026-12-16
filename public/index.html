@@ -1883,11 +1883,11 @@
     return o.join('');
   }
   var XBOFF=['#9a7a3c','#9a3f36','#4f8577','#a09684']; // unlit bulb glass; the canvas lights them
-  // Twinkle: each string chases in three groups, and every bulb now and then flickers on its own.
+  // Twinkle: each bulb slowly brightens and dims on its own rhythm, with a rare soft sparkle.
   function xmasBulbs(c,list,t,s,spr){
     list.forEach(function(b){ var p=b.p; if(p==null) p=b.p=((b.x*12.9898+b.y*78.233)%6.283+6.283)%6.283;
-      var u=0.5+0.5*Math.sin(t*2.3+b.g*2.094+p*0.15); u=u*u*(3-2*u); var a=0.12+0.88*u;
-      if(Math.sin(t*(6+p)+p*31)>0.9) a*=0.3; else if(Math.sin(t*(3.1+p*0.7)+p*17)>0.97) a=1;
+      var u=0.5+0.5*Math.sin(t*(0.45+p*0.06)+p*7+b.g*2.094); u=u*u*(3-2*u); var a=0.4+0.6*u;
+      var sp=Math.sin(t*(0.33+p*0.04)+p*23); if(sp>0.992) a=Math.min(1,a+(sp-0.992)*60); // a rare, soft sparkle
       var r=b.r||2.6, z=r*6.5*s; c.globalAlpha=a; c.drawImage(spr.bulb[b.c],b.x*s-z/2,b.y*s-z/2,z,z); c.globalAlpha=a*0.9; z=r*2.2*s; c.drawImage(spr.bulb[b.c],b.x*s-z/2,b.y*s-z/2,z,z); });
   }
   function xmasScene(VW,VH,opt){
@@ -2327,7 +2327,7 @@
     K.rect(cx-60,cb-16,58,3,'#3a241c'); K.rect(cx+cw+10,cb-16,70,3,'#3a241c');
     K.lights([cx-60,cb-27],[cx-6,cb-27],5,12); K.lights([cx+cw+8,cb-27],[cx+cw+80,cb-27],5,12);
     K.xtree(cx-120,cb+10,port?140:170,true);
-    // Snowman with a scarf and hat, and lanterns lighting a path down from the door.
+    // Snowman with a scarf and hat.
     (function(){ var sx=cx+cw+(port?60:110), sb=cb+14;
       K.circ(sx+4,sb-26,28,'#000',' fill-opacity=".2"'); K.circ(sx,sb-28,28,'#f3f8fa'); K.circ(sx,sb-72,20,'#f3f8fa'); K.circ(sx,sb-104,14,'#f3f8fa');
       K.circ(sx+6,sb-28,26,'#b9cfdc',' fill-opacity=".35"');
@@ -2337,7 +2337,33 @@
       [sb-78,sb-68,sb-58].forEach(function(y){ K.circ(sx,y,2,'#1a1416'); });
       K.P.push('<path d="M'+f(sx-18)+' '+f(sb-74)+'l-22 -16M'+f(sx+18)+' '+f(sb-74)+'l22 -18" stroke="#4a2c18" stroke-width="3" stroke-linecap="round"/>');
     })();
-    for(i=0;i<4;i++){ var lx=cx+cw/2+(i%2?28:-28)+i*6, ly=cb+18+i*22; K.rect(lx-1.5,ly-16,3,16,'#2b1d22'); K.rect(lx-5,ly-24,10,10,'#ffd36e',' stroke="#2b1d22" stroke-width="1.5"'); K.G.push({x:lx,y:ly-19,r:20,w:6,ph:rn(0,6),fast:1}); }
+    // A stone path from the door, lined with candy-cane lights joined by garland.
+    (function(){ var dx=cx+cw/2, L=VH-cb+10, k, row;
+      function px(y){ return dx-(y-cb)*0.35; } function hw(y){ return 18+(y-cb)*0.42; }
+      var pe='M'+f(px(cb)-hw(cb))+' '+f(cb); for(k=1;k<=8;k++){ var y=cb+L*k/8; pe+=' L'+f(px(y)-hw(y))+' '+f(y); } for(k=8;k>=0;k--){ var y2=cb+L*k/8; pe+=' L'+f(px(y2)+hw(y2))+' '+f(y2); }
+      P.push('<path d="'+pe+'z" fill="#9fb4c2" fill-opacity=".55"/>');
+      for(row=0,y=cb+5;y<VH+10;row++){ var sh=7+(y-cb)*0.09, w=hw(y), n=Math.max(2,Math.round(w*2/(sh*2.6))), cw2=w*2/n;
+        for(k=0;k<n;k++){ var sx=px(y)-w+cw2*(k+0.5)+((row%2)?cw2*0.25:-cw2*0.25)*(k===0||k===n-1?0:1), rx=cw2*0.42, ry=sh*0.5;
+          P.push('<ellipse cx="'+f(sx+1.5)+'" cy="'+f(y+2)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="#000" fill-opacity=".22"/><ellipse cx="'+f(sx)+'" cy="'+f(y)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="'+['#7d8b96','#8c99a3','#6f7d89'][(k+row)%3]+'"/><ellipse cx="'+f(sx-rx*0.15)+'" cy="'+f(y-ry*0.45)+'" rx="'+f(rx*0.7)+'" ry="'+f(ry*0.35)+'" fill="#eef5f6" fill-opacity=".85"/>'); }
+        y+=sh*1.05+3; }
+      [-1,1].forEach(function(side){ var prev=null;
+        [cb+12,cb+40,cb+72,cb+108].forEach(function(cy2,ci){ if(cy2>VH-6) return; var q=0.8+(cy2-cb)*0.006, bx=px(cy2)+side*(hw(cy2)+14*q), h=34*q, r=7*q, hk=-side;
+          var d='M'+f(bx)+' '+f(cy2)+'V'+f(cy2-h)+'a'+f(r)+' '+f(r)+' 0 0 '+(hk>0?1:0)+' '+f(hk*2*r)+' 0';
+          P.push('<path d="'+d+'" transform="translate(2,2)" stroke="#000" stroke-opacity=".25" stroke-width="'+f(5*q)+'" fill="none" stroke-linecap="round"/><path d="'+d+'" stroke="#f6efe4" stroke-width="'+f(5*q)+'" fill="none" stroke-linecap="round"/><path d="'+d+'" stroke="#c8323c" stroke-width="'+f(5*q)+'" stroke-dasharray="'+f(3*q)+' '+f(3*q)+'" fill="none"/>');
+          var tx=bx+hk*2*r, ty=cy2-h+3*q; K.circ(tx,ty,2.8*q,XBOFF[ci%4]); K.B.push({x:tx,y:ty,c:ci%4,g:ci%3,r:2.8*q}); K.G.push({x:bx,y:cy2-h,r:24*q,w:0.5,ph:rn(0,6)});
+          if(prev) K.garland([prev[0],prev[1]],[bx,cy2-h*0.55],2,7*q,true); prev=[bx,cy2-h*0.55]; }); });
+    })();
+    // Wildlife in the open yard: two deer and a few snow rabbits.
+    (function(){ function deer(x,base,k,flip,col){ P.push('<path d="'+XDEER+'" fill="#000" fill-opacity=".22" transform="translate('+f(x+3)+','+f(base-80*k+3)+') scale('+f(flip*k)+','+f(k)+') translate('+(flip<0?-100:0)+',0)"/><path d="'+XDEER+'" fill="'+col+'" transform="translate('+f(x)+','+f(base-80*k)+') scale('+f(flip*k)+','+f(k)+') translate('+(flip<0?-100:0)+',0)"/>');
+        P.push('<ellipse cx="'+f(x+50*k)+'" cy="'+f(base+1)+'" rx="'+f(44*k)+'" ry="'+f(5*k)+'" fill="#000" fill-opacity=".12"/>'); }
+      function bunny(x,base,k,flip){ var c='#8b7d70';
+        K.P.push('<ellipse cx="'+f(x)+'" cy="'+f(base+1)+'" rx="'+f(14*k)+'" ry="'+f(3*k)+'" fill="#000" fill-opacity=".14"/><ellipse cx="'+f(x)+'" cy="'+f(base-9*k)+'" rx="'+f(12*k)+'" ry="'+f(9*k)+'" fill="'+c+'"/><circle cx="'+f(x+flip*10*k)+'" cy="'+f(base-17*k)+'" r="'+f(6*k)+'" fill="'+c+'"/>'+
+          '<ellipse cx="'+f(x+flip*8*k)+'" cy="'+f(base-28*k)+'" rx="'+f(2.4*k)+'" ry="'+f(8*k)+'" fill="'+c+'" transform="rotate('+(-flip*12)+' '+f(x+flip*8*k)+' '+f(base-28*k)+')"/><ellipse cx="'+f(x+flip*12*k)+'" cy="'+f(base-28*k)+'" rx="'+f(2.4*k)+'" ry="'+f(8*k)+'" fill="'+c+'" transform="rotate('+(flip*10)+' '+f(x+flip*12*k)+' '+f(base-28*k)+')"/>'+
+          '<circle cx="'+f(x-flip*12*k)+'" cy="'+f(base-10*k)+'" r="'+f(3.5*k)+'" fill="#f6f9fa"/><circle cx="'+f(x+flip*12*k)+'" cy="'+f(base-18*k)+'" r="'+f(1*k)+'" fill="#1a1416"/>'); }
+      var yl=VW*0.19, yr=cx-200, ym=(yl+yr)/2, gb=VH-46;
+      if(yr-yl>260){ deer(ym-130,gb-20,1.0,1,'#6e4a33'); deer(ym+40,gb+4,1.15,-1,'#7a5238'); bunny(ym+170,gb+12,1,-1); bunny(ym-180,gb+22,0.9,1); bunny(ym-40,gb+30,0.8,1); }
+      else { deer(Math.max(yl,yr-120),gb-6,0.9,1,'#7a5238'); bunny(yl+10,gb+22,0.9,1); }
+    })();
     // Big snowy pines at the corners
     var FG=['#0d2b2e','#123a3a','#0f3330'];
     [[0.02,300],[0.085,220],[0.14,150],[0.88,170],[0.94,240],[0.99,320]].forEach(function(t,j){ K.tree(VW*t[0],VH+8,t[1]*Math.min(1.1,VH/900+0.1),FG[j%3],true,4); });
