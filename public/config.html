@@ -179,13 +179,25 @@
         <div class="f">
           <label class="lbl">Screen Background</label>
           <select class="npBg">
-            <option value="album">Blurred Album</option>
-            <option value="tiles">Sliding Tiles</option>
-            <option value="xmas">Christmas Village</option>
-            <option value="color">Solid Colour</option>
+            <optgroup label="Album Art">
+              <option value="album">Blurred Album</option>
+              <option value="tiles">Sliding Tiles</option>
+            </optgroup>
+            <optgroup label="Scenes">
+              <option value="xmas">Christmas Village</option>
+            </optgroup>
+            <optgroup label="Plain">
+              <option value="color">Solid Colour</option>
+            </optgroup>
           </select>
         </div>
         <div class="f npBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor1"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Background dimming (<span class="npBgDimPct">50</span>%)</label>
+          <input type="range" class="npBgDim" min="0" max="100" step="1" style="width:100%">
+        </div>
       </div>
       <div class="row npTileOpts" style="margin-top:12px;display:none">
         <div class="f">
@@ -292,14 +304,26 @@
         <div class="f">
           <label class="lbl">Screen Background</label>
           <select class="amBg">
-            <option value="framed">Album Tiles in a Frame</option>
-            <option value="album">Blurred Album</option>
-            <option value="tiles">Sliding Tiles</option>
-            <option value="xmas">Christmas Village</option>
-            <option value="color">Solid Colour</option>
+            <optgroup label="Album Art">
+              <option value="framed">Album Tiles in a Frame</option>
+              <option value="album">Blurred Album</option>
+              <option value="tiles">Sliding Tiles</option>
+            </optgroup>
+            <optgroup label="Scenes">
+              <option value="xmas">Christmas Village</option>
+            </optgroup>
+            <optgroup label="Plain">
+              <option value="color">Solid Colour</option>
+            </optgroup>
           </select>
         </div>
         <div class="f amBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor2"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Background dimming (<span class="amBgDimPct">50</span>%)</label>
+          <input type="range" class="amBgDim" min="0" max="100" step="1" style="width:100%">
+        </div>
       </div>
       <div class="row amTileOpts" style="margin-top:12px;display:none">
         <div class="f">
@@ -453,7 +477,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -533,6 +557,8 @@
     ['np','am'].forEach(function(k){
       sel('.'+k+'TilesArt',(d[k+'TilesArt']==='recent'||d[k+'TilesArt']==='library')?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
       sel('.'+k+'TilesMins',[0,1,5,10,15,30,45,60].indexOf(+d[k+'TilesMins'])>=0?+d[k+'TilesMins']:0,function(v){ d[k+'TilesMins']=+v||0; });
+      var bd=Math.round((d[k+'BgDim']!=null?d[k+'BgDim']:0.5)*100), be=$('.'+k+'BgDim',node); be.value=bd; $('.'+k+'BgDimPct',node).textContent=bd;
+      be.addEventListener('input',function(e){ d[k+'BgDim']=(parseInt(e.target.value,10)||0)/100; $('.'+k+'BgDimPct',node).textContent=e.target.value; });
       sel('.'+k+'XmasSnow',['off','light','normal','heavy'].indexOf(d[k+'XmasSnow'])>=0?d[k+'XmasSnow']:'normal',function(v){ d[k+'XmasSnow']=v; });
       sel('.'+k+'XmasExtras',d[k+'XmasExtras']===false?'off':'on',function(v){ d[k+'XmasExtras']=(v!=='off'); });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
