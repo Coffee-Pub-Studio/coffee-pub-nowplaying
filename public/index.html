@@ -513,6 +513,9 @@
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
+  // Profile picked from the remote overlay is remembered on this display and wins over ?user= (pick the URL's profile again to go back).
+  try{ var _pp=localStorage.getItem('np-profile'); if(_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
+  var PROFILES=[];
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -2742,6 +2745,7 @@
       .then(function(c){
         // Per-profile display: use this frame's user (?user=), else the default.
         var list=(c&&c.users)||[], uid=USER||(c&&c.defaultUserId), mine=null, i;
+        PROFILES=list.map(function(x){ return {id:x.id,label:x.label||x.id}; });
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
@@ -2894,6 +2898,23 @@
       b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
       sr.appendChild(b); srow.push(b);
     });
+    // Profile: whose listening this display follows. Presses cycle the choice; it applies (and reloads) after a short pause.
+    if(PROFILES.length>1){
+      var curId=RM.pendingProfile||USER||(PROFILES[0]&&PROFILES[0].id), pi=0;
+      PROFILES.forEach(function(x,i){ if(x.id===curId) pi=i; });
+      var pb=document.createElement('button'); pb.className='sb';
+      pb.innerHTML='<span class="k">Profile</span><span class="v"></span>'; pb.querySelector('.v').textContent=PROFILES[pi].label;
+      pb._act=function(){
+        var nx=PROFILES[(pi+1)%PROFILES.length]; RM.pendingProfile=nx.id; rmRender();
+        clearTimeout(RM.profTimer);
+        RM.profTimer=setTimeout(function(){
+          var id=RM.pendingProfile; RM.pendingProfile=null; if(!id||id===USER) { rmRender(); return; }
+          try{ if(id===(_qp.get('user')||'')) localStorage.removeItem('np-profile'); else localStorage.setItem('np-profile',id); }catch(e){}
+          notice('Switching to '+nx.label+'\u2026'); setTimeout(function(){ location.reload(); },600);
+        },1500);
+      };
+      sr.appendChild(pb); srow.push(pb);
+    }
     host.appendChild(sr); rows.push(srow);
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));

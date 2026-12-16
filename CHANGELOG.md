@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Profile** button in the remote overlay (shown when there is more than one person): choose whose listening this display follows. Presses cycle the names; after a short pause the display switches and remembers the choice. Picking the profile in the display's address clears the override.
+
+### Added
 - **Bronze Glass** turntable base: smoked brown/bronze glass that frosts the background like Glass.
 
 ### Fixed
