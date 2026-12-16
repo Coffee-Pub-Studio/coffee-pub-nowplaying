@@ -651,6 +651,20 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/art') return serveArt(res, u);
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (p.startsWith('/brand/')) {
+    const BRAND = { 'app-icon.svg': 'image/svg+xml', 'app-icon-dark.svg': 'image/svg+xml', 'mark.svg': 'image/svg+xml', 'mark-dark.svg': 'image/svg+xml',
+      'apple-touch-icon.png': 'image/png', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png' };
+    const name = p.slice(7);
+    if (Object.prototype.hasOwnProperty.call(BRAND, name)) {
+      try {
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'brand', name));
+        res.writeHead(200, { 'Content-Type': BRAND[name], 'Cache-Control': 'public, max-age=86400' });
+        return res.end(buf);
+      } catch (e) { /* fall through to 404 */ }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
+  }
   if (p === '/config' || p === '/config.html') return servePage(res, CONFIG_PAGE_PATH);
   if (p === '/' || p === '/index.html') return servePage(res, INDEX_PATH);
 

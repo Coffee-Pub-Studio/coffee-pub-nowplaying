@@ -55,6 +55,10 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Lock down settings per user
 - [ ] Re-enable the Docker build cache (`cache-from/to: type=gha`)
 
+## Branding
+- [x] Brand mark added (`public/brand/`): favicon (light/dark), iPad home-screen icon, mark on the settings page
+- [ ] Pick a better name for the app
+
 ## Future ideas
 - [ ] Support Spotify as a source
 
