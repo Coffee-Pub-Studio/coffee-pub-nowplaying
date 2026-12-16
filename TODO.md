@@ -24,6 +24,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Clock faces overhaul: new Classic dial (brass bezel, frosted plate, steel/lume hands), Sunburst, Ball, Modern, Flip, Digital, LED
 - [x] Clock shapes: Square, Rounded Square, Circle, Arch, Hexagon (Clock Face / Clock Shape settings, per person)
 - [ ] Not yet seen on the real iPad: flip animation, frosted dial plate (backdrop blur), 7-segment LED
+- [x] Screensaver view (Clock & Stats View: Screensaver — Sliding Tiles): full-screen album tiles slide around like a sliding puzzle with the clock face floating on top
+- [ ] More screensaver ideas: stats tiles drifting in, tiles flipping, Ken Burns album art, drifting bubbles
 - [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)
 

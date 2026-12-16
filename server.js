@@ -98,7 +98,7 @@ function normalizeDisplay(d) {
     out.npEras = normalizeEras(d.npEras);
     out.clockArt = (d.clockArt === 'recent' || d.clockArt === 'library') ? d.clockArt : 'top';
     out.npView = (d.npView === 'art' || d.npView === 'details') ? d.npView : 'both';
-    out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats') ? d.ambientView : 'both';
+    out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'saver') ? d.ambientView : 'both';
     out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     out.clockShape = ['square', 'rounded', 'circle', 'arch', 'hex'].includes(d.clockShape) ? d.clockShape : 'square';
     out.clockArtMins = [0, 1, 5, 10, 15, 30, 45, 60].includes(Number(d.clockArtMins)) ? Number(d.clockArtMins) : 0;
