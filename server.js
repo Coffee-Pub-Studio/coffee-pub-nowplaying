@@ -96,7 +96,7 @@ function normalizeDisplay(d) {
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
-    out.npLpBase = ['classic', 'glass', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
+    out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);

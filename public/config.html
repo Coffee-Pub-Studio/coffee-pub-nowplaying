@@ -299,6 +299,7 @@
           <select class="npLpBase">
             <option value="classic">Classic</option>
             <option value="glass">Glass</option>
+            <option value="bronze">Bronze Glass</option>
             <option value="wood">Wood</option>
           </select>
         </div>
@@ -617,7 +618,7 @@
     sel('.layout',(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto',function(v){ d.layout=(v==='horizontal'||v==='vertical')?v:'auto'; });
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; }
-    sel('.npLpBase',(d.npLpBase==='glass'||d.npLpBase==='wood')?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
+    sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
     sel('.npStyle',(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard',function(v){ d.npStyle=(NP_STYLE_OK.indexOf(v)>=0)?v:'standard'; showCycle(); });
     num('.npCycle',(d.npCycleSecs!=null?d.npCycleSecs:60),function(v){ var n=parseInt(v,10); d.npCycleSecs=isFinite(n)?Math.max(10,Math.min(3600,n)):60; });
     if(!Array.isArray(d.npCyclePool)||!d.npCyclePool.length) d.npCyclePool=NP_CYCLE_LIST.map(function(x){return x[0];});
