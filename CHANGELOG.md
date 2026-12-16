@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Sliding Tiles background has its own settings per screen.** Now Playing and
+  Clock & Stats each get Tile Art (Most Played / Recently Played / Random from
+  Library), Change Tile Art (Never to 60 min) and Slide Speed, shown under the
+  Screen Background when Sliding Tiles is picked. Clock Art now applies only to
+  the framed clock tiles.
+
+### Fixed
+- Sliding tiles no longer rebuild every minute when stats refresh, and no longer
+  follow the Change Clock Art timer.
+
+### Added
+- **None (Background Only)** option for the Clock & Stats view.
+
 ## [1.0.0] - 2026-12-14
 
 First release. A plug-it-in-and-forget "now playing" shelf display that mirrors
