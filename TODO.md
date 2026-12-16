@@ -37,6 +37,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest)
 - [x] Holiday backgrounds: New Year's Eve, Birthday, Valentine's Day, St Patrick's Day, Easter, 4th of July, Thanksgiving, Halloween (public/scenes/<id>.js)
 - [ ] Holiday backgrounds: check on the Nvidia Shield (fireworks scenes are the busiest)
+- [x] Random / Cycle backgrounds with a ticked list per screen (Cycle every 1-60 min)
+- [ ] Confirm on the Shield that no background draws over the track info
 - [ ] More screensaver ideas: stats tiles drifting in, tiles flipping, Ken Burns album art, drifting bubbles
 - [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)
