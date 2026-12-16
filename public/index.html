@@ -2686,7 +2686,38 @@
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Top row sends play/pause/next/prev to the person's Plex player; the second row changes this screen's look.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
-  var CTL_KEY=_qp.get('key')||'', OVR={}, LAST_D=null, NP_LAST={};
+  var OVR={}, LAST_D=null, NP_LAST={};
+  // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
+  // a 4-digit code; the person approves it in Settings > Remote Control, and from then on the token is enough.
+  var PAIR={approved:null,code:null,timer:0,until:0};
+  function deviceToken(){
+    var t=''; try{ t=localStorage.getItem('np-device-token')||''; }catch(e){}
+    if(!/^[A-Za-z0-9_-]{32,128}$/.test(t)){
+      var a=new Uint8Array(24); (window.crypto||window.msCrypto).getRandomValues(a);
+      t=Array.prototype.map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+      try{ localStorage.setItem('np-device-token',t); }catch(e){}
+    }
+    return t;
+  }
+  function pairHeaders(){ return {'Content-Type':'application/json','X-Device-Token':deviceToken()}; }
+  function pairCheck(){
+    return fetch(api('/api/pair/status'),{headers:pairHeaders(),cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      var was=PAIR.approved; PAIR.approved=!!j.approved; PAIR.code=j.approved?null:(j.code||null);
+      if(PAIR.approved&&was===false){ notice('Remote control is on for this display'); }
+      if(!PAIR.code) pairStopWait();
+      rmRender(); return PAIR.approved;
+    }).catch(function(){ return PAIR.approved; });
+  }
+  function pairStopWait(){ if(PAIR.timer){ clearInterval(PAIR.timer); PAIR.timer=0; } var n=$('notice'); if(n&&n.classList.contains('sticky')){ n.classList.remove('show','sticky'); } }
+  function pairRequest(){
+    fetch('/api/pair/request',{method:'POST',headers:pairHeaders(),body:JSON.stringify({user:USER})}).then(function(r){ return r.json(); }).then(function(j){
+      if(j.approved){ PAIR.approved=true; PAIR.code=null; notice('Remote control is on for this display'); rmRender(); return; }
+      if(!j.ok||!j.code){ notice(j.error||'Couldn\u2019t ask for remote control'); return; }
+      PAIR.approved=false; PAIR.code=j.code; PAIR.until=Date.now()+10*60000; rmRender();
+      notice('To use playback controls, approve code '+j.code+' in Settings \u2192 Remote Control',0);
+      if(!PAIR.timer) PAIR.timer=setInterval(function(){ if(Date.now()>PAIR.until){ PAIR.code=null; pairStopWait(); rmRender(); return; } pairCheck(); },4000);
+    }).catch(function(){ notice('Couldn\u2019t reach the server'); });
+  }
   var RM={el:null,rows:[],r:0,c:0,timer:0};
   var ICONS={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
     next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
@@ -2707,22 +2738,23 @@
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
   function onAmbientScreen(){ return !el.ambient.classList.contains('hidden-hard'); }
-  function notice(msg){
-    var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show');
-    clearTimeout(notice.t); notice.t=setTimeout(function(){ n.classList.remove('show'); },2600);
+  function notice(msg,ms){
+    var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show'); n.classList.toggle('sticky',ms===0);
+    clearTimeout(notice.t); if(ms!==0) notice.t=setTimeout(function(){ n.classList.remove('show'); },ms||2600);
   }
   function hasTrack(){ return !!(NP_LAST&&NP_LAST.title&&(NP_LAST.state==='playing'||NP_LAST.state==='paused'||NP_LAST.state==='buffering')); }
   function canControl(){ return hasTrack()&&NP_LAST.canControl!==false; }
   function sendCmd(cmd){
     if(!hasTrack()){ notice('Nothing is playing'); return; }
     if(cmd==='toggle') cmd=(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play';
-    var h={'Content-Type':'application/json'}; if(CTL_KEY) h['X-Control-Key']=CTL_KEY;
+    if(PAIR.code){ notice('Approve code '+PAIR.code+' in Settings \u2192 Remote Control first',0); return; }
+    var h=pairHeaders();
     var label={play:'Play',pause:'Pause',skipNext:'Next track',skipPrevious:'Previous track'}[cmd];
     fetch('/api/control',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({user:USER,cmd:cmd})})
       .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {s:r.status,j:j}; }); })
       .then(function(o){
         if(o.j&&o.j.ok){ notice(label); if(cmd==='play'||cmd==='pause'){ NP_LAST.state=(cmd==='play')?'playing':'paused'; rmRender(); } setTimeout(poll,700); }
-        else if(o.s===403) notice('Remote control is off. Turn it on in Settings');
+        else if(o.s===403){ PAIR.approved=false; pairRequest(); }
         else notice((o.j&&o.j.error==='player did not answer'||o.s===502)?'Your player didn’t answer. Control it from your phone':((o.j&&o.j.error)||'Couldn’t send that'));
       }).catch(function(){ notice('Couldn’t reach the server'); });
   }
@@ -2746,7 +2778,7 @@
     });
     host.appendChild(sr); rows.push(srow);
     var note=document.createElement('div'); note.className='rnote';
-    note.textContent=!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here');
+    note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
     RM.rows=rows;
   }
@@ -2794,6 +2826,7 @@
     if(rmShown()) rmHide(); else rmShow();
   });
 
+  pairCheck();
   setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);

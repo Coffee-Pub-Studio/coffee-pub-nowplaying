@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Remote control now uses pairing instead of a typed key.** The first time a
+  display's playback button is pressed it shows a 4-digit code; approve it in
+  Settings → Person & Plex → Remote Control and that display can control
+  playback from then on. Paired displays are listed there and can be removed.
+  The remote key address (`?key=`) is gone.
+
+### Changed
 - **More festive scenes.** Fireside: a fully dressed tree (bead garlands, more
   ornaments, candy canes, many more twinkling lights), a lit wreath above the
   mantel and on the window, lights on the curtain rod, bows on the garlands.

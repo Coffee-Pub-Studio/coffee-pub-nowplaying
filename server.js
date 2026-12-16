@@ -18,8 +18,9 @@
  *   GET/POST /api/admin/config  full settings (sign-in required; people only see/edit their own profile)
  *   POST /api/login, /api/logout, /api/password   sign-in (see ADMIN_PASSWORD)
  *   GET /api/geocode?q=       JSON: city search (Open-Meteo), for the config UI
- *   POST /api/control         playback command to the person's Plex player (sign-in or the profile's remote key)
- *   POST /api/control-key     make a new remote key for a profile (sign-in required)
+ *   POST /api/control         playback command to the person's Plex player (sign-in, or a display paired to that profile)
+ *   POST /api/pair/request    a display asks to control playback; GET /api/pair/status  has it been approved?
+ *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
  *   GET /art?path=...         proxied Plex image
  *   GET /healthz              "ok"
  */
@@ -148,6 +149,13 @@ function uniqueId(base, taken) {
   return id;
 }
 
+// Displays paired for remote control. Only a hash of each display's secret token is stored.
+function normalizeDevices(list) {
+  return (Array.isArray(list) ? list : []).filter((d) => d && typeof d.hash === 'string' && /^[a-f0-9]{64}$/.test(d.hash)).slice(0, 50).map((d) => ({
+    id: String(d.id || d.hash.slice(0, 10)), hash: d.hash, name: String(d.name || 'Display').slice(0, 60),
+    addedAt: Number(d.addedAt) || Date.now(), lastUsed: Number(d.lastUsed) || 0,
+  }));
+}
 function normalizeConfig(raw) {
   const out = { users: [], defaultUserId: null, display: defaultDisplay() };
   const taken = new Set();
@@ -164,7 +172,7 @@ function normalizeConfig(raw) {
       playerName: String(u.playerName || '').trim(),
       accountId: u.accountId != null ? u.accountId : null,
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
-      controlKey: (typeof u.controlKey === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(u.controlKey)) ? u.controlKey : '',
+      devices: normalizeDevices(u.devices),
       weather: {
         enabled: !!w.enabled,
         lat: (typeof w.lat === 'number' && isFinite(w.lat)) ? w.lat : null,
@@ -412,6 +420,29 @@ async function sendPlayerCommand(player, cmd) {
   return { ok: false, error: last || 'player did not answer' };
 }
 
+// ---- Display pairing ---------------------------------------------------------
+// Each display makes its own random token and keeps it. Asking for access gives a 4-digit code shown on the
+// display; the person approves that code in Settings and the token's hash joins the profile's paired displays.
+const pairReqs = new Map(); // code -> { code, user, hash, ip, name, at }; kept in memory for 10 minutes
+setInterval(() => { const cut = Date.now() - 10 * 60000; for (const [k, v] of pairReqs) if (v.at < cut) pairReqs.delete(k); }, 30000).unref();
+function sha256(s) { return crypto.createHash('sha256').update(String(s)).digest('hex'); }
+function deviceToken(req) { const t = String(req.headers['x-device-token'] || ''); return /^[A-Za-z0-9_-]{32,128}$/.test(t) ? t : ''; }
+function pairedDevice(cu, req) {
+  const t = deviceToken(req); if (!t || !cu || !cu.devices) return null;
+  const h = sha256(t); return cu.devices.find((d) => safeEq(d.hash, h)) || null;
+}
+function deviceName(given, req) {
+  const n = String(given || '').replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
+  if (n) return n;
+  const ua = String(req.headers['user-agent'] || '');
+  if (/SHIELD/i.test(ua)) return 'NVIDIA Shield';
+  if (/AFT|Fire/i.test(ua)) return 'Fire tablet / TV';
+  if (/iPad/i.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua))) return 'iPad';
+  if (/Android/i.test(ua)) return 'Android device';
+  if (/iPhone/i.test(ua)) return 'iPhone';
+  return 'Browser';
+}
+
 // ---- Resolve account ids for stats -----------------------------------------
 async function resolveAccounts() {
   const need = config.users.filter((u) => u.plexUsername && !(runtime.get(u.id) || {}).accountId);
@@ -650,7 +681,7 @@ function publicConfig(sess) {
     role: sess ? sess.role : null,
     me: sess ? sess.user : null,
     users: config.users.filter((u) => !only || u.id === only).map((u) => ({
-      id: u.id, hasPassword: !!u.passHash, controlKey: u.controlKey || '', label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+      id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
@@ -792,8 +823,8 @@ function applyConfigEdit(sess, incoming) {
   const byId = new Map(config.users.map((u) => [u.id, u]));
   if (sess.role === 'admin') {
     const users = Array.isArray(incoming.users) ? incoming.users : [];
-    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.controlKey = byId.get(u.id).controlKey; } // never accept hashes or keys from the client
-    for (const u of users) if (u && !u.id) { u.passHash = ''; u.controlKey = ''; }
+    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; } // never accept hashes or paired displays from the client
+    for (const u of users) if (u && !u.id) { u.passHash = ''; u.devices = []; }
     return normalizeConfig(incoming);
   }
   // A person: only their own label, player filter, weather and display.
@@ -882,8 +913,9 @@ const server = http.createServer(async (req, res) => {
     const b = await readJson(req, res); if (!b) return;
     const id = pickUserId(String(b.user || '')), cu = id && cfgUser(id), r = id && runtime.get(id);
     if (!cu || !r) return json(res, { ok: false, error: 'Unknown display' }, 404);
-    const s = getSession(req), key = String(req.headers['x-control-key'] || '');
-    const allowed = (s && (s.role === 'admin' || s.user === cu.id)) || (cu.controlKey && key && safeEq(key, cu.controlKey));
+    const s = getSession(req), dev = pairedDevice(cu, req);
+    const allowed = (s && (s.role === 'admin' || s.user === cu.id)) || !!dev;
+    if (dev) dev.lastUsed = Date.now();
     if (!allowed) { audit(`control refused user=${cu.id} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Remote control is not set up for this display' }, 403); }
     const cmd = String(b.cmd || '');
     if (!CONTROL_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
@@ -892,14 +924,55 @@ const server = http.createServer(async (req, res) => {
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
   }
-  if (p === '/api/control-key' && req.method === 'POST') {
-    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+  // ---- pairing: a display asks for remote control, the person approves it in Settings
+  if (p === '/api/pair/request' && req.method === 'POST') {
     const b = await readJson(req, res); if (!b) return;
-    const target = s.role === 'admin' ? String(b.user || '') : s.user, cu = cfgUser(target);
+    const id = pickUserId(String(b.user || '')), cu = id && cfgUser(id), tok = deviceToken(req);
+    if (!cu || !tok) return json(res, { ok: false, error: 'bad request' }, 400);
+    if (pairedDevice(cu, req)) return json(res, { ok: true, approved: true });
+    const hash = sha256(tok), ip = clientIp(req);
+    let pr = [...pairReqs.values()].find((x) => x.hash === hash && x.user === cu.id);
+    if (!pr) {
+      const mine = [...pairReqs.values()].filter((x) => x.user === cu.id || x.ip === ip);
+      if (mine.length >= 5) return json(res, { ok: false, error: 'Too many requests waiting. Try again later.' }, 429);
+      let code; do { code = String(crypto.randomInt(1000, 10000)); } while (pairReqs.has(code));
+      pr = { code, user: cu.id, hash, ip, name: deviceName(b.name, req), at: Date.now() };
+      pairReqs.set(code, pr);
+      audit(`pair request ${code} for ${cu.id} (${pr.name}) ip=${ip}`);
+    }
+    return json(res, { ok: true, approved: false, code: pr.code });
+  }
+  if (p === '/api/pair/status') {
+    const id = pickUserId(u.searchParams.get('user')), cu = id && cfgUser(id), tok = deviceToken(req);
+    if (!cu || !tok) return json(res, { approved: false });
+    if (pairedDevice(cu, req)) return json(res, { approved: true });
+    const hash = sha256(tok), pr = [...pairReqs.values()].find((x) => x.hash === hash && x.user === cu.id);
+    return json(res, { approved: false, code: pr ? pr.code : null });
+  }
+  if (p === '/api/pair/list' || p === '/api/pair/decide' || p === '/api/pair/remove') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = req.method === 'POST' ? await readJson(req, res) : {}; if (!b) return;
+    const target = s.role === 'admin' ? String(b.user || u.searchParams.get('user') || '') : s.user, cu = cfgUser(target);
     if (!cu) return json(res, { ok: false, error: 'Save the profile first.' }, 400);
-    cu.controlKey = b.clear ? '' : crypto.randomBytes(18).toString('base64url'); saveConfig();
-    audit(`remote key ${b.clear ? 'cleared' : 'made'} for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
-    return json(res, { ok: true, controlKey: cu.controlKey });
+    if (p === '/api/pair/decide' && req.method === 'POST') {
+      const pr = pairReqs.get(String(b.code || ''));
+      if (!pr || pr.user !== cu.id) return json(res, { ok: false, error: 'That request has expired.' }, 404);
+      pairReqs.delete(pr.code);
+      if (b.approve) {
+        cu.devices = (cu.devices || []).filter((d) => d.hash !== pr.hash);
+        cu.devices.push({ id: crypto.randomBytes(5).toString('hex'), hash: pr.hash, name: pr.name, addedAt: Date.now(), lastUsed: 0 });
+        cu.devices = normalizeDevices(cu.devices.slice(-50)); saveConfig();
+      }
+      audit(`pair ${pr.code} ${b.approve ? 'approved' : 'denied'} for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    } else if (p === '/api/pair/remove' && req.method === 'POST') {
+      cu.devices = (cu.devices || []).filter((d) => d.id !== String(b.id || '')); saveConfig();
+      audit(`paired display removed for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    }
+    return json(res, {
+      ok: true,
+      pending: [...pairReqs.values()].filter((x) => x.user === cu.id).map((x) => ({ code: x.code, name: x.name, at: x.at })),
+      devices: (cu.devices || []).map((d) => ({ id: d.id, name: d.name, addedAt: d.addedAt, lastUsed: d.lastUsed })),
+    });
   }
   if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? Object.assign({}, r.latest, { build: BUILD_ID + '.' + CONFIG_REV }) : { state: 'no-users' }); }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
