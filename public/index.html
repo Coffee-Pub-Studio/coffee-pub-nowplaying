@@ -1508,7 +1508,16 @@
     var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
     var cm=[1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0;
     if(CLOCK_ART_TIMER){ clearInterval(CLOCK_ART_TIMER); CLOCK_ART_TIMER=0; }
-    if(cm) CLOCK_ART_TIMER=setInterval(function(){ if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(true); }, cm*60000);
+    // Change on the real clock: every N minutes counted from local midnight (1 min = as the minute hand ticks over,
+    // 30 min = on the hour and half past, etc.).
+    if(cm){
+      var slot=function(){ var n=new Date(); return Math.floor((n.getHours()*60+n.getMinutes())/cm); };
+      var lastSlot=slot();
+      CLOCK_ART_TIMER=setInterval(function(){
+        var s=slot(); if(s===lastSlot) return; lastSlot=s;
+        if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(true);
+      }, 1000);
+    }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     // Clock hand style (default tapered blades vs rounded batons).
     var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
