@@ -1689,8 +1689,12 @@
     var host=$('saver'); if(!host) return;
     if(list&&list.length) SAVER.list=list;
     host.innerHTML=''; SAVER.els=[]; SAVER.pos=[];
-    var W=window.innerWidth,H=window.innerHeight, target=Math.min(W,H)/3.6;
+    var W=window.innerWidth,H=window.innerHeight, target=Math.min(W,H)/3.6, uniq=SAVER.list.length;
     SAVER.cols=Math.max(3,Math.round(W/target)); SAVER.rows=Math.max(3,Math.round(H/target));
+    // One of each album, no repeats: make the tiles bigger until the grid fits the albums we have.
+    while(uniq>=8 && SAVER.cols*SAVER.rows-1>uniq && (SAVER.cols>3||SAVER.rows>3)){
+      if(SAVER.cols>=SAVER.rows && SAVER.cols>3) SAVER.cols--; else if(SAVER.rows>3) SAVER.rows--; else SAVER.cols--;
+    }
     SAVER.cw=W/SAVER.cols; SAVER.ch=H/SAVER.rows;
     var n=SAVER.cols*SAVER.rows; SAVER.hole=n-1; SAVER.prev=-1;
     for(var i=0;i<n-1;i++){
@@ -1784,8 +1788,8 @@
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
   function reshuffleMosaic(ease){
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
-    var a=pool.slice(); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
-    lastMosaic=a.slice(0,25);
+    var seen={}, a=pool.filter(function(u){ if(!u||seen[u]) return false; seen[u]=1; return true; }); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
+    lastMosaic=a.slice(0,60);
     if(SAVER.on){ if(ease&&SAVER.els.length) saverEase(lastMosaic); else saverBuild(lastMosaic); }
     if(ease && el.mosaic && el.mosaic.children.length===TILES) easeMosaic(lastMosaic); else renderMosaic(lastMosaic);
   }
