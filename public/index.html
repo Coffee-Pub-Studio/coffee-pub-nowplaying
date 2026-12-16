@@ -378,6 +378,32 @@
   }
   #connmsg.show { opacity: 1; }
 
+
+  /* ---- Remote control overlay: appears on any remote/keyboard press (or a tap), hides itself after a few seconds ---- */
+  #remote { position: fixed; left: 50%; bottom: 4vmin; z-index: 20; transform: translate(-50%, 3vmin); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease; display: flex; flex-direction: column; align-items: center; gap: 1.6vmin;
+    background: rgba(12, 10, 10, 0.78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-radius: 3vmin; padding: 2.2vmin 2.6vmin; box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset; max-width: 94vw; }
+  .lite #remote { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,10,10,0.92); }
+  #remote.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #remote .rrow { display: flex; gap: 1.4vmin; justify-content: center; }
+  #remote button { font: inherit; color: var(--fg); background: rgba(255,255,255,0.07); border: 0; border-radius: 1.6vmin; cursor: pointer;
+    outline: none; transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+  #remote .pb { width: 9vmin; height: 9vmin; display: flex; align-items: center; justify-content: center; }
+  #remote .pb svg { width: 4.4vmin; height: 4.4vmin; fill: currentColor; }
+  #remote .pb.main { width: 11vmin; }
+  #remote .sb { padding: 1.3vmin 2.2vmin; min-width: 17vmin; text-align: left; display: flex; flex-direction: column; gap: 0.3vmin; }
+  #remote .sb .k { font-size: 1.5vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  #remote .sb .v { font-size: 2.3vmin; font-weight: 600; white-space: nowrap; }
+  #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
+  #remote button[disabled] { opacity: 0.32; cursor: default; }
+  #remote .rnote { font-size: 1.6vmin; color: var(--muted); min-height: 1em; text-align: center; }
+  /* Notifications: short messages that slide in at the top and fade (command results now; room for more later). */
+  #notice { position: fixed; top: 10vmin; left: 50%; transform: translate(-50%, -2vmin); z-index: 21; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease; background: rgba(12,10,10,0.82); color: var(--fg); font-size: 2.3vmin; font-weight: 600;
+    padding: 1.4vmin 3vmin; border-radius: 99px; box-shadow: 0 1vmin 3vmin rgba(0,0,0,0.5); max-width: 86vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #notice.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* One place for global status (Paused, Last played, connection problems): the top gutter, on every screen. */
   /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
   .lite #backdrop { filter: blur(16px) saturate(1.2) brightness(0.48); transition: opacity 0.4s ease; }
@@ -393,6 +419,8 @@
   <div id="vignette"></div>
   <div id="pausetag">Paused</div>
   <div id="connmsg"></div>
+  <div id="remote" role="toolbar" aria-label="Remote control"></div>
+  <div id="notice" role="status"></div>
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
@@ -1926,7 +1954,7 @@
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
-        applyDisplay((mine&&mine.display)||(c&&c.display));
+        LAST_D=(mine&&mine.display)||(c&&c.display)||null; applyDisplay(effD());
       }).catch(function(){ applyDisplay(null); });
   }
 
@@ -1955,6 +1983,7 @@
           if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
         }
       }
+      NP_LAST=d; if(rmShown()) rmRender();
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk();
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
@@ -1978,6 +2007,118 @@
     progTimer = setInterval(tickProgress, LITE ? 1000 : 300);
     clockTimer = setInterval(tickClock, LITE ? 30000 : 1000);
   }
+
+
+  // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
+  // Top row sends play/pause/next/prev to the person's Plex player; the second row changes this screen's look.
+  // Look changes only apply to this display until it reloads; they never touch the saved settings.
+  var CTL_KEY=_qp.get('key')||'', OVR={}, LAST_D=null, NP_LAST={};
+  var RM={el:null,rows:[],r:0,c:0,timer:0};
+  var ICONS={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+    next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+    pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+  var NP_STYLE_OPTS=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']];
+  var SETTINGS={
+    np:[
+      {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
+      {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['color','Solid Colour']]}
+    ],
+    am:[
+      {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
+      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['flip','Flip'],['digital','Digital'],['led','LED']]},
+      {k:'ambientBackground',label:'Background',opts:[['framed','Tiles in a Frame'],['album','Blurred Album'],['tiles','Sliding Tiles'],['color','Solid Colour']]}
+    ]
+  };
+  function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
+  function onAmbientScreen(){ return !el.ambient.classList.contains('hidden-hard'); }
+  function notice(msg){
+    var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show');
+    clearTimeout(notice.t); notice.t=setTimeout(function(){ n.classList.remove('show'); },2600);
+  }
+  function hasTrack(){ return !!(NP_LAST&&NP_LAST.title&&(NP_LAST.state==='playing'||NP_LAST.state==='paused'||NP_LAST.state==='buffering')); }
+  function canControl(){ return hasTrack()&&NP_LAST.canControl!==false; }
+  function sendCmd(cmd){
+    if(!hasTrack()){ notice('Nothing is playing'); return; }
+    if(cmd==='toggle') cmd=(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play';
+    var h={'Content-Type':'application/json'}; if(CTL_KEY) h['X-Control-Key']=CTL_KEY;
+    var label={play:'Play',pause:'Pause',skipNext:'Next track',skipPrevious:'Previous track'}[cmd];
+    fetch('/api/control',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({user:USER,cmd:cmd})})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.j&&o.j.ok){ notice(label); if(cmd==='play'||cmd==='pause'){ NP_LAST.state=(cmd==='play')?'playing':'paused'; rmRender(); } setTimeout(poll,700); }
+        else if(o.s===403) notice('Remote control is off. Turn it on in Settings');
+        else notice((o.j&&o.j.error==='player did not answer'||o.s===502)?'Your player didn’t answer. Control it from your phone':((o.j&&o.j.error)||'Couldn’t send that'));
+      }).catch(function(){ notice('Couldn’t reach the server'); });
+  }
+  function rmBuild(){
+    var host=$('remote'); if(!host) return; RM.el=host; host.innerHTML='';
+    var screen=onAmbientScreen()?'am':'np', d=effD(), rows=[];
+    var pr=document.createElement('div'); pr.className='rrow'; var prow=[];
+    [['prev','skipPrevious'],[(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play','toggle'],['next','skipNext']].forEach(function(x,i){
+      var b=document.createElement('button'); b.className='pb'+(i===1?' main':''); b.innerHTML=ICONS[x[0]];
+      b.setAttribute('aria-label',x[1]); b.disabled=!canControl(); b._act=function(){ sendCmd(x[1]); };
+      pr.appendChild(b); prow.push(b);
+    });
+    host.appendChild(pr); rows.push(prow);
+    var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
+    SETTINGS[screen].forEach(function(st){
+      var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
+      var b=document.createElement('button'); b.className='sb';
+      b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
+      b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
+      sr.appendChild(b); srow.push(b);
+    });
+    host.appendChild(sr); rows.push(srow);
+    var note=document.createElement('div'); note.className='rnote';
+    note.textContent=!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here');
+    host.appendChild(note);
+    RM.rows=rows;
+  }
+  function rmFocusable(r,c){ var b=RM.rows[r]&&RM.rows[r][c]; return b&&!b.disabled; }
+  function rmFix(){
+    if(RM.r>=RM.rows.length) RM.r=RM.rows.length-1;
+    if(!rmFocusable(RM.r,Math.min(RM.c,RM.rows[RM.r].length-1))){ RM.r=RM.rows.length-1; }
+    RM.c=Math.min(RM.c,RM.rows[RM.r].length-1);
+    RM.rows.forEach(function(row,ri){ row.forEach(function(b,ci){ b.classList.toggle('f',ri===RM.r&&ci===RM.c); }); });
+  }
+  function rmRender(){ if(!RM.el||!RM.el.classList.contains('show')) return; rmBuild(); rmFix(); }
+  function rmShow(){
+    if(!RM.el||!RM.el.classList.contains('show')){
+      rmBuild(); RM.r=canControl()?0:1; RM.c=canControl()?1:0; rmFix(); RM.el.classList.add('show');
+    }
+    clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
+  }
+  function rmHide(){ if(RM.el) RM.el.classList.remove('show'); clearTimeout(RM.timer); }
+  function rmShown(){ return !!(RM.el&&RM.el.classList.contains('show')); }
+  function rmMove(dr,dc){
+    var r=RM.r, c=RM.c;
+    if(dr){ var nr=r+dr; if(nr<0||nr>=RM.rows.length) return; var nc=Math.round(c*(RM.rows[nr].length-1)/Math.max(1,RM.rows[r].length-1)); if(!rmFocusable(nr,nc)) return; RM.r=nr; RM.c=nc; }
+    if(dc){ var n2=c+dc; while(n2>=0&&n2<RM.rows[r].length&&!rmFocusable(r,n2)) n2+=dc; if(n2<0||n2>=RM.rows[r].length) return; RM.c=n2; }
+    rmFix();
+  }
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    // Media keys act straight away (the Shield remote's play/pause, a keyboard's media keys).
+    if(k==='MediaPlayPause'){ e.preventDefault(); sendCmd('toggle'); return; }
+    if(k==='MediaPlay'){ e.preventDefault(); sendCmd('play'); return; }
+    if(k==='MediaPause'){ e.preventDefault(); sendCmd('pause'); return; }
+    if(k==='MediaTrackNext'||k==='MediaFastForward'){ e.preventDefault(); sendCmd('skipNext'); return; }
+    if(k==='MediaTrackPrevious'||k==='MediaRewind'){ e.preventDefault(); sendCmd('skipPrevious'); return; }
+    if(k==='Escape'||k==='GoBack'||k==='BrowserBack'){ if(rmShown()){ e.preventDefault(); rmHide(); } return; }
+    if(!rmShown()){ if(/^(Arrow|Enter| |Select|Accept)/.test(k)||k==='ContextMenu'){ e.preventDefault(); rmShow(); } return; }
+    e.preventDefault(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
+    if(k==='ArrowLeft') rmMove(0,-1); else if(k==='ArrowRight') rmMove(0,1);
+    else if(k==='ArrowUp') rmMove(-1,0); else if(k==='ArrowDown') rmMove(1,0);
+    else if(k==='Enter'||k===' '||k==='Select'||k==='Accept'){ var b=RM.rows[RM.r]&&RM.rows[RM.r][RM.c]; if(b&&!b.disabled&&b._act) b._act(); }
+  });
+  // Touch screens: a tap anywhere brings the controls up; taps on the buttons use them.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('#remote button');
+    if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
+    if(rmShown()) rmHide(); else rmShow();
+  });
 
   setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();

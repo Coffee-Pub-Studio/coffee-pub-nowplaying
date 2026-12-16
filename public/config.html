@@ -114,6 +114,13 @@
         <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
       </div>
       <div class="dim pwmsg" style="margin-top:4px"></div>
+      <div class="sh">Remote Control</div>
+      <div class="dim" style="margin-bottom:8px">Lets a display (like the TV app) send play, pause, next and previous to your Plex player. Open the display with this address once; anyone with it can control your playback.</div>
+      <div class="row">
+        <div class="f"><label class="lbl">Display address with remote control</label><input type="text" class="ctlUrl" readonly placeholder="(not set up)"></div>
+        <div class="f" style="flex:0 0 auto;align-self:flex-end;display:flex;gap:8px"><button class="btn ctlMake" type="button">Make key</button><button class="btn ctlClear" type="button">Turn off</button></div>
+      </div>
+      <div class="dim ctlmsg" style="margin-top:4px"></div>
     </div>
   </section>
 
@@ -417,7 +424,7 @@
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,controlKey:u.controlKey||'',label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -555,6 +562,25 @@
       });
     });
     if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; }
+
+    // Remote control key (kept server-side; never saved from this page)
+    function showCtl(){
+      var k=u.controlKey||'';
+      $('.ctlUrl',node).value=k?(location.origin+'/?user='+encodeURIComponent(u.id)+'&key='+encodeURIComponent(k)):'';
+      $('.ctlMake',node).textContent=k?'New key':'Make key'; $('.ctlClear',node).style.display=k?'':'none';
+    }
+    function ctlKey(clear){
+      var m=$('.ctlmsg',node); m.textContent='';
+      if(!u.id){ m.textContent='Save settings first.'; return; }
+      postJson('/api/control-key',{user:u.id,clear:!!clear}).then(function(res){
+        if(res.ok){ u.controlKey=res.controlKey||''; showCtl(); m.textContent=clear?'Remote control turned off.':'New key made. Displays using the old address can no longer control playback.'; }
+        else m.textContent=res.error||'Could not change the key';
+      });
+    }
+    $('.ctlMake',node).addEventListener('click',function(){ ctlKey(false); });
+    $('.ctlClear',node).addEventListener('click',function(){ ctlKey(true); });
+    $('.ctlUrl',node).addEventListener('focus',function(e){ e.target.select(); });
+    showCtl();
 
     secEl.appendChild(node);
   }

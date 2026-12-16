@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **None (Background Only)** option for the Clock & Stats view.
+- **Remote control overlay.** Any remote or keyboard press (or a tap on a touch
+  screen) brings up a panel with Previous / Play-Pause / Next and this screen's
+  View, Style (or Clock Face) and Background. Arrows move, Select changes, and it
+  hides after 6 seconds. Look changes apply to that display only until it
+  reloads. Media keys (play/pause, next, previous) act straight away.
+- **Playback control** (`POST /api/control`): sends play, pause, next and
+  previous to the person's Plex player, through the Plex server first and then
+  straight to the player on the LAN. Allowed for a signed-in owner/admin, or a
+  display opened with the profile's remote key (Settings → Person & Plex →
+  Remote Control). Players that won't take commands show the buttons greyed out.
+- **Notifications layer** (`#notice`): short messages at the top of the screen,
+  used for command results for now.
 
 ## [1.0.0] - 2026-12-14
 
