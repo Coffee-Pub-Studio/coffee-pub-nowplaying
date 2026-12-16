@@ -201,6 +201,9 @@
   #timeface { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
   html.face-time #timeface { display: flex; }
 
+  /* Stacking: dial < weather/digital time < hands < glass, so the hands sweep over the complications. */
+  #dial { z-index: 0; } #aweather, #digital { z-index: 1; } #analog, #timeface { z-index: 2; } #glass { z-index: 3; }
+
   /* Shapes */
   html.shape-rounded #clockface { border-radius: 17%; }
   html.shape-circle #clockface { border-radius: 50%; }
