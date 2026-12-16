@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Scene engine for backgrounds in their own files (`public/scenes/`): one line
+  in `scenes/manifest.js` adds a background to the server's checks, both Screen
+  Background dropdowns (grouped) and the remote overlay; the scene file loads
+  only when it is picked. The Christmas dropdown group is now called Christmas.
 - Pattern backgrounds (new "Patterns" group in Screen Background): Christmas
   Wrap, Rock and Roll, Geometric Shapes, Waves and Plaid. Code-drawn seamless
   tiles that scroll like animated wrapping paper, with Scroll Speed

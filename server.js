@@ -49,6 +49,8 @@ if (!PLEX_BASE_URL || !PLEX_TOKEN) {
 }
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// Background scenes that live in their own files (public/scenes/); one manifest line per background.
+const SCENE_IDS = require('./public/scenes/manifest.js').map((x) => x.id);
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
 const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
@@ -105,10 +107,10 @@ function normalizeDisplay(d) {
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
-    out.npBackground = ['album', 'color', 'tiles', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].includes(d.npBackground) ? d.npBackground : 'album';
+    out.npBackground = ['album', 'color', 'tiles', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS).includes(d.npBackground) ? d.npBackground : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
     // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.
-    const amBg = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    const amBg = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS).includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
@@ -1072,13 +1074,18 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
-  // Background scene/pattern scripts: public/scenes/<name>.js
-  if (/^\/scenes\/[a-z0-9-]+\.js$/.test(p)) {
-    try {
-      const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'scenes', p.slice(8)));
-      res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' });
-      return res.end(buf);
-    } catch (e) { res.writeHead(404); return res.end('Not found'); }
+  // Scene engine, manifest and scene files (public/scenes/*.js). Versioned by ?v=<build> from the page.
+  if (p.startsWith('/scenes/')) {
+    const name = p.slice(8);
+    if (/^[a-z0-9-]+\.js$/.test(name)) {
+      try {
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'scenes', name));
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
+        return res.end(buf);
+      } catch (e) { /* fall through to 404 */ }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
   }
   if (p === '/offline.html') return servePage(res, path.join(PUBLIC_DIR, 'offline.html'));
   if (p === '/sw.js') {

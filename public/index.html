@@ -206,6 +206,13 @@
   #xmas .xover { position: absolute; inset: 0; will-change: transform; }
   #xmas .xover > svg { position: absolute; inset: 0; display: block; }
   #xmas .xstage > svg + canvas.xback + svg { background: none; }
+  /* Scenes in their own files (public/scenes/, drawn by scenes/engine.js into #npscene). */
+  #npscene { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  html.show-npscene #npscene { display: block; }
+  html.show-npscene #backdrop { display: none; }
+  #npscene > svg, #npscene > canvas, #npscene > .own { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #npscene .sscrim { position: absolute; inset: 0; opacity: var(--scrimo,1); background: radial-gradient(ellipse at 50% 45%, rgba(4,6,12,0.5) 0%, rgba(4,6,12,0.2) 42%, rgba(4,6,12,0) 68%); }
+  html.am-bg-scene #spages,
   html.am-bg-xmas #spages, html.am-bg-fireside #spages, html.am-bg-aurora #spages, html.am-bg-window #spages,
   html.am-bg-tiles #spages { background: rgba(10, 8, 8, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 2vmin; padding: 2vmin; }
 
@@ -495,6 +502,9 @@
     </div>
   </section>
 
+<script>window.NP_BUILD='__BUILD__';</script>
+<script src="/scenes/manifest.js?v=__BUILD__"></script>
+<script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script>
 (function () {
@@ -1883,6 +1893,9 @@
   var XMAS={wins:[],sc:{},scene:'',embers:[],deers:[],on:false,key:'',raf:0,last:0,host:null,cv:null,ctx:null,W:0,H:0,s:1,dpr:1,flakes:[],glows:[],bulbs:[],stars:[],chims:[],puffs:[],shoot:null,nextShoot:0,spr:null,snow:'normal',extras:true,nFlakes:-1};
   var XMAS_CFG={np:{snow:'normal',extras:true,santa:'off'},am:{snow:'normal',extras:true,santa:'off'}};
   var XMAS_SNOW={off:0,light:0.5,normal:1,heavy:1.8}, XMAS_SCENES=['xmas','fireside','aurora','window'];
+  // Scenes in their own files (public/scenes/manifest.js), drawn by NPScene (public/scenes/engine.js).
+  function isPack(s){ return !!(s&&window.NPScene&&NPScene.has(s)); }
+  var PACK_OPTS=((window.NPScene&&NPScene.list)||[]).map(function(x){ return [x.id,x.label]; });
   function xrng(seed){ return function(){ seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   // Builds the scene in "village units": the short side of the screen is always 900 units, so it fits any shape.
   // Snow texture for open ground (so it doesn't read as a flat white bar): soft blue drift shadows with bright
@@ -2636,13 +2649,14 @@
   // Pattern backgrounds (scrolling wrapping paper) live in /scenes/patterns.js; ids are pat-*.
   function isPat(s){ return !!(window.NPPatterns&&NPPatterns.has(s)); }
   var PAT_CFG={np:{speed:'normal',dir:'diag'},am:{speed:'normal',dir:'diag'}};
-  var NPBG_FROM_URL=(function(){ var s=_qp.get('npbg'); return (s==='album'||s==='color'||s==='tiles'||XMAS_SCENES.indexOf(s)>=0||isPat(s))?s:''; })();
-  var AMBG_FROM_URL=(function(){ var s=_qp.get('ambg'); return (s==='framed'||s==='album'||s==='tiles'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s))?s:''; })();
+  var NPBG_FROM_URL=(function(){ var s=_qp.get('npbg'); return (s==='album'||s==='color'||s==='tiles'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s))?s:''; })();
+  var AMBG_FROM_URL=(function(){ var s=_qp.get('ambg'); return (s==='framed'||s==='album'||s==='tiles'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s))?s:''; })();
   function applyBg(){
     var cl=document.documentElement.classList, onAm=!el.ambient.classList.contains('hidden-hard');
     var bg=onAm?AM_BG:NP_BG;
     cl.toggle('show-saver',bg==='tiles'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color');
     ['album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, AM_BG===k); });
+    cl.toggle('am-bg-scene', isPack(AM_BG));
     cl.toggle('clock-tiles', CLOCK_FILL==='tiles');
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
     var dm=BG_DIM[onAm?'am':'np'], rs=document.documentElement.style;
@@ -2652,6 +2666,7 @@
     if(want!==SAVER.key||(want&&SAVER.speed!==TILE_CFG[want].speed)) saverSetup(want);
     xmasSetup(isScene?(onAm?'am':'np'):'',bg);
     if(window.NPPatterns){ var pk=onAm?'am':'np'; NPPatterns.setup(isPat(bg)?bg:'',{speed:PAT_CFG[pk].speed,dir:PAT_CFG[pk].dir,lite:LITE}); }
+    if(window.NPScene) NPScene.setup(isPack(bg)?(onAm?'am':'np'):'',bg,{lite:LITE,d:(typeof effD==='function'?effD():{})});
   }
   function setFace(f){
     if(FACES.indexOf(f)<0) f='classic';
@@ -2906,13 +2921,13 @@
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],[['color','Solid Colour']])}
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour']])}
     ],
     am:[
       {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
       {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'clockFill',label:'Clock Fill',opts:[['tiles','Album Tiles'],['frosted','Frosted Glass']]},
-      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],[['color','Solid Colour']])}
+      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour']])}
     ]
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
