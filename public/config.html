@@ -430,7 +430,7 @@
   function load(){
     fetch('/api/admin/config').then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(c){
       ME={role:c.role||'admin',user:c.me||'admin'};
-      $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+(ME.role==='admin'?'admin':ME.user);
+      $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+ME.user;
       if(ME.role!=='admin') $('#addUser').style.display='none';
       state.users=(c.users||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
       state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;

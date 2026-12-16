@@ -30,5 +30,6 @@ services:
       - PLEX_TOKEN=PASTE_TOKEN_HERE              # <-- his Plex token
       - PLEX_USERNAME=HIS_PLEX_USERNAME          # <-- his exact Plex username
       - DATA_DIR=/config                         # stats cache persists here
+      - ADMIN_USERNAME=admin                       # <-- sign-in name for /config (default: admin)
       - ADMIN_PASSWORD=CHOOSE_A_PASSWORD           # <-- sign-in for /config (user "admin"); required for settings
       - POLL_INTERVAL_MS=3000

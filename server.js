@@ -639,6 +639,7 @@ async function geocode(res, u) {
 // Sessions are signed, HttpOnly cookies. Passwords are stored as scrypt hashes in config.json.
 const COOKIE = 'np_session';
 const SESSION_MS = 30 * 24 * 3600 * 1000;
+const ADMIN_USER = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase() || 'admin';
 let ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 let adminGenerated = false;
 if (!ADMIN_PASSWORD) { ADMIN_PASSWORD = crypto.randomBytes(9).toString('base64url'); adminGenerated = true; }
@@ -670,7 +671,7 @@ function safeEq(a, b) {
 function sign(s) { return crypto.createHmac('sha256', SESSION_KEY).update(s).digest('base64url'); }
 // Tag that changes when a password changes, so old sessions stop working.
 function credTag(user) {
-  if (user === 'admin') return sign('admin:' + ADMIN_PASSWORD).slice(0, 8);
+  if (user === ADMIN_USER) return sign('admin:' + ADMIN_PASSWORD).slice(0, 8);
   const cu = cfgUser(user);
   return cu && cu.passHash ? sign('u:' + cu.passHash).slice(0, 8) : '';
 }
@@ -693,7 +694,7 @@ function getSession(req) {
   try {
     const s = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     if (!s || !(s.exp > Date.now())) return null;
-    if (s.r === 'admin') { if (s.u !== 'admin' || s.v !== credTag('admin')) return null; return { user: 'admin', role: 'admin' }; }
+    if (s.r === 'admin') { if (s.u !== ADMIN_USER || s.v !== credTag(ADMIN_USER)) return null; return { user: ADMIN_USER, role: 'admin' }; }
     if (s.r === 'user' && cfgUser(s.u) && s.v && s.v === credTag(s.u)) return { user: s.u, role: 'user' };
   } catch (e) { /* bad token */ }
   return null;
@@ -769,7 +770,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readJson(req, res); if (!b) return;
     const name = String(b.username || '').trim().toLowerCase(), pw = String(b.password || '');
     let role = null, who = null;
-    if (name === 'admin') { if (safeEq(pw, ADMIN_PASSWORD)) { role = 'admin'; who = 'admin'; } }
+    if (name === ADMIN_USER) { if (safeEq(pw, ADMIN_PASSWORD)) { role = 'admin'; who = ADMIN_USER; } }
     else { const cu = config.users.find((x) => x.id.toLowerCase() === name); if (cu && cu.passHash && verifyPassword(pw, cu.passHash)) { role = 'user'; who = cu.id; } }
     if (!role) {
       noteFail(ip); audit(`login FAILED user="${name.slice(0, 40)}" ip=${ip}`);
@@ -796,7 +797,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readJson(req, res); if (!b) return;
     const target = s.role === 'admin' ? String(b.username || '') : s.user;
     const cu = cfgUser(target);
-    if (!cu) return json(res, { ok: false, error: target === 'admin' ? 'The admin password is set with the ADMIN_PASSWORD environment variable.' : 'Unknown person (save the profile first).' }, 400);
+    if (!cu) return json(res, { ok: false, error: target.toLowerCase() === ADMIN_USER ? 'The admin password is set with the ADMIN_PASSWORD environment variable.' : 'Unknown person (save the profile first).' }, 400);
     const np = String(b.password || '');
     if (np.length < 8) return json(res, { ok: false, error: 'Use at least 8 characters.' }, 400);
     if (s.role !== 'admin' && !verifyPassword(String(b.current || ''), cu.passHash)) { audit(`password change refused user=${s.user} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Current password is wrong.' }, 403); }
@@ -875,8 +876,8 @@ const server = http.createServer(async (req, res) => {
 loadSessionKey();
 loadConfig();
 loadStatsCache();
-if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "admin", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
-else console.log('[nowplaying] admin sign-in enabled (ADMIN_PASSWORD set)');
+if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
+else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", ADMIN_PASSWORD set)`);
 
 server.listen(PORT, () => {
   console.log(`[nowplaying] listening on :${PORT}`);
