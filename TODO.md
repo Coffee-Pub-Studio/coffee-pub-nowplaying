@@ -48,7 +48,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Clean up and group the rest of the settings
 
 ## Platform / security
-- [ ] Set up external access
+- [x] Set up external access (nowplaying.coffeepub.live via nginx proxy manager, https)
 - [x] Run security checks — settings and diagnostics now need sign-in
 - [x] Lock down settings per user — admin + per-person logins
 - [ ] Re-enable the Docker build cache (`cache-from/to: type=gha`)
@@ -87,5 +87,5 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] /config, /api/admin/config, /api/accounts, /api/geocode require sign-in; admin (ADMIN_PASSWORD) + per-person logins (#21)
 - [x] Public /api/config trimmed to display settings only (no Plex usernames, account ids, home location)
 - [x] scrypt password hashes, signed HttpOnly SameSite cookies, login lockout, JSON+Origin check on writes, no wildcard CORS, art path hardening, audit log lines
-- [ ] Put the NPM host behind HTTPS only (already forced) and consider HSTS once stable
+- [x] HTTPS forced at the proxy; consider HSTS once stable
 - [ ] The display itself (/, /api/nowplaying|stats|weather, /art) is intentionally open
