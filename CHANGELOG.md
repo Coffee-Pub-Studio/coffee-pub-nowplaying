@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Ambient backgrounds (new "Ambient" group in Screen Background): Neon Swirl,
+  Psychedelic, Retro Groove, Lava Lamp and Liquid Light. Slow psychedelic
+  swirls, contour blobs, pastel 70s waves, rising lava-lamp wax and a calm
+  oil-projector glow, drawn by a WebGL shader below screen resolution (half;
+  a third in Lite mode, at 20 fps) with a simple fallback where WebGL is
+  missing. Flow Speed (Slow/Normal/Fast) per screen; follows Background
+  dimming. Code lives in public/scenes/ambient.js.
 - Scene engine for backgrounds in their own files (`public/scenes/`): one line
   in `scenes/manifest.js` adds a background to the server's checks, both Screen
   Background dropdowns (grouped) and the remote overlay; the scene file loads
