@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Christmas lights twinkle gently now: each bulb slowly brightens and dims on
+  its own rhythm, with a rare soft sparkle (the last build flashed too fast).
+- Northern Lights: the lanterns are replaced by a snowy stone path to the cabin
+  door, lined with lit candy canes joined by garland. Two deer and a few rabbits
+  stand in the open yard to the left.
+
 ### Added
 - **Profile** button in the remote overlay (shown when there is more than one person): choose whose listening this display follows. Presses cycle the names; after a short pause the display switches and remembers the choice. Picking the profile in the display's address clears the override.
 
