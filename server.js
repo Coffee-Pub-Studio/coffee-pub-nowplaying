@@ -175,7 +175,7 @@ function normalizeConfig(raw) {
       label: String(u.label || u.plexUsername || id),
       plexUsername: String(u.plexUsername || '').trim(),
       playerName: String(u.playerName || '').trim(),
-      accountId: u.accountId != null ? u.accountId : null,
+      accountId: (u.accountId != null && /^\d+$/.test(String(u.accountId).trim())) ? String(u.accountId).trim() : null, // Plex account ids are numbers; drop anything else (e.g. a browser-autofilled username)
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
       devices: normalizeDevices(u.devices),
       weather: {

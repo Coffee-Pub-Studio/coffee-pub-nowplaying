@@ -101,14 +101,18 @@
     <h2>Person &amp; Plex</h2>
     <div class="card">
       <div class="row">
-        <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="Dad"></div>
-        <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="Drowbe"></div>
+        <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="e.g. Dad" autocomplete="off"></div>
+        <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="their Plex username" autocomplete="off" spellcheck="false"></div>
       </div>
       <div class="row" style="margin-top:12px">
-        <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)"></div>
-        <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
+        <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)" autocomplete="off"></div>
+        <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label>
+          <div style="display:flex;gap:8px"><input type="text" class="accountId" placeholder="leave blank to find it automatically" autocomplete="off" inputmode="numeric" spellcheck="false"><button class="btn acctFind" type="button" style="flex:0 0 auto">Look up</button></div>
+        </div>
       </div>
+      <div class="acctList" style="display:none;margin-top:8px"></div>
       <div class="row pwrow" style="margin-top:12px">
+        <input type="text" class="pwUser" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0">
         <div class="f pwcur" style="display:none"><label class="lbl">Current password</label><input type="password" class="pwCurrent" autocomplete="current-password"></div>
         <div class="f"><label class="lbl pwlbl">Sign-in password (min 8 characters)</label><input type="password" class="pwNew" autocomplete="new-password" placeholder="new password"></div>
         <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
@@ -673,7 +677,28 @@
         else m.textContent=res.error||'Could not set password';
       });
     });
-    if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; }
+    if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; $('.acctFind',node).style.display='none'; }
+    $('.pwUser',node).value=u.id||'';
+    // Look up Plex account ids (admin): list the accounts the server can see; click one to use its id.
+    $('.acctFind',node).addEventListener('click',function(){
+      var box=$('.acctList',node); box.style.display=''; box.textContent='Looking up Plex accounts…';
+      fetch('/api/accounts',{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
+        box.innerHTML='';
+        if(res.error){ box.textContent='Couldn\u2019t get accounts from Plex: '+res.error; return; }
+        var list=res.plexAccounts||[];
+        if(!list.length){ box.textContent='Plex returned no accounts.'; return; }
+        var hint=document.createElement('div'); hint.className='dim'; hint.style.marginBottom='6px'; hint.textContent='Accounts on your Plex server. Click one to use its ID:'; box.appendChild(hint);
+        var wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+        list.forEach(function(a){
+          var b=document.createElement('button'); b.type='button'; b.className='btn';
+          b.textContent=(a.name||'(no name)')+' · '+a.id;
+          if(u.plexUsername&&a.name&&a.name.toLowerCase()===u.plexUsername.toLowerCase()) b.style.borderColor='var(--accent)';
+          b.addEventListener('click',function(){ u.accountId=String(a.id); $('.accountId',node).value=u.accountId; box.style.display='none'; });
+          wrap.appendChild(b);
+        });
+        box.appendChild(wrap);
+      }).catch(function(){ box.textContent='Could not reach the server.'; });
+    });
 
     // Remote control: approve displays that asked for access, remove ones you no longer want.
     function pairRender(d){
