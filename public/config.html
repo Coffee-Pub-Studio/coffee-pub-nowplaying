@@ -188,7 +188,7 @@
               <option value="album">Blurred Album</option>
               <option value="tiles">Sliding Tiles</option>
             </optgroup>
-            <optgroup label="Scenes">
+            <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
               <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
@@ -334,7 +334,7 @@
               <option value="album">Blurred Album</option>
               <option value="tiles">Sliding Tiles</option>
             </optgroup>
-            <optgroup label="Scenes">
+            <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
               <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
@@ -514,11 +514,23 @@
 </div>
 </template>
 
+<script src="/scenes/manifest.js?v=__BUILD__"></script>
 <script>
 (function(){
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
   var secEl=$('#sections'), tpl=$('#secTpl'), statusEl=$('#status'), personSel=$('#person');
+  // Scenes in their own files (public/scenes/manifest.js): add them to both Screen Background dropdowns,
+  // each in its group's optgroup (made before "Plain" if it isn't there yet).
+  var PACK=window.NP_SCENE_LIST||[];
+  ['.npBg','.amBg'].forEach(function(c){
+    var se=tpl.content.querySelector(c), plain=se.querySelector('optgroup[label="Plain"]');
+    PACK.forEach(function(x){
+      var g=null; se.querySelectorAll('optgroup').forEach(function(o){ if(o.label===x.group) g=o; });
+      if(!g){ g=document.createElement('optgroup'); g.label=x.group||'Scenes'; se.insertBefore(g,plain); }
+      var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; g.appendChild(o);
+    });
+  });
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
@@ -608,7 +620,7 @@
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','fireside','aurora','window'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['album','tiles','color'].concat(SCN);
+    var SCN=['xmas','fireside','aurora','window'], PK=PACK.map(function(x){ return x.id; }), NPBG=['album','tiles','color'].concat(SCN,PK), AMBG=['album','tiles','color'].concat(SCN,PK);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function showBg(){
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Scene engine for backgrounds in their own files (`public/scenes/`): one line
+  in `scenes/manifest.js` adds a background to the server's checks, both Screen
+  Background dropdowns (grouped) and the remote overlay; the scene file loads
+  only when it is picked. The Christmas dropdown group is now called Christmas.
+
+### Added
 - Players per profile: Settings lists every Plex player a person has played from
   (found automatically). Tick the ones to follow and order them; if two are
   playing at once, playing beats paused, then the higher one wins. None ticked
