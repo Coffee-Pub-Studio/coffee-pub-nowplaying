@@ -67,6 +67,9 @@
   #lp svg { width: 100%; height: 100%; display: block; overflow: visible; }
   #art-wrap { transition: opacity 0.35s ease; }
   #art-wrap.lpmode { overflow: visible; }
+  /* Turntable: the plinth is drawn with rounded corners (5% of the art), so the frame behind it must match exactly
+     or its tint, edge line and shadow poke out past the corners. */
+  #art-wrap.lpmode:not(.tapemode) { background: none; border-radius: calc(var(--art) * 0.05); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6); }
   #art-wrap.tapemode { box-shadow: none; background: none; overflow: visible; }
   #lp-disc { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.8s linear infinite; }
   .t8-roll { transform-box: fill-box; transform-origin: center; animation: lp-spin 1.4s linear infinite; }
