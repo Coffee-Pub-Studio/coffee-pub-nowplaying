@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Random and Cycle backgrounds (new "Mix" group in both Screen Background
+  dropdowns): tick which backgrounds to use, grouped like the dropdown. Random
+  picks a new one for each song on Now Playing and each time the Clock & Stats
+  screen comes up; Cycle steps through the list every 1, 5, 10, 15, 30 or 60
+  minutes. The options for the ticked kinds (snow, pattern speed, flow speed,
+  tile art, colour) show while a mix is on.
+
+### Fixed
+- Backgrounds saved in Settings from the Holidays, Landscapes and Ambient groups
+  fell back to Blurred Album on the display (only the address-bar test worked).
+- Backgrounds stay the bottom layer: both screens get their own compositing
+  layer above them, and over a drawn scene or pattern the track text gets a
+  soft shadow and the unplayed waveform bars are solid so the scene doesn't
+  show through.
+
 - Holiday backgrounds (new "Holidays" group in Screen Background): New Year's
   Eve (skyline at midnight, fireworks, gold swags, champagne), Birthday
   (bunting, bobbing balloons, cake with flickering candles, confetti),
