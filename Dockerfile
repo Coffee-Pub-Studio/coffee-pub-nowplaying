@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM mirror.gcr.io/library/node:20-alpine
 
 # Stamped into the page title so the running build is visible in the browser tab.
 # The workflow passes the commit sha; local builds default to "dev".

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Image builds no longer fail on Docker Hub rate limits (429): QEMU binfmt,
+  BuildKit and the node:20-alpine base image are pulled from Google's
+  Docker Hub mirror (mirror.gcr.io).
+
 ### Added
 - **Window View** scene: the whole screen is a six-pane window (portrait: 2x3)
   looking out on the snowy village, with frost creeping in from the pane
