@@ -126,7 +126,7 @@
   /* Clock only: a full-screen clock. */
   html.am-clock #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
   html.am-clock #aright { display: none; }
-  html.am-clock #digital { font-size: 4.2vmin; } html.am-clock #aweather { font-size: 3vmin; }
+  html.am-clock.face-analog #digital { font-size: 3.4vmin; } html.am-clock.face-analog #aweather { font-size: 2.3vmin; }
   /* Stats only: the rotating stats pages use the whole screen. */
   html.am-stats #ambient { grid-template-columns: 1fr; }
   html.am-stats #aleft { display: none; }
@@ -156,31 +156,86 @@
   #mosaic .mcell .xf { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.2s ease-in-out; }
   #mosaic .mcell.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
   #clockscrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.74) 100%); }
-  #analog { position: absolute; inset: 11%; overflow: visible; }
-  /* Hour markers: cream dots with a dark edge + shadow, matching the hands. */
-  #analog .pip { fill: #efe7d6; stroke: rgba(0,0,0,0.4); stroke-width: 0.45; filter: drop-shadow(0 0.2vmin 0.4vmin rgba(0,0,0,0.5)); }
-  /* 1970s JAZ-style hands: tapered cream batons, thin maroon second hand
-     with a rectangular counterweight, over a chrome hub. */
-  /* Shadows are cast by wrapper groups so they stay at a fixed screen-space offset as the hands turn:
-     hour + minute sit low, the second hand and hub float a little higher. */
-  #analog .hlow { filter: drop-shadow(0.35vmin 0.6vmin 0.55vmin rgba(0,0,0,0.55)); }
-  #analog .hhigh { filter: drop-shadow(0.55vmin 0.95vmin 0.7vmin rgba(0,0,0,0.5)); }
+  #analog { position: absolute; inset: 6%; overflow: visible; }
+  /* Hands/hub cast shadows via wrapper groups so the offset stays fixed on screen while they turn. */
+  #analog .hlow { filter: drop-shadow(0.3vmin 0.55vmin 0.5vmin rgba(0,0,0,0.5)); }
+  #analog .hhigh { filter: drop-shadow(0.45vmin 0.85vmin 0.6vmin rgba(0,0,0,0.45)); }
   .lite #analog .hlow, .lite #analog .hhigh { filter: none; }
-  /* Two hand styles: .blade = tapered (default), .round = round-capped batons. */
-  #analog .blade { fill: #efe7d6; stroke: rgba(0,0,0,0.42); stroke-width: 0.6; stroke-linejoin: round; }
-  #analog .round { display: none; stroke-linecap: round; }
-  #analog .round.halo { stroke: rgba(0,0,0,0.42); }
-  #analog .round.core { stroke: #efe7d6; }
-  #hhour .round.halo { stroke-width: 6.4; } #hhour .round.core { stroke-width: 5.2; }
-  #hmin  .round.halo { stroke-width: 5.2; } #hmin  .round.core { stroke-width: 4.0; }
-  .clk-rounded #analog .blade { display: none; }
-  .clk-rounded #analog .round { display: inline; }
-  #hsec .sln { stroke: #7c2f2f; stroke-width: 1.0; stroke-linecap: round; }
-  #hsec .swt { fill: #7c2f2f; stroke: rgba(0,0,0,0.3); stroke-width: 0.3; }
-  /* Cream hub with a subtle inner pin — part of the 70s look. */
-  #analog .dot { fill: #efe7d6; stroke: rgba(0,0,0,0.4); stroke-width: 0.4; }
-  #analog .pin { fill: #b2a789; }
   #digital { position: absolute; right: 5.5%; bottom: 4.5%; font-size: 3vmin; font-weight: 600; font-variant-numeric: tabular-nums; color: #efe7d6; letter-spacing: 0.02em; text-shadow: 0 0.3vmin 0.9vmin rgba(0,0,0,0.8); }
+
+  /* ============ Clock faces & shapes (see "Clock faces" in the script) ============ */
+  /* Frosted plate behind the dial: keeps the hands readable over busy album art. */
+  #dial { position: absolute; inset: 8%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 50% 36%, rgba(34,27,24,0.58), rgba(9,7,7,0.82));
+    -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
+    box-shadow: inset 0 0 0 0.25vmin rgba(255,255,255,0.07), inset 0 1vmin 3vmin rgba(0,0,0,0.4), 0 1.2vmin 3vmin rgba(0,0,0,0.4); }
+  .lite #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,9,9,0.8); }
+  #glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%); }
+  html.face-sunburst #dial { inset: 28%; }
+  html.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.97), rgba(226,218,200,0.95)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.3vmin rgba(0,0,0,0.12), 0 1.2vmin 3vmin rgba(0,0,0,0.45); }
+  html.face-flip #dial, html.face-flip #glass { display: none; }
+  html.face-digital #dial { inset: 31% 7%; border-radius: 3vmin; }
+  html.face-led #dial { inset: 30% 9%; border-radius: 2vmin; background: linear-gradient(#0c0707, #170c0a); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.35vmin rgba(255,255,255,0.1), inset 0 0.8vmin 2vmin rgba(0,0,0,0.8), 0 1.2vmin 3vmin rgba(0,0,0,0.5); }
+  html.face-time #analog, html.face-analog #timeface { display: none; }
+  #timeface { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  html.face-time #timeface { display: flex; }
+
+  /* Shapes */
+  html.shape-rounded #clockface { border-radius: 17%; }
+  html.shape-circle #clockface { border-radius: 50%; }
+  html.shape-arch #clockface { border-radius: 50% 50% 2.4vmin 2.4vmin; }
+  html.shape-hex #clockface { border-radius: 0; box-shadow: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  html.shape-hex #aleft { filter: drop-shadow(0 2vmin 3vmin rgba(0,0,0,0.55)); }
+  /* Weather + digital time sit inside the dial on analog faces (like watch complications), and under the time on time faces. */
+  html.face-analog #aweather { left: 50%; top: 29%; transform: translateX(-50%); text-align: center; max-width: 34%; font-size: 1.7vmin; }
+  html.face-analog #digital { left: 50%; right: auto; top: 63%; bottom: auto; transform: translateX(-50%); font-size: 2.4vmin; }
+  html.face-modern #aweather, html.face-modern #digital { color: #1b1b1f; text-shadow: none; }
+  html.face-sunburst.face-analog #aweather, html.face-sunburst.face-analog #digital { display: none; }
+  html.face-time #digital { display: none; }
+  html.face-time #aweather { left: 50%; top: auto; bottom: 13%; transform: translateX(-50%); text-align: center; max-width: 80%; font-size: 2.2vmin; }
+  html.am-clock.face-time #aweather { font-size: 3vmin; }
+
+  /* Flip clock */
+  .fl { display: flex; align-items: center; gap: calc(var(--art) * 0.016); }
+  .fc { position: relative; width: calc(var(--art) * 0.185); height: calc(var(--art) * 0.28); perspective: calc(var(--art) * 1.3);
+    font-size: calc(var(--art) * 0.235); font-weight: 800; color: #f2efe6; font-variant-numeric: tabular-nums;
+    filter: drop-shadow(0 calc(var(--art) * 0.012) calc(var(--art) * 0.02) rgba(0,0,0,0.55)); }
+  .fc .h { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .fc .h span { position: absolute; left: 0; right: 0; height: 200%; line-height: calc(var(--art) * 0.28); text-align: center; }
+  .fc .u, .fc .fu { top: 0; border-radius: calc(var(--art) * 0.016) calc(var(--art) * 0.016) 0 0; background: linear-gradient(#35353b, #25252a); transform-origin: 50% 100%; }
+  .fc .l, .fc .fb { bottom: 0; border-radius: 0 0 calc(var(--art) * 0.016) calc(var(--art) * 0.016); background: linear-gradient(#1c1c21, #141418); transform-origin: 50% 0; }
+  .fc .u span, .fc .fu span { top: 0; } .fc .l span, .fc .fb span { bottom: 0; }
+  .fc .fu, .fc .fb { display: none; z-index: 3; } .fc.go .fu, .fc.go .fb { display: block; }
+  .fc.go .fu { animation: flipTop 0.3s ease-in forwards; }
+  .fc.go .fb { transform: rotateX(90deg); animation: flipBot 0.3s 0.3s ease-out forwards; }
+  @keyframes flipTop { to { transform: rotateX(-90deg); } }
+  @keyframes flipBot { to { transform: rotateX(0deg); } }
+  .fc::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--art) * 0.005); margin-top: calc(var(--art) * -0.0025); background: #000; z-index: 5; }
+  .fcol { display: flex; flex-direction: column; gap: calc(var(--art) * 0.05); padding: 0 calc(var(--art) * 0.004); }
+  .fcol i { width: calc(var(--art) * 0.02); height: calc(var(--art) * 0.02); border-radius: 50%; background: #efe7d6; box-shadow: 0 0 calc(var(--art) * 0.015) rgba(0,0,0,0.6); }
+  .fl { position: relative; }
+  .fap { position: absolute; left: 100%; bottom: calc(var(--art) * 0.012); margin-left: calc(var(--art) * 0.014); font-size: calc(var(--art) * 0.04); font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-shadow: 0 0 calc(var(--art) * 0.02) rgba(0,0,0,0.8); }
+  .lite .fc.go .fu, .lite .fc.go .fb { animation: none; display: none; }
+
+  /* Digital (modern, light weight) */
+  .dg2 { position: relative; display: flex; align-items: baseline; justify-content: center; color: #f6efe2; font-size: calc(var(--art) * 0.2); font-weight: 200; letter-spacing: -0.02em; line-height: 1;
+    font-variant-numeric: tabular-nums; text-shadow: 0 0 calc(var(--art) * 0.03) rgba(255,200,150,0.25); }
+  .dg2 .dc { margin: 0 0.04em; color: var(--accent); animation: blink 2s steps(1) infinite; font-weight: 300; }
+  .dg2 .dap { font-size: 0.2em; font-weight: 700; letter-spacing: 0.1em; color: var(--accent); margin-left: 0.25em; }
+  .ddate { margin-top: calc(var(--art) * 0.02); font-size: calc(var(--art) * 0.036); letter-spacing: 0.18em; text-transform: uppercase; color: rgba(246,239,226,0.72); font-weight: 600; }
+  .lite .dg2 .dc { animation: none; }
+  @keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
+
+  /* LED (7-segment, amber) */
+  .led { display: flex; align-items: center; justify-content: center; gap: calc(var(--art) * 0.02); }
+  .led .lh, .led .lm { display: flex; gap: calc(var(--art) * 0.022); }
+  .led .ld { height: calc(var(--art) * 0.2); width: auto; display: block; overflow: visible; }
+  .led .ld .on { fill: #ff6a2b; filter: drop-shadow(0 0 calc(var(--art) * 0.012) rgba(255,106,43,0.9)); }
+  .led .ld .off { fill: rgba(255,106,43,0.07); }
+  .led .lc { display: flex; flex-direction: column; gap: calc(var(--art) * 0.05); }
+  .led .lc i { width: calc(var(--art) * 0.026); height: calc(var(--art) * 0.026); background: #ff6a2b; box-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.9); animation: blink 2s steps(1) infinite; }
+  .led .lap { align-self: flex-end; font-size: calc(var(--art) * 0.036); font-weight: 800; letter-spacing: 0.1em; color: #ff6a2b; text-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.8); margin-left: calc(var(--art) * 0.01); }
+  .lite .led .lc i { animation: none; }
   .lite #hsec { display: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
@@ -339,14 +394,10 @@
       <div id="clockface">
         <div id="mosaic"></div>
         <div id="clockscrim"></div>
-        <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
-          <g id="ticks"></g>
-          <g class="hlow"><g id="hhour" class="hand"><polygon class="blade" points="50,19 52.6,34 51.3,52 48.7,52 47.4,34"/><line class="round halo" x1="50" y1="52" x2="50" y2="21"/><line class="round core" x1="50" y1="52" x2="50" y2="21"/></g>
-          <g id="hmin" class="hand"><polygon class="blade" points="50,6 52.2,30 51.1,52 48.9,52 47.8,30"/><line class="round halo" x1="50" y1="52" x2="50" y2="8"/><line class="round core" x1="50" y1="52" x2="50" y2="8"/></g></g>
-          <g class="hhigh"><g id="hsec" class="hand"><line class="sln" x1="50" y1="61" x2="50" y2="3"/><rect class="swt" x="48.4" y="54.5" width="3.2" height="7" rx="0.5"/></g>
-          <circle class="dot" cx="50" cy="50" r="3.8" />
-          <circle class="pin" cx="50" cy="50" r="1.5" /></g>
-        </svg>
+        <div id="dial"></div>
+        <svg id="analog" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <div id="timeface"></div>
+        <div id="glass"></div>
         <div id="aweather"></div>
         <div id="digital">--:--</div>
       </div>
@@ -431,7 +482,7 @@
     detail: $('detail'), format: $('format'), bitrate: $('bitrate'), sep1: $('sep1'), sep2: $('sep2'), stars: $('stars'),
     wave: $('wave'), tCur: $('t-cur'), tDur: $('t-dur'), nowstats: $('nowstats'),
     ambient: $('ambient'), aweather: $('aweather'), totals: $('totals'),
-    digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
+    digital: $('digital'), hHour: null, hMin: null, hSec: null, analog: $('analog'), timeface: $('timeface'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), topAlbums: $('top-albums'),
     pausetag: $('pausetag'),
     connmsg: $('connmsg'),
@@ -1473,16 +1524,158 @@
     }
     if(NP_LP||NP_TAPE||NP_CD||NP_T8){ document.documentElement.classList.toggle('lp-playing', playing); setSpin(playing); }
   }
-  function buildTicks(){
-    if(!el.ticks)return;
+  // ---- Clock faces ---------------------------------------------------------------------------------------------
+  // display.clockFace: classic | sunburst | ball | modern (analog) and flip | digital | led (time faces).
+  // display.clockShape: square | rounded | circle | arch | hex. ?face= / ?shape= override for testing.
+  var FACES=['classic','sunburst','ball','modern','flip','digital','led'];
+  var SHAPES=['square','rounded','circle','arch','hex'];
+  var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return FACES.indexOf(s)>=0?s:''; })();
+  var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
+  var FACE='', SHAPE='';
+  function pol(r,deg){ var a=deg*Math.PI/180; return [50+r*Math.sin(a), 50-r*Math.cos(a)]; }
+  function f1(n){ return n.toFixed(2); }
+  function svgDefs(){
+    return '<defs>'+
+      '<linearGradient id="gBrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3b0"/><stop offset=".45" stop-color="#c79a4b"/><stop offset="1" stop-color="#7d5a27"/></linearGradient>'+
+      '<linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffdf6"/><stop offset=".55" stop-color="#ddd6c6"/><stop offset="1" stop-color="#9a9484"/></linearGradient>'+
+      '<radialGradient id="gCap" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#c79a4b"/><stop offset="1" stop-color="#5e4220"/></radialGradient>'+
+      '<radialGradient id="gBall" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e8e0cf"/><stop offset="1" stop-color="#8f8774"/></radialGradient>'+
+      '<radialGradient id="gBallA" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".55" stop-color="#ff8264"/><stop offset="1" stop-color="#a8402b"/></radialGradient>'+
+      '</defs>';
+  }
+  function minuteTicks(r1,r2,col,op,w){
     var s='';
-    for(var i=0;i<12;i++){
-      var a=i*30*Math.PI/180, major=(i%3===0);
-      var r=45, rr=major?2.0:1.1;
-      var cx=(50+r*Math.sin(a)).toFixed(1), cy=(50-r*Math.cos(a)).toFixed(1);
-      s+='<circle class="pip" cx="'+cx+'" cy="'+cy+'" r="'+rr+'"/>';
+    for(var i=0;i<60;i++){ if(i%5===0) continue; var a=pol(r1,i*6), b=pol(r2,i*6);
+      s+='<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'" stroke="'+col+'" stroke-opacity="'+op+'" stroke-width="'+w+'"/>'; }
+    return s;
+  }
+  function hourBars(y,hMajor,hMinor,w,fill,edge){
+    var s='';
+    for(var i=0;i<12;i++){ var maj=(i%3===0), h=maj?hMajor:hMinor, ww=maj?w*1.35:w;
+      s+='<rect x="'+f1(50-ww/2)+'" y="'+y+'" width="'+f1(ww)+'" height="'+h+'" rx="0.4" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.3" transform="rotate('+(i*30)+' 50 50)"/>'; }
+    return s;
+  }
+  function secHand(col){
+    return '<g class="hhigh"><g id="hsec" class="hand"><line x1="50" y1="65" x2="50" y2="6" stroke="'+col+'" stroke-width="0.7" stroke-linecap="round"/>'+
+      '<circle cx="50" cy="62.5" r="2.2" fill="'+col+'"/><circle cx="50" cy="17" r="1.7" fill="none" stroke="'+col+'" stroke-width="0.6"/></g>';
+  }
+  function capHub(){
+    return '<circle cx="50" cy="50" r="3.6" fill="url(#gCap)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><circle cx="50" cy="50" r="1.3" fill="#2a1f14"/></g>';
+  }
+  function handsSteel(){
+    var E='stroke="rgba(0,0,0,0.55)" stroke-width="0.5" stroke-linejoin="round"';
+    return '<g class="hlow">'+
+      '<g id="hhour" class="hand"><path d="M50 21 L53.8 46 L50 56 L46.2 46 Z" fill="url(#gSteel)" '+E+'/><path d="M50 26.5 L52 44.5 L50 49.5 L48 44.5 Z" fill="#ffe2a0"/></g>'+
+      '<g id="hmin" class="hand"><path d="M50 6 L53.2 46 L50 56 L46.8 46 Z" fill="url(#gSteel)" '+E+'/><path d="M50 11.5 L51.8 44.5 L50 49.5 L48.2 44.5 Z" fill="#ffe2a0"/></g></g>'+
+      secHand('#ff8264')+capHub();
+  }
+  function buildAnalog(f){
+    var s=svgDefs();
+    if(f==='classic'){
+      s+='<circle cx="50" cy="50" r="47.3" fill="none" stroke="url(#gBrass)" stroke-width="1.7"/><circle cx="50" cy="50" r="46.1" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="0.5"/>'+
+         minuteTicks(43.6,45.4,'#efe7d6',0.6,0.38)+hourBars(4.4,7.6,5.2,1.7,'#f6eedd','rgba(0,0,0,0.5)')+handsSteel();
+    } else if(f==='sunburst'){
+      var i,a,b,c;
+      for(i=0;i<12;i++){ a=pol(25,i*30); b=pol(41.5,i*30); c=pol(44.6,i*30);
+        s+='<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'" stroke="rgba(0,0,0,0.5)" stroke-width="2"/>'+
+           '<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'" stroke="#e0b768" stroke-width="0.9"/>'+
+           '<circle cx="'+f1(c[0])+'" cy="'+f1(c[1])+'" r="'+((i%3===0)?3.5:2.6)+'" fill="url(#'+((i===0)?'gBallA':'gCap')+')" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/>';
+        a=pol(29,i*30+15); b=pol(37.5,i*30+15); c=pol(39.8,i*30+15);
+        s+='<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'" stroke="rgba(0,0,0,0.5)" stroke-width="1.5"/>'+
+           '<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(b[0])+'" y2="'+f1(b[1])+'" stroke="#e0b768" stroke-width="0.6"/>'+
+           '<rect x="'+f1(c[0]-1)+'" y="'+f1(c[1]-1)+'" width="2" height="2" fill="#e0b768" stroke="rgba(0,0,0,0.5)" stroke-width="0.25" transform="rotate('+(i*30+60)+' '+f1(c[0])+' '+f1(c[1])+')"/>';
+      }
+      s+='<circle cx="50" cy="50" r="24.2" fill="none" stroke="url(#gBrass)" stroke-width="1.3"/>'+handsSteel();
+    } else if(f==='ball'){
+      for(var k=0;k<12;k++){ var p=pol(41.5,k*30), big=(k%3===0);
+        s+='<circle cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="'+(big?3.4:2.5)+'" fill="url(#'+(k===0?'gBallA':'gBall')+')" stroke="rgba(0,0,0,0.45)" stroke-width="0.3"/>'; }
+      s+='<g class="hlow">'+
+         '<g id="hhour" class="hand"><rect x="48.3" y="24" width="3.4" height="33" rx="1.7" fill="url(#gSteel)" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/></g>'+
+         '<g id="hmin" class="hand"><rect x="48.8" y="9" width="2.4" height="48" rx="1.2" fill="url(#gSteel)" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/></g></g>'+
+         secHand('#ff8264')+'<circle cx="50" cy="50" r="3.8" fill="url(#gBall)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><circle cx="50" cy="50" r="1.2" fill="#ff8264"/></g>';
+    } else { // modern
+      for(var n=1;n<=12;n++){ var q=pol(35,n*30);
+        s+='<text x="'+f1(q[0])+'" y="'+f1(q[1]+2.5)+'" text-anchor="middle" font-size="7.4" font-weight="600" fill="#1b1b1f" font-family="Helvetica Neue,Helvetica,Arial,sans-serif">'+n+'</text>'; }
+      s+=minuteTicks(44,46.6,'#1b1b1f',0.75,0.34);
+      for(var m=0;m<12;m++){ var a1=pol(41.8,m*30), b1=pol(46.8,m*30); s+='<line x1="'+f1(a1[0])+'" y1="'+f1(a1[1])+'" x2="'+f1(b1[0])+'" y2="'+f1(b1[1])+'" stroke="#1b1b1f" stroke-width="0.9"/>'; }
+      s+='<g class="hlow">'+
+         '<g id="hhour" class="hand"><rect x="48.6" y="23" width="2.8" height="33" rx="0.9" fill="#1b1b1f"/></g>'+
+         '<g id="hmin" class="hand"><rect x="49" y="7" width="2" height="49" rx="0.8" fill="#1b1b1f"/></g></g>'+
+         secHand('#ff9d1c')+'<circle cx="50" cy="50" r="2.8" fill="#1b1b1f"/><circle cx="50" cy="50" r="1" fill="#ff9d1c"/></g>';
     }
-    el.ticks.innerHTML=s;
+    return s;
+  }
+  // 7-segment LED digit (amber), used by the LED face.
+  var SEG={a:'M3.5 2 L18.5 2 L20.5 4 L18.5 6 L3.5 6 L1.5 4 Z',g:'M3.5 18 L18.5 18 L20.5 20 L18.5 22 L3.5 22 L1.5 20 Z',d:'M3.5 34 L18.5 34 L20.5 36 L18.5 38 L3.5 38 L1.5 36 Z',
+    f:'M2 7 L4 9 L4 16 L2 18 L0 16 L0 9 Z',b:'M20 7 L22 9 L22 16 L20 18 L18 16 L18 9 Z',e:'M2 22 L4 24 L4 31 L2 33 L0 31 L0 24 Z',c:'M20 22 L22 24 L22 31 L20 33 L18 31 L18 24 Z'};
+  var SEGMAP={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+  function ledDigit(n){
+    var on=SEGMAP[n]||'', s='<svg class="ld" viewBox="-4 0 26.5 40" aria-hidden="true"><g transform="skewX(-5)">';
+    'abcdefg'.split('').forEach(function(k){ s+='<path d="'+SEG[k]+'" class="'+(on.indexOf(k)>=0?'on':'off')+'"/>'; });
+    return s+'</g></svg>';
+  }
+  var TF_KEY='', TF_DIG=[];
+  function buildTimeFace(f){
+    var h='';
+    if(f==='flip'){
+      var card='<div class="fc"><div class="h u"><span></span></div><div class="h l"><span></span></div><div class="h fu"><span></span></div><div class="h fb"><span></span></div></div>';
+      h='<div class="fl">'+card+card+'<div class="fcol"><i></i><i></i></div>'+card+card+'<div class="fap"></div></div>';
+    } else if(f==='digital'){
+      h='<div class="dg2"><span class="dh"></span><span class="dc">:</span><span class="dm"></span><span class="dap"></span></div><div class="ddate"></div>';
+    } else { // led
+      h='<div class="led"><span class="lh"></span><span class="lc"><i></i><i></i></span><span class="lm"></span><span class="lap"></span></div>';
+    }
+    el.timeface.innerHTML=h; TF_KEY=''; TF_DIG=[];
+  }
+  function flipSet(card,val,animate){
+    var u=card.querySelector('.u span'), l=card.querySelector('.l span'), fu=card.querySelector('.fu span'), fb=card.querySelector('.fb span');
+    var old=u.textContent;
+    if(!animate||old===''||old===val){ u.textContent=val; l.textContent=val; return; }
+    fu.textContent=old; fb.textContent=val; u.textContent=val;   // l keeps the old digit until the flap lands
+    card.classList.remove('go'); void card.offsetWidth; card.classList.add('go');
+    setTimeout(function(){ l.textContent=val; card.classList.remove('go'); }, 620);
+  }
+  function tickTimeFace(d){
+    var h=d.getHours(), m=d.getMinutes(), ap=h>=12?'PM':'AM', h12=h%12; if(h12===0) h12=12;
+    var hs=String(h12), ms=(m<10?'0':'')+m, key=hs+':'+ms+ap;
+    if(key===TF_KEY) return;
+    var first=(TF_KEY===''); TF_KEY=key;
+    var root=el.timeface;
+    if(FACE==='flip'){
+      var cards=root.querySelectorAll('.fc');
+      cards[0].style.display=(hs.length>1)?'':'none';
+      flipSet(cards[0],hs.length>1?hs.charAt(0):'',!first); flipSet(cards[1],hs.charAt(hs.length-1),!first);
+      flipSet(cards[2],ms.charAt(0),!first); flipSet(cards[3],ms.charAt(1),!first);
+      root.querySelector('.fap').textContent=ap;
+    } else if(FACE==='digital'){
+      root.querySelector('.dh').textContent=hs; root.querySelector('.dm').textContent=ms; root.querySelector('.dap').textContent=ap;
+      var dd=root.querySelector('.ddate'); try{ dd.textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}); }catch(e){ dd.textContent=''; }
+    } else if(FACE==='led'){
+      root.querySelector('.lh').innerHTML=(hs.length>1?ledDigit(+hs.charAt(0)):'<svg class="ld" viewBox="-4 0 26.5 40"></svg>')+ledDigit(+hs.charAt(hs.length-1));
+      root.querySelector('.lm').innerHTML=ledDigit(+ms.charAt(0))+ledDigit(+ms.charAt(1));
+      root.querySelector('.lap').textContent=ap;
+    }
+  }
+  function setFace(f){
+    if(FACES.indexOf(f)<0) f='classic';
+    if(f===FACE) return;
+    FACE=f;
+    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern');
+    FACES.forEach(function(x){ cl.toggle('face-'+x, x===f); });
+    cl.toggle('face-analog',analog); cl.toggle('face-time',!analog);
+    if(analog){
+      el.analog.innerHTML=buildAnalog(f); el.timeface.innerHTML='';
+      el.hHour=$('hhour'); el.hMin=$('hmin'); el.hSec=$('hsec');
+    } else {
+      el.analog.innerHTML=''; el.hHour=el.hMin=el.hSec=null; buildTimeFace(f);
+    }
+    tickClock();
+  }
+  function setShape(s){
+    if(SHAPES.indexOf(s)<0) s='square';
+    SHAPE=s; var cl=document.documentElement.classList;
+    SHAPES.forEach(function(x){ cl.toggle('shape-'+x, x===s); });
+    cl.toggle('shape-boxy', s==='square'||s==='rounded');
   }
   setInterval(function(){
     if(NP_RAW!=='cycle'||!current||!current.title||el.stage.classList.contains('hidden-hard')) return;
@@ -1496,6 +1689,7 @@
     if(el.hHour)el.hHour.setAttribute('transform','rotate('+ha.toFixed(2)+' 50 50)');
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
+    if(FACE==='flip'||FACE==='digital'||FACE==='led') tickTimeFace(d);
   }
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
@@ -1561,9 +1755,7 @@
       }, 1000);
     }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
-    // Clock hand style (default tapered blades vs rounded batons).
-    var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
-    document.documentElement.classList.toggle('clk-rounded', style==='rounded');
+    setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL||d.clockShape);
     // Album-art placeholder style — re-render the placeholder if one is currently showing.
     ART_STYLE = ARTSTYLE_FROM_URL || (d.artStyle==='vinyl' ? 'vinyl' : 'monogram');
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
@@ -1650,7 +1842,7 @@
     clockTimer = setInterval(tickClock, LITE ? 30000 : 1000);
   }
 
-  buildTicks(); renderMosaic([]); loadDisplayConfig();
+  setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);

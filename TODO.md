@@ -21,7 +21,10 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 
 ## Now Playing / clock
 - [x] Use background art on the clock screen (Clock Art setting + timed changes)
-- [~] Clock faces overhaul (branch claude/clock-faces): uplevel analog look, flip / digital / lounge styles, alternate shapes
+- [x] Clock faces overhaul: new Classic dial (brass bezel, frosted plate, steel/lume hands), Sunburst, Ball, Modern, Flip, Digital, LED
+- [x] Clock shapes: Square, Rounded Square, Circle, Arch, Hexagon (Clock Face / Clock Shape settings, per person)
+- [ ] Not yet seen on the real iPad: flip animation, frosted dial plate (backdrop blur), 7-segment LED
+- [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)
 
 ## Stats
