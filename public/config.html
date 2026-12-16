@@ -194,6 +194,13 @@
               <option value="aurora">Northern Lights</option>
               <option value="window">Window View</option>
             </optgroup>
+            <optgroup label="Patterns">
+              <option value="pat-xmas">Christmas Wrap</option>
+              <option value="pat-rock">Rock and Roll</option>
+              <option value="pat-shapes">Geometric Shapes</option>
+              <option value="pat-waves">Waves</option>
+              <option value="pat-plaid">Plaid</option>
+            </optgroup>
             <optgroup label="Plain">
               <option value="color">Solid Colour</option>
             </optgroup>
@@ -235,6 +242,27 @@
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>
             <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="row npPatOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Scroll Speed</label>
+          <select class="npPatSpeed">
+            <option value="still">Still</option>
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Scroll Direction</label>
+          <select class="npPatDir">
+            <option value="diag">Diagonal</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+            <option value="up">Up</option>
+            <option value="down">Down</option>
           </select>
         </div>
       </div>
@@ -340,6 +368,13 @@
               <option value="aurora">Northern Lights</option>
               <option value="window">Window View</option>
             </optgroup>
+            <optgroup label="Patterns">
+              <option value="pat-xmas">Christmas Wrap</option>
+              <option value="pat-rock">Rock and Roll</option>
+              <option value="pat-shapes">Geometric Shapes</option>
+              <option value="pat-waves">Waves</option>
+              <option value="pat-plaid">Plaid</option>
+            </optgroup>
             <optgroup label="Plain">
               <option value="color">Solid Colour</option>
             </optgroup>
@@ -381,6 +416,27 @@
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>
             <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="row amPatOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Scroll Speed</label>
+          <select class="amPatSpeed">
+            <option value="still">Still</option>
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Scroll Direction</label>
+          <select class="amPatDir">
+            <option value="diag">Diagonal</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+            <option value="up">Up</option>
+            <option value="down">Down</option>
           </select>
         </div>
       </div>
@@ -522,7 +578,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -608,7 +664,7 @@
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','fireside','aurora','window'], NPBG=['album','tiles','color'].concat(SCN), AMBG=['album','tiles','color'].concat(SCN);
+    var SCN=['xmas','fireside','aurora','window'], PATS=['pat-xmas','pat-rock','pat-shapes','pat-waves','pat-plaid'], NPBG=['album','tiles','color'].concat(SCN,PATS), AMBG=['album','tiles','color'].concat(SCN,PATS);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function showBg(){
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
@@ -617,6 +673,8 @@
       $('.artOpts',node).style.display=(d.clockFill!=='frosted')?'':'none';
       $('.npTileOpts',node).style.display=(d.npBackground==='tiles')?'':'none';
       $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
+      $('.npPatOpts',node).style.display=(PATS.indexOf(d.npBackground)>=0)?'':'none';
+      $('.amPatOpts',node).style.display=(PATS.indexOf(d.ambientBackground)>=0)?'':'none';
       $('.npXmasOpts',node).style.display=(SCN.indexOf(d.npBackground)>=0)?'':'none';
       $('.amXmasOpts',node).style.display=(SCN.indexOf(d.ambientBackground)>=0)?'':'none';
       $('.npSantaBox',node).style.display=(d.npBackground==='xmas'||d.npBackground==='aurora'||d.npBackground==='window')?'':'none';
@@ -636,6 +694,8 @@
       sel('.'+k+'XmasSnow',['off','light','normal','heavy'].indexOf(d[k+'XmasSnow'])>=0?d[k+'XmasSnow']:'normal',function(v){ d[k+'XmasSnow']=v; });
       sel('.'+k+'XmasSanta',['off','15','30','60'].indexOf(String(d[k+'XmasSanta']))>=0?String(d[k+'XmasSanta']):'off',function(v){ d[k+'XmasSanta']=v; });
       sel('.'+k+'XmasExtras',d[k+'XmasExtras']===false?'off':'on',function(v){ d[k+'XmasExtras']=(v!=='off'); });
+      sel('.'+k+'PatSpeed',['still','slow','normal','fast'].indexOf(d[k+'PatSpeed'])>=0?d[k+'PatSpeed']:'normal',function(v){ d[k+'PatSpeed']=v; });
+      sel('.'+k+'PatDir',['diag','left','right','up','down'].indexOf(d[k+'PatDir'])>=0?d[k+'PatDir']:'diag',function(v){ d[k+'PatDir']=v; });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
     });
     showBg();

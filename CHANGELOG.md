@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Pattern backgrounds (new "Patterns" group in Screen Background): Christmas
+  Wrap, Rock and Roll, Geometric Shapes, Waves and Plaid. Code-drawn seamless
+  tiles that scroll like animated wrapping paper, with Scroll Speed
+  (Still/Slow/Normal/Fast) and Scroll Direction options per screen. The tile is
+  painted once and slid by a CSS transform, so there is no per-frame drawing.
+  Code lives in public/scenes/patterns.js; the server now serves /scenes/*.js.
 - Players per profile: Settings lists every Plex player a person has played from
   (found automatically). Tick the ones to follow and order them; if two are
   playing at once, playing beats paused, then the higher one wins. None ticked
