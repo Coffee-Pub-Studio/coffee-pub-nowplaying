@@ -80,7 +80,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'framed', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -106,7 +106,11 @@ function normalizeDisplay(d) {
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
     out.npBackground = ['album', 'color', 'tiles', 'xmas', 'fireside', 'aurora', 'window'].includes(d.npBackground) ? d.npBackground : 'album';
-    out.ambientBackground = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora', 'window'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
+    // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.
+    const amBg = ['framed', 'album', 'tiles', 'color', 'xmas', 'fireside', 'aurora', 'window'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
+    out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
     out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     out.clockShape = ['square', 'rounded', 'circle', 'arch', 'hex'].includes(d.clockShape) ? d.clockShape : 'square';

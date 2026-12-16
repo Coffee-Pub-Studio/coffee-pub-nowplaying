@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Album tiles in the clock are now a clock setting, not a background.** "Album Tiles in a Frame" is gone from Screen Background. Clock & Stats → Presentation has a new **Clock Fill** (Album Tiles / Frosted Glass), with Clock Art, Change Clock Art, Clock tiles and the overlay shown under it when Album Tiles is picked. So the tiled clock now works over any background. Saved settings move over on their own: the old framed background becomes Blurred Album + Album Tiles, and every other background keeps its frosted clock. The remote overlay has a Clock Fill button too.
+
 ### Fixed
 - Image builds no longer fail on Docker Hub rate limits (429): QEMU binfmt,
   BuildKit and the node:20-alpine base image are pulled from Google's
