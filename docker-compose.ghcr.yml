@@ -20,6 +20,7 @@ services:
     image: ghcr.io/coffee-pub-studio/coffee-pub-nowplaying:latest
     container_name: coffee-pub-nowplaying
     restart: unless-stopped
+    network_mode: bridge   # QNAP Container Station: needed so other hosts (e.g. the nginx proxy) can reach the published port
     ports:
       - "8099:8097"   # host 8099 (8097 was already in use on this QNAP)
     volumes:

@@ -17,6 +17,7 @@ services:
     image: node:20-alpine
     container_name: plex-nowplaying
     restart: unless-stopped
+    network_mode: bridge   # QNAP Container Station: needed so other hosts (e.g. the nginx proxy) can reach the published port
     working_dir: /config
     command: node server.js
     ports:
