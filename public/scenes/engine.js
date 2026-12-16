@@ -33,7 +33,7 @@
       var n = n0, sp = (150 + R() * 70) * size, ring = R() < 0.3;
       for (var i = 0; i < n; i++) {
         var a = (i / n) * 6.283 + R() * 0.2, v = ring ? sp : sp * (0.35 + 0.65 * Math.sqrt(R()));
-        sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 2.2 + R() * 1.2, c: (col2 && i % 3 === 0) ? col2 : col, tw: R() * 6.3 });
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 2.6 + R() * 1.2, c: (col2 && i % 3 === 0) ? col2 : col, tw: R() * 6.3 });
       }
       sparks.push({ x: x, y: y, vx: 0, vy: 0, age: 0, life: 1.1, c: col, big: true });
     }
@@ -56,7 +56,7 @@
         var q = p.age / p.life, sp = sprite(p.c, 1);
         if (p.big) { c.globalAlpha = 0.45 * (1 - q); z = 240 * size; c.drawImage(sp, p.x - z / 2, p.y - z / 2, z, z); continue; }
         var drag = Math.pow(0.35, dt); p.vx *= drag; p.vy = p.vy * drag + 28 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-        var a = (1 - q) * (1 - q) * (q > 0.55 ? 0.65 + 0.35 * Math.sin(t * 9 + p.tw) : 1);
+        var a = Math.pow(1 - q, 1.3) * (q > 0.55 ? 0.65 + 0.35 * Math.sin(t * 9 + p.tw) : 1);
         c.globalAlpha = a; z = 14 * size; c.drawImage(sp, p.x - z / 2, p.y - z / 2, z, z);
         c.globalAlpha = a; z = 5 * size; c.drawImage(gs, p.x - z / 2, p.y - z / 2, z, z);
       }

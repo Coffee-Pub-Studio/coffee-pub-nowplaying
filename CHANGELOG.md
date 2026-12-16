@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Holiday backgrounds (new "Holidays" group in Screen Background): New Year's
+  Eve (skyline at midnight, fireworks, gold swags, champagne), Birthday
+  (bunting, bobbing balloons, cake with flickering candles, confetti),
+  Valentine's Day (heart lights, rising hearts, roses, candles), St Patrick's
+  Day (green hills, rainbow, pot of gold, drifting shamrocks), Easter (meadow,
+  painted eggs, basket, butterflies, a bunny hopping past), 4th of July
+  (red/white/blue fireworks over a lake, waving flag, bunting fans),
+  Thanksgiving (harvest fields at sunset, falling leaves, geese, pumpkins,
+  cornucopia) and Halloween (full moon, haunted house, jack-o'-lanterns, bats,
+  dangling spider, fog). Code-drawn, gentle motion, dark open centre; each in
+  public/scenes/<id>.js.
 - Ambient backgrounds (new "Ambient" group in Screen Background): Neon Swirl,
   Psychedelic, Retro Groove, Lava Lamp and Liquid Light. Slow psychedelic
   swirls, contour blobs, pastel 70s waves, rising lava-lamp wax and a calm

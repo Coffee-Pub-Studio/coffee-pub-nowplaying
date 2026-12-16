@@ -5,6 +5,15 @@
 (function (root) {
   var SCENES = [
     // { id: 'my-scene', label: 'My Scene', group: 'Holidays' },  // file defaults to the id; set file: 'x' to share one
+    // Holidays
+    { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
+    { id: 'birthday', label: 'Birthday', group: 'Holidays' },
+    { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
+    { id: 'stpatrick', label: 'St Patrick\u2019s Day', group: 'Holidays' },
+    { id: 'easter', label: 'Easter', group: 'Holidays' },
+    { id: 'july4', label: '4th of July', group: 'Holidays' },
+    { id: 'thanksgiving', label: 'Thanksgiving', group: 'Holidays' },
+    { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'amb-neon', label: 'Neon Swirl', group: 'Ambient', file: 'ambient' },
     { id: 'amb-psyche', label: 'Psychedelic', group: 'Ambient', file: 'ambient' },
     { id: 'amb-groove', label: 'Retro Groove', group: 'Ambient', file: 'ambient' },
