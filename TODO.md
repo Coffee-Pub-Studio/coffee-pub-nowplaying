@@ -9,7 +9,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 8-track tape
 - [x] CD
 - [x] Zune (random shell colour; bronze chrome on brown/orange)
-- [~] Phone (Plexamp-style music screen, no buttons) — built, awaiting feedback
+- [x] Phone (Plexamp-style music screen, no buttons)
 - [x] Drop shadows under clock-face elements
 - [x] Drop shadow under the record needle arm
 - [x] Option: randomly choose Now Playing type (new one each song)
@@ -20,17 +20,16 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - Not yet verified against real Plex data
 
 ## Now Playing / clock
-- [ ] Use background art on the clock screen if available
-- [ ] Clean up clock view
-- [ ] Add digital clock view
+- [x] Use background art on the clock screen (Clock Art setting + timed changes)
+- [~] Clock faces overhaul (branch claude/clock-faces): uplevel analog look, flip / digital / lounge styles, alternate shapes
 - [x] Full screen clock (Clock & Stats View: Clock Only)
 
 ## Stats
-- [ ] Revisit all stats screens (breaks when "last played" shows; further tweaks; vertical layout unchecked)
+- [x] Revisit all stats screens (verified on the real server)
 - [x] Stats on/off (Clock & Stats View: Clock Only hides stats)
 
 ## Bugs
-- [~] Star ratings never show — added a lookup on the track itself when the session list omits it; needs checking on the real server (ratings are per Plex account, so another person's ratings won't be visible with the owner's token)
+- [x] Star ratings now show (verified on the real server)
 
 ## Polish done
 - [x] Clock Art setting (Most Played / Recently Played / Random from Library), reshuffled each time the clock appears
