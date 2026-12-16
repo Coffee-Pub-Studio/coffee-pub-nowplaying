@@ -74,7 +74,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', clockArt: 'top', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -93,6 +93,7 @@ function normalizeDisplay(d) {
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
+    out.clockArt = (d.clockArt === 'recent' || d.clockArt === 'library') ? d.clockArt : 'top';
     if (Array.isArray(d.npCyclePool)) {
       const pool = NP_CYCLE_STYLES.filter(function (s) { return d.npCyclePool.indexOf(s) >= 0; });
       out.npCyclePool = pool.length ? pool : NP_CYCLE_STYLES.slice();
@@ -395,6 +396,26 @@ async function fillDurations(keyCounts) {
 }
 function topFromMap(map, n) { return Object.values(map).sort((a, b) => b.count - a.count).slice(0, n); }
 
+// A handful of random album covers from the music library (for the "random from library" clock art).
+async function randomLibraryThumbs() {
+  try {
+    const secRes = await plexFetch('/library/sections');
+    const secs = (((await secRes.json()).MediaContainer || {}).Directory || []).filter((s) => s.type === 'artist');
+    const out = [];
+    for (const s of secs.slice(0, 3)) {
+      const base = `/library/sections/${encodeURIComponent(s.key)}/albums`;
+      const head = await (await plexFetch(`${base}?X-Plex-Container-Start=0&X-Plex-Container-Size=0`)).json();
+      const total = (head.MediaContainer || {}).totalSize || 0;
+      for (let i = 0; i < 3 && total > 0; i++) {
+        const start = Math.floor(Math.random() * Math.max(1, total - 20));
+        const page = await (await plexFetch(`${base}?X-Plex-Container-Start=${start}&X-Plex-Container-Size=20`)).json();
+        for (const a of ((page.MediaContainer || {}).Metadata || [])) if (a.thumb) out.push(a.thumb);
+      }
+    }
+    return out;
+  } catch (e) { return []; }
+}
+
 async function refreshStatsFor(userId) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
@@ -406,6 +427,7 @@ async function refreshStatsFor(userId) {
     const heat = new Array(168).fill(0), daily = new Array(30).fill(0), todayIdx = Math.floor(Date.now() / 86400000);
     let totalPlays = 0, sumDur = 0, fetched = 0;
     const keyCounts = new Map();
+    const recentAlbums = new Map();   // newest first, one entry per album
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
       const res = await plexFetch(
@@ -439,6 +461,7 @@ async function refreshStatsFor(userId) {
         const alKey = e.parentRatingKey || (artist + '|' + album);
         const al = albums[alKey] || (albums[alKey] = { album, artist, thumb: e.parentThumb || e.grandparentThumb || '', count: 0 });
         al.count++;
+        if (recentAlbums.size < 60 && !recentAlbums.has(alKey)) { const th = e.parentThumb || e.thumb || e.grandparentThumb; if (th) recentAlbums.set(alKey, th); }
         if (!al.thumb && (e.parentThumb || e.thumb)) al.thumb = e.parentThumb || e.thumb;
       }
       const total = mc.totalSize || list.length;
@@ -454,12 +477,18 @@ async function refreshStatsFor(userId) {
     const top10 = topFromMap(artists, 10).reduce((a, x) => a + x.count, 0);
     const top10Share = fetched > 0 ? top10 / fetched : 0;
     const hours = estMs > 0 ? Math.round(estMs / 3600000) : null;
+    const libraryThumbs = await randomLibraryThumbs();
     r.stats = {
       ready: true, timeframe: 'all-time',
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
       topAlbums: topFromMap(albums, TOP_N),
       mosaic: topFromMap(albums, 25).map((a) => a.thumb).filter(Boolean).slice(0, 25),
+      mosaicPools: {
+        top: topFromMap(albums, 60).map((a) => a.thumb).filter(Boolean),
+        recent: [...recentAlbums.values()],
+        library: libraryThumbs,
+      },
       totals: { plays: totalPlays, hours, artists: Object.keys(artists).length, top10Share },
       activity: { heat, daily, dailyEnd: todayIdx },
       updatedAt: Date.now(),

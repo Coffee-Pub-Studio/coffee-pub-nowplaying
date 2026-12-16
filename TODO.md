@@ -35,6 +35,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [~] Star ratings never show — added a lookup on the track itself when the session list omits it; needs checking on the real server (ratings are per Plex account, so another person's ratings won't be visible with the owner's token)
 
 ## Polish done
+- [x] Clock Art setting (Most Played / Recently Played / Random from Library), reshuffled each time the clock appears
 - [x] By Era: each style has an enabled box plus from/to years; anything uncovered shows the album cover
 - [x] Smooth crossfade when the Now Playing style changes
 - [x] Cassette "C" value = track minutes (6:12 → C06)

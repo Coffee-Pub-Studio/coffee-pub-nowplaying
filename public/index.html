@@ -1328,7 +1328,7 @@
         statTree(el.topArtists,(s.topArtists||[]).slice(0,10),'artist');
         statTree(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
         statTree(el.topAlbums,(s.topAlbums||[]).slice(0,10),'album');
-        lastMosaic = s.mosaic || []; renderMosaic(lastMosaic);
+        MOSAIC_POOLS = s.mosaicPools || {}; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
         setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
@@ -1356,7 +1356,7 @@
 
   // ---- screen switches ----
   function showStage(){el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');}
-  function showAmbient(){el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');}
+  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();}
   function setStatus(text){ var t=el.pausetag; if(text){ t.textContent=text; t.classList.add('show'); } else { t.classList.remove('show'); } }
   function showPauseTag(on){ setStatus(on?'Paused':''); }
 
@@ -1441,6 +1441,13 @@
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
   }
+  // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
+  var CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
+  function reshuffleMosaic(){
+    var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
+    var a=pool.slice(); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
+    lastMosaic=a.slice(0,25); renderMosaic(lastMosaic);
+  }
   function renderMosaic(list){
     if(!el.mosaic)return;
     el.mosaic.style.gridTemplateColumns='repeat('+GRID+',1fr)';
@@ -1467,7 +1474,8 @@
     d=d||{};
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
-    renderMosaic(lastMosaic);
+    var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
+    if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     // Clock hand style (default tapered blades vs rounded batons).
     var style = STYLE_FROM_URL || (d.clockStyle==='rounded' ? 'rounded' : 'default');
     document.documentElement.classList.toggle('clk-rounded', style==='rounded');
