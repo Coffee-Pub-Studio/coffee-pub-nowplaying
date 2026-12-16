@@ -49,7 +49,9 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Separate views per mode (per person): Now Playing View and Clock & Stats View settings
   - Now Playing: Album Art and Track Details / Album Art Only / Track Details Only
   - Clock/Stats: Clock and Stats / Clock Only / Stats Only
-- [ ] Clean up and group the rest of the settings
+- [x] Settings regrouped into sections (Person & Plex, Now Playing, Clock & Stats, Weather, Behaviour) with a person switcher
+- [x] Layered views: each mode has a Background (Blurred Album, Sliding Tiles, Solid Colour; Clock also Album Tiles in a Frame) under a Presentation layer
+- [ ] Future backgrounds: band image, custom photo library; reserved notifications layer (no UI yet)
 
 ## Platform / security
 - [x] Set up external access (nowplaying.coffeepub.live via nginx proxy manager, https)

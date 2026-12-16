@@ -54,6 +54,11 @@
   #status.ok{color:#43c164;} #status.err{color:var(--danger);}
   .hint{background:rgba(240,180,41,.08);border:1px solid rgba(240,180,41,.25);border-radius:10px;padding:10px 12px;
         font-size:13px;color:var(--muted);margin-bottom:16px;}
+  .sec{margin-bottom:6px;}
+  .sh{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);}
+  .sh.first{margin-top:0;padding-top:0;border-top:none;}
+  .topbar{position:sticky;top:0;z-index:5;background:var(--panel);}
+  input[type=color]{width:100%;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;}
   .def-tag{font-size:11px;color:var(--accent);border:1px solid rgba(240,180,41,.4);border-radius:999px;padding:2px 8px;font-weight:700;letter-spacing:.04em;}
 </style>
 </head>
@@ -61,16 +66,27 @@
 <div class="wrap">
   <h1><img src="/brand/mark-dark.svg" alt="" style="height:1.1em;width:1.1em;vertical-align:-0.15em;margin-right:10px">Now Playing <span class="dot">·</span> Settings</h1>
   <div id="who" class="dim" style="margin:-6px 0 10px;display:none"><span id="whoTxt"></span> · <a href="#" id="signout" style="color:var(--accent)">Sign out</a></div>
-  <div class="sub">One install, one Plex token — add a person for each frame. Each frame opens its own link.</div>
 
   <div id="persistHint" class="hint" style="display:none">
     ⚠️ No <code>DATA_DIR</code> is set, so changes here won't survive a container restart. Set <code>DATA_DIR=/config</code> to persist.
   </div>
 
-  <h2>People / Frames</h2>
-  <div id="users"></div>
-  <button class="btn" id="addUser">+ Add a person</button>
-  <div class="dim" style="margin-top:14px">Clock &amp; display settings are per person — each frame uses its own. Orientation is set on the Pi itself (see KIOSK.md).</div>
+  <div class="card topbar">
+    <div class="row" style="align-items:flex-end">
+      <div class="f"><label class="lbl">Editing settings for</label><select id="person"></select></div>
+      <div style="display:flex;gap:8px;align-items:center" id="adminBtns">
+        <button class="btn" id="addUser" type="button">+ Add person</button>
+        <button class="btn danger" id="removeUser" type="button">Remove</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;margin-top:12px;flex-wrap:wrap">
+      <label class="chk" id="defBox"><input type="checkbox" id="isDef"> <span>Default frame</span></label>
+      <div class="urlbar" style="flex:1 1 280px;margin-top:0"><code id="frameurl">—</code><button class="btn ghost" id="copy" type="button">Copy link</button></div>
+    </div>
+  </div>
+
+  <div id="sections"></div>
+  <div class="dim" style="margin-top:6px">Every setting here belongs to the person selected above — each frame uses its own. Orientation is set on the Pi itself (see KIOSK.md).</div>
 </div>
 
 <div class="bar"><div class="inner">
@@ -78,38 +94,65 @@
   <button class="btn primary" id="save">Save settings</button>
 </div></div>
 
-<template id="userTpl">
-  <div class="card user">
-    <div class="cardhead">
-      <span class="nm">Person</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <label class="chk"><input type="radio" name="defaultUser" class="isdef"> <span>Default</span></label>
-        <button class="btn danger remove">Remove</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="Dad"></div>
-      <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="Drowbe"></div>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)"></div>
-      <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
-    </div>
+<template id="secTpl">
+<div class="sections">
 
-    <div class="row pwrow" style="margin-top:12px">
-      <div class="f pwcur" style="display:none"><label class="lbl">Current password</label><input type="password" class="pwCurrent" autocomplete="current-password"></div>
-      <div class="f"><label class="lbl pwlbl">Sign-in password (min 8 characters)</label><input type="password" class="pwNew" autocomplete="new-password" placeholder="new password"></div>
-      <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
-    </div>
-    <div class="dim pwmsg" style="margin-top:4px"></div>
-
-    <div class="row" style="margin-top:12px;margin-bottom:12px">
-      <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
-    </div>
-
-    <div class="dispbox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-      <div style="font-size:15px;font-weight:700;color:var(--fg,#f2f2f2);margin-bottom:12px">Now Playing</div>
+  <section class="sec">
+    <h2>Person &amp; Plex</h2>
+    <div class="card">
       <div class="row">
+        <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="Dad"></div>
+        <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="Drowbe"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)"></div>
+        <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
+      </div>
+      <div class="row pwrow" style="margin-top:12px">
+        <div class="f pwcur" style="display:none"><label class="lbl">Current password</label><input type="password" class="pwCurrent" autocomplete="current-password"></div>
+        <div class="f"><label class="lbl pwlbl">Sign-in password (min 8 characters)</label><input type="password" class="pwNew" autocomplete="new-password" placeholder="new password"></div>
+        <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
+      </div>
+      <div class="dim pwmsg" style="margin-top:4px"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Now Playing</h2>
+    <div class="card">
+      <div class="sh first">Background</div>
+      <div class="row">
+        <div class="f">
+          <label class="lbl">Background</label>
+          <select class="npBg">
+            <option value="album">Blurred Album</option>
+            <option value="tiles">Sliding Tiles</option>
+            <option value="color">Solid Colour</option>
+          </select>
+        </div>
+        <div class="f npBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor1"></div>
+      </div>
+
+      <div class="sh">Presentation</div>
+      <div class="row">
+        <div class="f">
+          <label class="lbl">Now Playing View</label>
+          <select class="npView">
+            <option value="both">Album Art and Track Details</option>
+            <option value="art">Album Art Only</option>
+            <option value="details">Track Details Only</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Layout</label>
+          <select class="layout">
+            <option value="auto">Auto — follow the screen shape</option>
+            <option value="horizontal">Horizontal — side by side</option>
+            <option value="vertical">Vertical — stacked</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Now Playing Style</label>
           <select class="npStyle">
@@ -149,28 +192,69 @@
         <label class="lbl">Eras (leave a year blank for open-ended; anything not covered shows the album cover)</label>
         <div class="eras" style="display:grid;grid-template-columns:26px 1fr 90px 14px 90px;gap:8px 10px;align-items:center;margin-top:6px"></div>
       </div>
-      <div class="row" style="margin-top:12px">
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Clock &amp; Stats</h2>
+    <div class="card">
+      <div class="sh first">Background</div>
+      <div class="row">
         <div class="f">
-          <label class="lbl">Now Playing View</label>
-          <select class="npView">
-            <option value="both">Album Art and Track Details</option>
-            <option value="art">Album Art Only</option>
-            <option value="details">Track Details Only</option>
+          <label class="lbl">Background</label>
+          <select class="amBg">
+            <option value="framed">Album Tiles in a Frame</option>
+            <option value="album">Blurred Album</option>
+            <option value="tiles">Sliding Tiles</option>
+            <option value="color">Solid Colour</option>
+          </select>
+        </div>
+        <div class="f amBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor2"></div>
+      </div>
+      <div class="row artOpts" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Clock Art</label>
+          <select class="clockArt">
+            <option value="top">Most Played</option>
+            <option value="recent">Recently Played</option>
+            <option value="library">Random from Library</option>
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Layout</label>
-          <select class="layout">
-            <option value="auto">Auto — follow the screen shape</option>
-            <option value="horizontal">Horizontal — side by side</option>
-            <option value="vertical">Vertical — stacked</option>
+          <label class="lbl">Change Clock Art</label>
+          <select class="clockArtMins">
+            <option value="0">Never</option>
+            <option value="1">1 Min</option>
+            <option value="5">5 Min</option>
+            <option value="10">10 Min</option>
+            <option value="15">15 Min</option>
+            <option value="30">30 Min</option>
+            <option value="45">45 Min</option>
+            <option value="60">60 Min</option>
           </select>
         </div>
       </div>
-    </div>
+      <div class="row framedOpts" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Clock tiles</label>
+          <select class="tiles">
+            <option value="0">None — no album art</option>
+            <option value="1">Single cover</option>
+            <option value="9">3 × 3 — 9 covers</option>
+            <option value="25">5 × 5 — 25 covers</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 120px">
+          <label class="lbl">Overlay colour</label>
+          <input type="color" class="overlayColor">
+        </div>
+        <div class="f">
+          <label class="lbl">Overlay dimming (<span class="overlayPct">50</span>%)</label>
+          <input type="range" class="overlayOpacity" min="0" max="100" step="1">
+        </div>
+      </div>
 
-    <div class="dispbox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
-      <div style="font-size:15px;font-weight:700;color:var(--fg,#f2f2f2);margin-bottom:12px">Clock &amp; Stats</div>
+      <div class="sh">Presentation</div>
       <div class="row">
         <div class="f">
           <label class="lbl">Clock &amp; Stats View</label>
@@ -178,35 +262,8 @@
             <option value="both">Clock and Stats</option>
             <option value="clock">Clock Only</option>
             <option value="stats">Stats Only</option>
-            <option value="saver">Screensaver — Sliding Tiles</option>
           </select>
         </div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause Grace</label>
-          <input type="number" class="grace" min="0" max="600" step="1">
-        </div>
-      </div>
-    <div class="weatherbox" style="border-top:none;padding-top:0">
-      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
-      <div class="wfields" style="display:none;margin-top:12px">
-        <div class="row">
-          <div class="f">
-            <label class="lbl">Location</label>
-            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn">Search</button></div>
-            <div class="geo-results"></div>
-          </div>
-          <div class="f" style="flex:0 0 150px">
-            <label class="lbl">Units</label>
-            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
-          </div>
-        </div>
-        <div class="muted wcurrent" style="margin-top:8px"></div>
-      </div>
-    </div>
-
-      <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Clock Face</label>
           <select class="clockFace">
@@ -233,207 +290,205 @@
             <option value="hex">Hexagon</option>
           </select>
         </div>
-        <div class="f">
-          <label class="lbl">Clock Art</label>
-          <select class="clockArt">
-            <option value="top">Most Played</option>
-            <option value="recent">Recently Played</option>
-            <option value="library">Random from Library</option>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Change Clock Art</label>
-          <select class="clockArtMins">
-            <option value="0">Never</option>
-            <option value="1">1 Min</option>
-            <option value="5">5 Min</option>
-            <option value="10">10 Min</option>
-            <option value="15">15 Min</option>
-            <option value="30">30 Min</option>
-            <option value="45">45 Min</option>
-            <option value="60">60 Min</option>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Clock tiles (paused screen)</label>
-          <select class="tiles">
-            <option value="0">None — no album art</option>
-            <option value="1">Single cover</option>
-            <option value="9">3 × 3 — 9 covers</option>
-            <option value="25">5 × 5 — 25 covers</option>
-          </select>
-        </div>
-        <div class="f" style="flex:0 0 120px">
-          <label class="lbl">Overlay colour</label>
-          <input type="color" class="overlayColor">
-        </div>
-        <div class="f">
-          <label class="lbl">Overlay dimming (<span class="overlayPct">50</span>%)</label>
-          <input type="range" class="overlayOpacity" min="0" max="100" step="1">
-        </div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <div class="f" style="flex:0 0 220px">
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 0 240px">
           <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
           <input type="number" class="statsRotate" min="0" max="120" step="1">
         </div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <div class="f" style="display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap">
-          <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on the clock screen</label>
-        </div>
+        <div class="f"><label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label></div>
       </div>
     </div>
+  </section>
 
-    <div class="urlbar"><code class="frameurl">—</code><button class="btn ghost copy">Copy link</button></div>
-  </div>
+  <section class="sec">
+    <h2>Weather</h2>
+    <div class="card">
+      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
+      <div class="wfields" style="display:none;margin-top:12px">
+        <div class="row">
+          <div class="f">
+            <label class="lbl">Location</label>
+            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn" type="button">Search</button></div>
+            <div class="geo-results"></div>
+          </div>
+          <div class="f" style="flex:0 0 150px">
+            <label class="lbl">Units</label>
+            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
+          </div>
+        </div>
+        <div class="muted wcurrent" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Behaviour</h2>
+    <div class="card">
+      <div class="row" style="align-items:flex-end">
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Pause Grace (seconds)</label>
+          <input type="number" class="grace" min="0" max="600" step="1">
+        </div>
+        <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+      </div>
+    </div>
+  </section>
+
+</div>
 </template>
 
 <script>
 (function(){
   'use strict';
   var $=function(s,r){return (r||document).querySelector(s);};
-  var usersEl=$('#users'), tpl=$('#userTpl'), statusEl=$('#status');
+  var secEl=$('#sections'), tpl=$('#secTpl'), statusEl=$('#status'), personSel=$('#person');
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockStyle:'default',clockArt:'top',clockArtMins:0,npView:'both',ambientView:'both',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
-  var state={ users:[], defaultUserId:null, display:Object.assign({},DEF_DISPLAY), canPersist:true };
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var state={ users:[], sel:0, defaultRef:null, canPersist:true };
+  var ME={role:'admin',user:'admin'};
 
   function setStatus(msg,cls){ statusEl.textContent=msg; statusEl.className=cls||''; }
   function slug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'user'; }
-
-  function frameUrl(u){
-    var id=u.id||slug(u.label||u.plexUsername);
-    // Just the person — grace, lite, tiles and overlay all come from saved settings.
-    var url=location.origin+'/?user='+encodeURIComponent(id);
-    return url;
-  }
-
-  var ME={role:'admin',user:'admin'};
-  function render(){
-    usersEl.innerHTML='';
-    state.users.forEach(function(u,idx){
-      var node=tpl.content.firstElementChild.cloneNode(true);
-      $('.nm',node).textContent=u.label||u.plexUsername||'Person';
-      $('.label',node).value=u.label||'';
-      $('.plexUsername',node).value=u.plexUsername||'';
-      $('.playerName',node).value=u.playerName||'';
-      $('.accountId',node).value=u.accountId||'';
-      $('.accountId',node).addEventListener('input',function(e){ u.accountId=e.target.value.trim(); });
-      var isDef=(state.defaultUserId? state.defaultUserId===u.id : idx===0);
-      $('.isdef',node).checked=isDef;
-      var w=u.weather||{};
-      $('.wenabled',node).checked=!!w.enabled;
-      $('.wunit',node).value=w.unit||'fahrenheit';
-      var wfields=$('.wfields',node); wfields.style.display=w.enabled?'':'none';
-      updateWCurrent(node,u);
-      updateUrl(node,u);
-
-      $('.label',node).addEventListener('input',function(e){ u.label=e.target.value; $('.nm',node).textContent=u.label||u.plexUsername||'Person'; updateUrl(node,u); });
-      $('.plexUsername',node).addEventListener('input',function(e){ u.plexUsername=e.target.value.trim(); });
-      $('.playerName',node).addEventListener('input',function(e){ u.playerName=e.target.value.trim(); });
-      $('.isdef',node).addEventListener('change',function(){ state.defaultUserId=u.id||null; if(!u.id)u._wantDefault=true; state.users.forEach(function(x){x._wantDefault=false;}); u._wantDefault=true; });
-      $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; u.weather=w; wfields.style.display=w.enabled?'':'none'; });
-      $('.wunit',node).addEventListener('change',function(e){ w.unit=e.target.value; u.weather=w; });
-      $('.remove',node).addEventListener('click',function(){ state.users.splice(idx,1); render(); });
-      $('.copy',node).addEventListener('click',function(){ navigator.clipboard&&navigator.clipboard.writeText(frameUrl(u)); setStatus('Link copied','ok'); });
-      $('.wsearchbtn',node).addEventListener('click',function(){ doGeo(node,u); });
-      $('.wsearch',node).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();doGeo(node,u);} });
-
-      // Per-person display settings
-      u.display=u.display||Object.assign({},DEF_DISPLAY);
-      var d=u.display;
-      $('.grace',node).value=Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000);
-      $('.lite',node).checked=!!d.lite;
-      var CF=['classic','sunburst','ball','modern','flip','digital','led'], CS=['square','rounded','circle','arch','hex'];
-      $('.clockFace',node).value=CF.indexOf(d.clockFace)>=0?d.clockFace:'classic';
-      $('.clockShape',node).value=CS.indexOf(d.clockShape)>=0?d.clockShape:'square';
-      $('.artStyle',node).value=d.artStyle==='vinyl'?'vinyl':'monogram';
-      $('.npStyle',node).value=(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard';
-      $('.npCycle',node).value=(d.npCycleSecs!=null?d.npCycleSecs:60);
-      if(!Array.isArray(d.npCyclePool)||!d.npCyclePool.length) d.npCyclePool=NP_CYCLE_LIST.map(function(x){return x[0];});
-      var cp=$('.cpool',node); cp.innerHTML='';
-      NP_CYCLE_LIST.forEach(function(x){
-        var lb=document.createElement('label'); lb.className='chk';
-        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=d.npCyclePool.indexOf(x[0])>=0;
-        cb.addEventListener('change',function(){
-          var on=NP_CYCLE_LIST.map(function(y){return y[0];}).filter(function(k){ return k===x[0]?cb.checked:d.npCyclePool.indexOf(k)>=0; });
-          if(!on.length){ cb.checked=true; return; }   // keep at least one style
-          d.npCyclePool=on;
-        });
-        lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+x[1])); cp.appendChild(lb);
-      });
-      // eras: enabled box, style name, from-year, to-year
-      var eraNames={}; NP_CYCLE_LIST.forEach(function(x){ eraNames[x[0]]=x[1]; });
-      if(!Array.isArray(d.npEras)||!d.npEras.length) d.npEras=NP_ERA_DEFAULTS.map(function(e){ return {style:e.style,enabled:e.enabled,from:e.from,to:e.to}; });
-      var eg=$('.eras',node); eg.innerHTML='';
-      d.npEras.forEach(function(er){
-        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!er.enabled;
-        cb.addEventListener('change',function(){ er.enabled=cb.checked; });
-        var nm=document.createElement('span'); nm.textContent=eraNames[er.style]||er.style;
-        function yr(key,ph){ var i=document.createElement('input'); i.type='number'; i.min=1800; i.max=2200; i.placeholder=ph; i.value=er[key]==null?'':er[key];
-          i.addEventListener('input',function(){ var n=parseInt(i.value,10); er[key]=isFinite(n)?n:null; }); return i; }
-        var dash=document.createElement('span'); dash.textContent='–'; dash.style.textAlign='center';
-        eg.appendChild(cb); eg.appendChild(nm); eg.appendChild(yr('from','from')); eg.appendChild(dash); eg.appendChild(yr('to','to'));
-      });
-      function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; } showCycle();
-      $('.clockArt',node).value=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
-      $('.npView',node).value=(d.npView==='art'||d.npView==='details')?d.npView:'both';
-      $('.ambientView',node).value=(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='saver')?d.ambientView:'both';
-      $('.clockArtMins',node).value=String([0,1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0);
-      $('.tiles',node).value=String(d.tiles===0?0:(d.tiles||9));
-      $('.layout',node).value=(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto';
-      $('.statsRotate',node).value=(d.statsRotateSec!=null?d.statsRotateSec:12);
-      $('.showDigital',node).checked=d.showDigital!==false;
-      $('.showDigital',node).addEventListener('change',function(e){ d.showDigital=e.target.checked; });
-      $('.overlayColor',node).value=d.overlayColor||'#000000';
-      var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
-      $('.overlayOpacity',node).value=op; $('.overlayPct',node).textContent=op;
-      $('.grace',node).addEventListener('input',function(e){ d.pauseGraceMs=Math.max(0,(parseInt(e.target.value,10)||0)*1000); });
-      $('.lite',node).addEventListener('change',function(e){ d.lite=e.target.checked; });
-      $('.clockFace',node).addEventListener('change',function(e){ d.clockFace=e.target.value; });
-      $('.clockShape',node).addEventListener('change',function(e){ d.clockShape=e.target.value; });
-      $('.artStyle',node).addEventListener('change',function(e){ d.artStyle=e.target.value==='vinyl'?'vinyl':'monogram'; });
-      $('.npStyle',node).addEventListener('change',function(e){ d.npStyle=(NP_STYLE_OK.indexOf(e.target.value)>=0)?e.target.value:'standard'; showCycle(); });
-      $('.npCycle',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.npCycleSecs=isFinite(n)?Math.max(10,Math.min(3600,n)):60; });
-      $('.layout',node).addEventListener('change',function(e){ d.layout=(e.target.value==='horizontal'||e.target.value==='vertical')?e.target.value:'auto'; });
-      $('.statsRotate',node).addEventListener('input',function(e){ var n=parseInt(e.target.value,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
-      $('.npView',node).addEventListener('change',function(e){ d.npView=(e.target.value==='art'||e.target.value==='details')?e.target.value:'both'; });
-      $('.ambientView',node).addEventListener('change',function(e){ d.ambientView=(e.target.value==='clock'||e.target.value==='stats'||e.target.value==='saver')?e.target.value:'both'; });
-      $('.clockArtMins',node).addEventListener('change',function(e){ d.clockArtMins=+e.target.value||0; });
-      $('.clockArt',node).addEventListener('change',function(e){ d.clockArt=(e.target.value==='recent'||e.target.value==='library')?e.target.value:'top'; });
-      $('.tiles',node).addEventListener('change',function(e){ d.tiles=isNaN(parseInt(e.target.value,10))?9:parseInt(e.target.value,10); });
-      $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
-      $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
-
-      // Sign-in password (admin sets anyone's; a person changes their own)
-      var isAdmin=ME.role==='admin';
-      $('.pwcur',node).style.display=isAdmin?'none':'';
-      $('.pwlbl',node).textContent=(isAdmin?'Sign-in password for '+(u.id||'this person'):'Change my password')+(u.hasPassword?' (currently set)':' (not set yet)')+' — min 8 characters';
-      if(isAdmin&&!u.id){ $('.pwbtn',node).disabled=true; $('.pwmsg',node).textContent='Save settings first, then set a password.'; }
-      $('.pwbtn',node).addEventListener('click',function(){
-        var m=$('.pwmsg',node); m.textContent='';
-        var body={username:u.id,password:$('.pwNew',node).value,current:$('.pwCurrent',node).value};
-        postJson('/api/password',body).then(function(res){
-          if(res.ok){ $('.pwNew',node).value=''; $('.pwCurrent',node).value=''; u.hasPassword=true; m.textContent='Password saved ✓'; }
-          else m.textContent=res.error||'Could not set password';
-        });
-      });
-      if(!isAdmin){
-        $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; $('.isdef',node).disabled=true;
-        $('.remove',node).style.display='none';
-      }
-
-      usersEl.appendChild(node);
-    });
-  }
+  function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
+  function cur(){ return state.users[state.sel]||null; }
+  function personName(u){ return u.label||u.plexUsername||'New person'; }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
       .catch(function(){ return {ok:false,error:'Network error'}; });
   }
-  function updateUrl(node,u){ $('.frameurl',node).textContent=(u.id||u.plexUsername||u.label)?frameUrl(u):'(save to generate link)'; }
+
+  // ---- top bar: who we're editing ----
+  function renderTopBar(){
+    var isAdmin=ME.role==='admin', u=cur();
+    personSel.innerHTML='';
+    state.users.forEach(function(x,i){ var o=document.createElement('option'); o.value=i; o.textContent=personName(x)+(x===state.defaultRef?'  (default)':''); personSel.appendChild(o); });
+    personSel.value=String(state.sel);
+    personSel.disabled=!isAdmin || state.users.length<2;
+    $('#adminBtns').style.display=isAdmin?'':'none';
+    $('#removeUser').disabled=state.users.length<2;
+    $('#defBox').style.display=isAdmin?'':'none';
+    $('#isDef').checked=!!u&&u===state.defaultRef;
+    $('#frameurl').textContent=u&&(u.id||u.plexUsername||u.label)?frameUrl(u):'(save to generate link)';
+  }
+
+  // ---- sections for the selected person ----
+  function render(){
+    var u=cur(); renderTopBar(); secEl.innerHTML='';
+    if(!u) return;
+    var node=tpl.content.firstElementChild.cloneNode(true);
+    $('.label',node).value=u.label||'';
+    $('.plexUsername',node).value=u.plexUsername||'';
+    $('.playerName',node).value=u.playerName||'';
+    $('.accountId',node).value=u.accountId||'';
+    $('.accountId',node).addEventListener('input',function(e){ u.accountId=e.target.value.trim(); });
+    $('.label',node).addEventListener('input',function(e){ u.label=e.target.value; renderTopBar(); });
+    $('.plexUsername',node).addEventListener('input',function(e){ u.plexUsername=e.target.value.trim(); renderTopBar(); });
+    $('.playerName',node).addEventListener('input',function(e){ u.playerName=e.target.value.trim(); });
+
+    // weather
+    var w=u.weather=u.weather||{enabled:false,unit:'fahrenheit'};
+    $('.wenabled',node).checked=!!w.enabled;
+    $('.wunit',node).value=w.unit||'fahrenheit';
+    var wfields=$('.wfields',node); wfields.style.display=w.enabled?'':'none';
+    updateWCurrent(node,u);
+    $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; wfields.style.display=w.enabled?'':'none'; });
+    $('.wunit',node).addEventListener('change',function(e){ w.unit=e.target.value; });
+    $('.wsearchbtn',node).addEventListener('click',function(){ doGeo(node,u); });
+    $('.wsearch',node).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();doGeo(node,u);} });
+
+    // display settings
+    u.display=u.display||Object.assign({},DEF_DISPLAY);
+    var d=u.display;
+    function sel(c,val,cb){ var e=$(c,node); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
+    function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
+
+    // Now Playing: background
+    var NPBG=['album','tiles','color'], AMBG=['framed','album','tiles','color'];
+    if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
+    function showBg(){
+      $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
+      $('.amBgColorBox',node).style.display=(d.ambientBackground==='color')?'':'none';
+      $('.framedOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
+      $('.artOpts',node).style.display=(d.ambientBackground==='framed'||d.ambientBackground==='tiles')?'':'none';
+    }
+    sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
+    sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
+    ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
+    showBg();
+
+    // Now Playing: presentation
+    sel('.npView',(d.npView==='art'||d.npView==='details')?d.npView:'both',function(v){ d.npView=(v==='art'||v==='details')?v:'both'; });
+    sel('.layout',(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto',function(v){ d.layout=(v==='horizontal'||v==='vertical')?v:'auto'; });
+    sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
+    function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; }
+    sel('.npStyle',(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard',function(v){ d.npStyle=(NP_STYLE_OK.indexOf(v)>=0)?v:'standard'; showCycle(); });
+    num('.npCycle',(d.npCycleSecs!=null?d.npCycleSecs:60),function(v){ var n=parseInt(v,10); d.npCycleSecs=isFinite(n)?Math.max(10,Math.min(3600,n)):60; });
+    if(!Array.isArray(d.npCyclePool)||!d.npCyclePool.length) d.npCyclePool=NP_CYCLE_LIST.map(function(x){return x[0];});
+    var cp=$('.cpool',node);
+    NP_CYCLE_LIST.forEach(function(x){
+      var lb=document.createElement('label'); lb.className='chk';
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=d.npCyclePool.indexOf(x[0])>=0;
+      cb.addEventListener('change',function(){
+        var on=NP_CYCLE_LIST.map(function(y){return y[0];}).filter(function(k){ return k===x[0]?cb.checked:d.npCyclePool.indexOf(k)>=0; });
+        if(!on.length){ cb.checked=true; return; }   // keep at least one style
+        d.npCyclePool=on;
+      });
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+x[1])); cp.appendChild(lb);
+    });
+    var eraNames={}; NP_CYCLE_LIST.forEach(function(x){ eraNames[x[0]]=x[1]; });
+    if(!Array.isArray(d.npEras)||!d.npEras.length) d.npEras=NP_ERA_DEFAULTS.map(function(e){ return {style:e.style,enabled:e.enabled,from:e.from,to:e.to}; });
+    var eg=$('.eras',node);
+    d.npEras.forEach(function(er){
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!er.enabled;
+      cb.addEventListener('change',function(){ er.enabled=cb.checked; });
+      var nm=document.createElement('span'); nm.textContent=eraNames[er.style]||er.style;
+      function yr(key,ph){ var i=document.createElement('input'); i.type='number'; i.min=1800; i.max=2200; i.placeholder=ph; i.value=er[key]==null?'':er[key];
+        i.addEventListener('input',function(){ var n=parseInt(i.value,10); er[key]=isFinite(n)?n:null; }); return i; }
+      var dash=document.createElement('span'); dash.textContent='–'; dash.style.textAlign='center';
+      eg.appendChild(cb); eg.appendChild(nm); eg.appendChild(yr('from','from')); eg.appendChild(dash); eg.appendChild(yr('to','to'));
+    });
+    showCycle();
+
+    // Clock & Stats
+    sel('.clockArt',(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top',function(v){ d.clockArt=(v==='recent'||v==='library')?v:'top'; });
+    sel('.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0,function(v){ d.clockArtMins=+v||0; });
+    sel('.tiles',d.tiles===0?0:(d.tiles||9),function(v){ d.tiles=isNaN(parseInt(v,10))?9:parseInt(v,10); });
+    var oc=$('.overlayColor',node); oc.value=d.overlayColor||'#000000'; oc.addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
+    var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
+    var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
+    oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
+    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats')?v:'both'; });
+    var CF=['classic','sunburst','ball','modern','flip','digital','led'], CS=['square','rounded','circle','arch','hex'];
+    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; });
+    sel('.clockShape',CS.indexOf(d.clockShape)>=0?d.clockShape:'square',function(v){ d.clockShape=v; });
+    num('.statsRotate',(d.statsRotateSec!=null?d.statsRotateSec:12),function(v){ var n=parseInt(v,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
+    var sd=$('.showDigital',node); sd.checked=d.showDigital!==false; sd.addEventListener('change',function(e){ d.showDigital=e.target.checked; });
+
+    // Behaviour
+    num('.grace',Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000),function(v){ d.pauseGraceMs=Math.max(0,(parseInt(v,10)||0)*1000); });
+    var lt=$('.lite',node); lt.checked=!!d.lite; lt.addEventListener('change',function(e){ d.lite=e.target.checked; });
+
+    // Sign-in password (admin sets anyone's; a person changes their own)
+    var isAdmin=ME.role==='admin';
+    $('.pwcur',node).style.display=isAdmin?'none':'';
+    $('.pwlbl',node).textContent=(isAdmin?'Sign-in password for '+(u.id||'this person'):'Change my password')+(u.hasPassword?' (currently set)':' (not set yet)')+' — min 8 characters';
+    if(isAdmin&&!u.id){ $('.pwbtn',node).disabled=true; $('.pwmsg',node).textContent='Save settings first, then set a password.'; }
+    $('.pwbtn',node).addEventListener('click',function(){
+      var m=$('.pwmsg',node); m.textContent='';
+      postJson('/api/password',{username:u.id,password:$('.pwNew',node).value,current:$('.pwCurrent',node).value}).then(function(res){
+        if(res.ok){ $('.pwNew',node).value=''; $('.pwCurrent',node).value=''; u.hasPassword=true; m.textContent='Password saved ✓'; }
+        else m.textContent=res.error||'Could not set password';
+      });
+    });
+    if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; }
+
+    secEl.appendChild(node);
+  }
   function updateWCurrent(node,u){
     var w=u.weather||{};
     $('.wcurrent',node).textContent = (w.label&&isFinite(w.lat)) ? ('📍 '+w.label+'  ('+Number(w.lat).toFixed(2)+', '+Number(w.lon).toFixed(2)+')') : (w.enabled?'No location set — search above.':'');
@@ -445,43 +500,52 @@
       box.innerHTML='';
       if(!d.results||!d.results.length){ box.innerHTML='<span class="dim">No matches.</span>'; return; }
       d.results.forEach(function(x){
-        var b=document.createElement('button'); b.className='btn'; b.textContent=x.label+'  ('+x.lat.toFixed(2)+', '+x.lon.toFixed(2)+')';
+        var b=document.createElement('button'); b.className='btn'; b.type='button'; b.textContent=x.label+'  ('+x.lat.toFixed(2)+', '+x.lon.toFixed(2)+')';
         b.addEventListener('click',function(){
           u.weather=u.weather||{}; u.weather.lat=x.lat; u.weather.lon=x.lon; u.weather.label=x.label; u.weather.enabled=true;
-          box.innerHTML=''; $('.wsearch',node).value=''; updateWCurrent(node,u);
+          box.innerHTML=''; $('.wsearch',node).value=''; $('.wenabled',node).checked=true; $('.wfields',node).style.display=''; updateWCurrent(node,u);
         });
         box.appendChild(b);
       });
     }).catch(function(){ box.innerHTML='<span class="dim">Search failed.</span>'; });
   }
 
-  function addUser(){ state.users.push({id:null,label:'',plexUsername:'',playerName:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)}); render(); }
+  function addUser(){
+    state.users.push({id:null,label:'',plexUsername:'',playerName:'',accountId:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)});
+    state.sel=state.users.length-1; render();
+  }
+  function removeUser(){
+    var u=cur(); if(!u||state.users.length<2) return;
+    if(!confirm('Remove '+personName(u)+'? Their settings are deleted when you save.')) return;
+    state.users.splice(state.sel,1);
+    if(state.defaultRef===u) state.defaultRef=state.users[0];
+    state.sel=Math.max(0,Math.min(state.sel,state.users.length-1)); render();
+  }
 
   function gather(){
-    // default user: prefer a marked one, else first
-    var def=state.users.find(function(x){return x._wantDefault;}) || state.users.find(function(x){return state.defaultUserId&&x.id===state.defaultUserId;});
-    // read the checked radio
-    var cards=usersEl.querySelectorAll('.user');
-    state.users.forEach(function(u,i){ if(cards[i]&&$('.isdef',cards[i]).checked) def=u; });
+    var keep=state.users.filter(function(u){return (u.plexUsername||u.label);});
+    var def=keep.indexOf(state.defaultRef)>=0?state.defaultRef:keep[0];
     return {
-      users: state.users.filter(function(u){return (u.plexUsername||u.label);}).map(function(u){
+      users: keep.map(function(u){
         return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName, accountId:u.accountId||null,
                  weather:u.weather||{enabled:false}, display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
-      display: state.display,
-      _defaultLabel: def? def.label : null,
     };
+  }
+  function adopt(c,keepId){
+    state.users=mapUsers(c.users);
+    var i=state.users.findIndex(function(u){ return u.id===keepId; });
+    state.sel=i>=0?i:0;
+    state.defaultRef=state.users.find(function(u){ return u.id===c.defaultUserId; })||state.users[0]||null;
   }
 
   function load(){
     fetch('/api/admin/config').then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(c){
       ME={role:c.role||'admin',user:c.me||'admin'};
       $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+ME.user;
-      if(ME.role!=='admin') $('#addUser').style.display='none';
-      state.users=(c.users||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
-      state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;
-      $('#persistHint').style.display=state.canPersist?'none':'';
+      state.canPersist=c.canPersist!==false; $('#persistHint').style.display=state.canPersist?'none':'';
+      adopt(c,null);
       if(!state.users.length) addUser(); else render();
       setStatus(state.users.length+' person(s) configured','');
     }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Could not load settings','err'); });
@@ -490,19 +554,21 @@
   function save(){
     var payload=gather();
     if(!payload.users.length){ setStatus('Add at least one person (with a Plex username)','err'); return; }
+    var keepId=cur()&&cur().id;
     setStatus('Saving…','');
     fetch('/api/admin/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(res){
-        if(res.ok){
-          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
-          state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); render();
-          setStatus('Saved ✓  Frame links updated below.','ok');
-        } else setStatus('Save failed: '+(res.error||'?'),'err');
+        if(res.ok){ adopt(res.config,keepId); render(); setStatus('Saved ✓','ok'); }
+        else setStatus('Save failed: '+(res.error||'?'),'err');
       }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Save failed (network)','err'); });
   }
 
+  personSel.addEventListener('change',function(){ state.sel=parseInt(personSel.value,10)||0; render(); });
+  $('#isDef').addEventListener('change',function(e){ var u=cur(); if(u&&e.target.checked){ state.defaultRef=u; renderTopBar(); } else if(u===state.defaultRef) e.target.checked=true; });
+  $('#copy').addEventListener('click',function(){ var u=cur(); if(u&&navigator.clipboard){ navigator.clipboard.writeText(frameUrl(u)); setStatus('Link copied','ok'); } });
   $('#signout').addEventListener('click',function(e){ e.preventDefault(); postJson('/api/logout',{}).then(function(){ location.href='/login'; }); });
   $('#addUser').addEventListener('click',addUser);
+  $('#removeUser').addEventListener('click',removeUser);
   $('#save').addEventListener('click',save);
   load();
 })();
