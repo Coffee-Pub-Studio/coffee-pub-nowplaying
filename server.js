@@ -154,6 +154,27 @@ function uniqueId(base, taken) {
   return id;
 }
 
+// Plex players (apps/devices) a person plays from. Discovered automatically from their sessions; the person ticks which
+// to follow and orders them by priority. None ticked = follow any player.
+function normalizePlayers(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 40).map((p) => ({
+    id: String(p.id).slice(0, 120), name: String(p.name || 'Player').slice(0, 80), product: String(p.product || '').slice(0, 60),
+    platform: String(p.platform || '').slice(0, 60), follow: !!p.follow, lastSeen: Number(p.lastSeen) || 0,
+  }));
+}
+// A settings save: keep the server's discovered details, take the follow ticks and order from the edit,
+// and keep any player discovered while the page was open.
+function mergePlayers(serverList, clientList) {
+  const known = new Map((serverList || []).map((p) => [p.id, p]));
+  const out = [];
+  for (const c of (Array.isArray(clientList) ? clientList : [])) {
+    const k = c && known.get(c.id); if (!k) continue;
+    out.push(Object.assign({}, k, { follow: !!c.follow })); known.delete(c.id);
+  }
+  for (const k of known.values()) out.push(k);
+  return normalizePlayers(out);
+}
 // Displays paired for remote control. Only a hash of each display's secret token is stored.
 function normalizeDevices(list) {
   return (Array.isArray(list) ? list : []).filter((d) => d && typeof d.hash === 'string' && /^[a-f0-9]{64}$/.test(d.hash)).slice(0, 50).map((d) => ({
@@ -174,7 +195,8 @@ function normalizeConfig(raw) {
       id,
       label: String(u.label || u.plexUsername || id),
       plexUsername: String(u.plexUsername || '').trim(),
-      playerName: String(u.playerName || '').trim(),
+      playerName: String(u.playerName || '').trim(), // legacy text filter; only used until a player is ticked to follow
+      players: normalizePlayers(u.players),
       accountId: (u.accountId != null && /^\d+$/.test(String(u.accountId).trim())) ? String(u.accountId).trim() : null, // Plex account ids are numbers; drop anything else (e.g. a browser-autofilled username)
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
       devices: normalizeDevices(u.devices),
@@ -300,7 +322,40 @@ async function plexFetch(plexPath) {
   return res;
 }
 
-function sessionMatchesUser(m, u) {
+// Which of this person's sessions to show. Records every player seen, then: only followed players (if any are ticked,
+// else the old text filter, else any), playing beats paused, then the higher player in the person's list wins.
+function pickSession(items, u, r) {
+  const mine = items.filter((x) => sessionMatchesUser(x, u, true));
+  const now = Date.now(); let added = false;
+  u.players = u.players || [];
+  const active = {};
+  for (const x of mine) {
+    const pl = x.Player || {}, id = pl.machineIdentifier; if (!id) continue;
+    active[id] = (pl.state || 'playing');
+    let p = u.players.find((q) => q.id === id);
+    if (!p) {
+      const legacy = (u.playerName || '').toLowerCase();
+      p = { id, name: pl.title || pl.product || 'Player', product: pl.product || '', platform: pl.platform || '', follow: false, lastSeen: now };
+      // Carry the old text filter over: a new player whose name it matches starts out followed.
+      if (legacy && !u.players.some((q) => q.follow) && String(p.name + ' ' + p.product).toLowerCase().includes(legacy)) p.follow = true;
+      u.players.push(p); added = true;
+    } else {
+      if (pl.title && p.name !== pl.title) { p.name = pl.title; added = true; }
+      p.lastSeen = now;
+    }
+  }
+  if (r) r.activePlayers = active;
+  if (added) { u.players = normalizePlayers(u.players); saveConfig(); }
+  const followed = u.players.filter((p) => p.follow).map((p) => p.id);
+  let cands = mine;
+  if (followed.length) cands = mine.filter((x) => followed.includes((x.Player || {}).machineIdentifier));
+  else if (u.playerName) cands = mine.filter((x) => sessionMatchesUser(x, u));
+  const order = (x) => { const i = u.players.findIndex((p) => p.id === (x.Player || {}).machineIdentifier); return i < 0 ? 999 : i; };
+  const live = (x) => { const s = (x.Player || {}).state; return (s === 'playing' || s === 'buffering') ? 0 : 1; };
+  cands.sort((a, b) => (live(a) - live(b)) || (order(a) - order(b)));
+  return cands[0] || null;
+}
+function sessionMatchesUser(m, u, ignorePlayer) {
   if (m.type !== 'track') return false;
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
@@ -308,7 +363,7 @@ function sessionMatchesUser(m, u) {
   const wantPlayer = (u.playerName || '').toLowerCase();
   const idOk = !!(u.accountId && m.User && m.User.id != null && String(m.User.id) === String(u.accountId));
   const userOk = wantUser ? (user === wantUser || idOk) : true;
-  const playerOk = wantPlayer ? player.includes(wantPlayer) : true;
+  const playerOk = (wantPlayer && !ignorePlayer) ? player.includes(wantPlayer) : true;
   return userOk && playerOk;
 }
 
@@ -370,7 +425,7 @@ async function poll() {
     const r = runtime.get(u.id);
     if (!r) continue;
     if (err) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; continue; }
-    const m = items.find((x) => sessionMatchesUser(x, u));
+    const m = pickSession(items, u, r);
     if (m) {
       if (!r.accountId && m.User && m.User.id) {
         r.accountId = m.User.id;
@@ -396,6 +451,7 @@ async function poll() {
       r.latest = track;
     } else {
       r.latest = { state: 'idle', last: r.lastTrack, updatedAt: Date.now() };
+      r.player = null;
     }
   }
 }
@@ -687,6 +743,7 @@ function publicConfig(sess) {
     me: sess ? sess.user : null,
     users: config.users.filter((u) => !only || u.id === only).map((u) => ({
       id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+      players: (u.players || []).map((p) => Object.assign({}, p, { active: !!((runtime.get(u.id) || {}).activePlayers || {})[p.id], showing: ((runtime.get(u.id) || {}).player || {}).id === p.id })),
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
@@ -828,8 +885,8 @@ function applyConfigEdit(sess, incoming) {
   const byId = new Map(config.users.map((u) => [u.id, u]));
   if (sess.role === 'admin') {
     const users = Array.isArray(incoming.users) ? incoming.users : [];
-    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; } // never accept hashes or paired displays from the client
-    for (const u of users) if (u && !u.id) { u.passHash = ''; u.devices = []; }
+    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; u.players = mergePlayers(byId.get(u.id).players, u.players); } // never accept hashes or paired displays from the client
+    for (const u of users) if (u && !u.id) { u.passHash = ''; u.devices = []; u.players = []; }
     return normalizeConfig(incoming);
   }
   // A person: only their own label, player filter, weather and display.
@@ -837,7 +894,7 @@ function applyConfigEdit(sess, incoming) {
   if (!mine || !inc) throw new Error('nothing to save');
   const next = JSON.parse(JSON.stringify(config));
   const nu = next.users.find((u) => u.id === sess.user);
-  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.display = inc.display;
+  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.display = inc.display; nu.players = mergePlayers(nu.players, inc.players);
   return normalizeConfig(next);
 }
 

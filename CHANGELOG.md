@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Players per profile: Settings lists every Plex player a person has played from
+  (found automatically). Tick the ones to follow and order them; if two are
+  playing at once, playing beats paused, then the higher one wins. None ticked
+  follows any player. Replaces the player name text filter, which carries over.
+
 ### Changed
 - Christmas lights twinkle gently now: each bulb slowly brightens and dims on
   its own rhythm, with a rare soft sparkle (the last build flashed too fast).
