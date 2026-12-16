@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sign in</title>
+<link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
+<link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+<style>
+  :root{--bg:#0e1a2b;--fg:#f4ecdd;--muted:rgba(244,236,221,.65);--panel:rgba(255,255,255,.06);--line:rgba(244,236,221,.18);--accent:#ff8264;--danger:#ff6b6b;}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{display:flex;align-items:center;justify-content:center;padding:24px;}
+  form{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 24px;}
+  img{display:block;width:56px;height:56px;margin:0 auto 14px}
+  h1{font-size:20px;margin:0 0 4px;text-align:center}
+  p.sub{margin:0 0 20px;text-align:center;color:var(--muted);font-size:14px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 5px}
+  input{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:12px;font-size:16px;margin-bottom:14px;outline:none}
+  input:focus{border-color:var(--accent)}
+  button{width:100%;border:none;border-radius:10px;padding:13px;font-size:16px;font-weight:700;background:var(--accent);color:#1a0d08;cursor:pointer}
+  button:disabled{opacity:.6}
+  #err{min-height:20px;margin-top:12px;text-align:center;color:var(--danger);font-size:14px}
+</style></head><body>
+<form id="f" autocomplete="on">
+  <img src="/brand/mark-dark.svg" alt="">
+  <h1>Settings sign-in</h1>
+  <p class="sub">Sign in to change your display settings.</p>
+  <label for="u">Username</label>
+  <input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+  <label for="p">Password</label>
+  <input id="p" name="password" type="password" autocomplete="current-password" required>
+  <button id="go" type="submit">Sign in</button>
+  <div id="err" role="alert"></div>
+</form>
+<script>
+  var f=document.getElementById('f'), err=document.getElementById('err'), go=document.getElementById('go');
+  var next=new URLSearchParams(location.search).get('next')||'/config';
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); err.textContent=''; go.disabled=true;
+    fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value,next:next})})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+      .then(function(x){
+        if(x.ok&&x.d.ok){ location.href=x.d.next||'/config'; }
+        else { err.textContent=x.d.error||'Could not sign in.'; go.disabled=false; document.getElementById('p').select(); }
+      }).catch(function(){ err.textContent='Could not reach the server.'; go.disabled=false; });
+  });
+</script>
+</body></html>

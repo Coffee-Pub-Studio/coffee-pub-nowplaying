@@ -15,4 +15,5 @@
       - PLEX_TOKEN=${PLEX_TOKEN}                  # pulled from your .env file
       - PLEX_USERNAME=his_plex_username           # exact Plex account username of your father-in-law
       # - PLAYER_NAME=Plexamp                     # optional extra filter (matches player/app name)
+      - ADMIN_PASSWORD=CHOOSE_A_PASSWORD           # <-- sign-in for /config (user "admin"); required for settings
       - POLL_INTERVAL_MS=3000

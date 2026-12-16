@@ -142,6 +142,7 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 |---|---|---|---|
 | `PLEX_BASE_URL` | yes | — | Plex server base URL reachable from the QNAP |
 | `PLEX_TOKEN` | yes | — | X-Plex-Token (kept server-side only) |
+| `ADMIN_PASSWORD` | recommended | random each start (printed in the log) | Password for the `admin` sign-in to `/config`. Each person also gets their own login (their profile id + a password the admin sets) to edit only their own settings. The display itself stays open. |
 | `PLEX_USERNAME` | recommended | — | Only show this Plex account's music |
 | `PLAYER_NAME` | no | — | Extra filter: player/app name contains this |
 | `POLL_INTERVAL_MS` | no | `3000` | How often to poll Plex |

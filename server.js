@@ -14,13 +14,16 @@
  *   GET /api/nowplaying?user= JSON: current track (or idle, with last track)
  *   GET /api/stats?user=      JSON: top artists/tracks/albums + totals
  *   GET /api/weather?user=    JSON: current weather for the user's location
- *   GET /api/config           JSON: current config (no secrets)  [POST to save]
+ *   GET /api/config           JSON: display settings only (public; no accounts, locations or secrets)
+ *   GET/POST /api/admin/config  full settings (sign-in required; people only see/edit their own profile)
+ *   POST /api/login, /api/logout, /api/password   sign-in (see ADMIN_PASSWORD)
  *   GET /api/geocode?q=       JSON: city search (Open-Meteo), for the config UI
  *   GET /art?path=...         proxied Plex image
  *   GET /healthz              "ok"
  */
 
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
@@ -135,6 +138,7 @@ function normalizeConfig(raw) {
       plexUsername: String(u.plexUsername || '').trim(),
       playerName: String(u.playerName || '').trim(),
       accountId: u.accountId != null ? u.accountId : null,
+      passHash: typeof u.passHash === 'string' ? u.passHash : '',
       weather: {
         enabled: !!w.enabled,
         lat: (typeof w.lat === 'number' && isFinite(w.lat)) ? w.lat : null,
@@ -557,16 +561,18 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 // ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
-  if (!/^\/(library|photo)\//.test(p)) { res.writeHead(400); return res.end('bad path'); }
+  if (!/^\/(library|photo)\//.test(p) || p.includes('..') || p.includes('\\')) { res.writeHead(400); return res.end('bad path'); }
   try {
     const upstream = await plexFetch(p);
+    const ct = upstream.headers.get('content-type') || 'image/jpeg';
+    if (!/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
     const buf = Buffer.from(await upstream.arrayBuffer());
-    res.writeHead(200, { 'Content-Type': upstream.headers.get('content-type') || 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+    res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' });
     res.end(buf);
   } catch (e) { res.writeHead(502); res.end('art error'); }
 }
 function json(res, obj, code) {
-  res.writeHead(code || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+  res.writeHead(code || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
 function servePage(res, file) {
@@ -576,10 +582,21 @@ function servePage(res, file) {
     return res.end(html);
   } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
 }
-function publicConfig() {
+// What the display page needs and nothing more: no Plex usernames, account ids or home location.
+function displayConfig() {
   return {
-    users: config.users.map((u) => ({
-      id: u.id, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+    users: config.users.map((u) => ({ id: u.id, label: u.label, display: u.display || defaultDisplay() })),
+    defaultUserId: config.defaultUserId,
+    display: config.display,
+  };
+}
+function publicConfig(sess) {
+  const only = sess && sess.role === 'user' ? sess.user : null;
+  return {
+    role: sess ? sess.role : null,
+    me: sess ? sess.user : null,
+    users: config.users.filter((u) => !only || u.id === only).map((u) => ({
+      id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
@@ -614,16 +631,204 @@ async function geocode(res, u) {
   } catch (e) { json(res, { results: [], error: String(e.message || e) }); }
 }
 
+
+// ---- Sign-in ---------------------------------------------------------------
+// The display (/, /api/nowplaying|stats|weather, /art) is open. Settings and diagnostics need a sign-in:
+//   * "admin" signs in with ADMIN_PASSWORD (env) and can edit every profile;
+//   * each profile signs in with its id + a password the admin sets, and can edit only its own profile.
+// Sessions are signed, HttpOnly cookies. Passwords are stored as scrypt hashes in config.json.
+const COOKIE = 'np_session';
+const SESSION_MS = 30 * 24 * 3600 * 1000;
+let ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+let adminGenerated = false;
+if (!ADMIN_PASSWORD) { ADMIN_PASSWORD = crypto.randomBytes(9).toString('base64url'); adminGenerated = true; }
+let SESSION_KEY = null;
+function loadSessionKey() {
+  const f = DATA_DIR ? path.join(DATA_DIR, 'session.key') : '';
+  try { if (f) { const k = fs.readFileSync(f, 'utf8').trim(); if (k.length >= 32) return (SESSION_KEY = k); } } catch (e) { /* create */ }
+  SESSION_KEY = crypto.randomBytes(32).toString('hex');
+  try { if (f) fs.writeFileSync(f, SESSION_KEY, { mode: 0o600 }); } catch (e) { /* in-memory only */ }
+  return SESSION_KEY;
+}
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  return 'scrypt$' + salt.toString('hex') + '$' + crypto.scryptSync(String(pw), salt, 32).toString('hex');
+}
+function verifyPassword(pw, stored) {
+  const parts = String(stored || '').split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  try {
+    const want = Buffer.from(parts[2], 'hex');
+    const got = crypto.scryptSync(String(pw), Buffer.from(parts[1], 'hex'), want.length);
+    return crypto.timingSafeEqual(got, want);
+  } catch (e) { return false; }
+}
+function safeEq(a, b) {
+  const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+}
+function sign(s) { return crypto.createHmac('sha256', SESSION_KEY).update(s).digest('base64url'); }
+// Tag that changes when a password changes, so old sessions stop working.
+function credTag(user) {
+  if (user === 'admin') return sign('admin:' + ADMIN_PASSWORD).slice(0, 8);
+  const cu = cfgUser(user);
+  return cu && cu.passHash ? sign('u:' + cu.passHash).slice(0, 8) : '';
+}
+function makeSession(user, role) {
+  const body = Buffer.from(JSON.stringify({ u: user, r: role, v: credTag(user), exp: Date.now() + SESSION_MS })).toString('base64url');
+  return body + '.' + sign(body);
+}
+function parseCookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach((c) => { const i = c.indexOf('='); if (i > 0) out[c.slice(0, i).trim()] = c.slice(i + 1).trim(); });
+  return out;
+}
+function getSession(req) {
+  const tok = parseCookies(req)[COOKIE];
+  if (!tok) return null;
+  const i = tok.lastIndexOf('.');
+  if (i < 1) return null;
+  const body = tok.slice(0, i), mac = tok.slice(i + 1);
+  if (!safeEq(sign(body), mac)) return null;
+  try {
+    const s = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!s || !(s.exp > Date.now())) return null;
+    if (s.r === 'admin') { if (s.u !== 'admin' || s.v !== credTag('admin')) return null; return { user: 'admin', role: 'admin' }; }
+    if (s.r === 'user' && cfgUser(s.u) && s.v && s.v === credTag(s.u)) return { user: s.u, role: 'user' };
+  } catch (e) { /* bad token */ }
+  return null;
+}
+function isHttps(req) { return !!req.socket.encrypted || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; }
+function setSessionCookie(req, res, token, maxAgeSec) {
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${isHttps(req) ? '; Secure' : ''}`);
+}
+function clientIp(req) {
+  const xf = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return xf.length ? xf[xf.length - 1] : (req.socket.remoteAddress || '?'); // last hop = the one our proxy added
+}
+function audit(msg) { console.log(`[nowplaying] ${new Date().toISOString()} ${msg}`); }
+// Brute-force guard: 6 bad attempts from one address locks it out for 15 minutes.
+const loginFails = new Map();
+function lockedOut(ip) { const f = loginFails.get(ip); return !!(f && f.until > Date.now()); }
+function noteFail(ip) {
+  const f = loginFails.get(ip) || { n: 0, until: 0 };
+  if (f.until && f.until <= Date.now()) { f.n = 0; f.until = 0; }
+  f.n++; if (f.n >= 6) { f.until = Date.now() + 15 * 60000; f.n = 0; }
+  loginFails.set(ip, f);
+}
+setInterval(() => { const now = Date.now(); for (const [k, f] of loginFails) if (f.until && f.until < now) loginFails.delete(k); if (loginFails.size > 5000) loginFails.clear(); }, 600000).unref();
+// State-changing requests must be JSON from our own origin (blocks cross-site form posts).
+function sameOrigin(req) {
+  const o = req.headers.origin;
+  if (!o) return true;
+  try { return new URL(o).host === String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim(); } catch (e) { return false; }
+}
+async function readJson(req, res) {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'JSON required' }, 415); return null; }
+  if (!sameOrigin(req)) { json(res, { ok: false, error: 'bad origin' }, 403); return null; }
+  try { return JSON.parse((await readBody(req, 262144)) || '{}'); }
+  catch (e) { json(res, { ok: false, error: 'bad request' }, 400); return null; }
+}
+function redirect(res, to) { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); }
+function safeNext(n) { return (typeof n === 'string' && /^\/[^\/\\]/.test(n)) ? n : '/config'; }
+
+// Merge an edited config in, honouring what this session may change.
+function applyConfigEdit(sess, incoming) {
+  const byId = new Map(config.users.map((u) => [u.id, u]));
+  if (sess.role === 'admin') {
+    const users = Array.isArray(incoming.users) ? incoming.users : [];
+    for (const u of users) if (u && u.id && byId.has(u.id)) u.passHash = byId.get(u.id).passHash; // never accept hashes from the client
+    for (const u of users) if (u && !u.id) u.passHash = '';
+    return normalizeConfig(incoming);
+  }
+  // A person: only their own label, player filter, weather and display.
+  const mine = byId.get(sess.user), inc = (Array.isArray(incoming.users) ? incoming.users : []).find((u) => u && u.id === sess.user);
+  if (!mine || !inc) throw new Error('nothing to save');
+  const next = JSON.parse(JSON.stringify(config));
+  const nu = next.users.find((u) => u.id === sess.user);
+  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.display = inc.display;
+  return normalizeConfig(next);
+}
+
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end('bad request'); }
   const p = u.pathname;
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+
+  // ---- sign-in endpoints
+  if (p === '/login') {
+    if (getSession(req)) return redirect(res, safeNext(u.searchParams.get('next')));
+    return servePage(res, path.join(PUBLIC_DIR, 'login.html'));
+  }
+  if (p === '/api/login' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (lockedOut(ip)) { audit(`login blocked (locked out) ip=${ip}`); return json(res, { ok: false, error: 'Too many attempts. Try again in 15 minutes.' }, 429); }
+    const b = await readJson(req, res); if (!b) return;
+    const name = String(b.username || '').trim().toLowerCase(), pw = String(b.password || '');
+    let role = null, who = null;
+    if (name === 'admin') { if (safeEq(pw, ADMIN_PASSWORD)) { role = 'admin'; who = 'admin'; } }
+    else { const cu = config.users.find((x) => x.id.toLowerCase() === name); if (cu && cu.passHash && verifyPassword(pw, cu.passHash)) { role = 'user'; who = cu.id; } }
+    if (!role) {
+      noteFail(ip); audit(`login FAILED user="${name.slice(0, 40)}" ip=${ip}`);
+      await new Promise((ok) => setTimeout(ok, 700));
+      return json(res, { ok: false, error: 'Wrong username or password.' }, 401);
+    }
+    loginFails.delete(ip);
+    setSessionCookie(req, res, makeSession(who, role), SESSION_MS / 1000);
+    audit(`login ok user=${who} role=${role} ip=${ip}`);
+    return json(res, { ok: true, role, user: who, next: safeNext(b.next) });
+  }
+  if (p === '/api/logout' && req.method === 'POST') {
+    const s = getSession(req); if (s) audit(`logout user=${s.user} ip=${clientIp(req)}`);
+    setSessionCookie(req, res, '', 0);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/me') {
+    const s = getSession(req); if (!s) return json(res, { ok: false }, 401);
+    const cu = s.role === 'user' ? cfgUser(s.user) : null;
+    return json(res, { ok: true, user: s.user, role: s.role, label: cu ? cu.label : 'Admin' });
+  }
+  if (p === '/api/password' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const target = s.role === 'admin' ? String(b.username || '') : s.user;
+    const cu = cfgUser(target);
+    if (!cu) return json(res, { ok: false, error: target === 'admin' ? 'The admin password is set with the ADMIN_PASSWORD environment variable.' : 'Unknown person (save the profile first).' }, 400);
+    const np = String(b.password || '');
+    if (np.length < 8) return json(res, { ok: false, error: 'Use at least 8 characters.' }, 400);
+    if (s.role !== 'admin' && !verifyPassword(String(b.current || ''), cu.passHash)) { audit(`password change refused user=${s.user} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Current password is wrong.' }, 403); }
+    cu.passHash = hashPassword(np); saveConfig();
+    audit(`password set for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    if (s.role === 'user') setSessionCookie(req, res, makeSession(cu.id, 'user'), SESSION_MS / 1000); // keep this browser signed in
+    return json(res, { ok: true });
+  }
+  if (p === '/api/admin/config') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    if (req.method === 'POST') {
+      const incoming = await readJson(req, res); if (!incoming) return;
+      try {
+        config = applyConfigEdit(s, incoming);
+        CONFIG_REV = Date.now().toString(36);
+        rebuildRuntime();
+        saveConfig();
+        audit(`settings saved by ${s.user} ip=${clientIp(req)}`);
+        resolveAccounts().then(refreshAllStats).catch(() => {});
+        refreshAllWeather(true);
+        return json(res, { ok: true, config: publicConfig(s) });
+      } catch (e) { return json(res, { ok: false, error: String(e.message || e) }, 400); }
+    }
+    return json(res, publicConfig(s));
+  }
 
   if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? Object.assign({}, r.latest, { build: BUILD_ID + '.' + CONFIG_REV }) : { state: 'no-users' }); }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
-  if (p === '/api/geocode') return geocode(res, u);
+  if (p === '/api/geocode') { if (!getSession(req)) return json(res, { error: 'Sign in first' }, 401); return geocode(res, u); }
   if (p === '/api/accounts') {
+    const s0 = getSession(req); if (!s0 || s0.role !== 'admin') return json(res, { error: 'Admin sign-in required' }, 401);
     // Diagnostic: which Plex accounts the server can see (ids + names only), and how each profile resolved.
     try {
       const data = await (await plexFetch('/accounts')).json();
@@ -634,22 +839,7 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (e) { return json(res, { error: String(e.message || e) }, 502); }
   }
-  if (p === '/api/config') {
-    if (req.method === 'POST') {
-      try {
-        const body = await readBody(req);
-        const incoming = JSON.parse(body || '{}');
-        config = normalizeConfig(incoming);
-        CONFIG_REV = Date.now().toString(36);
-        rebuildRuntime();
-        saveConfig();
-        resolveAccounts().then(refreshAllStats).catch(() => {});
-        refreshAllWeather(true);
-        return json(res, { ok: true, config: publicConfig() });
-      } catch (e) { return json(res, { ok: false, error: String(e.message || e) }, 400); }
-    }
-    return json(res, publicConfig());
-  }
+  if (p === '/api/config') return json(res, displayConfig());
   if (p === '/art') return serveArt(res, u);
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (p.startsWith('/brand/')) {
@@ -674,7 +864,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     } catch (e) { res.writeHead(404); return res.end('Not found'); }
   }
-  if (p === '/config' || p === '/config.html') return servePage(res, CONFIG_PAGE_PATH);
+  if (p === '/config' || p === '/config.html') { if (!getSession(req)) return redirect(res, '/login?next=/config'); return servePage(res, CONFIG_PAGE_PATH); }
   if (p === '/' || p === '/index.html') return servePage(res, INDEX_PATH);
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -682,8 +872,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---- Boot ------------------------------------------------------------------
+loadSessionKey();
 loadConfig();
 loadStatsCache();
+if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "admin", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
+else console.log('[nowplaying] admin sign-in enabled (ADMIN_PASSWORD set)');
 
 server.listen(PORT, () => {
   console.log(`[nowplaying] listening on :${PORT}`);

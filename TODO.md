@@ -84,3 +84,10 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 25 s grace on connection errors (track stays up), then clock + friendly message
 - [x] Branded `/offline.html` + `/sw.js` fallback (service workers need HTTPS/localhost; won't register on plain-http LAN, so revisit with #19)
 - [x] Tab icons use the transparent mark (apple-touch-icon stays the opaque tile)
+
+## Security / sign-in (done, needs real-server check)
+- [x] /config, /api/admin/config, /api/accounts, /api/geocode require sign-in; admin (ADMIN_PASSWORD) + per-person logins (#21)
+- [x] Public /api/config trimmed to display settings only (no Plex usernames, account ids, home location)
+- [x] scrypt password hashes, signed HttpOnly SameSite cookies, login lockout, JSON+Origin check on writes, no wildcard CORS, art path hardening, audit log lines
+- [ ] Put the NPM host behind HTTPS only (already forced) and consider HSTS once stable
+- [ ] The display itself (/, /api/nowplaying|stats|weather, /art) is intentionally open

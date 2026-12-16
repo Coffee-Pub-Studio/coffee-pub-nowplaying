@@ -58,6 +58,7 @@
 <body>
 <div class="wrap">
   <h1><img src="/brand/mark-dark.svg" alt="" style="height:1.1em;width:1.1em;vertical-align:-0.15em;margin-right:10px">Now Playing <span class="dot">·</span> Settings</h1>
+  <div id="who" class="dim" style="margin:-6px 0 10px;display:none"><span id="whoTxt"></span> · <a href="#" id="signout" style="color:var(--accent)">Sign out</a></div>
   <div class="sub">One install, one Plex token — add a person for each frame. Each frame opens its own link.</div>
 
   <div id="persistHint" class="hint" style="display:none">
@@ -92,6 +93,13 @@
       <div class="f"><label class="lbl">Player name filter (optional)</label><input type="text" class="playerName" placeholder="(any — leave blank)"></div>
       <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label><input type="text" class="accountId" placeholder="see /api/accounts"></div>
     </div>
+
+    <div class="row pwrow" style="margin-top:12px">
+      <div class="f pwcur" style="display:none"><label class="lbl">Current password</label><input type="password" class="pwCurrent" autocomplete="current-password"></div>
+      <div class="f"><label class="lbl pwlbl">Sign-in password (min 8 characters)</label><input type="password" class="pwNew" autocomplete="new-password" placeholder="••••••••"></div>
+      <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
+    </div>
+    <div class="dim pwmsg" style="margin-top:4px"></div>
 
     <div class="row" style="margin-top:12px;margin-bottom:12px">
       <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
@@ -262,6 +270,7 @@
     return url;
   }
 
+  var ME={role:'admin',user:'admin'};
   function render(){
     usersEl.innerHTML='';
     state.users.forEach(function(u,idx){
@@ -351,8 +360,31 @@
       $('.overlayColor',node).addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
       $('.overlayOpacity',node).addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
 
+      // Sign-in password (admin sets anyone's; a person changes their own)
+      var isAdmin=ME.role==='admin';
+      $('.pwcur',node).style.display=isAdmin?'none':'';
+      $('.pwlbl',node).textContent=(isAdmin?'Sign-in password for '+(u.id||'this person'):'Change my password')+(u.hasPassword?' (currently set)':' (not set yet)')+' — min 8 characters';
+      if(isAdmin&&!u.id){ $('.pwbtn',node).disabled=true; $('.pwmsg',node).textContent='Save settings first, then set a password.'; }
+      $('.pwbtn',node).addEventListener('click',function(){
+        var m=$('.pwmsg',node); m.textContent='';
+        var body={username:u.id,password:$('.pwNew',node).value,current:$('.pwCurrent',node).value};
+        postJson('/api/password',body).then(function(res){
+          if(res.ok){ $('.pwNew',node).value=''; $('.pwCurrent',node).value=''; u.hasPassword=true; m.textContent='Password saved ✓'; }
+          else m.textContent=res.error||'Could not set password';
+        });
+      });
+      if(!isAdmin){
+        $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; $('.isdef',node).disabled=true;
+        $('.remove',node).style.display='none';
+      }
+
       usersEl.appendChild(node);
     });
+  }
+  function postJson(url,body){
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
+      .catch(function(){ return {ok:false,error:'Network error'}; });
   }
   function updateUrl(node,u){ $('.frameurl',node).textContent=(u.id||u.plexUsername||u.label)?frameUrl(u):'(save to generate link)'; }
   function updateWCurrent(node,u){
@@ -396,29 +428,33 @@
   }
 
   function load(){
-    fetch('/api/config').then(function(r){return r.json();}).then(function(c){
-      state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
+    fetch('/api/admin/config').then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(c){
+      ME={role:c.role||'admin',user:c.me||'admin'};
+      $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+(ME.role==='admin'?'admin':ME.user);
+      if(ME.role!=='admin') $('#addUser').style.display='none';
+      state.users=(c.users||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
       state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); state.canPersist=c.canPersist!==false;
       $('#persistHint').style.display=state.canPersist?'none':'';
       if(!state.users.length) addUser(); else render();
       setStatus(state.users.length+' person(s) configured','');
-    }).catch(function(){ setStatus('Could not load settings','err'); });
+    }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Could not load settings','err'); });
   }
 
   function save(){
     var payload=gather();
     if(!payload.users.length){ setStatus('Add at least one person (with a Plex username)','err'); return; }
     setStatus('Saving…','');
-    fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-      .then(function(r){return r.json();}).then(function(res){
+    fetch('/api/admin/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(res){
         if(res.ok){
-          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
+          var c=res.config; state.users=(c.users||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};});
           state.defaultUserId=c.defaultUserId; state.display=Object.assign({},DEF_DISPLAY,c.display||{}); render();
           setStatus('Saved ✓  Frame links updated below.','ok');
         } else setStatus('Save failed: '+(res.error||'?'),'err');
-      }).catch(function(){ setStatus('Save failed (network)','err'); });
+      }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Save failed (network)','err'); });
   }
 
+  $('#signout').addEventListener('click',function(e){ e.preventDefault(); postJson('/api/logout',{}).then(function(){ location.href='/login'; }); });
   $('#addUser').addEventListener('click',addUser);
   $('#save').addEventListener('click',save);
   load();
