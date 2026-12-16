@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Bronze Glass** turntable base: smoked brown/bronze glass that frosts the background like Glass.
 
+### Changed
+- Window View: the garland, bows, ribbon, wreath, sill greenery and ledge snow
+  are about twice as large, and the sill garland has lights.
+- Christmas lights in every scene now twinkle: strings chase in groups and
+  single bulbs flicker now and then. Unlit bulbs show as dim glass.
+
 ### Fixed
 - LP tonearm pivot moved left (x 93 → 90) so its bearing sits inside the turntable base instead of hanging over the right edge, most visible on the Glass base. The arm's start/end angles were recomputed so the stylus still lands on the same grooves.
 
