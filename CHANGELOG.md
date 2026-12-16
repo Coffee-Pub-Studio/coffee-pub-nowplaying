@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Two more Christmas scenes** (Screen Background > Scenes), drawn in code like
+  the village:
+  - **Fireside**: a cozy room with a crackling fire, swaying stockings and
+    flickering candles on the mantel, a lit tree with presents, and snow falling
+    past the window. Extras: embers rising from the fire.
+  - **Northern Lights**: rippling aurora over moonlit mountains, a snowy pine
+    forest and a cabin with a smoking chimney. Extras: reindeer cross the ridge
+    now and then.
+- **Santa Flyby** option (Off / On the Hour / Every Half Hour / Every Quarter
+  Hour) for the Village and Northern Lights: Santa's sleigh and reindeer cross
+  the sky with a gold sparkle trail. `?santa=1` sends him once on load.
+- **Christmas Village:** the moon's glow now breathes softly, and a few clouds
+  drift across the sky.
+
+### Changed
+- The scene options (Snowfall, Extra Effects, Santa Flyby) now apply to all
+  three scenes.
+
 ### Changed
 - **Christmas Village:** brighter window glow; about a third of the windows now
   switch on and off now and then; most chimneys smoke steadily (the rest puff
