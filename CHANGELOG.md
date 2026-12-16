@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   follow the Change Clock Art timer.
 
 ### Added
+- **Christmas Village background** for Now Playing and Clock & Stats. A paper-cut
+  snowy village at night, drawn entirely in code (no images, no album art): snowy
+  rooftops, glowing windows, a church steeple against the mountains, and pine
+  branches with hanging ornaments across the top corners. Snow falls in three
+  depths, windows and string lights twinkle, ornaments sway, and now and then a
+  chimney puffs smoke or a shooting star crosses the sky. Options under it:
+  Snowfall (Off / Light / Normal / Heavy) and Chimney Smoke & Shooting Stars
+  (On / Off), set per screen. The scene is a static layer painted once; motion
+  runs on one canvas at 30 fps (18 fps and half the snow in Lite mode). Also in
+  the remote overlay and as `?npbg=xmas` / `?ambg=xmas`.
 - **None (Background Only)** option for the Clock & Stats view.
 - **Remote control overlay.** Any remote or keyboard press (or a tap on a touch
   screen) brings up a panel with Previous / Play-Pause / Next and this screen's
