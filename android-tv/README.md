@@ -1,0 +1,26 @@
+# Now Playing — Android TV app
+
+A thin full-screen WebView that shows the Now Playing display on an Android TV / NVIDIA Shield.
+All the real work stays in the web app, so server updates appear on the TV with no new APK.
+
+## Get the APK
+GitHub → **Actions → Build Android TV app → Run workflow** (optionally type the address to bake in,
+e.g. `https://nowplaying.coffeepub.live/?user=dad`) → download the **NowPlayingTV-apk** artifact.
+It also builds automatically when anything in `android-tv/` changes.
+
+Local build (needs the Android SDK + JDK 17): `gradle assembleDebug [-PdefaultUrl=...]`
+→ `app/build/outputs/apk/debug/app-debug.apk`
+
+## Install on the Shield
+1. Shield: Settings → Device Preferences → About → tap **Build** 7× (developer options), then
+   Developer options → **USB/Network debugging** on. Note the Shield's IP.
+2. On a computer with `adb`: `adb connect <shield-ip>:5555` then `adb install app-debug.apk`.
+   (Or copy the APK to a USB stick / use a "Send Files to TV" app and open it with a file manager.)
+3. Launch **Now Playing** from the app row. First run asks for the address.
+
+## Using it
+- **Back** on the remote opens a menu: Reload · Change address · Start on boot · Exit.
+- Keeps the screen awake, hides system bars, retries every 15 s if the network drops.
+- "Start on boot" may be blocked on newer Android TV versions unless you also grant the app
+  "Display over other apps".
+- Plain `http://` LAN addresses work (e.g. `http://10.10.10.10:8099/?user=dad`).

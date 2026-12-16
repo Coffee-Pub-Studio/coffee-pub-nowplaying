@@ -96,3 +96,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] scrypt password hashes, signed HttpOnly SameSite cookies, login lockout, JSON+Origin check on writes, no wildcard CORS, art path hardening, audit log lines
 - [x] HTTPS forced at the proxy; consider HSTS once stable
 - [ ] The display itself (/, /api/nowplaying|stats|weather, /art) is intentionally open
+
+## Android TV
+- [x] Thin WebView app for NVIDIA Shield / Android TV (`android-tv/`, built by the "Build Android TV app" workflow) — **not yet built or tested on a real Shield**
+- [ ] Overscan / safe-area margin setting for TVs
