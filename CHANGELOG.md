@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Christmas Village:** brighter window glow; about a third of the windows now
+  switch on and off now and then; most chimneys smoke steadily (the rest puff
+  now and then).
+- **Screen Background dropdowns are grouped**: Album Art, Scenes, Plain.
+
+### Added
+- **Background dimming slider** for each screen (Now Playing, Clock & Stats).
+  It controls the dark overlay over whichever background is showing (and the
+  sliding tiles' brightness and the village's centre shade). 50% is the
+  original look.
+
+### Changed
 - **Sliding Tiles background has its own settings per screen.** Now Playing and
   Clock & Stats each get Tile Art (Most Played / Recently Played / Random from
   Library), Change Tile Art (Never to 60 min) and Slide Speed, shown under the
