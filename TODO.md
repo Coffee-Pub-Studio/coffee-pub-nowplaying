@@ -51,6 +51,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - Clock/Stats: Clock and Stats / Clock Only / Stats Only
 - [x] Settings regrouped into sections (Person & Plex, Now Playing, Clock & Stats, Weather, Behaviour) with a person switcher
 - [x] Layered views: each mode has a Background (Blurred Album, Sliding Tiles, Solid Colour; Clock also Album Tiles in a Frame) under a Presentation layer
+- [x] Layout, pause grace, lite mode and weather moved to a General section (app-wide settings)
 - [ ] Future backgrounds: band image, custom photo library; reserved notifications layer (no UI yet)
 
 ## Platform / security

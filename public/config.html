@@ -118,6 +118,44 @@
   </section>
 
   <section class="sec">
+    <h2>General</h2>
+    <div class="card">
+      <div class="sh" style="margin-top:0;border-top:0;padding-top:0">Display</div>
+      <div class="row" style="align-items:flex-end">
+        <div class="f">
+          <label class="lbl">Layout</label>
+          <select class="layout">
+            <option value="auto">Auto — follow the screen shape</option>
+            <option value="horizontal">Horizontal — side by side</option>
+            <option value="vertical">Vertical — stacked</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Pause Grace (seconds)</label>
+          <input type="number" class="grace" min="0" max="600" step="1">
+        </div>
+      </div>
+      <div style="margin-top:12px"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+      <div class="sh">Weather</div>
+      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
+      <div class="wfields" style="display:none;margin-top:12px">
+        <div class="row">
+          <div class="f">
+            <label class="lbl">Location</label>
+            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn" type="button">Search</button></div>
+            <div class="geo-results"></div>
+          </div>
+          <div class="f" style="flex:0 0 150px">
+            <label class="lbl">Units</label>
+            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
+          </div>
+        </div>
+        <div class="muted wcurrent" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
     <h2>Now Playing</h2>
     <div class="card">
       <div class="sh first">Background</div>
@@ -141,14 +179,6 @@
             <option value="both">Album Art and Track Details</option>
             <option value="art">Album Art Only</option>
             <option value="details">Track Details Only</option>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Layout</label>
-          <select class="layout">
-            <option value="auto">Auto — follow the screen shape</option>
-            <option value="horizontal">Horizontal — side by side</option>
-            <option value="vertical">Vertical — stacked</option>
           </select>
         </div>
       </div>
@@ -301,39 +331,6 @@
     </div>
   </section>
 
-  <section class="sec">
-    <h2>Weather</h2>
-    <div class="card">
-      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
-      <div class="wfields" style="display:none;margin-top:12px">
-        <div class="row">
-          <div class="f">
-            <label class="lbl">Location</label>
-            <div style="display:flex;gap:8px"><input type="text" class="wsearch" placeholder="Search a city… e.g. Highland, CA"><button class="btn wsearchbtn" type="button">Search</button></div>
-            <div class="geo-results"></div>
-          </div>
-          <div class="f" style="flex:0 0 150px">
-            <label class="lbl">Units</label>
-            <select class="wunit"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select>
-          </div>
-        </div>
-        <div class="muted wcurrent" style="margin-top:8px"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>Behaviour</h2>
-    <div class="card">
-      <div class="row" style="align-items:flex-end">
-        <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause Grace (seconds)</label>
-          <input type="number" class="grace" min="0" max="600" step="1">
-        </div>
-        <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
-      </div>
-    </div>
-  </section>
 
 </div>
 </template>
@@ -469,7 +466,7 @@
     num('.statsRotate',(d.statsRotateSec!=null?d.statsRotateSec:12),function(v){ var n=parseInt(v,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
     var sd=$('.showDigital',node); sd.checked=d.showDigital!==false; sd.addEventListener('change',function(e){ d.showDigital=e.target.checked; });
 
-    // Behaviour
+    // General (behaviour)
     num('.grace',Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000),function(v){ d.pauseGraceMs=Math.max(0,(parseInt(v,10)||0)*1000); });
     var lt=$('.lite',node); lt.checked=!!d.lite; lt.addEventListener('change',function(e){ d.lite=e.target.checked; });
 
