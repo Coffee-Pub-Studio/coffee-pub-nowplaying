@@ -18,18 +18,16 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - 1960s and earlier = LP, 1970s = 8-track, 1980s = cassette, 1990s = CD, 2000s = Zune, 2010s+ = phone
   - Uses the album year from Plex (`parentYear`/`year`); tracks with no year fall back to random
   - Not yet verified against real Plex data
-- [ ] Zune: optional config setting to pin the shell colour
 
 ## Now Playing / clock
-- [ ] Reorder the paused data (needs a re-brief)
 - [ ] Use background art on the clock screen if available
 - [ ] Clean up clock view
 - [ ] Add digital clock view
-- [ ] Full screen clock
+- [x] Full screen clock (Clock & Stats View: Clock Only)
 
 ## Stats
 - [ ] Revisit all stats screens (breaks when "last played" shows; further tweaks; vertical layout unchecked)
-- [ ] Add stats on/off
+- [x] Stats on/off (Clock & Stats View: Clock Only hides stats)
 
 ## Bugs
 - [~] Star ratings never show — added a lookup on the track itself when the session list omits it; needs checking on the real server (ratings are per Plex account, so another person's ratings won't be visible with the owner's token)
@@ -44,15 +42,15 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 ## Settings reorganisation (in discussion)
 - [x] Style chooser: Random / Cycle / By Era, then Album Cover, LP Record, Picture Vinyl, Cassette, Picture Cassette, 8-Track Tape, CD, Picture CD, Digital Player, Phone
 - [x] Renamed labels (Pause Grace, Now Playing Style, Style Cycle, Missing Cover Art); Lite mode moved above Show weather
-- [ ] Separate views per mode — changes layouts, needs a design discussion
+- [x] Separate views per mode (per person): Now Playing View and Clock & Stats View settings
   - Now Playing: Album Art and Track Details / Album Art Only / Track Details Only
   - Clock/Stats: Clock and Stats / Clock Only / Stats Only
 - [ ] Clean up and group the rest of the settings
 
 ## Platform / security
 - [ ] Set up external access
-- [ ] Run security checks (`/config` and `/api/accounts` are currently unauthenticated)
-- [ ] Lock down settings per user
+- [x] Run security checks — settings and diagnostics now need sign-in
+- [x] Lock down settings per user — admin + per-person logins
 - [ ] Re-enable the Docker build cache (`cache-from/to: type=gha`)
 
 ## Branding
