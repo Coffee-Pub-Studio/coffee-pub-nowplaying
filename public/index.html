@@ -513,6 +513,9 @@
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
+  // Profile picked from the remote overlay is remembered on this display and wins over ?user= (pick the URL's profile again to go back).
+  try{ var _pp=localStorage.getItem('np-profile'); if(_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
+  var PROFILES=[];
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -534,7 +537,7 @@
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
-  var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='wood')?s:''; })();
+  var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
   var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
@@ -682,12 +685,15 @@
         '<rect x="0.4" y="0.4" width="99.2" height="99.2" rx="4.7" fill="none" stroke="rgba(255,225,185,0.22)" stroke-width="0.5"/>'+
         '<rect x="1.6" y="1.6" width="96.8" height="96.8" rx="3.8" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="0.6"/>';
     }
-    if(LP_BASE==='glass'){
-      return '<defs><linearGradient id="lpglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(190,205,225,0.20)"/><stop offset="0.5" stop-color="rgba(40,46,58,0.30)"/><stop offset="1" stop-color="rgba(10,12,18,0.45)"/></linearGradient>'+
+    if(LP_BASE==='glass'||LP_BASE==='bronze'){
+      var gs=(LP_BASE==='bronze')
+        ? ['rgba(236,160,86,0.30)','rgba(124,64,22,0.50)','rgba(54,26,8,0.64)']   // smoked bronze
+        : ['rgba(190,205,225,0.20)','rgba(40,46,58,0.30)','rgba(10,12,18,0.45)'];  // clear smoke
+      return '<defs><linearGradient id="lpglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+gs[0]+'"/><stop offset="0.5" stop-color="'+gs[1]+'"/><stop offset="1" stop-color="'+gs[2]+'"/></linearGradient>'+
         '<linearGradient id="lpglare" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="rgba(255,255,255,0.20)"/><stop offset="0.35" stop-color="rgba(255,255,255,0.04)"/><stop offset="0.36" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>'+
         '<rect width="100" height="100" rx="5" fill="url(#lpglass)"/>'+
         '<rect width="100" height="100" rx="5" fill="url(#lpglare)"/>'+
-        '<rect x="0.35" y="0.35" width="99.3" height="99.3" rx="4.7" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.5"/>'+
+        '<rect x="0.35" y="0.35" width="99.3" height="99.3" rx="4.7" fill="none" stroke="'+(LP_BASE==='bronze'?'rgba(255,214,170,0.40)':'rgba(255,255,255,0.38)')+'" stroke-width="0.5"/>'+
         '<rect x="1.4" y="1.4" width="97.2" height="97.2" rx="3.9" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.35"/>';
     }
     return '<rect width="100" height="100" rx="5" fill="url(#lpbg)"/>';
@@ -2705,8 +2711,8 @@
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
     // Now-playing style (standard vs rotating LP) — re-render the current track if it changed.
     var wasLP=NP_LP;
-    var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='wood')?d.npLpBase:'classic');
-    document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass');
+    var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='bronze'||d.npLpBase==='wood')?d.npLpBase:'classic');
+    document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
@@ -2748,6 +2754,7 @@
       .then(function(c){
         // Per-profile display: use this frame's user (?user=), else the default.
         var list=(c&&c.users)||[], uid=USER||(c&&c.defaultUserId), mine=null, i;
+        PROFILES=list.map(function(x){ return {id:x.id,label:x.label||x.id}; });
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
@@ -2900,6 +2907,23 @@
       b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
       sr.appendChild(b); srow.push(b);
     });
+    // Profile: whose listening this display follows. Presses cycle the choice; it applies (and reloads) after a short pause.
+    if(PROFILES.length>1){
+      var curId=RM.pendingProfile||USER||(PROFILES[0]&&PROFILES[0].id), pi=0;
+      PROFILES.forEach(function(x,i){ if(x.id===curId) pi=i; });
+      var pb=document.createElement('button'); pb.className='sb';
+      pb.innerHTML='<span class="k">Profile</span><span class="v"></span>'; pb.querySelector('.v').textContent=PROFILES[pi].label;
+      pb._act=function(){
+        var nx=PROFILES[(pi+1)%PROFILES.length]; RM.pendingProfile=nx.id; rmRender();
+        clearTimeout(RM.profTimer);
+        RM.profTimer=setTimeout(function(){
+          var id=RM.pendingProfile; RM.pendingProfile=null; if(!id||id===USER) { rmRender(); return; }
+          try{ if(id===(_qp.get('user')||'')) localStorage.removeItem('np-profile'); else localStorage.setItem('np-profile',id); }catch(e){}
+          notice('Switching to '+nx.label+'\u2026'); setTimeout(function(){ location.reload(); },600);
+        },1500);
+      };
+      sr.appendChild(pb); srow.push(pb);
+    }
     host.appendChild(sr); rows.push(srow);
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
