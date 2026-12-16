@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- LP tonearm pivot moved left (x 93 → 90) so its bearing sits inside the turntable base instead of hanging over the right edge, most visible on the Glass base. The arm's start/end angles were recomputed so the stylus still lands on the same grooves.
+
+### Fixed
 - Settings: the browser's password manager no longer fills your sign-in username into a person's Plex account ID. A hidden username field next to the password box takes the autofill instead, and the server now ignores account IDs that aren't numbers, so a bad saved value is dropped and the ID is found automatically again.
 - The Plex username box no longer shows "Drowbe" as its example text.
 

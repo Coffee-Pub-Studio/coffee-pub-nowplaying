@@ -632,7 +632,7 @@
   // ---- rotating-LP now-playing view ----
   // Record nearly fills the square; tonearm is a rigid arm that pivots from the right edge.
   // phi0/phi1 = arm direction (deg) at song start/end, tuned so the stylus tracks outer groove -> near label.
-  var LP = { cx:50, cy:50, Rd:44, Rl:15, Rh:1.8, Px:93, Py:12, L:60, phi0:98.24, phi1:116.08, platR:47, Kx:11, Ky:87 };
+  var LP = { cx:50, cy:50, Rd:44, Rl:15, Rh:1.8, Px:90, Py:12, L:60, phi0:95.56, phi1:113.93, platR:47, Kx:11, Ky:87 };
   function lpVecs(){
     var a=LP.phi0*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a);
     return { ux:ux, uy:uy, nx:-uy, ny:ux, ang:LP.phi0, S:{x:LP.Px+LP.L*ux, y:LP.Py+LP.L*uy} };
