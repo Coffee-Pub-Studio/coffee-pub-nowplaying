@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   follows any player. Replaces the player name text filter, which carries over.
 
 ### Changed
+- Wood turntable base: the grain is now organic: wavy lines with uneven
+  spacing and weight, soft colour streaks, and a few knots the grain bends around.
+
+### Changed
 - Christmas lights twinkle gently now: each bulb slowly brightens and dims on
   its own rhythm, with a rare soft sparkle (the last build flashed too fast).
 - Northern Lights: the lanterns are replaced by a snowy stone path to the cabin
