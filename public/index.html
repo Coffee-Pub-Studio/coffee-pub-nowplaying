@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<link rel="icon" type="image/svg+xml" href="/brand/app-icon.svg" />
-<link rel="icon" type="image/svg+xml" href="/brand/app-icon-dark.svg" media="(prefers-color-scheme: dark)" />
+<link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
+<link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
 <title>Now Playing · __BUILD__</title>
 <style>
@@ -255,6 +255,13 @@
     max-width: 86vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
   }
   #pausetag.show { opacity: 1; }
+  #connmsg {
+    position: fixed; left: 50%; bottom: 7vmin; transform: translateX(-50%); z-index: 5;
+    font-size: 2.6vmin; font-weight: 500; letter-spacing: 0.02em; color: var(--muted);
+    background: rgba(0,0,0,0.38); padding: 1.6vmin 3.4vmin; border-radius: 99px;
+    opacity: 0; transition: opacity 0.6s ease; max-width: 86vw; text-align: center; pointer-events: none;
+  }
+  #connmsg.show { opacity: 1; }
 
   /* One place for global status (Paused, Last played, connection problems): the top gutter, on every screen. */
   /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
@@ -269,6 +276,7 @@
   <div id="backdrop"></div>
   <div id="vignette"></div>
   <div id="pausetag">Paused</div>
+  <div id="connmsg"></div>
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
@@ -382,6 +390,7 @@
     digital: $('digital'), hHour: $('hhour'), hMin: $('hmin'), hSec: $('hsec'), ticks: $('ticks'), mosaic: $('mosaic'), clockscrim: $('clockscrim'),
     topArtists: $('top-artists'), topTracks: $('top-tracks'), topAlbums: $('top-albums'),
     pausetag: $('pausetag'),
+    connmsg: $('connmsg'),
   };
 
   var current = {}, localOffset = 0, lastTickTs = 0, playing = false, bars = [], curBar = -1, lastMosaic = [];
@@ -1518,6 +1527,19 @@
       }).catch(function(){ applyDisplay(null); });
   }
 
+  // Connection trouble: keep the current track up for a grace period, then show the clock with a calm message.
+  var CONN={downSince:0,GRACE:25000};
+  function connOk(){ CONN.downSince=0; el.connmsg.classList.remove('show'); }
+  function connFail(){
+    if(!CONN.downSince) CONN.downSince=Date.now();
+    var down=Date.now()-CONN.downSince;
+    if(down<CONN.GRACE && !el.stage.classList.contains('hidden-hard')) return false; // still showing a track: ride it out
+    showPauseTag(false); showAmbient();
+    var mins=Math.floor(down/60000);
+    el.connmsg.textContent = mins>=3 ? 'Still trying to reconnect ('+mins+' min)…' : 'Can’t reach your music right now — trying again…';
+    el.connmsg.classList.add('show');
+    return true;
+  }
   async function poll(){
     try{
       var res=await fetch(api('/api/nowplaying'),{cache:'no-store'});var d=await res.json();
@@ -1530,6 +1552,8 @@
           if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
         }
       }
+      if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
+      connOk();
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
       else if(d.state==='paused'){
         if(!pauseStart) pauseStart=Date.now();
@@ -1537,9 +1561,8 @@
         else { showPauseTag(false); showPausedOrIdle(d); }
       }
       else if(d.state==='idle'){ pauseStart=0; showPauseTag(false); showPausedOrIdle(d); }
-      else if(d.state==='error'){ pauseStart=0; showPauseTag(false); showAmbient(); setStatus('Can’t reach Plex'); setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); }
       else{ showPauseTag(false); showAmbient(); setStatus('Starting…'); }
-    }catch(e){ showPauseTag(false); showAmbient(); setStatus('Reconnecting…'); }
+    }catch(e){ connFail(); }
   }
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
@@ -1560,6 +1583,8 @@
   setInterval(pollWeather,600000);
   setupTickTimers();
   keepAwake();
+  // Offline fallback page (browsers only allow this on HTTPS or localhost).
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){}); }catch(e){}
 })();
 </script>
 </body>

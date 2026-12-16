@@ -79,3 +79,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - Self-refreshing page (each iPad needs one manual refresh to adopt it)
 - CD wobble fix and 8-track roller/tape animation motion
 - Stats populate only after the server's first 15-minute refresh
+
+## Connection / offline (done)
+- [x] 25 s grace on connection errors (track stays up), then clock + friendly message
+- [x] Branded `/offline.html` + `/sw.js` fallback (service workers need HTTPS/localhost; won't register on plain-http LAN, so revisit with #19)
+- [x] Tab icons use the transparent mark (apple-touch-icon stays the opaque tile)

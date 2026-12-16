@@ -665,6 +665,14 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
+  if (p === '/offline.html') return servePage(res, path.join(PUBLIC_DIR, 'offline.html'));
+  if (p === '/sw.js') {
+    try {
+      const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'));
+      res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache' });
+      return res.end(buf);
+    } catch (e) { res.writeHead(404); return res.end('Not found'); }
+  }
   if (p === '/config' || p === '/config.html') return servePage(res, CONFIG_PAGE_PATH);
   if (p === '/' || p === '/index.html') return servePage(res, INDEX_PATH);
 
