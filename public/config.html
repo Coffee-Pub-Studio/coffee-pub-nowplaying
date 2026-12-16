@@ -114,6 +114,13 @@
         <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
       </div>
       <div class="dim pwmsg" style="margin-top:4px"></div>
+      <div class="sh">Remote Control</div>
+      <div class="dim" style="margin-bottom:8px">Lets a display (like the TV app) send play, pause, next and previous to your Plex player. Open the display with this address once; anyone with it can control your playback.</div>
+      <div class="row">
+        <div class="f"><label class="lbl">Display address with remote control</label><input type="text" class="ctlUrl" readonly placeholder="(not set up)"></div>
+        <div class="f" style="flex:0 0 auto;align-self:flex-end;display:flex;gap:8px"><button class="btn ctlMake" type="button">Make key</button><button class="btn ctlClear" type="button">Turn off</button></div>
+      </div>
+      <div class="dim ctlmsg" style="margin-top:4px"></div>
     </div>
   </section>
 
@@ -179,6 +186,37 @@
         </div>
         <div class="f npBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor1"></div>
       </div>
+      <div class="row npTileOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Tile Art</label>
+          <select class="npTilesArt">
+            <option value="top">Most Played</option>
+            <option value="recent">Recently Played</option>
+            <option value="library">Random from Library</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Change Tile Art</label>
+          <select class="npTilesMins">
+            <option value="0">Never</option>
+            <option value="1">1 Min</option>
+            <option value="5">5 Min</option>
+            <option value="10">10 Min</option>
+            <option value="15">15 Min</option>
+            <option value="30">30 Min</option>
+            <option value="45">45 Min</option>
+            <option value="60">60 Min</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Slide Speed</label>
+          <select class="npTilesSpeed">
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
 
       <div class="sh">Presentation</div>
       <div class="row">
@@ -243,6 +281,37 @@
         </div>
         <div class="f amBgColorBox" style="flex:0 0 120px;display:none"><label class="lbl">Colour</label><input type="color" class="bgColor2"></div>
       </div>
+      <div class="row amTileOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Tile Art</label>
+          <select class="amTilesArt">
+            <option value="top">Most Played</option>
+            <option value="recent">Recently Played</option>
+            <option value="library">Random from Library</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Change Tile Art</label>
+          <select class="amTilesMins">
+            <option value="0">Never</option>
+            <option value="1">1 Min</option>
+            <option value="5">5 Min</option>
+            <option value="10">10 Min</option>
+            <option value="15">15 Min</option>
+            <option value="30">30 Min</option>
+            <option value="45">45 Min</option>
+            <option value="60">60 Min</option>
+          </select>
+        </div>
+        <div class="f">
+          <label class="lbl">Slide Speed</label>
+          <select class="amTilesSpeed">
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </div>
+      </div>
       <div class="row artOpts" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Clock Art</label>
@@ -294,6 +363,7 @@
             <option value="both">Clock and Stats</option>
             <option value="clock">Clock Only</option>
             <option value="stats">Stats Only</option>
+            <option value="none">None (Background Only)</option>
           </select>
         </div>
         <div class="f">
@@ -345,7 +415,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'framed',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -354,7 +424,7 @@
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,controlKey:u.controlKey||'',label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -413,11 +483,18 @@
       $('.npBgColorBox',node).style.display=(d.npBackground==='color')?'':'none';
       $('.amBgColorBox',node).style.display=(d.ambientBackground==='color')?'':'none';
       $('.framedOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
-      $('.artOpts',node).style.display=(d.ambientBackground==='framed'||d.ambientBackground==='tiles')?'':'none';
+      $('.artOpts',node).style.display=(d.ambientBackground==='framed')?'':'none';
+      $('.npTileOpts',node).style.display=(d.npBackground==='tiles')?'':'none';
+      $('.amTileOpts',node).style.display=(d.ambientBackground==='tiles')?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed',function(v){ d.ambientBackground=v; showBg(); });
     ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
+    ['np','am'].forEach(function(k){
+      sel('.'+k+'TilesArt',(d[k+'TilesArt']==='recent'||d[k+'TilesArt']==='library')?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
+      sel('.'+k+'TilesMins',[0,1,5,10,15,30,45,60].indexOf(+d[k+'TilesMins'])>=0?+d[k+'TilesMins']:0,function(v){ d[k+'TilesMins']=+v||0; });
+      sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
+    });
     showBg();
 
     // Now Playing: presentation
@@ -461,7 +538,7 @@
     var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
-    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats')?v:'both'; });
+    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='none')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats'||v==='none')?v:'both'; });
     var CF=['classic','sunburst','ball','modern','flip','digital','led'], CS=['square','rounded','circle','arch','hex'];
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; });
     sel('.clockShape',CS.indexOf(d.clockShape)>=0?d.clockShape:'square',function(v){ d.clockShape=v; });
@@ -485,6 +562,25 @@
       });
     });
     if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; }
+
+    // Remote control key (kept server-side; never saved from this page)
+    function showCtl(){
+      var k=u.controlKey||'';
+      $('.ctlUrl',node).value=k?(location.origin+'/?user='+encodeURIComponent(u.id)+'&key='+encodeURIComponent(k)):'';
+      $('.ctlMake',node).textContent=k?'New key':'Make key'; $('.ctlClear',node).style.display=k?'':'none';
+    }
+    function ctlKey(clear){
+      var m=$('.ctlmsg',node); m.textContent='';
+      if(!u.id){ m.textContent='Save settings first.'; return; }
+      postJson('/api/control-key',{user:u.id,clear:!!clear}).then(function(res){
+        if(res.ok){ u.controlKey=res.controlKey||''; showCtl(); m.textContent=clear?'Remote control turned off.':'New key made. Displays using the old address can no longer control playback.'; }
+        else m.textContent=res.error||'Could not change the key';
+      });
+    }
+    $('.ctlMake',node).addEventListener('click',function(){ ctlKey(false); });
+    $('.ctlClear',node).addEventListener('click',function(){ ctlKey(true); });
+    $('.ctlUrl',node).addEventListener('focus',function(e){ e.target.select(); });
+    showCtl();
 
     secEl.appendChild(node);
   }

@@ -18,6 +18,8 @@
  *   GET/POST /api/admin/config  full settings (sign-in required; people only see/edit their own profile)
  *   POST /api/login, /api/logout, /api/password   sign-in (see ADMIN_PASSWORD)
  *   GET /api/geocode?q=       JSON: city search (Open-Meteo), for the config UI
+ *   POST /api/control         playback command to the person's Plex player (sign-in or the profile's remote key)
+ *   POST /api/control-key     make a new remote key for a profile (sign-in required)
  *   GET /art?path=...         proxied Plex image
  *   GET /healthz              "ok"
  */
@@ -77,7 +79,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', clockArt: 'top', clockArtMins: 0, clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'framed', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'framed', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -100,13 +102,20 @@ function normalizeDisplay(d) {
     out.npView = (d.npView === 'art' || d.npView === 'details') ? d.npView : 'both';
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
-    out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats') ? d.ambientView : (wasSaver ? 'clock' : 'both');
+    out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
     out.npBackground = ['album', 'color', 'tiles'].includes(d.npBackground) ? d.npBackground : 'album';
     out.ambientBackground = ['framed', 'album', 'tiles', 'color'].includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
     out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     out.clockShape = ['square', 'rounded', 'circle', 'arch', 'hex'].includes(d.clockShape) ? d.clockShape : 'square';
     out.clockArtMins = [0, 1, 5, 10, 15, 30, 45, 60].includes(Number(d.clockArtMins)) ? Number(d.clockArtMins) : 0;
+    // Sliding tiles: own art source, refresh and speed for each screen (np = Now Playing, am = Clock & Stats).
+    ['np', 'am'].forEach(function (k) {
+      const art = d[k + 'TilesArt'], mins = Number(d[k + 'TilesMins']), sp = d[k + 'TilesSpeed'];
+      out[k + 'TilesArt'] = (art === 'recent' || art === 'library') ? art : 'top';
+      out[k + 'TilesMins'] = [0, 1, 5, 10, 15, 30, 45, 60].includes(mins) ? mins : 0;
+      out[k + 'TilesSpeed'] = ['slow', 'normal', 'fast'].includes(sp) ? sp : 'normal';
+    });
     if (Array.isArray(d.npCyclePool)) {
       const pool = NP_CYCLE_STYLES.filter(function (s) { return d.npCyclePool.indexOf(s) >= 0; });
       out.npCyclePool = pool.length ? pool : NP_CYCLE_STYLES.slice();
@@ -148,6 +157,7 @@ function normalizeConfig(raw) {
       playerName: String(u.playerName || '').trim(),
       accountId: u.accountId != null ? u.accountId : null,
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
+      controlKey: (typeof u.controlKey === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(u.controlKey)) ? u.controlKey : '',
       weather: {
         enabled: !!w.enabled,
         lat: (typeof w.lat === 'number' && isFinite(w.lat)) ? w.lat : null,
@@ -359,12 +369,40 @@ async function poll() {
         const adv = Math.min(nowMs - r.pos.seenAt, 30000);
         track.viewOffset = Math.min(track.duration || Infinity, r.pos.reported + adv);
       }
+      const pl = m.Player || {};
+      r.player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
+      track.canControl = !!r.player.id && (!r.player.caps || /playback/.test(r.player.caps));
       r.lastTrack = { title: track.title, artist: track.artist, album: track.album, thumb: track.thumb };
       r.latest = track;
     } else {
       r.latest = { state: 'idle', last: r.lastTrack, updatedAt: Date.now() };
     }
   }
+}
+
+// ---- Playback control ------------------------------------------------------
+// Plex's companion "remote control" commands. We first ask the Plex server to relay the command to the player
+// (it does this for players signed in to the same account), then fall back to calling the player directly on the LAN.
+const CONTROL_CMDS = ['play', 'pause', 'skipNext', 'skipPrevious'];
+let controlSeq = 0;
+const CONTROL_CLIENT_ID = 'coffee-pub-nowplaying';
+async function sendPlayerCommand(player, cmd) {
+  const qs = `type=music&commandID=${++controlSeq}`;
+  const headers = { Accept: 'application/json', 'X-Plex-Token': PLEX_TOKEN, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Now Playing', 'X-Plex-Device-Name': 'Now Playing display' };
+  const tries = [`${PLEX_BASE_URL}/player/playback/${cmd}?${qs}`];
+  if (player.address && player.local) {
+    for (const port of [...new Set([player.port, 32500].filter(Boolean))]) tries.push(`http://${player.address.includes(':') ? '[' + player.address + ']' : player.address}:${port}/player/playback/${cmd}?${qs}`);
+  }
+  let last = '';
+  for (const url of tries) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+      const res = await fetch(url, { headers, signal: ctl.signal }); clearTimeout(t);
+      if (res.ok) return { ok: true };
+      last = `player answered ${res.status}`;
+    } catch (e) { last = e.name === 'AbortError' ? 'player did not answer' : String(e.message || e); }
+  }
+  return { ok: false, error: last || 'player did not answer' };
 }
 
 // ---- Resolve account ids for stats -----------------------------------------
@@ -605,7 +643,7 @@ function publicConfig(sess) {
     role: sess ? sess.role : null,
     me: sess ? sess.user : null,
     users: config.users.filter((u) => !only || u.id === only).map((u) => ({
-      id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+      id: u.id, hasPassword: !!u.passHash, controlKey: u.controlKey || '', label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
@@ -747,8 +785,8 @@ function applyConfigEdit(sess, incoming) {
   const byId = new Map(config.users.map((u) => [u.id, u]));
   if (sess.role === 'admin') {
     const users = Array.isArray(incoming.users) ? incoming.users : [];
-    for (const u of users) if (u && u.id && byId.has(u.id)) u.passHash = byId.get(u.id).passHash; // never accept hashes from the client
-    for (const u of users) if (u && !u.id) u.passHash = '';
+    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.controlKey = byId.get(u.id).controlKey; } // never accept hashes or keys from the client
+    for (const u of users) if (u && !u.id) { u.passHash = ''; u.controlKey = ''; }
     return normalizeConfig(incoming);
   }
   // A person: only their own label, player filter, weather and display.
@@ -833,6 +871,29 @@ const server = http.createServer(async (req, res) => {
     return json(res, publicConfig(s));
   }
 
+  if (p === '/api/control' && req.method === 'POST') {
+    const b = await readJson(req, res); if (!b) return;
+    const id = pickUserId(String(b.user || '')), cu = id && cfgUser(id), r = id && runtime.get(id);
+    if (!cu || !r) return json(res, { ok: false, error: 'Unknown display' }, 404);
+    const s = getSession(req), key = String(req.headers['x-control-key'] || '');
+    const allowed = (s && (s.role === 'admin' || s.user === cu.id)) || (cu.controlKey && key && safeEq(key, cu.controlKey));
+    if (!allowed) { audit(`control refused user=${cu.id} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Remote control is not set up for this display' }, 403); }
+    const cmd = String(b.cmd || '');
+    if (!CONTROL_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
+    if (!r.player || !r.player.id || !r.latest || !r.latest.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
+    const out = await sendPlayerCommand(r.player, cmd);
+    if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
+    return json(res, out, out.ok ? 200 : 502);
+  }
+  if (p === '/api/control-key' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const target = s.role === 'admin' ? String(b.user || '') : s.user, cu = cfgUser(target);
+    if (!cu) return json(res, { ok: false, error: 'Save the profile first.' }, 400);
+    cu.controlKey = b.clear ? '' : crypto.randomBytes(18).toString('base64url'); saveConfig();
+    audit(`remote key ${b.clear ? 'cleared' : 'made'} for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    return json(res, { ok: true, controlKey: cu.controlKey });
+  }
   if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? Object.assign({}, r.latest, { build: BUILD_ID + '.' + CONFIG_REV }) : { state: 'no-users' }); }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }

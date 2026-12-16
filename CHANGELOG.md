@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Sliding Tiles background has its own settings per screen.** Now Playing and
+  Clock & Stats each get Tile Art (Most Played / Recently Played / Random from
+  Library), Change Tile Art (Never to 60 min) and Slide Speed, shown under the
+  Screen Background when Sliding Tiles is picked. Clock Art now applies only to
+  the framed clock tiles.
+
+### Fixed
+- Sliding tiles no longer rebuild every minute when stats refresh, and no longer
+  follow the Change Clock Art timer.
+
+### Added
+- **None (Background Only)** option for the Clock & Stats view.
+- **Remote control overlay.** Any remote or keyboard press (or a tap on a touch
+  screen) brings up a panel with Previous / Play-Pause / Next and this screen's
+  View, Style (or Clock Face) and Background. Arrows move, Select changes, and it
+  hides after 6 seconds. Look changes apply to that display only until it
+  reloads. Media keys (play/pause, next, previous) act straight away.
+- **Playback control** (`POST /api/control`): sends play, pause, next and
+  previous to the person's Plex player, through the Plex server first and then
+  straight to the player on the LAN. Allowed for a signed-in owner/admin, or a
+  display opened with the profile's remote key (Settings → Person & Plex →
+  Remote Control). Players that won't take commands show the buttons greyed out.
+- **Notifications layer** (`#notice`): short messages at the top of the screen,
+  used for command results for now.
+
 ## [1.0.0] - 2026-12-14
 
 First release. A plug-it-in-and-forget "now playing" shelf display that mirrors

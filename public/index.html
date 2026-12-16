@@ -127,6 +127,11 @@
   html.am-clock #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
   html.am-clock #aright { display: none; }
   html.am-clock.face-analog #digital { font-size: 3.4vmin; } html.am-clock.face-analog #aweather { font-size: 2.3vmin; }
+  /* None: just the background. With the framed background the album tiles stay up on their own, without the clock. */
+  html.am-none #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
+  html.am-none #aright, html.am-none #dial, html.am-none #analog, html.am-none #timeface, html.am-none #glass, html.am-none #aweather, html.am-none #digital { display: none !important; }
+  html.am-none:not(.am-bg-framed) #clockface { visibility: hidden; }
+  html.am-none #clockscrim { opacity: 0.35; }
   /* Stats only: the rotating stats pages use the whole screen. */
   html.am-stats #ambient { grid-template-columns: 1fr; }
   html.am-stats #aleft { display: none; }
@@ -373,6 +378,32 @@
   }
   #connmsg.show { opacity: 1; }
 
+
+  /* ---- Remote control overlay: appears on any remote/keyboard press (or a tap), hides itself after a few seconds ---- */
+  #remote { position: fixed; left: 50%; bottom: 4vmin; z-index: 20; transform: translate(-50%, 3vmin); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease; display: flex; flex-direction: column; align-items: center; gap: 1.6vmin;
+    background: rgba(12, 10, 10, 0.78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-radius: 3vmin; padding: 2.2vmin 2.6vmin; box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset; max-width: 94vw; }
+  .lite #remote { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,10,10,0.92); }
+  #remote.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #remote .rrow { display: flex; gap: 1.4vmin; justify-content: center; }
+  #remote button { font: inherit; color: var(--fg); background: rgba(255,255,255,0.07); border: 0; border-radius: 1.6vmin; cursor: pointer;
+    outline: none; transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+  #remote .pb { width: 9vmin; height: 9vmin; display: flex; align-items: center; justify-content: center; }
+  #remote .pb svg { width: 4.4vmin; height: 4.4vmin; fill: currentColor; }
+  #remote .pb.main { width: 11vmin; }
+  #remote .sb { padding: 1.3vmin 2.2vmin; min-width: 17vmin; text-align: left; display: flex; flex-direction: column; gap: 0.3vmin; }
+  #remote .sb .k { font-size: 1.5vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  #remote .sb .v { font-size: 2.3vmin; font-weight: 600; white-space: nowrap; }
+  #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
+  #remote button[disabled] { opacity: 0.32; cursor: default; }
+  #remote .rnote { font-size: 1.6vmin; color: var(--muted); min-height: 1em; text-align: center; }
+  /* Notifications: short messages that slide in at the top and fade (command results now; room for more later). */
+  #notice { position: fixed; top: 10vmin; left: 50%; transform: translate(-50%, -2vmin); z-index: 21; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease; background: rgba(12,10,10,0.82); color: var(--fg); font-size: 2.3vmin; font-weight: 600;
+    padding: 1.4vmin 3vmin; border-radius: 99px; box-shadow: 0 1vmin 3vmin rgba(0,0,0,0.5); max-width: 86vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #notice.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* One place for global status (Paused, Last played, connection problems): the top gutter, on every screen. */
   /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
   .lite #backdrop { filter: blur(16px) saturate(1.2) brightness(0.48); transition: opacity 0.4s ease; }
@@ -388,6 +419,8 @@
   <div id="vignette"></div>
   <div id="pausetag">Paused</div>
   <div id="connmsg"></div>
+  <div id="remote" role="toolbar" aria-label="Remote control"></div>
+  <div id="notice" role="status"></div>
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
@@ -478,14 +511,14 @@
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
   var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
   var LAYOUT = 'auto';
-  // View modes: what each screen shows. /config display.npView ('both'|'art'|'details') and display.ambientView ('both'|'clock'|'stats').
+  // View modes: what each screen shows. /config display.npView ('both'|'art'|'details') and display.ambientView ('both'|'clock'|'stats'|'none').
   var NPVIEW_FROM_URL = (function(){ var s=_qp.get('npview'); return (s==='both'||s==='art'||s==='details') ? s : ''; })();
-  var AMVIEW_FROM_URL = (function(){ var s=_qp.get('amview'); return (s==='both'||s==='clock'||s==='stats') ? s : ''; })();
+  var AMVIEW_FROM_URL = (function(){ var s=_qp.get('amview'); return (s==='both'||s==='clock'||s==='stats'||s==='none') ? s : ''; })();
   function applyViews(npv, amv){
     npv = NPVIEW_FROM_URL || npv; amv = AMVIEW_FROM_URL || amv;
     var h = document.documentElement.classList;
     h.toggle('np-art', npv==='art'); h.toggle('np-info', npv==='details');
-    h.toggle('am-clock', amv==='clock'); h.toggle('am-stats', amv==='stats');
+    h.toggle('am-clock', amv==='clock'); h.toggle('am-stats', amv==='stats'); h.toggle('am-none', amv==='none');
   }
   function applyLayout(){
     var mode = LAYOUT_FROM_URL || LAYOUT;
@@ -1457,6 +1490,7 @@
         statTree(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
         statTree(el.topAlbums,(s.topAlbums||[]).slice(0,10),'album');
         MOSAIC_POOLS = s.mosaicPools || {}; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
+        ['np','am'].forEach(function(k){ if(!TILE_LISTS[k].length){ TILE_LISTS[k]=tilePick(TILE_CFG[k].art); if(SAVER.on&&SAVER.key===k) saverBuild(TILE_LISTS[k]); } });
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
         setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
@@ -1729,10 +1763,38 @@
     if(i<0) return;
     SAVER.pos[i]=h; SAVER.prev=h; SAVER.hole=s; saverPlace(i);
   }
-  function saverSetup(on){
-    SAVER.on=on;
+  // Sliding tiles have their own settings per screen (np = Now Playing, am = Clock & Stats): art source, refresh and slide speed.
+  // Each screen keeps its own album list, so switching screens never borrows the other screen's art or timer.
+  var TILE_CFG={np:{art:'top',mins:0,speed:'normal'},am:{art:'top',mins:0,speed:'normal'}}, TILE_LISTS={np:[],am:[]}, TILE_SLOTS={np:-1,am:-1};
+  var TILE_SPEED_MS={slow:5000,normal:2600,fast:1400};
+  function tilePick(art){
+    var pool=(MOSAIC_POOLS[art]&&MOSAIC_POOLS[art].length)?MOSAIC_POOLS[art]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
+    var seen={}, a=(pool||[]).filter(function(u){ if(!u||seen[u]) return false; seen[u]=1; return true; });
+    for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a.slice(0,60);
+  }
+  // New art for one screen's tiles; crossfade in place if that screen's tiles are on show.
+  function tileRefresh(k,ease){
+    TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
+    if(SAVER.on&&SAVER.key===k){ if(ease&&SAVER.els.length) saverEase(TILE_LISTS[k]); else saverBuild(TILE_LISTS[k]); }
+  }
+  function tileSlot(k){ var m=TILE_CFG[k].mins; if(!m) return -1; var n=new Date(); return Math.floor((n.getHours()*60+n.getMinutes())/m); }
+  setInterval(function(){
+    ['np','am'].forEach(function(k){
+      var s=tileSlot(k); if(s===TILE_SLOTS[k]) return; var was=TILE_SLOTS[k]; TILE_SLOTS[k]=s;
+      if(s>=0&&was>=0) tileRefresh(k,true);
+    });
+  },1000);
+  function saverSetup(k){
+    var on=!!k;
     if(SAVER.timer){ clearInterval(SAVER.timer); SAVER.timer=0; }
-    if(on){ saverBuild(lastMosaic); SAVER.timer=setInterval(saverStep, LITE?5000:2600); }
+    SAVER.on=on; SAVER.key=k||'';
+    if(on){
+      if(!TILE_LISTS[k].length) TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
+      saverBuild(TILE_LISTS[k]);
+      SAVER.timer=setInterval(saverStep, LITE?Math.max(5000,TILE_SPEED_MS[TILE_CFG[k].speed]||2600):(TILE_SPEED_MS[TILE_CFG[k].speed]||2600));
+      SAVER.speed=TILE_CFG[k].speed;
+    }
     else { var host=$('saver'); if(host) host.innerHTML=''; SAVER.els=[]; }
   }
   window.addEventListener('resize',function(){ if(SAVER.on) saverBuild(); });
@@ -1746,8 +1808,8 @@
     cl.toggle('show-saver',bg==='tiles'); cl.toggle('bg-solid',bg==='color');
     ['framed','album','tiles','color'].forEach(function(k){ cl.toggle('am-bg-'+k, AM_BG===k); });
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
-    var want=(NP_BG==='tiles'||AM_BG==='tiles');
-    if(want!==SAVER.on) saverSetup(want);
+    var want=(bg==='tiles')?(onAm?'am':'np'):'';
+    if(want!==SAVER.key||(want&&SAVER.speed!==TILE_CFG[want].speed)) saverSetup(want);
   }
   function setFace(f){
     if(FACES.indexOf(f)<0) f='classic';
@@ -1790,7 +1852,6 @@
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
     var seen={}, a=pool.filter(function(u){ if(!u||seen[u]) return false; seen[u]=1; return true; }); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
     lastMosaic=a.slice(0,60);
-    if(SAVER.on){ if(ease&&SAVER.els.length) saverEase(lastMosaic); else saverBuild(lastMosaic); }
     if(ease && el.mosaic && el.mosaic.children.length===TILES) easeMosaic(lastMosaic); else renderMosaic(lastMosaic);
   }
   // Crossfade each tile to its new image (preloaded first so nothing pops), staggered a little so it ripples.
@@ -1867,6 +1928,12 @@
     NP_BG=NPBG_FROM_URL||(['album','color','tiles'].indexOf(d.npBackground)>=0?d.npBackground:'album');
     AM_BG=AMBG_FROM_URL||(['framed','album','tiles','color'].indexOf(d.ambientBackground)>=0?d.ambientBackground:'framed');
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
+    ['np','am'].forEach(function(k){
+      var art=d[k+'TilesArt'], mins=+d[k+'TilesMins'], sp=d[k+'TilesSpeed'];
+      var nc={art:(art==='recent'||art==='library')?art:'top', mins:[1,5,10,15,30,45,60].indexOf(mins)>=0?mins:0, speed:TILE_SPEED_MS[sp]?sp:'normal'};
+      var artChanged=nc.art!==TILE_CFG[k].art; TILE_CFG[k]=nc; TILE_SLOTS[k]=tileSlot(k);
+      if(artChanged&&TILE_LISTS[k].length) tileRefresh(k,false);
+    });
     applyBg();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
     document.documentElement.classList.toggle('no-weather', d.showWeather===false);
@@ -1887,7 +1954,7 @@
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
-        applyDisplay((mine&&mine.display)||(c&&c.display));
+        LAST_D=(mine&&mine.display)||(c&&c.display)||null; applyDisplay(effD());
       }).catch(function(){ applyDisplay(null); });
   }
 
@@ -1916,6 +1983,7 @@
           if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
         }
       }
+      NP_LAST=d; if(rmShown()) rmRender();
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk();
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
@@ -1939,6 +2007,118 @@
     progTimer = setInterval(tickProgress, LITE ? 1000 : 300);
     clockTimer = setInterval(tickClock, LITE ? 30000 : 1000);
   }
+
+
+  // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
+  // Top row sends play/pause/next/prev to the person's Plex player; the second row changes this screen's look.
+  // Look changes only apply to this display until it reloads; they never touch the saved settings.
+  var CTL_KEY=_qp.get('key')||'', OVR={}, LAST_D=null, NP_LAST={};
+  var RM={el:null,rows:[],r:0,c:0,timer:0};
+  var ICONS={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+    next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+    pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+  var NP_STYLE_OPTS=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']];
+  var SETTINGS={
+    np:[
+      {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
+      {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['color','Solid Colour']]}
+    ],
+    am:[
+      {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
+      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['flip','Flip'],['digital','Digital'],['led','LED']]},
+      {k:'ambientBackground',label:'Background',opts:[['framed','Tiles in a Frame'],['album','Blurred Album'],['tiles','Sliding Tiles'],['color','Solid Colour']]}
+    ]
+  };
+  function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
+  function onAmbientScreen(){ return !el.ambient.classList.contains('hidden-hard'); }
+  function notice(msg){
+    var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show');
+    clearTimeout(notice.t); notice.t=setTimeout(function(){ n.classList.remove('show'); },2600);
+  }
+  function hasTrack(){ return !!(NP_LAST&&NP_LAST.title&&(NP_LAST.state==='playing'||NP_LAST.state==='paused'||NP_LAST.state==='buffering')); }
+  function canControl(){ return hasTrack()&&NP_LAST.canControl!==false; }
+  function sendCmd(cmd){
+    if(!hasTrack()){ notice('Nothing is playing'); return; }
+    if(cmd==='toggle') cmd=(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play';
+    var h={'Content-Type':'application/json'}; if(CTL_KEY) h['X-Control-Key']=CTL_KEY;
+    var label={play:'Play',pause:'Pause',skipNext:'Next track',skipPrevious:'Previous track'}[cmd];
+    fetch('/api/control',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({user:USER,cmd:cmd})})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {s:r.status,j:j}; }); })
+      .then(function(o){
+        if(o.j&&o.j.ok){ notice(label); if(cmd==='play'||cmd==='pause'){ NP_LAST.state=(cmd==='play')?'playing':'paused'; rmRender(); } setTimeout(poll,700); }
+        else if(o.s===403) notice('Remote control is off. Turn it on in Settings');
+        else notice((o.j&&o.j.error==='player did not answer'||o.s===502)?'Your player didn’t answer. Control it from your phone':((o.j&&o.j.error)||'Couldn’t send that'));
+      }).catch(function(){ notice('Couldn’t reach the server'); });
+  }
+  function rmBuild(){
+    var host=$('remote'); if(!host) return; RM.el=host; host.innerHTML='';
+    var screen=onAmbientScreen()?'am':'np', d=effD(), rows=[];
+    var pr=document.createElement('div'); pr.className='rrow'; var prow=[];
+    [['prev','skipPrevious'],[(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play','toggle'],['next','skipNext']].forEach(function(x,i){
+      var b=document.createElement('button'); b.className='pb'+(i===1?' main':''); b.innerHTML=ICONS[x[0]];
+      b.setAttribute('aria-label',x[1]); b.disabled=!canControl(); b._act=function(){ sendCmd(x[1]); };
+      pr.appendChild(b); prow.push(b);
+    });
+    host.appendChild(pr); rows.push(prow);
+    var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
+    SETTINGS[screen].forEach(function(st){
+      var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
+      var b=document.createElement('button'); b.className='sb';
+      b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
+      b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
+      sr.appendChild(b); srow.push(b);
+    });
+    host.appendChild(sr); rows.push(srow);
+    var note=document.createElement('div'); note.className='rnote';
+    note.textContent=!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here');
+    host.appendChild(note);
+    RM.rows=rows;
+  }
+  function rmFocusable(r,c){ var b=RM.rows[r]&&RM.rows[r][c]; return b&&!b.disabled; }
+  function rmFix(){
+    if(RM.r>=RM.rows.length) RM.r=RM.rows.length-1;
+    if(!rmFocusable(RM.r,Math.min(RM.c,RM.rows[RM.r].length-1))){ RM.r=RM.rows.length-1; }
+    RM.c=Math.min(RM.c,RM.rows[RM.r].length-1);
+    RM.rows.forEach(function(row,ri){ row.forEach(function(b,ci){ b.classList.toggle('f',ri===RM.r&&ci===RM.c); }); });
+  }
+  function rmRender(){ if(!RM.el||!RM.el.classList.contains('show')) return; rmBuild(); rmFix(); }
+  function rmShow(){
+    if(!RM.el||!RM.el.classList.contains('show')){
+      rmBuild(); RM.r=canControl()?0:1; RM.c=canControl()?1:0; rmFix(); RM.el.classList.add('show');
+    }
+    clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
+  }
+  function rmHide(){ if(RM.el) RM.el.classList.remove('show'); clearTimeout(RM.timer); }
+  function rmShown(){ return !!(RM.el&&RM.el.classList.contains('show')); }
+  function rmMove(dr,dc){
+    var r=RM.r, c=RM.c;
+    if(dr){ var nr=r+dr; if(nr<0||nr>=RM.rows.length) return; var nc=Math.round(c*(RM.rows[nr].length-1)/Math.max(1,RM.rows[r].length-1)); if(!rmFocusable(nr,nc)) return; RM.r=nr; RM.c=nc; }
+    if(dc){ var n2=c+dc; while(n2>=0&&n2<RM.rows[r].length&&!rmFocusable(r,n2)) n2+=dc; if(n2<0||n2>=RM.rows[r].length) return; RM.c=n2; }
+    rmFix();
+  }
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    // Media keys act straight away (the Shield remote's play/pause, a keyboard's media keys).
+    if(k==='MediaPlayPause'){ e.preventDefault(); sendCmd('toggle'); return; }
+    if(k==='MediaPlay'){ e.preventDefault(); sendCmd('play'); return; }
+    if(k==='MediaPause'){ e.preventDefault(); sendCmd('pause'); return; }
+    if(k==='MediaTrackNext'||k==='MediaFastForward'){ e.preventDefault(); sendCmd('skipNext'); return; }
+    if(k==='MediaTrackPrevious'||k==='MediaRewind'){ e.preventDefault(); sendCmd('skipPrevious'); return; }
+    if(k==='Escape'||k==='GoBack'||k==='BrowserBack'){ if(rmShown()){ e.preventDefault(); rmHide(); } return; }
+    if(!rmShown()){ if(/^(Arrow|Enter| |Select|Accept)/.test(k)||k==='ContextMenu'){ e.preventDefault(); rmShow(); } return; }
+    e.preventDefault(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
+    if(k==='ArrowLeft') rmMove(0,-1); else if(k==='ArrowRight') rmMove(0,1);
+    else if(k==='ArrowUp') rmMove(-1,0); else if(k==='ArrowDown') rmMove(1,0);
+    else if(k==='Enter'||k===' '||k==='Select'||k==='Accept'){ var b=RM.rows[RM.r]&&RM.rows[RM.r][RM.c]; if(b&&!b.disabled&&b._act) b._act(); }
+  });
+  // Touch screens: a tap anywhere brings the controls up; taps on the buttons use them.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('#remote button');
+    if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
+    if(rmShown()) rmHide(); else rmShow();
+  });
 
   setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
