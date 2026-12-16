@@ -121,7 +121,7 @@
     <h2>General</h2>
     <div class="card">
       <div class="sh" style="margin-top:0;border-top:0;padding-top:0">Display</div>
-      <div class="row" style="align-items:flex-end">
+      <div class="row">
         <div class="f">
           <label class="lbl">Layout</label>
           <select class="layout">
@@ -129,10 +129,6 @@
             <option value="horizontal">Horizontal — side by side</option>
             <option value="vertical">Vertical — stacked</option>
           </select>
-        </div>
-        <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause Grace (seconds)</label>
-          <input type="number" class="grace" min="0" max="600" step="1">
         </div>
         <div class="f">
           <label class="lbl">Missing Cover Art</label>
@@ -142,7 +138,13 @@
           </select>
         </div>
       </div>
-      <div style="margin-top:12px"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Pause Grace (seconds)</label>
+          <input type="number" class="grace" min="0" max="600" step="1">
+        </div>
+        <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+      </div>
       <div class="sh">Weather</div>
       <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
       <div class="wfields" style="display:none;margin-top:12px">
@@ -168,7 +170,7 @@
       <div class="sh first">Background</div>
       <div class="row">
         <div class="f">
-          <label class="lbl">Background</label>
+          <label class="lbl">Screen Background</label>
           <select class="npBg">
             <option value="album">Blurred Album</option>
             <option value="tiles">Sliding Tiles</option>
@@ -231,7 +233,7 @@
       <div class="sh first">Background</div>
       <div class="row">
         <div class="f">
-          <label class="lbl">Background</label>
+          <label class="lbl">Screen Background</label>
           <select class="amBg">
             <option value="framed">Album Tiles in a Frame</option>
             <option value="album">Blurred Album</option>
@@ -311,7 +313,7 @@
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Clock Shape</label>
+          <label class="lbl">Clock Background</label>
           <select class="clockShape">
             <option value="square">Square</option>
             <option value="rounded">Rounded Square</option>
