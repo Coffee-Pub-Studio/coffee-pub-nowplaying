@@ -21,7 +21,8 @@
  *   POST /api/control         playback command to the person's Plex player (sign-in, or a display paired to that profile)
  *   POST /api/pair/request    a display asks to control playback; GET /api/pair/status  has it been approved?
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
- *   GET /api/displays, POST /api/displays/update|identify|remove   every display that checked in; name it, set its profile (admin)
+ *   POST /api/agent           a Raspberry Pi helper checks in (status) and picks up a queued command
+ *   GET /api/displays, POST /api/displays/update|identify|command|remove   every display that checked in; name it, set its profile (admin)
  *   GET /art?path=...         proxied Plex image
  *   GET /healthz              "ok"
  */
@@ -586,7 +587,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -610,6 +611,7 @@ function seeDisplay(req, userId) {
   const tok = deviceToken(req); if (!tok) return null;
   const hash = sha256(tok), id = hash.slice(0, 12), now = Date.now(), ip = clientIp(req);
   const screen = String(req.headers['x-display-screen'] || '').replace(/[^\dx]/g, '').slice(0, 11);
+  const serial = String(req.headers['x-display-serial'] || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 20);
   let d = displays.get(id);
   if (!d) {
     if (displays.size >= 200) { // forget the longest-unseen display that has no name or profile set
@@ -620,18 +622,53 @@ function seeDisplay(req, userId) {
     displays.set(id, d); displaysDirty = true;
     audit(`new display ${id} (${d.autoName}) ip=${ip}`);
   }
-  if (d.user !== (userId || '') || d.ip !== ip || (screen && d.screen !== screen)) { d.user = userId || ''; d.ip = ip; if (screen) d.screen = screen; displaysDirty = true; }
+  if (d.user !== (userId || '') || d.ip !== ip || (screen && d.screen !== screen) || (serial && d.serial !== serial)) { d.user = userId || ''; d.ip = ip; if (screen) d.screen = screen; if (serial) d.serial = serial; displaysDirty = true; }
   d.lastSeen = now;
   const out = { id, name: d.name || d.autoName };
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
 }
+// ---- Pi agents (DATA_DIR/agents.json) --------------------------------------------
+// A small script on a Raspberry Pi frame (kiosk/np-agent.sh) checks in every 15 s with its board serial, a random
+// token it made at install, and a short status. It's matched to its display by the serial (the kiosk URL carries
+// ?pi={serial}). Settings can queue one command for it: reboot, shutdown, reload (restart the browser) or wifi-setup (forget
+// Wi-Fi and open the NowPlaying-Setup hotspot). The first token seen for a serial is kept; Forget clears it.
+const AGENT_CMDS = ['reboot', 'shutdown', 'reload', 'wifi-setup'];
+const agents = new Map(); // serial -> { serial, hash, status, lastSeen, pending, pendingAt, lastCmd, lastCmdAt }
+let agentsDirty = false;
+function agentsPath() { return DATA_DIR ? path.join(DATA_DIR, 'agents.json') : ''; }
+function loadAgents() {
+  const p = agentsPath(); if (!p) return;
+  try {
+    for (const a of JSON.parse(fs.readFileSync(p, 'utf8')) || []) {
+      if (!a || !/^[0-9a-f]{6,20}$/.test(a.serial || '') || !/^[a-f0-9]{64}$/.test(a.hash || '')) continue;
+      agents.set(a.serial, { serial: a.serial, hash: a.hash, status: a.status || {}, lastSeen: Number(a.lastSeen) || 0, pending: null, pendingAt: 0, lastCmd: String(a.lastCmd || ''), lastCmdAt: Number(a.lastCmdAt) || 0 });
+    }
+  } catch (e) { /* none yet */ }
+}
+setInterval(() => {
+  if (!agentsDirty) return; agentsDirty = false; const p = agentsPath(); if (!p) return;
+  try { fs.writeFileSync(p, JSON.stringify([...agents.values()].map((a) => ({ serial: a.serial, hash: a.hash, status: a.status, lastSeen: a.lastSeen, lastCmd: a.lastCmd, lastCmdAt: a.lastCmdAt })), null, 2)); }
+  catch (e) { console.warn('[nowplaying] could not save agents:', e.message || e); }
+}, 5000).unref();
+function cleanStatus(st) {
+  const o = {}, str = (v, n) => String(v == null ? '' : v).replace(/[^\w .,:/()%+@#-]/g, '').slice(0, n);
+  if (!st || typeof st !== 'object') return o;
+  for (const k of ['ssid', 'ip', 'mode', 'model', 'os']) if (st[k] != null) o[k] = str(st[k], 64);
+  if (st.url != null) o.url = String(st.url).replace(/[^\w .,:/?&=%+#{}~-]/g, '').slice(0, 200);
+  if (/^[A-Za-z0-9]{6,16}$/.test(st.localCode || '')) o.localCode = st.localCode;
+  for (const k of ['uptime', 'temp', 'signal']) { const n = parseFloat(st[k]); if (isFinite(n)) o[k] = Math.round(n * 10) / 10; }
+  if (st.throttled != null) o.throttled = str(st.throttled, 12);
+  return o;
+}
+
 function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
     assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen,
+    pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
 
@@ -1175,6 +1212,26 @@ const server = http.createServer(async (req, res) => {
     });
   }
   // ---- displays: list every display that has checked in, name it, give it a profile (admin only)
+  if (p === '/api/agent' && req.method === 'POST') {
+    const tok = String(req.headers['x-agent-token'] || '');
+    if (!/^[A-Za-z0-9_-]{32,128}$/.test(tok)) return json(res, { ok: false, error: 'bad token' }, 400);
+    if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return json(res, { ok: false, error: 'JSON required' }, 415);
+    let b; try { b = JSON.parse((await readBody(req, 8192)) || '{}'); } catch (e) { return json(res, { ok: false, error: 'bad request' }, 400); }
+    const serial = String(b.serial || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 20);
+    if (serial.length < 6) return json(res, { ok: false, error: 'bad serial' }, 400);
+    const h = sha256(tok); let a = agents.get(serial);
+    if (!a) {
+      if (agents.size >= 100) return json(res, { ok: false, error: 'too many' }, 429);
+      a = { serial, hash: h, status: {}, lastSeen: 0, pending: null, pendingAt: 0, lastCmd: '', lastCmdAt: 0 }; agents.set(serial, a);
+      audit(`new pi helper ${serial} ip=${clientIp(req)}`);
+    } else if (!safeEq(a.hash, h)) { audit(`pi helper ${serial} wrong token ip=${clientIp(req)}`); return json(res, { ok: false, error: 'token mismatch' }, 403); }
+    if (b.done && a.pending === b.done) a.pending = null; // the Pi confirms it ran (or is running) a command
+    a.status = cleanStatus(b.status); a.lastSeen = Date.now(); agentsDirty = true;
+    let cmd = null;
+    if (a.pending && Date.now() - a.pendingAt < 10 * 60000) { cmd = a.pending; a.lastCmd = cmd; a.lastCmdAt = Date.now(); }
+    else a.pending = null;
+    return json(res, { ok: true, cmd });
+  }
   if (p === '/api/displays' || p.startsWith('/api/displays/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
     if (req.method === 'POST') {
@@ -1192,7 +1249,14 @@ const server = http.createServer(async (req, res) => {
         displaysDirty = true;
       } else if (p === '/api/displays/identify') {
         identifyUntil.set(d.id, Date.now() + 20000);
+      } else if (p === '/api/displays/command') {
+        const a = d.serial && agents.get(d.serial), cmd = String(b.cmd || '');
+        if (!a) return json(res, { ok: false, error: 'This display has no Pi helper installed.' }, 400);
+        if (!AGENT_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
+        a.pending = cmd; a.pendingAt = Date.now();
+        audit(`pi ${a.serial} (display ${d.id}) command ${cmd} queued by ${s.user} ip=${clientIp(req)}`);
       } else if (p === '/api/displays/remove') {
+        if (d.serial && agents.has(d.serial)) { agents.delete(d.serial); agentsDirty = true; }
         displays.delete(d.id); identifyUntil.delete(d.id); displaysDirty = true;
         audit(`display ${d.id} forgotten by ${s.user} ip=${clientIp(req)}`);
       } else return json(res, { ok: false, error: 'not found' }, 404);
@@ -1280,6 +1344,7 @@ loadSessionKey();
 loadConfig();
 loadStatsCache();
 loadDisplays();
+loadAgents();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
 else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", ADMIN_PASSWORD set)`);
 

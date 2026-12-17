@@ -3096,7 +3096,7 @@
   }
   async function poll(){
     try{
-      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height)}});var d=await res.json();
+      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height),'X-Display-Serial':_qp.get('pi')||''}});var d=await res.json();
       if(d.display&&applyDisplayInfo(d.display)) return;
       // Self-update: the server reports its build + settings revision. If it changed since this page loaded
       // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
