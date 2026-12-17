@@ -21,6 +21,7 @@
  *   POST /api/control         playback command to the person's Plex player (sign-in, or a display paired to that profile)
  *   POST /api/pair/request    a display asks to control playback; GET /api/pair/status  has it been approved?
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
+ *   GET /api/displays, POST /api/displays/update|identify|remove   every display that checked in; name it, set its profile (admin)
  *   GET /art?path=...         proxied Plex image
  *   GET /healthz              "ok"
  */
@@ -567,6 +568,73 @@ function deviceName(given, req) {
   return 'Browser';
 }
 
+// ---- Displays (DATA_DIR/displays.json) -----------------------------------------
+// Every display that polls with its device token shows up in Settings > Displays (admin), even if it was never
+// paired, so a keyboard-less frame (a Raspberry Pi) can be found there, named and given a profile. An assignment is
+// applied by the display once (it carries a revision); a profile picked later on the display's own remote still sticks.
+const displays = new Map(); // id -> { id, hash, name, autoName, ip, screen, user, assigned, assignRev, firstSeen, lastSeen }
+const identifyUntil = new Map(); // id -> ms; "Identify" in Settings shows the display's name on its screen
+let displaysDirty = false, displaysSavedAt = 0;
+function displaysPath() { return DATA_DIR ? path.join(DATA_DIR, 'displays.json') : ''; }
+function loadDisplays() {
+  const p = displaysPath(); if (!p) return;
+  try {
+    const list = JSON.parse(fs.readFileSync(p, 'utf8'));
+    for (const d of (Array.isArray(list) ? list : [])) {
+      if (!d || typeof d.hash !== 'string' || !/^[a-f0-9]{64}$/.test(d.hash)) continue;
+      const id = d.hash.slice(0, 12);
+      displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
+        ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
+        assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
+        firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+    }
+  } catch (e) { /* none yet */ }
+}
+function saveDisplays() {
+  const p = displaysPath(); displaysDirty = false; displaysSavedAt = Date.now(); if (!p) return;
+  try { fs.writeFileSync(p, JSON.stringify([...displays.values()], null, 2)); }
+  catch (e) { console.warn('[nowplaying] could not save displays:', e.message || e); }
+}
+// Important changes save within a few seconds; last-seen times alone at most every 10 minutes.
+setInterval(() => { if (displaysDirty || (displays.size && Date.now() - displaysSavedAt > 600000)) saveDisplays(); }, 5000).unref();
+function autoDisplayName(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (/NowPlayingTV|; wv\)/.test(ua) && /Android/.test(ua)) return 'Android TV app';
+  if (/Linux/.test(ua) && !/Android/.test(ua)) return 'Linux / Raspberry Pi';
+  if (/Windows/.test(ua)) return 'Windows browser';
+  if (/Macintosh/.test(ua) && !/Mobile/.test(ua)) return 'Mac browser';
+  return deviceName('', req);
+}
+// Called on each /api/nowplaying poll. Returns what the display needs to know about itself, or null.
+function seeDisplay(req, userId) {
+  const tok = deviceToken(req); if (!tok) return null;
+  const hash = sha256(tok), id = hash.slice(0, 12), now = Date.now(), ip = clientIp(req);
+  const screen = String(req.headers['x-display-screen'] || '').replace(/[^\dx]/g, '').slice(0, 11);
+  let d = displays.get(id);
+  if (!d) {
+    if (displays.size >= 200) { // forget the longest-unseen display that has no name or profile set
+      const old = [...displays.values()].filter((x) => !x.name && x.assigned == null).sort((a, b) => a.lastSeen - b.lastSeen)[0];
+      if (!old) return null; displays.delete(old.id);
+    }
+    d = { id, hash, name: '', autoName: autoDisplayName(req), ip, screen, user: userId || '', assigned: null, assignRev: '', firstSeen: now, lastSeen: now };
+    displays.set(id, d); displaysDirty = true;
+    audit(`new display ${id} (${d.autoName}) ip=${ip}`);
+  }
+  if (d.user !== (userId || '') || d.ip !== ip || (screen && d.screen !== screen)) { d.user = userId || ''; d.ip = ip; if (screen) d.screen = screen; displaysDirty = true; }
+  d.lastSeen = now;
+  const out = { id, name: d.name || d.autoName };
+  if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
+  if ((identifyUntil.get(id) || 0) > now) out.identify = true;
+  return out;
+}
+function displayList() {
+  const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
+  return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
+    id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen,
+  }));
+}
+
 // ---- Resolve account ids for stats -----------------------------------------
 async function resolveAccounts() {
   const need = config.users.filter((u) => u.plexUsername && !(runtime.get(u.id) || {}).accountId);
@@ -1106,6 +1174,31 @@ const server = http.createServer(async (req, res) => {
       devices: (cu.devices || []).map((d) => ({ id: d.id, name: d.name, addedAt: d.addedAt, lastUsed: d.lastUsed })),
     });
   }
+  // ---- displays: list every display that has checked in, name it, give it a profile (admin only)
+  if (p === '/api/displays' || p.startsWith('/api/displays/')) {
+    const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
+    if (req.method === 'POST') {
+      const b = await readJson(req, res); if (!b) return;
+      const d = displays.get(String(b.id || ''));
+      if (!d) return json(res, { ok: false, error: 'That display is gone. Reload the list.' }, 404);
+      if (p === '/api/displays/update') {
+        if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
+        if (b.assigned !== undefined) {
+          const want = b.assigned === null ? null : String(b.assigned);
+          if (want && !cfgUser(want)) return json(res, { ok: false, error: 'Unknown profile' }, 400);
+          d.assigned = want; d.assignRev = want === null ? '' : crypto.randomBytes(4).toString('hex');
+          audit(`display ${d.id} profile set to ${want === null ? '(none)' : want || '(link default)'} by ${s.user} ip=${clientIp(req)}`);
+        }
+        displaysDirty = true;
+      } else if (p === '/api/displays/identify') {
+        identifyUntil.set(d.id, Date.now() + 20000);
+      } else if (p === '/api/displays/remove') {
+        displays.delete(d.id); identifyUntil.delete(d.id); displaysDirty = true;
+        audit(`display ${d.id} forgotten by ${s.user} ip=${clientIp(req)}`);
+      } else return json(res, { ok: false, error: 'not found' }, 404);
+    }
+    return json(res, { ok: true, now: Date.now(), displays: displayList(), profiles: config.users.map((x) => ({ id: x.id, label: x.label })), defaultUserId: config.defaultUserId });
+  }
   if (p === '/api/nowplaying') {
     const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id);
     if (!r) return json(res, { state: 'no-users' });
@@ -1116,7 +1209,8 @@ const server = http.createServer(async (req, res) => {
       const hit = (r.byPlayer || {})[want];
       out = hit ? hit.track : { state: 'idle', last: (r.lastBy || {})[want] || null, updatedAt: Date.now() };
     }
-    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }));
+    const disp = seeDisplay(req, id);
+    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {}));
   }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
@@ -1185,6 +1279,7 @@ const server = http.createServer(async (req, res) => {
 loadSessionKey();
 loadConfig();
 loadStatsCache();
+loadDisplays();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
 else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", ADMIN_PASSWORD set)`);
 

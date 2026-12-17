@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Settings > Displays** (admin): every screen that opens Now Playing checks in and is listed (name, online/last seen, profile it shows, screen size, IP). Give a display a name and a profile from Settings and it switches within seconds, with no keyboard or mouse on the display; **Identify** puts its name on its screen. Stored in `DATA_DIR/displays.json`.
+- Raspberry Pi kiosk: `kiosk/` first-boot scripts (no screen blanking, Wi-Fi help screen, Comitup `NowPlaying-Setup` fallback hotspot).
+
 ### Docs
 
 - KIOSK.md (Raspberry Pi frame) rewritten for current FullPageOS 0.14 (Bookworm): WiFi via `wifi.nmconnection`, HDMI forcing via `cmdline.txt`, public URL.

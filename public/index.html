@@ -3096,7 +3096,8 @@
   }
   async function poll(){
     try{
-      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store'});var d=await res.json();
+      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height)}});var d=await res.json();
+      if(d.display&&applyDisplayInfo(d.display)) return;
       // Self-update: the server reports its build + settings revision. If it changed since this page loaded
       // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
       if(d.build){
@@ -3118,6 +3119,31 @@
       else if(d.state==='idle'){ pauseStart=0; showPauseTag(false); showPausedOrIdle(d); }
       else{ showPauseTag(false); showAmbient(); setStatus('Starting…'); }
     }catch(e){ connFail(); }
+  }
+
+  // Settings > Displays can give this display a profile (handy on a frame with no keyboard or mouse). Each assignment
+  // has a revision and is applied once, so a profile picked later on this display's own remote still sticks.
+  // Returns true when the page is reloading.
+  function applyDisplayInfo(x){
+    var a=x.assign;
+    if(a&&a.rev){
+      var seen=''; try{ seen=localStorage.getItem('np-assign-rev')||''; }catch(e){}
+      if(seen!==a.rev){
+        try{ localStorage.setItem('np-assign-rev',a.rev); }catch(e){}
+        var linkUser=_qp.get('user')||'', want=a.user||linkUser, had='';
+        try{ had=localStorage.getItem('np-profile')||''; if(!a.user||a.user===linkUser) localStorage.removeItem('np-profile'); else localStorage.setItem('np-profile',a.user); }catch(e){}
+        if((had||linkUser)!==want){ notice('Switching profile\u2026'); setTimeout(function(){ location.reload(); },600); return true; }
+      }
+    }
+    var idn=$('identify');
+    if(x.identify){
+      if(!idn){ idn=document.createElement('div'); idn.id='identify';
+        idn.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;background:rgba(0,0,0,.82);color:#fff;font:700 9vmin/1.1 system-ui,sans-serif;text-align:center;padding:5vmin';
+        document.body.appendChild(idn); }
+      idn.innerHTML='<div></div><div style="font-size:3.6vmin;font-weight:500;opacity:.7"></div>';
+      idn.firstChild.textContent=x.name||'This display'; idn.lastChild.textContent='Display '+x.id;
+    } else if(idn) idn.remove();
+    return false;
   }
 
   async function keepAwake(){try{if('wakeLock'in navigator){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake();});}}catch(e){}}
