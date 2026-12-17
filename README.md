@@ -148,3 +148,14 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 | `PLAYER_NAME` | no | — | Extra filter: player/app name contains this |
 | `POLL_INTERVAL_MS` | no | `3000` | How often to poll Plex |
 | `PORT` | no | `8097` | Listen port |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | no | — | Spotify app keys. Usually pasted in Settings > Spotify instead (kept in `DATA_DIR/spotify.json`, never sent to browsers). |
+| `SPOTIFY_REDIRECT_URI` | no | this server's address + `/spotify/callback` | Override the Redirect URI sent to Spotify. It must be https (Spotify allows plain http only for 127.0.0.1). |
+
+### Spotify
+
+A profile can show Spotify as well as Plex. Make an app at developer.spotify.com/dashboard
+(its owner needs Spotify Premium; Spotify allows at most 5 accounts per app, added under the
+app's User Management), add the Redirect URI shown in Settings > Spotify, paste the Client ID
+and secret there, then connect each person's account under Players. Their Spotify devices join
+the player list next to the Plex players. Play/pause/skip from a display needs Premium on that
+account. Stats, album tiles and the cover mosaic still come from Plex history only.

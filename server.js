@@ -23,7 +23,9 @@
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
  *   POST /api/agent           a Raspberry Pi helper checks in (status) and picks up a queued command
  *   GET /api/displays, POST /api/displays/update|identify|command|remove   every display that checked in; name it, set its profile (admin)
- *   GET /art?path=...         proxied Plex image
+ *   GET /art?path=...         proxied Plex image (or Spotify album art from i.scdn.co)
+ *   GET /spotify/connect?user=, /spotify/callback   connect a profile's Spotify account (sign-in required)
+ *   POST /api/spotify/app, /api/spotify/disconnect  Spotify app keys (admin); disconnect a profile's Spotify
  *   GET /healthz              "ok"
  */
 
@@ -387,7 +389,7 @@ async function plexFetch(plexPath) {
 // player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
 // Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
-  const mine = items.filter((x) => sessionMatchesUser(x, u, true));
+  const mine = items.filter((x) => !x._spotify && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u));
   const now = Date.now(); let added = false;
   u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
@@ -425,6 +427,10 @@ function pickSession(items, u, r) {
 }
 function sessionMatchesUser(m, u, ignorePlayer) {
   if (m.type !== 'track') return false;
+  if (m._spotify) { // a Spotify item already belongs to this profile; only the old player-name filter applies
+    const pn = (u.playerName || '').toLowerCase();
+    return m._spotify === u.id && (ignorePlayer || !pn || String(m.Player.title + ' spotify').toLowerCase().includes(pn));
+  }
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
   const wantUser = (u.plexUsername || '').toLowerCase();
@@ -439,6 +445,7 @@ function trackFromSession(m) {
   const media = (m.Media && m.Media[0]) || {};
   return {
     state: (m.Player && m.Player.state) || 'playing',
+    source: m._spotify ? 'spotify' : 'plex',
     title: m.title || '',
     artist: m.grandparentTitle || '',
     album: m.parentTitle || '',
@@ -493,8 +500,8 @@ async function poll() {
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
-    if (err) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
-    const m = pickSession(items, u, r);
+    if (err && !spotifyItemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
+    const m = pickSession(items || [], u, r);
     if (m) {
       if (!r.accountId && m.User && m.User.id) {
         r.accountId = m.User.id;
@@ -539,6 +546,11 @@ async function buildTrack(m, r, slot) {
   }
   const ls = lyricsStatus(track); if (ls) track.lyrics = ls;
   const pl = m.Player || {};
+  if (m._spotify) {
+    const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
+    track.canControl = !player.restricted;
+    return { track, player };
+  }
   const player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
   track.canControl = !!player.id && (!player.caps || /playback/.test(player.caps));
   return { track, player };
@@ -567,6 +579,153 @@ async function sendPlayerCommand(player, cmd) {
     } catch (e) { last = e.name === 'AbortError' ? 'player did not answer' : String(e.message || e); }
   }
   return { ok: false, error: last || 'player did not answer' };
+}
+
+// ---- Spotify ---------------------------------------------------------------
+// A profile can also follow Spotify. The admin pastes the Spotify app's Client ID and secret (Settings > Spotify, or
+// SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET), then each person connects their own Spotify account. Keys and refresh
+// tokens live only in DATA_DIR/spotify.json, never in config.json or anything a browser can read.
+// Each connected profile's playback is polled from /me/player and fed into pickSession as an extra "player" with id
+// spotify:<device>, so it sits in the profile's player list next to the Plex players (ticks, order, playing beats paused).
+// Spotify's 2026 rules: the app owner needs Premium, at most 5 Spotify accounts per app; play/pause/skip need Premium.
+const SPOTIFY_ACCOUNTS = process.env.SPOTIFY_ACCOUNTS_URL || 'https://accounts.spotify.com';
+const SPOTIFY_API = process.env.SPOTIFY_API_URL || 'https://api.spotify.com/v1';
+const SPOTIFY_SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
+const SPOTIFY_PREFIX = 'spotify:';
+const SPOTIFY_POLL_MS = Math.max(POLL_MS, 3000), SPOTIFY_IDLE_MS = 15000;
+let spotifyStore = { clientId: '', clientSecret: '', users: {} };
+const spotifyLive = new Map(); // userId -> { token, tokenExp, state, at, nextAt, busy, error }
+const spotifyAuthReqs = new Map(); // state -> { user, by, at, redirect }
+let spotifyBackoffUntil = 0;
+function spotifyPath() { return DATA_DIR ? path.join(DATA_DIR, 'spotify.json') : ''; }
+function loadSpotify() {
+  const p = spotifyPath(); if (!p) return;
+  try {
+    const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+    spotifyStore = { clientId: String(raw.clientId || ''), clientSecret: String(raw.clientSecret || ''), users: (raw.users && typeof raw.users === 'object') ? raw.users : {} };
+  } catch (e) { /* not set up yet */ }
+}
+function saveSpotify() {
+  const p = spotifyPath(); if (!p) return;
+  try { fs.writeFileSync(p, JSON.stringify(spotifyStore, null, 2), { mode: 0o600 }); }
+  catch (e) { console.warn('[nowplaying] could not save spotify.json:', e.message || e); }
+}
+function spotifyApp() {
+  const envId = (process.env.SPOTIFY_CLIENT_ID || '').trim(), envSecret = (process.env.SPOTIFY_CLIENT_SECRET || '').trim();
+  return { clientId: envId || spotifyStore.clientId, clientSecret: envSecret || spotifyStore.clientSecret, fromEnv: !!(envId && envSecret) };
+}
+function spotifyReady() { const a = spotifyApp(); return !!(a.clientId && a.clientSecret); }
+function spotifyRedirect(req) {
+  if (process.env.SPOTIFY_REDIRECT_URI) return process.env.SPOTIFY_REDIRECT_URI;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  return (isHttps(req) ? 'https' : 'http') + '://' + host + '/spotify/callback';
+}
+function spotifyConn(userId) { return spotifyStore.users[userId] || null; }
+// What Settings shows for one profile (no tokens).
+function spotifyInfo(userId) {
+  const c = spotifyConn(userId), l = spotifyLive.get(userId) || {};
+  return { connected: !!(c && c.refreshToken), name: (c && c.name) || '', error: (c && l.error) || '' };
+}
+async function spotifyTokenCall(params) {
+  const a = spotifyApp();
+  const res = await fetch(SPOTIFY_ACCOUNTS + '/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + Buffer.from(a.clientId + ':' + a.clientSecret).toString('base64') },
+    body: new URLSearchParams(params).toString(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error_description || data.error || ('Spotify answered ' + res.status)); e.code = data.error || ''; throw e; }
+  return data;
+}
+async function spotifyToken(userId) {
+  const c = spotifyConn(userId); if (!c || !c.refreshToken) throw new Error('not connected');
+  const l = spotifyLive.get(userId) || {}; spotifyLive.set(userId, l);
+  if (l.token && l.tokenExp > Date.now() + 60000) return l.token;
+  try {
+    const d = await spotifyTokenCall({ grant_type: 'refresh_token', refresh_token: c.refreshToken });
+    l.token = d.access_token; l.tokenExp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+    if (d.refresh_token && d.refresh_token !== c.refreshToken) { c.refreshToken = d.refresh_token; saveSpotify(); } // Spotify may hand out a new one
+    return l.token;
+  } catch (e) {
+    if (e.code === 'invalid_grant') { l.error = 'Spotify sign-in expired or was revoked. Connect again.'; l.state = null; c.refreshToken = ''; saveSpotify(); }
+    throw e;
+  }
+}
+async function spotifyApi(userId, method, apiPath, query) {
+  const tok = await spotifyToken(userId);
+  const url = SPOTIFY_API + apiPath + (query ? '?' + new URLSearchParams(query).toString() : '');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(url, { method, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json' }, signal: ctl.signal });
+    if (res.status === 429) { spotifyBackoffUntil = Date.now() + Math.min(600, Math.max(5, Number(res.headers.get('retry-after')) || 30)) * 1000; }
+    if (res.status === 401) { const l = spotifyLive.get(userId); if (l) l.token = ''; }
+    return res;
+  } finally { clearTimeout(t); }
+}
+// One profile's Spotify playback -> a Plex-session-shaped item, or null when nothing is playing.
+function spotifyItem(userId, st) {
+  const it = st && st.item;
+  if (!it || st.currently_playing_type !== 'track' || it.type !== 'track') return null;
+  const dev = st.device || {}, al = it.album || {};
+  const imgs = (al.images || []).slice().sort((a, b) => (b.width || 0) - (a.width || 0));
+  const devKey = dev.id || slug(dev.name || 'spotify');
+  const yr = parseInt(String(al.release_date || '').slice(0, 4), 10);
+  return {
+    type: 'track', _spotify: userId,
+    title: it.name || '', grandparentTitle: (it.artists || []).map((a) => a.name).filter(Boolean).join(', '), parentTitle: al.name || '',
+    parentYear: isFinite(yr) ? yr : null, duration: it.duration_ms || 0, viewOffset: st.progress_ms || 0,
+    thumb: imgs.length ? imgs[0].url : '',
+    Player: { machineIdentifier: SPOTIFY_PREFIX + devKey, title: (dev.name || 'Spotify'), product: 'Spotify', platform: dev.type || '', state: st.is_playing ? 'playing' : 'paused', deviceId: dev.id || '', restricted: !!dev.is_restricted },
+    User: { title: (spotifyConn(userId) || {}).name || '' },
+    Media: [{ container: 'Spotify' }],
+  };
+}
+async function pollSpotifyFor(userId) {
+  const l = spotifyLive.get(userId) || {}; spotifyLive.set(userId, l);
+  const now = Date.now();
+  if (l.busy || now < (l.nextAt || 0) || now < spotifyBackoffUntil) return;
+  l.busy = true;
+  try {
+    const res = await spotifyApi(userId, 'GET', '/me/player', { additional_types: 'track' });
+    if (res.status === 204) { l.state = null; l.error = ''; }
+    else if (res.ok) { l.state = await res.json(); l.error = ''; }
+    else if (res.status === 429) { /* backoff set in spotifyApi; keep the last state */ }
+    else if (res.status === 403) { l.state = null; l.error = 'Spotify refused (403). Check this account is added under User Management in the Spotify app, and that the app owner has Premium.'; }
+    else { l.error = 'Spotify answered ' + res.status; }
+    l.at = Date.now();
+    const live = l.state && l.state.is_playing;
+    l.nextAt = Date.now() + (live ? SPOTIFY_POLL_MS : SPOTIFY_IDLE_MS);
+  } catch (e) {
+    if (!l.error) l.error = String(e.message || e);
+    l.nextAt = Date.now() + SPOTIFY_IDLE_MS;
+  } finally { l.busy = false; }
+}
+function pollSpotify() {
+  if (!spotifyReady()) return;
+  for (const u of config.users) { const c = spotifyConn(u.id); if (c && c.refreshToken) pollSpotifyFor(u.id).catch(() => {}); }
+}
+function spotifyItemsFor(u) {
+  const c = spotifyConn(u.id); if (!c || !c.refreshToken) return [];
+  const l = spotifyLive.get(u.id); if (!l || !l.state || Date.now() - (l.at || 0) > 120000) return [];
+  const it = spotifyItem(u.id, l.state);
+  return it ? [it] : [];
+}
+const SPOTIFY_CMDS = { play: ['PUT', '/me/player/play'], pause: ['PUT', '/me/player/pause'], skipNext: ['POST', '/me/player/next'], skipPrevious: ['POST', '/me/player/previous'] };
+async function sendSpotifyCommand(player, cmd) {
+  const c = SPOTIFY_CMDS[cmd]; if (!c) return { ok: false, error: 'Unknown command' };
+  if (player.restricted) return { ok: false, error: 'This Spotify device does not accept remote control' };
+  try {
+    const res = await spotifyApi(player.spotifyUser, c[0], c[1], player.deviceId ? { device_id: player.deviceId } : null);
+    if (res.ok) { const l = spotifyLive.get(player.spotifyUser); if (l) l.nextAt = Date.now() + 700; return { ok: true }; } // re-read soon so the screen catches up
+    if (res.status === 403) return { ok: false, error: 'Spotify refused: play, pause and skip need Spotify Premium' };
+    if (res.status === 404) return { ok: false, error: 'Spotify has no active device' };
+    return { ok: false, error: 'Spotify answered ' + res.status };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
+// Album art comes from Spotify's image host. /art proxies it like Plex art (same-origin, so the glow sampling works).
+function spotifyArtUrl(p) {
+  try { const x = new URL(p); return (x.protocol === 'https:' && x.hostname === 'i.scdn.co' && /^\/image\/[A-Za-z0-9]+$/.test(x.pathname) && !x.search) ? x.href : ''; }
+  catch (e) { return ''; }
 }
 
 // ---- Display pairing ---------------------------------------------------------
@@ -1102,6 +1261,16 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 // ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
+  const sp = spotifyArtUrl(p);
+  if (sp) {
+    try {
+      const up = await fetch(sp); const ct = up.headers.get('content-type') || '';
+      if (!up.ok || !/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
+      const buf = Buffer.from(await up.arrayBuffer());
+      res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(buf);
+    } catch (e) { res.writeHead(502); return res.end('art error'); }
+  }
   if (!/^\/(library|photo)\//.test(p) || p.includes('..') || p.includes('\\')) { res.writeHead(400); return res.end('bad path'); }
   // ?w= asks for a scaled copy (Plex's photo transcoder), so displays don't decode full-size art they show small.
   // Falls back to the original if the transcoder isn't available.
@@ -1159,10 +1328,13 @@ function publicConfig(sess) {
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       tz: u.tz || '', autoTz: ((runtime.get(u.id) || {}).weather || {}).tz || '',
       display: u.display || defaultDisplay(),
+      spotify: spotifyInfo(u.id),
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
     lyrics: lyricsCfg(),
+    spotify: Object.assign({ ready: spotifyReady(), redirectUri: process.env.SPOTIFY_REDIRECT_URI || '' },
+      sess && sess.role === 'admin' ? { clientId: spotifyApp().clientId, hasSecret: !!spotifyApp().clientSecret, fromEnv: spotifyApp().fromEnv } : {}),
     canPersist: !!configPath(),
   };
 }
@@ -1372,6 +1544,7 @@ const server = http.createServer(async (req, res) => {
       const incoming = await readJson(req, res); if (!incoming) return;
       try {
         config = applyConfigEdit(s, incoming);
+        if (Object.keys(spotifyStore.users).some((id) => !cfgUser(id))) { for (const id of Object.keys(spotifyStore.users)) if (!cfgUser(id)) delete spotifyStore.users[id]; saveSpotify(); }
         CONFIG_REV = Date.now().toString(36);
         rebuildRuntime();
         saveConfig();
@@ -1382,6 +1555,61 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return json(res, { ok: false, error: String(e.message || e) }, 400); }
     }
     return json(res, publicConfig(s));
+  }
+
+  // ---- Spotify: app keys (admin), connect / disconnect a profile's Spotify account
+  if (p === '/api/spotify/app' && req.method === 'POST') {
+    const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    if (spotifyApp().fromEnv) return json(res, { ok: false, error: 'The Spotify keys are set with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET on the server.' }, 400);
+    const id = String(b.clientId || '').trim(), sec = String(b.clientSecret || '').trim();
+    if (id && !/^[A-Za-z0-9]{16,64}$/.test(id)) return json(res, { ok: false, error: 'That does not look like a Spotify Client ID.' }, 400);
+    if (sec && !/^[A-Za-z0-9]{16,64}$/.test(sec)) return json(res, { ok: false, error: 'That does not look like a Spotify Client secret.' }, 400);
+    const changed = id !== spotifyStore.clientId;
+    spotifyStore.clientId = id;
+    if (sec) spotifyStore.clientSecret = sec;
+    if (!id) spotifyStore.clientSecret = '';
+    if (changed) { for (const k of Object.keys(spotifyStore.users)) spotifyStore.users[k].refreshToken = ''; spotifyLive.clear(); } // tokens belong to the old app
+    saveSpotify(); audit(`spotify app keys ${id ? 'saved' : 'cleared'} by ${s.user} ip=${clientIp(req)}`);
+    return json(res, { ok: true, config: publicConfig(s) });
+  }
+  if (p === '/spotify/connect') {
+    const s = getSession(req); if (!s) return redirect(res, '/login?next=/config');
+    const cu = cfgUser(String(u.searchParams.get('user') || ''));
+    if (!cu || (s.role !== 'admin' && s.user !== cu.id)) { res.writeHead(403); return res.end('not allowed'); }
+    if (!spotifyReady()) return redirect(res, '/config?spotify=nokeys#players');
+    const state = crypto.randomBytes(18).toString('base64url'), redir = spotifyRedirect(req);
+    for (const [k, v] of spotifyAuthReqs) if (Date.now() - v.at > 600000) spotifyAuthReqs.delete(k);
+    spotifyAuthReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir });
+    const q = new URLSearchParams({ response_type: 'code', client_id: spotifyApp().clientId, scope: SPOTIFY_SCOPES, redirect_uri: redir, state, show_dialog: 'true' });
+    return redirect(res, SPOTIFY_ACCOUNTS + '/authorize?' + q.toString());
+  }
+  if (p === '/spotify/callback') {
+    const s = getSession(req), st = String(u.searchParams.get('state') || ''), ar = spotifyAuthReqs.get(st);
+    spotifyAuthReqs.delete(st);
+    if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return redirect(res, '/config?spotify=expired#players');
+    if (u.searchParams.get('error') || !u.searchParams.get('code')) return redirect(res, '/config?spotify=denied#players');
+    try {
+      const d = await spotifyTokenCall({ grant_type: 'authorization_code', code: String(u.searchParams.get('code')), redirect_uri: ar.redirect });
+      if (!d.refresh_token) throw new Error('Spotify sent no refresh token');
+      spotifyStore.users[ar.user] = { refreshToken: d.refresh_token, name: '', connectedAt: Date.now() };
+      spotifyLive.set(ar.user, { token: d.access_token, tokenExp: Date.now() + (Number(d.expires_in) || 3600) * 1000 });
+      try { const me = await spotifyApi(ar.user, 'GET', '/me'); if (me.ok) { const j = await me.json(); spotifyStore.users[ar.user].name = String(j.display_name || j.id || '').slice(0, 80); } } catch (e) { /* name is optional */ }
+      saveSpotify(); audit(`spotify connected for ${ar.user} by ${s.user} ip=${clientIp(req)}`);
+      return redirect(res, '/config?spotify=ok#players');
+    } catch (e) {
+      console.warn('[nowplaying] spotify connect failed:', e.message || e);
+      return redirect(res, '/config?spotify=failed#players');
+    }
+  }
+  if (p === '/api/spotify/disconnect' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const cu = cfgUser(String(b.user || ''));
+    if (!cu || (s.role !== 'admin' && s.user !== cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    delete spotifyStore.users[cu.id]; spotifyLive.delete(cu.id); saveSpotify();
+    audit(`spotify disconnected for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    return json(res, { ok: true, config: publicConfig(s) });
   }
 
   if (p === '/api/control' && req.method === 'POST') {
@@ -1397,7 +1625,7 @@ const server = http.createServer(async (req, res) => {
     const want = String(b.player || ''), pinned = want && want !== ANY_PLAYER ? (r.byPlayer || {})[want] : null;
     const target = want && want !== ANY_PLAYER ? (pinned && pinned.player) : r.player, cur = want && want !== ANY_PLAYER ? (pinned && pinned.track) : r.latest;
     if (!target || !target.id || !cur || !cur.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
-    const out = await sendPlayerCommand(target, cmd);
+    const out = target.spotifyUser ? await sendSpotifyCommand(target, cmd) : await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
   }
@@ -1615,6 +1843,7 @@ loadDisplays();
 pruneDisplays();
 migrateDisplayTz();
 loadAgents();
+loadSpotify();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
 else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", ADMIN_PASSWORD set)`);
 
@@ -1625,6 +1854,7 @@ server.listen(PORT, () => {
 
 poll();
 setInterval(poll, POLL_MS);
+setInterval(pollSpotify, 1000); // each profile is read on its own schedule (faster while playing); see pollSpotifyFor
 
 resolveAccounts().then(refreshAllStats).catch(() => {});
 setInterval(refreshAllStats, STATS_REFRESH_MS);
