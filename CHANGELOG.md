@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Settings: the Android TV app section is collapsed by default ("Show install guide").
+- Android TV app: every build is signed with one permanent key (kept in the repo's
+  Actions secrets, never committed), so new APKs install over the old app. Each build
+  also gets a rising version number. One last uninstall is needed for apps installed
+  before this change.
+
+### Changed
 
 - Settings: "Show weather on the clock" moved from General > Weather to the Clock section, next to "Show digital time on analog clocks". General > Weather keeps the location and units, now always shown (picking a location still turns the weather on).
 

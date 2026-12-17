@@ -15,3 +15,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.swp
+
+# Android signing keys (the real one lives only in GitHub secrets)
+*.jks
+*.keystore

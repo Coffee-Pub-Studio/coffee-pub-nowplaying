@@ -119,5 +119,5 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 ## Android TV
 - [x] Thin WebView app for NVIDIA Shield / Android TV (`android-tv/`, built by the "Build Android TV app" workflow) — **not yet built or tested on a real Shield**
 - [x] Stable APK download (`android-tv` GitHub Release, `/tv` short link) and install guide in Settings
-- [ ] Sign the APK with a fixed key so updates install over the old version (CI debug builds get a new key each run, so updating means uninstalling first)
+- [x] Sign the APK with a fixed key so updates install over the old version (secrets TV_KEYSTORE_B64 / TV_KEYSTORE_PASSWORD)
 - [ ] Overscan / safe-area margin setting for TVs

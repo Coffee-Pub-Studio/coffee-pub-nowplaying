@@ -34,8 +34,26 @@ jobs:
         with: { packages: 'platform-tools' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Load the signing key
+        env:
+          KS_B64: ${{ secrets.TV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/tv.jks"
+            echo "TV_KEYSTORE_FILE=$RUNNER_TEMP/tv.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::TV_KEYSTORE_B64 secret not set: signing with a throwaway debug key, so this APK won't install over an older one."
+          fi
       - name: Build APK
-        run: gradle --no-daemon assembleDebug -PdefaultUrl="${{ github.event.inputs.default_url }}"
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleDebug -PbuildNumber=${{ github.run_number }} -PdefaultUrl="${{ github.event.inputs.default_url }}"
+      - name: Check the signature
+        run: |
+          ls app/build/outputs/apk/debug/
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "Using $APKSIGNER"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: NowPlayingTV-apk
