@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Time zone is now a per-profile setting in General > Time Zone (Automatic = the weather location's zone). The clock shows the time in it, and a Raspberry Pi showing the profile sets its system clock to it. The per-Pi picker on Settings > Displays is gone (the row shows the zone in effect); a time zone set there before moves onto the display's profile on the next start.
+
+### Changed
+
 - Settings: "Show weather on the clock" moved from General > Weather to the Clock section, next to "Show digital time on analog clocks". General > Weather keeps the location and units, now always shown (picking a location still turns the weather on).
 
 ### Changed
