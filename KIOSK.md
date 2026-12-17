@@ -96,7 +96,21 @@ video=HDMI-A-1:1920x1080@60D
 The `D` forces the HDMI output on even if the monitor isn't detected at boot. If the
 picture is wrong or blank, try `video=HDMI-A-1:1280x720@60D` instead.
 
-### d. SSH
+### d. Hands-free Wi-Fi fallback (copy the `kiosk/` files)
+Copy `kiosk/firstrun.sh`, `kiosk/np-setup.sh` and `kiosk/np-wifi-help.png` onto `bootfs`, and add this to the
+**end** of the `cmdline.txt` line (after the `video=` entry; `systemd.run` must come last):
+
+```
+cfg80211.ieee80211_regdom=US systemd.run=/boot/firmware/firstrun.sh systemd.run_success_action=reboot systemd.unit=kernel-command-line.target
+```
+
+On first boot this turns off screen blanking, puts a Wi-Fi help screen behind Chromium, and installs a
+one-time service. The first time the Pi is online (your Wi-Fi or Ethernet), that service installs
+**Comitup** and reboots. From then on, if the Pi can't find a Wi-Fi it knows, it broadcasts
+**`NowPlaying-Setup`**; join it from a phone, pick the house Wi-Fi, type the password, done. The screen
+shows those steps while it waits. Progress is logged to `np-setup.log` on `bootfs`.
+
+### e. SSH
 Already on in FullPageOS, nothing to do. (Adding an empty file named `ssh` does no harm.)
 
 ---
@@ -143,10 +157,9 @@ instead (ask and I'll add the exact `xrandr` line for FullPageOS's start script)
 
 ---
 
-## 6. WiFi fallback (set WiFi from a phone, no keyboard)
+## 6. WiFi fallback by hand (if you skipped 2d)
 
-If the frame is going somewhere whose WiFi you don't know, install **Comitup** before
-you leave:
+If you didn't use the `kiosk/` scripts, install **Comitup** over SSH before you leave:
 ```
 sudo apt update && sudo apt install -y comitup
 ```
