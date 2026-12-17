@@ -266,8 +266,10 @@
       }
       S.ctx2 = cv.getContext('2d');
     }
-    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); S.lost = true; });
-    cv.addEventListener('webglcontextrestored', function () { S.lost = false; if (!initGL()) build(); sizeCanvas(); });
+    // Only this canvas's own events count: unmount() deliberately loses the old canvas's context, and that
+    // "lost" event arrives a moment later, after the new canvas is up (it used to freeze the new one).
+    cv.addEventListener('webglcontextlost', function (e) { if (cv !== S.cv) return; e.preventDefault(); S.lost = true; });
+    cv.addEventListener('webglcontextrestored', function () { if (cv !== S.cv || !S.host) return; build(); render(); });
     sizeCanvas();
   }
 
