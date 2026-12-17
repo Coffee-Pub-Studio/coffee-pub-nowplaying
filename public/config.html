@@ -91,6 +91,8 @@
   .geo-results{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
   .geo-results button{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-weight:500;}
   .geo-results button:hover{border-color:var(--accent);}
+  .srcic{display:inline-flex;width:20px;height:20px;flex:0 0 20px;color:var(--muted);}
+  .srcic svg{width:100%;height:100%;display:block;}
   .gdot{display:inline-block;width:1.4em;color:var(--dim);}
   .gdot.ok{color:#4cc38a;}
   .gdot.warn{color:#e5a54b;}
@@ -1142,6 +1144,15 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('.plexUsername',node).addEventListener('input',function(e){ u.plexUsername=e.target.value.trim(); renderTopBar(); });
     // Players: follow ticks + priority order (saved with Save settings)
     function ago(t){ if(!t) return 'not seen yet'; var m=Math.round((Date.now()-t)/60000); if(m<1) return 'seen just now'; if(m<60) return 'seen '+m+' min ago'; var h=Math.round(m/60); if(h<48) return 'seen '+h+' h ago'; return 'seen '+Math.round(h/24)+' days ago'; }
+    // Which service a player row comes from, by its id: spotify:<device>, lb:<name>, '*' = any, else a Plex client.
+    function playerSource(p){ return p.id==='*'?'any':/^spotify:/.test(p.id)?'spotify':/^lb:/.test(p.id)?'listenbrainz':'plex'; }
+    var SRC_ICON={
+      plex:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1f1f1f"/><path d="M6.8 3.5h5.4l5.8 8.5-5.8 8.5H6.8l5.8-8.5z" fill="#e5a00d"/></svg>',
+      spotify:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M6 9.2c4.3-1.3 8.9-.9 12.4 1.1M6.7 12.6c3.6-1 7.3-.6 10.3 1M7.4 15.8c2.9-.7 5.8-.4 8.2.9" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>',
+      listenbrainz:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#353070"/><path d="M12 4 5 8v8l7 4z" fill="#eb743b"/><path d="M12 4l7 4v8l-7 4z" fill="#5b52a3"/></svg>',
+      any:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" opacity=".6"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>'
+    };
+    var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',any:'Any source'};
     function renderPlayers(){
       var box=$('.playerList',node); box.innerHTML=''; u.players=u.players||[];
       if(!u.players.some(function(p){ return p.id==='*'; })) u.players.push({id:'*',name:'Any other player',follow:!u.players.some(function(p){ return p.follow; })&&!u.playerName});
@@ -1153,7 +1164,8 @@ adb install -r NowPlayingTV.apk</code></pre>
         var nm=document.createElement('span'); nm.innerHTML='<b></b> <span class="dim"></span>';
         if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'+(p.showing?' · on screen now':''); row.style.borderStyle='dashed'; }
         else { nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+' — '+(p.showing?'on screen now':(p.active?'playing now':ago(p.lastSeen))); }
-        lb.appendChild(cb); lb.appendChild(document.createTextNode(' ')); lb.appendChild(nm);
+        var src=playerSource(p), ic=document.createElement('span'); ic.className='srcic'; ic.title=SRC_NAME[src]; ic.innerHTML=SRC_ICON[src];
+        lb.appendChild(cb); lb.appendChild(ic); lb.appendChild(nm);
         function mv(d){ var j=i+d; if(j<0||j>=u.players.length) return; var t=u.players[i]; u.players[i]=u.players[j]; u.players[j]=t; renderPlayers(); }
         var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Higher priority'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
         var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Lower priority'; dn.disabled=i===u.players.length-1; dn.onclick=function(){ mv(1); };

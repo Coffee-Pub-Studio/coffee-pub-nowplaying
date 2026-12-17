@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Settings > Players shows each player's source icon (Plex, Spotify,
+  ListenBrainz) so it's easy to tell them apart.
 - ListenBrainz as a music source. Each profile can follow a public ListenBrainz
   username under Players (with a Check button), so Spotify, Apple Music,
   YouTube Music and anything else that reaches ListenBrainz shows on the
