@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Plain album-art view: the cover is about 15% smaller and sits beside the
+  track text as one centred group, with a thin light rim, a soft sheen and a
+  faint glow in the cover's own colour instead of a flat black shadow.
+
 ### Fixed
 - Ambient backgrounds sometimes stayed frozen after switching background,
   switching screens or resizing: the old canvas's "context lost" event arrived
