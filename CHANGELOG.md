@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Settings has a left navigation. Admin pages (Displays, Lyrics, Android TV
+  app) sit on top and only show for the admin; below them, the profile picker
+  (with Add / Remove) and that profile's pages: Person & Plex, General (display,
+  performance, weather and time zone), Now Playing, Clock & Stats. One page
+  shows at a time, with links to its sub-headings, and the page is kept in the
+  address (`/config#nowplaying`) and remembered between visits. On a phone the
+  menu becomes rows of buttons above the page. Save settings still saves
+  everything at once.
+
 ### Added
 - Performance modes replace the Lite mode checkbox: Full (every effect),
   Balanced (the old Lite: fewer particles, lower frame rates, no glass blur, no
