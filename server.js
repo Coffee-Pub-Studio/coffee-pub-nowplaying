@@ -167,13 +167,19 @@ function uniqueId(base, taken) {
 }
 
 // Plex players (apps/devices) a person plays from. Discovered automatically from their sessions; the person ticks which
-// to follow and orders them by priority. None ticked = follow any player.
-function normalizePlayers(list) {
+// to follow and orders them by priority. The '*' row ("Any other player") stands for every player not ticked, and
+// sits in the order like a real one. Nothing ticked at all = follow any player.
+const ANY_PLAYER = '*';
+function normalizePlayers(list, legacyName) {
   const seen = new Set();
-  return (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 40).map((p) => ({
-    id: String(p.id).slice(0, 120), name: String(p.name || 'Player').slice(0, 80), product: String(p.product || '').slice(0, 60),
-    platform: String(p.platform || '').slice(0, 60), follow: !!p.follow, lastSeen: Number(p.lastSeen) || 0,
+  const out = (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 41).map((p) => ({
+    id: String(p.id).slice(0, 120), name: p.id === ANY_PLAYER ? 'Any other player' : String(p.name || 'Player').slice(0, 80), product: p.id === ANY_PLAYER ? '' : String(p.product || '').slice(0, 60),
+    platform: p.id === ANY_PLAYER ? '' : String(p.platform || '').slice(0, 60), follow: !!p.follow, lastSeen: Number(p.lastSeen) || 0,
   }));
+  // Older configs have no "Any other player" row: add it at the bottom, ticked only if that keeps today's behaviour
+  // (no players ticked and no old player-name filter = any player).
+  if (!seen.has(ANY_PLAYER)) out.push({ id: ANY_PLAYER, name: 'Any other player', product: '', platform: '', follow: !out.some((p) => p.follow) && !legacyName, lastSeen: 0 });
+  return out;
 }
 // A settings save: keep the server's discovered details, take the follow ticks and order from the edit,
 // and keep any player discovered while the page was open.
@@ -208,7 +214,7 @@ function normalizeConfig(raw) {
       label: String(u.label || u.plexUsername || id),
       plexUsername: String(u.plexUsername || '').trim(),
       playerName: String(u.playerName || '').trim(), // legacy text filter; only used until a player is ticked to follow
-      players: normalizePlayers(u.players),
+      players: normalizePlayers(u.players, u.playerName),
       accountId: (u.accountId != null && /^\d+$/.test(String(u.accountId).trim())) ? String(u.accountId).trim() : null, // Plex account ids are numbers; drop anything else (e.g. a browser-autofilled username)
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
       devices: normalizeDevices(u.devices),
@@ -334,35 +340,42 @@ async function plexFetch(plexPath) {
   return res;
 }
 
-// Which of this person's sessions to show. Records every player seen, then: only followed players (if any are ticked,
-// else the old text filter, else any), playing beats paused, then the higher player in the person's list wins.
+// Which of this person's sessions to show. Records every player seen, then keeps the ticked players (the "Any other
+// player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
+// Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
   const mine = items.filter((x) => sessionMatchesUser(x, u, true));
   const now = Date.now(); let added = false;
-  u.players = u.players || [];
+  u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
   for (const x of mine) {
-    const pl = x.Player || {}, id = pl.machineIdentifier; if (!id) continue;
+    const pl = x.Player || {}, id = pl.machineIdentifier; if (!id || id === ANY_PLAYER) continue;
     active[id] = (pl.state || 'playing');
     let p = u.players.find((q) => q.id === id);
     if (!p) {
       const legacy = (u.playerName || '').toLowerCase();
       p = { id, name: pl.title || pl.product || 'Player', product: pl.product || '', platform: pl.platform || '', follow: false, lastSeen: now };
       // Carry the old text filter over: a new player whose name it matches starts out followed.
-      if (legacy && !u.players.some((q) => q.follow) && String(p.name + ' ' + p.product).toLowerCase().includes(legacy)) p.follow = true;
-      u.players.push(p); added = true;
+      if (legacy && !u.players.some((q) => q.follow && q.id !== ANY_PLAYER) && String(p.name + ' ' + p.product).toLowerCase().includes(legacy)) p.follow = true;
+      // New players go just above the "Any other player" row, so ticking one puts it ahead of the fallback.
+      const ai = u.players.findIndex((q) => q.id === ANY_PLAYER);
+      if (ai >= 0) u.players.splice(ai, 0, p); else u.players.push(p);
+      added = true;
     } else {
       if (pl.title && p.name !== pl.title) { p.name = pl.title; added = true; }
       p.lastSeen = now;
     }
   }
-  if (r) r.activePlayers = active;
-  if (added) { u.players = normalizePlayers(u.players); saveConfig(); }
-  const followed = u.players.filter((p) => p.follow).map((p) => p.id);
-  let cands = mine;
-  if (followed.length) cands = mine.filter((x) => followed.includes((x.Player || {}).machineIdentifier));
-  else if (u.playerName) cands = mine.filter((x) => sessionMatchesUser(x, u));
-  const order = (x) => { const i = u.players.findIndex((p) => p.id === (x.Player || {}).machineIdentifier); return i < 0 ? 999 : i; };
+  if (r) { r.activePlayers = active; r.mine = mine; }
+  if (added) { u.players = normalizePlayers(u.players, u.playerName); saveConfig(); }
+  const ticked = u.players.filter((p) => p.follow && p.id !== ANY_PLAYER).map((p) => p.id);
+  const anyRow = u.players.find((p) => p.id === ANY_PLAYER), anyOn = !!(anyRow && anyRow.follow);
+  const pid = (x) => (x.Player || {}).machineIdentifier;
+  let cands;
+  if (!ticked.length && !anyOn) cands = u.playerName ? mine.filter((x) => sessionMatchesUser(x, u)) : mine;
+  else cands = mine.filter((x) => ticked.includes(pid(x)) || (anyOn && (ticked.length || !u.playerName || sessionMatchesUser(x, u))));
+  const anyIdx = anyRow ? u.players.indexOf(anyRow) : 999;
+  const order = (x) => ticked.includes(pid(x)) ? u.players.findIndex((p) => p.id === pid(x)) : anyIdx;
   const live = (x) => { const s = (x.Player || {}).state; return (s === 'playing' || s === 'buffering') ? 0 : 1; };
   cands.sort((a, b) => (live(a) - live(b)) || (order(a) - order(b)));
   return cands[0] || null;
@@ -436,7 +449,7 @@ async function poll() {
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
-    if (err) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; continue; }
+    if (err) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items, u, r);
     if (m) {
       if (!r.accountId && m.User && m.User.id) {
@@ -444,28 +457,46 @@ async function poll() {
         if (!u.accountId) { u.accountId = m.User.id; saveConfig(); }
         refreshStatsFor(u.id).catch(() => {});
       }
-      const track = trackFromSession(m);
-      if (track.rating == null && m.ratingKey) track.rating = await lookupUserRating(m.ratingKey);
-      // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
-      // clients see a steady position instead of a stale one that jumps back on each poll.
-      const pkey = track.title + '|' + track.artist + '|' + track.album, nowMs = Date.now();
-      if (!r.pos || r.pos.key !== pkey || r.pos.reported !== track.viewOffset || r.pos.state !== track.state) {
-        r.pos = { key: pkey, reported: track.viewOffset, state: track.state, seenAt: nowMs };
-      }
-      if (track.state === 'playing') {
-        const adv = Math.min(nowMs - r.pos.seenAt, 30000);
-        track.viewOffset = Math.min(track.duration || Infinity, r.pos.reported + adv);
-      }
-      const pl = m.Player || {};
-      r.player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
-      track.canControl = !!r.player.id && (!r.player.caps || /playback/.test(r.player.caps));
+      const { track, player } = await buildTrack(m, r, '');
+      r.player = player;
       r.lastTrack = { title: track.title, artist: track.artist, album: track.album, thumb: track.thumb };
       r.latest = track;
     } else {
       r.latest = { state: 'idle', last: r.lastTrack, updatedAt: Date.now() };
       r.player = null;
     }
+    // Every player of this person, for displays pinned to one player from the remote.
+    const by = {};
+    for (const x of (r.mine || [])) {
+      const id = (x.Player || {}).machineIdentifier; if (!id || by[id]) continue;
+      by[id] = (x === m) ? { track: r.latest, player: r.player } : await buildTrack(x, r, id);
+    }
+    r.byPlayer = by;
+    r.lastBy = r.lastBy || {};
+    for (const id of Object.keys(by)) { const t = by[id].track; r.lastBy[id] = { title: t.title, artist: t.artist, album: t.album, thumb: t.thumb }; }
   }
+}
+
+// One session as a display track, plus the player details for remote control.
+async function buildTrack(m, r, slot) {
+  const track = trackFromSession(m);
+  if (track.rating == null && m.ratingKey) track.rating = await lookupUserRating(m.ratingKey);
+  // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
+  // clients see a steady position instead of a stale one that jumps back on each poll.
+  r.posBy = r.posBy || {};
+  const pkey = track.title + '|' + track.artist + '|' + track.album, nowMs = Date.now();
+  let pos = r.posBy[slot];
+  if (!pos || pos.key !== pkey || pos.reported !== track.viewOffset || pos.state !== track.state) {
+    pos = r.posBy[slot] = { key: pkey, reported: track.viewOffset, state: track.state, seenAt: nowMs };
+  }
+  if (track.state === 'playing') {
+    const adv = Math.min(nowMs - pos.seenAt, 30000);
+    track.viewOffset = Math.min(track.duration || Infinity, pos.reported + adv);
+  }
+  const pl = m.Player || {};
+  const player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
+  track.canControl = !!player.id && (!player.caps || /playback/.test(player.caps));
+  return { track, player };
 }
 
 // ---- Playback control ------------------------------------------------------
@@ -743,7 +774,8 @@ function servePage(res, file) {
 // What the display page needs and nothing more: no Plex usernames, account ids or home location.
 function displayConfig() {
   return {
-    users: config.users.map((u) => ({ id: u.id, label: u.label, display: u.display || defaultDisplay() })),
+    users: config.users.map((u) => ({ id: u.id, label: u.label, display: u.display || defaultDisplay(),
+      players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.name })) })),
     defaultUserId: config.defaultUserId,
     display: config.display,
   };
@@ -755,7 +787,11 @@ function publicConfig(sess) {
     me: sess ? sess.user : null,
     users: config.users.filter((u) => !only || u.id === only).map((u) => ({
       id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
-      players: (u.players || []).map((p) => Object.assign({}, p, { active: !!((runtime.get(u.id) || {}).activePlayers || {})[p.id], showing: ((runtime.get(u.id) || {}).player || {}).id === p.id })),
+      players: (u.players || []).map((p, _i, all) => {
+        const rt = runtime.get(u.id) || {}, onId = (rt.player || {}).id || '';
+        const showing = p.id === ANY_PLAYER ? !!onId && !all.some((q) => q.id === onId && q.follow && q.id !== ANY_PLAYER) : onId === p.id;
+        return Object.assign({}, p, { active: !!(rt.activePlayers || {})[p.id], showing });
+      }),
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       display: u.display || defaultDisplay(),
@@ -993,8 +1029,10 @@ const server = http.createServer(async (req, res) => {
     if (!allowed) { audit(`control refused user=${cu.id} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Remote control is not set up for this display' }, 403); }
     const cmd = String(b.cmd || '');
     if (!CONTROL_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
-    if (!r.player || !r.player.id || !r.latest || !r.latest.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
-    const out = await sendPlayerCommand(r.player, cmd);
+    const want = String(b.player || ''), pinned = want && want !== ANY_PLAYER ? (r.byPlayer || {})[want] : null;
+    const target = want && want !== ANY_PLAYER ? (pinned && pinned.player) : r.player, cur = want && want !== ANY_PLAYER ? (pinned && pinned.track) : r.latest;
+    if (!target || !target.id || !cur || !cur.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
+    const out = await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
   }
@@ -1048,7 +1086,18 @@ const server = http.createServer(async (req, res) => {
       devices: (cu.devices || []).map((d) => ({ id: d.id, name: d.name, addedAt: d.addedAt, lastUsed: d.lastUsed })),
     });
   }
-  if (p === '/api/nowplaying') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? Object.assign({}, r.latest, { build: BUILD_ID + '.' + CONFIG_REV }) : { state: 'no-users' }); }
+  if (p === '/api/nowplaying') {
+    const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id);
+    if (!r) return json(res, { state: 'no-users' });
+    // ?player=<id>: a display pinned to one player (picked on the remote) shows only that player.
+    const want = String(u.searchParams.get('player') || '');
+    let out = r.latest;
+    if (want && want !== ANY_PLAYER && r.latest && r.latest.state !== 'error') {
+      const hit = (r.byPlayer || {})[want];
+      out = hit ? hit.track : { state: 'idle', last: (r.lastBy || {})[want] || null, updatedAt: Date.now() };
+    }
+    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }));
+  }
   if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
   if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
   if (p === '/api/geocode') { if (!getSession(req)) return json(res, { error: 'Sign in first' }, 401); return geocode(res, u); }

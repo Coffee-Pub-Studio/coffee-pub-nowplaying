@@ -534,6 +534,10 @@
   // Profile picked from the remote overlay is remembered on this display and wins over ?user= (pick the URL's profile again to go back).
   try{ var _pp=localStorage.getItem('np-profile'); if(_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
   var PROFILES=[];
+  // Player picked from the remote overlay (per profile, on this display): '' = Auto, follow the profile's player list.
+  var PLAYERS=[], PLAYER='';
+  function playerKey(){ return 'np-player:'+(USER||'default'); }
+  try{ PLAYER=localStorage.getItem(playerKey())||''; }catch(e){}
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -2845,6 +2849,7 @@
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
+        PLAYERS=((mine&&mine.players)||[]).slice();
         LAST_D=(mine&&mine.display)||(c&&c.display)||null; applyDisplay(effD());
       }).catch(function(){ applyDisplay(null); });
   }
@@ -2864,7 +2869,7 @@
   }
   async function poll(){
     try{
-      var res=await fetch(api('/api/nowplaying'),{cache:'no-store'});var d=await res.json();
+      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store'});var d=await res.json();
       // Self-update: the server reports its build + settings revision. If it changed since this page loaded
       // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
       if(d.build){
@@ -2968,7 +2973,7 @@
     if(PAIR.code){ notice('Approve code '+PAIR.code+' in Settings \u2192 Remote Control first',0); return; }
     var h=pairHeaders();
     var label={play:'Play',pause:'Pause',skipNext:'Next track',skipPrevious:'Previous track'}[cmd];
-    fetch('/api/control',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({user:USER,cmd:cmd})})
+    fetch('/api/control',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({user:USER,cmd:cmd,player:PLAYER||undefined})})
       .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {s:r.status,j:j}; }); })
       .then(function(o){
         if(o.j&&o.j.ok){ notice(label); if(cmd==='play'||cmd==='pause'){ NP_LAST.state=(cmd==='play')?'playing':'paused'; rmRender(); } setTimeout(poll,700); }
@@ -3010,6 +3015,20 @@
         },1500);
       };
       sr.appendChild(pb); srow.push(pb);
+    }
+    // Player: Auto (the profile's player list) or pin this display to one player. Applies right away.
+    if(PLAYERS.length){
+      var popts=[{id:'',name:'Auto'}].concat(PLAYERS), qi=0;
+      popts.forEach(function(x,i){ if(x.id===PLAYER) qi=i; });
+      if(PLAYER&&!qi) popts.push({id:PLAYER,name:'Unknown player'}), qi=popts.length-1;
+      var qb=document.createElement('button'); qb.className='sb';
+      qb.innerHTML='<span class="k">Player</span><span class="v"></span>'; qb.querySelector('.v').textContent=popts[qi].name;
+      qb._act=function(){
+        var nx=popts[(qi+1)%popts.length]; PLAYER=nx.id;
+        try{ if(PLAYER) localStorage.setItem(playerKey(),PLAYER); else localStorage.removeItem(playerKey()); }catch(e){}
+        rmRender(); clearTimeout(RM.plTimer); RM.plTimer=setTimeout(function(){ poll(); },700);
+      };
+      sr.appendChild(qb); srow.push(qb);
     }
     host.appendChild(sr); rows.push(srow);
     var note=document.createElement('div'); note.className='rnote';
