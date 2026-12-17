@@ -1,0 +1,155 @@
+// Clock chimes: the sound and the animation cues for each analogue clock face, on the hour, the half hour and the
+// quarter hours. Everything is synthesised with Web Audio (no sound files).
+//
+// NPChimes.get(face, tier, info) returns { dur, ev:[...] } where tier is 'hour' | 'half' | 'quarter' and info is
+// { hour: 1-12, pos: 3 | 9 } (pos = the dial position of a quarter: 3 for quarter past, 9 for quarter to).
+// Each event is { t (seconds), v (voice, optional), f (Hz), len, vol, p (optional animation cue) } where p is a dial
+// position 0-11 (0 = 12 o'clock), 'all', 'hour' (the current hour) or 'pos' (the quarter's position). The display page
+// pulses the matching element on the face at time t, so the animation follows the music.
+// NPChimes.play(seq, audioContext) schedules the sound.
+(function(){
+  function hz(m){ return 440*Math.pow(2,(m-69)/12); }
+  var NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  function n(s){ var m=/^([A-G])(#|b)?(-?\d)$/.exec(s); return hz((+m[3]+1)*12+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)); }
+
+  // ---- voices: a few partials with an envelope; trem = vibraphone-style tremolo ----
+  var VOICES={
+    bell:   {p:[[1,1],[2.01,0.45],[2.76,0.3],[4.07,0.18],[5.4,0.1]], a:0.008},
+    tower:  {p:[[0.5,0.35],[1,1],[1.19,0.42],[1.5,0.3],[2,0.32],[2.51,0.14],[3.01,0.08]], a:0.006},
+    glock:  {p:[[1,1],[2.76,0.22],[5.4,0.07]], a:0.003},
+    vib:    {p:[[1,1],[3.98,0.14],[10.2,0.03]], a:0.006, trem:5.6},
+    marimba:{p:[[1,1],[3.9,0.22],[9.2,0.04]], a:0.004},
+    soft:   {p:[[1,1],[2,0.16],[3,0.05]], a:0.035}
+  };
+  function tone(c,out,e){
+    var V=VOICES[e.v]; if(!V) return;
+    var dest=out, t=e.t0;
+    if(V.trem){ var tg=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); tg.gain.value=0.78; lfo.frequency.value=V.trem; lg.gain.value=0.22;
+      lfo.connect(lg); lg.connect(tg.gain); tg.connect(out); lfo.start(t); lfo.stop(t+e.len*1.6); dest=tg; }
+    V.p.forEach(function(p){ var o=c.createOscillator(), g=c.createGain(), d=e.len/Math.max(1,p[0])*1.4;
+      o.type='sine'; o.frequency.value=e.f*p[0];
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002,e.vol*p[1]),t+V.a); g.gain.exponentialRampToValueAtTime(0.0001,t+V.a+d);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t+V.a+d+0.05); });
+  }
+  // A sleigh-bell / tiny jingle: a short burst of filtered noise.
+  function jingle(c,out,e){
+    var len=Math.round(c.sampleRate*0.12), b=c.createBuffer(1,len,c.sampleRate), d=b.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    var s=c.createBufferSource(), bp=c.createBiquadFilter(), g=c.createGain();
+    s.buffer=b; bp.type='bandpass'; bp.frequency.value=6500+Math.random()*2500; bp.Q.value=2.5; g.gain.value=e.vol;
+    s.connect(bp); bp.connect(g); g.connect(out); s.start(e.t0);
+  }
+
+  // ---- helpers to build a sequence ----
+  function Seq(){ this.ev=[]; this.end=0; }
+  Seq.prototype.note=function(t,v,f,len,vol,p){ this.ev.push({t:t,v:v,f:typeof f==='string'?n(f):f,len:len,vol:vol,p:p}); this.end=Math.max(this.end,t+len*0.6); return this; };
+  Seq.prototype.cue=function(t,p){ this.ev.push({t:t,p:p}); this.end=Math.max(this.end,t+0.6); return this; };
+  Seq.prototype.shake=function(t,count,gap,vol){ for(var i=0;i<count;i++) this.ev.push({t:t+i*gap+(i%2?gap*0.18:0),v:'jingle',vol:(i%4===0?1:0.6)*vol}); this.end=Math.max(this.end,t+count*gap); return this; };
+  Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return a.t-b.t; }),dur:Math.max(this.end,min||0)}; };
+
+  var FACES={};
+
+  // Christmas: the opening of "Jingle Bells" on glockenspiel with sleigh bells; a single little bell on the quarters.
+  FACES.xmas={
+    hour:function(){ var s=new Seq(), b=0.31;
+      // Jin-gle bells, jin-gle bells, jin-gle all the way
+      [['B4',0,1],['B4',1,1],['B4',2,2],['B4',4,1],['B4',5,1],['B4',6,2],['B4',8,1],['D5',9,1],['G4',10,1.5],['A4',11.5,0.5],['B4',12,4]]
+        .forEach(function(x){ s.note(x[1]*b,'glock',x[0],Math.max(0.9,x[2]*b*2.2),0.34); s.note(x[1]*b,'glock',n(x[0])*2,0.6,0.07); });
+      [0,4,8,12].forEach(function(beat,i){ s.note(beat*b,'bell',i===2?'C3':'G3',2.2,0.13); s.note(beat*b,'bell',i===2?'E3':'D3',2.2,0.07); });
+      s.shake(0,24,b/2,0.26); s.shake(12*b,10,0.07,0.32);
+      s.note(12*b,'glock','G5',2.4,0.12);
+      return s.done(9);
+    },
+    half:function(){ var s=new Seq(), b=0.31;
+      // Jin-gle bells
+      [['B4',0,1],['B4',1,1],['B4',2,2.5]].forEach(function(x){ s.note(x[1]*b,'glock',x[0],Math.max(0.9,x[2]*b*2.2),0.34); s.note(x[1]*b,'glock',n(x[0])*2,0.6,0.07); });
+      s.note(0,'bell','G3',2,0.12); s.shake(0,8,b/2,0.24); s.shake(2*b,6,0.07,0.28);
+      return s.done(4);
+    },
+    quarter:function(){ var s=new Seq();
+      s.note(0,'bell','G6',1.6,0.16,'pos'); s.note(0.42,'bell','D6',1.4,0.08); s.shake(0.02,3,0.08,0.18);
+      return s.done(1.8);
+    }
+  };
+
+  // Classic: Westminster Quarters on tower bells, and on the hour the bell strikes the hour.
+  var WM=[['G#4','F#4','E4','B3'],['E4','G#4','F#4','B3'],['E4','F#4','G#4','E4'],['G#4','E4','F#4','B3'],['B3','F#4','G#4','E4']];
+  function westminster(s,changes,t0,b,pos){
+    var k=0, t=t0;
+    changes.forEach(function(ci){ WM[ci].forEach(function(nt,j){ var cue=pos==null?(k%12):pos; s.note(t+j*b,'tower',nt,j===3?3.6:2.4,j===3?0.3:0.25,cue); k++; }); t+=5*b; });
+    return t;
+  }
+  FACES.classic={
+    hour:function(info){ var s=new Seq(), b=0.42, t=westminster(s,[1,2,3,4],0,b)+0.6;
+      for(var i=0;i<info.hour;i++) s.note(t+i*1.15,'tower','E3',4,0.36,'hour');
+      return s.done();
+    },
+    half:function(){ var s=new Seq(); westminster(s,[1,2],0,0.42); return s.done(); },
+    quarter:function(){ var s=new Seq(); westminster(s,[0],0,0.42,'pos'); return s.done(); }
+  };
+
+  // Sunburst: mid-century vibraphone, a jazzy arpeggio that runs round the rays.
+  FACES.sunburst={
+    hour:function(){ var s=new Seq(), up=['C4','E4','G4','B4','D5','E5','G5','B5','D6','B5','G5','E5'];
+      up.forEach(function(nt,i){ s.note(i*0.17,'vib',nt,2.2,0.2,i); });
+      up.forEach(function(nt,i){ s.note(2.3+i*0.17,'vib',nt,2.2,0.17,(i+6)%12); });
+      ['C4','E4','G4','B4','D5'].forEach(function(nt,i){ s.note(4.6+i*0.05,'vib',nt,3.6,0.16); });
+      s.cue(4.6,'all'); s.cue(5.4,'all');
+      return s.done();
+    },
+    half:function(){ var s=new Seq();
+      ['C4','E4','G4','B4','D5','E5','G5'].forEach(function(nt,i){ s.note(i*0.17,'vib',nt,2.2,0.2,i); });
+      ['F4','A4','C5','E5'].forEach(function(nt,i){ s.note(1.4+i*0.04,'vib',nt,3,0.15); }); s.cue(1.4,'all');
+      return s.done();
+    },
+    quarter:function(){ var s=new Seq(); s.note(0,'vib','G5',2.4,0.22,'pos'); s.note(0.45,'vib','E5',2.6,0.2,'pos'); return s.done(); }
+  };
+
+  // Ball (atomic clock): bouncy marimba, one note per ball going round the dial.
+  var PENTA=['C5','D5','E5','G5','A5','C6','D6','E6','G6','A6','C7','D7'];
+  FACES.ball={
+    hour:function(){ var s=new Seq(), g=0.13, i;
+      for(i=0;i<12;i++) s.note(i*g,'marimba',PENTA[i],0.7,0.3,i);
+      for(i=0;i<12;i++) s.note(1.75+i*g,'marimba',PENTA[11-i],0.7,0.28,(12-i)%12);
+      ['C5','E5','G5','C6'].forEach(function(nt){ s.note(3.5,'marimba',nt,1.2,0.22); }); s.cue(3.5,'all');
+      s.note(3.85,'marimba','C6',1.2,0.2); s.cue(3.85,'all');
+      return s.done();
+    },
+    half:function(){ var s=new Seq();
+      for(var i=0;i<7;i++) s.note(i*0.13,'marimba',PENTA[i],0.7,0.3,i);
+      ['G5','C6'].forEach(function(nt,i){ s.note(1.1+i*0.18,'marimba',nt,1,0.25,6); });
+      return s.done();
+    },
+    quarter:function(){ var s=new Seq(); s.note(0,'marimba','G5',0.8,0.3,'pos'); s.note(0.2,'marimba','C6',1,0.3,'pos'); return s.done(); }
+  };
+
+  // Modern: a soft, clean station-style chime; the numerals light up in turn.
+  FACES.modern={
+    hour:function(info){ var s=new Seq(), i;
+      ['G4','C5','E5','G5'].forEach(function(nt,i){ s.note(i*0.55,'soft',nt,2.6,0.26); });
+      for(i=0;i<12;i++) s.cue(i*0.19,(i+1)%12);
+      s.note(2.6,'soft','C5',3.2,0.2,'hour'); s.note(2.6,'soft','E5',3.2,0.14); s.note(2.6,'soft','G5',3.2,0.12);
+      s.cue(3.4,'hour');
+      return s.done();
+    },
+    half:function(){ var s=new Seq(), i;
+      s.note(0,'soft','E5',2.4,0.26); s.note(0.6,'soft','C5',2.8,0.26);
+      for(i=0;i<7;i++) s.cue(i*0.17,i);
+      return s.done();
+    },
+    quarter:function(){ var s=new Seq(); s.note(0,'soft','G5',2.4,0.24,'pos'); return s.done(); }
+  };
+
+  function get(face,tier,info){
+    var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
+    info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3;
+    return fn(info);
+  }
+  function play(seq,c){
+    if(!seq||!c) return;
+    var t=c.currentTime+0.06, out=c.createGain(); out.gain.value=0.5; out.connect(c.destination);
+    seq.ev.forEach(function(e){ if(!e.v) return; var x={t0:t+e.t,v:e.v,f:e.f,len:e.len,vol:e.vol};
+      if(e.v==='jingle') jingle(c,out,x); else tone(c,out,x); });
+  }
+  window.NPChimes={faces:Object.keys(FACES),get:get,play:play};
+})();
