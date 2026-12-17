@@ -111,16 +111,24 @@
   #artph { position: absolute; inset: 0; }
   /* Frame decorations (display.npArtFrame); hidden unless a frame below uses them. */
   #afback, #affront, #afcap { display: none; position: absolute; pointer-events: none; }
-  /* Wooden Frame: warm wood moulding + cream mat (insets are from the padding box). */
+  /* Wooden Frame: walnut moulding (same grain as the wood turntable) with mitred corners, and a cream mat.
+     Top/bottom rails are the art-wrap background; the side rails are #afback (left) and #afcap (right), clipped to
+     trapezoids so the corners meet at 45 degrees. Insets are from the padding box. */
   html.np-std.af-wood #art-wrap {
-    padding: calc(var(--art) * 0.1); border-radius: 0.5vmin;
-    background:
-      linear-gradient(135deg, rgba(255,214,160,0.16), rgba(0,0,0,0) 40%, rgba(0,0,0,0.28)),
-      repeating-linear-gradient(92deg, rgba(255,230,190,0.05) 0 0.25vmin, rgba(0,0,0,0.07) 0.25vmin 0.7vmin, rgba(255,230,190,0.02) 0.7vmin 1.5vmin),
-      linear-gradient(180deg, #8a5a34, #6a4226 55%, #7c4f2d);
-    box-shadow: inset 0.5vmin 0.5vmin 0.9vmin rgba(255,220,170,0.22), inset -0.6vmin -0.6vmin 1vmin rgba(0,0,0,0.45), inset 0 0 0 0.2vmin rgba(40,22,10,0.8),
-      0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.5);
+    padding: calc(var(--art) * 0.1); border-radius: 0.3vmin;
+    background: linear-gradient(180deg, rgba(255,220,170,0.14), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.3)), var(--woodH) 0 0 / var(--art) var(--art) no-repeat, #4f2a13;
+    box-shadow: 0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.5);
   }
+  html.np-std.af-wood #afback, html.np-std.af-wood #afcap {
+    display: block; top: 0; bottom: 0; width: calc(var(--art) * 0.1); font-size: 0; color: transparent; z-index: 1;
+    background: var(--woodV) 0 0 / var(--art) var(--art) no-repeat, #4f2a13;
+  }
+  html.np-std.af-wood #afback { left: 0; clip-path: polygon(0 0, 100% calc(var(--art) * 0.1), 100% calc(100% - var(--art) * 0.1), 0 100%);
+    box-shadow: inset 4vmin 0 3vmin -3vmin rgba(255,220,170,0.12); }
+  html.np-std.af-wood #afcap { right: 0; left: auto; height: auto; clip-path: polygon(0 calc(var(--art) * 0.1), 100% 0, 100% 100%, 0 calc(100% - var(--art) * 0.1));
+    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,0.28)), var(--woodV) 100% 0 / var(--art) var(--art) no-repeat, #4f2a13; }
+  html.np-std.af-wood #art-wrap::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    box-shadow: inset 0 0 0 0.2vmin rgba(30,14,4,0.8), inset 0.25vmin 0.25vmin 0 rgba(255,220,170,0.25); }
   html.np-std.af-wood #art, html.np-std.af-wood #artph { border: calc(var(--art) * 0.055) solid #efe6d2; border-radius: 0; }
   html.np-std.af-wood #artph { inset: calc(var(--art) * 0.1); }
   html.np-std.af-wood #affront { display: block; inset: calc(var(--art) * 0.1); box-shadow: inset 0.5vmin 0.6vmin 1.2vmin rgba(0,0,0,0.35); }
@@ -147,31 +155,54 @@
     font-family: "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", "Kalam", cursive; font-size: calc(var(--art) * 0.052); color: #2a2c3e; transform: rotate(-1deg);
   }
   html.np-std.af-polaroid #art-wrap::after { border-radius: 0.4vmin; box-shadow: none; background: linear-gradient(150deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%); }
-  /* Record Crate: the cover tilted in a wooden crate, other sleeves peeking out behind it. */
-  html.np-std.af-crate #art-wrap { background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+  /* Record Crate: a wooden crate seen from the front (open side towards us), records standing in it. The cover is
+     the front record; the sleeves behind show as a stack of edges above and to its right. #afback = the crate's
+     shadowed interior, #afback::before = the stack, #affront = the four front boards (cherry-stained, same grain as
+     the wood turntable), #affront::before = the shadow the boards throw inward. T = board thickness. */
+  html.np-std.af-crate #art-wrap { --T: calc(var(--art) * 0.065); background: none; box-shadow: 0 2vmin 5vmin rgba(0,0,0,0.5); overflow: visible; border-radius: 0.4vmin; }
   html.np-std.af-crate #art-wrap::after { display: none; }
-  html.np-std.af-crate #art, html.np-std.af-crate #artph {
-    position: absolute; width: calc(var(--art) * 0.72); height: calc(var(--art) * 0.72); left: calc(var(--art) * 0.14); top: calc(var(--art) * 0.03);
-    transform: rotate(-3deg); border-radius: 0.4vmin; box-shadow: 0 1vmin 2.4vmin rgba(0,0,0,0.6); overflow: hidden;
-  }
-  html.np-std.af-crate #afback { display: block; inset: 0; }
-  html.np-std.af-crate #afback::before, html.np-std.af-crate #afback::after {
-    content: ''; position: absolute; width: calc(var(--art) * 0.72); height: calc(var(--art) * 0.72); border-radius: 0.4vmin; box-shadow: 0 0.6vmin 1.6vmin rgba(0,0,0,0.5);
-  }
-  html.np-std.af-crate #afback::before { left: calc(var(--art) * 0.07); top: calc(var(--art) * 0.1); transform: rotate(-9deg); background: linear-gradient(140deg, #34506b, #1d2c3c); }
-  html.np-std.af-crate #afback::after { left: calc(var(--art) * 0.2); top: calc(var(--art) * 0.08); transform: rotate(6deg); background: linear-gradient(140deg, #9a3b2e, #5c1f19); }
-  html.np-std.af-crate #affront {
-    display: block; left: 0; right: 0; bottom: 0; height: calc(var(--art) * 0.46); border-radius: 0.8vmin;
+  html.np-std.af-crate #afback {
+    display: block; inset: 0; border-radius: 0.4vmin;
     background:
-      linear-gradient(90deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 7%, rgba(0,0,0,0) 93%, rgba(0,0,0,0.35)),
-      repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 calc(var(--art) * 0.138), #1d1108 calc(var(--art) * 0.138) calc(var(--art) * 0.153)),
-      repeating-linear-gradient(91deg, rgba(255,230,190,0.05) 0 0.3vmin, rgba(0,0,0,0.06) 0.3vmin 0.9vmin, rgba(255,230,190,0) 0.9vmin 1.8vmin),
-      linear-gradient(180deg, #a87447, #7e5230);
-    box-shadow: inset 0 0.3vmin 0 rgba(255,220,170,0.3), inset 0 -0.4vmin 0.8vmin rgba(0,0,0,0.4), 0 2vmin 4vmin rgba(0,0,0,0.55);
+      linear-gradient(90deg, rgba(0,0,0,0.25), rgba(0,0,0,0) 18%, rgba(0,0,0,0) 82%, rgba(0,0,0,0.45)),
+      linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.35)),
+      var(--crateV) 0 0 / var(--art) var(--art) no-repeat, #7a4524;
   }
-  html.np-std.af-crate #affront::before {
-    content: ''; position: absolute; left: 50%; top: calc(var(--art) * 0.04); width: calc(var(--art) * 0.22); height: calc(var(--art) * 0.06); transform: translateX(-50%);
-    border-radius: 999px; background: #140b05; box-shadow: inset 0 0.5vmin 0.8vmin rgba(0,0,0,0.8), 0 0.2vmin 0 rgba(255,220,170,0.25);
+  html.np-std.af-crate #afback::before {
+    content: ''; position: absolute; left: calc(var(--T) + var(--art) * 0.035); bottom: calc(var(--T) * 0.4);
+    width: calc(var(--art) * 0.74); height: calc(var(--art) * 0.74);
+    background: #2b2622; border-radius: 0.3vmin;
+    box-shadow:
+      0.25vmin -0.35vmin 0 #d9cfbd, 0.5vmin -0.7vmin 0 #3a332d, 0.75vmin -1.05vmin 0 #2a2b31, 1vmin -1.4vmin 0 #cfc4b0,
+      1.25vmin -1.75vmin 0 #4a3a2e, 1.5vmin -2.1vmin 0 #23252b, 1.75vmin -2.45vmin 0 #8c7f6c, 2vmin -2.8vmin 0 #3b302a,
+      2.25vmin -3.15vmin 0 #2c2f36, 2.5vmin -3.5vmin 0 #d4c9b6, 2.75vmin -3.85vmin 0 #3d3129, 3vmin -4.2vmin 0 #26282e,
+      3.4vmin -4.4vmin 2.4vmin rgba(0,0,0,0.5);
+  }
+  html.np-std.af-crate #art, html.np-std.af-crate #artph {
+    position: absolute; width: calc(var(--art) * 0.74); height: calc(var(--art) * 0.74); left: calc(var(--T) + var(--art) * 0.035); bottom: calc(var(--T) * 0.4); top: auto;
+    border-radius: 0.3vmin; box-shadow: 0.3vmin -0.3vmin 1.6vmin rgba(0,0,0,0.55); overflow: hidden;
+  }
+  html.np-std.af-crate #affront {
+    display: block; inset: 0; z-index: 2; border-radius: 0.4vmin;
+    background:
+      linear-gradient(180deg, rgba(255,225,180,0.22), rgba(0,0,0,0.25)) 0 0 / 100% var(--T) no-repeat,
+      linear-gradient(180deg, rgba(255,225,180,0.18), rgba(0,0,0,0.3)) 0 100% / 100% var(--T) no-repeat,
+      var(--crateH) 0 0 / var(--art) var(--art) no-repeat,
+      var(--crateH) 0 100% / var(--art) var(--art) no-repeat,
+      linear-gradient(90deg, rgba(255,225,180,0.16), rgba(0,0,0,0.25)) 0 0 / var(--T) 100% no-repeat,
+      linear-gradient(90deg, rgba(255,225,180,0.10), rgba(0,0,0,0.35)) 100% 0 / var(--T) 100% no-repeat,
+      var(--crateV) 0 0 / var(--art) var(--art) no-repeat,
+      var(--crateV) 100% 0 / var(--art) var(--art) no-repeat;
+    -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% var(--T) no-repeat, linear-gradient(#000 0 0) 0 100% / 100% var(--T) no-repeat,
+      linear-gradient(#000 0 0) 0 0 / var(--T) 100% no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--T) 100% no-repeat;
+    mask: linear-gradient(#000 0 0) 0 0 / 100% var(--T) no-repeat, linear-gradient(#000 0 0) 0 100% / 100% var(--T) no-repeat,
+      linear-gradient(#000 0 0) 0 0 / var(--T) 100% no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--T) 100% no-repeat;
+  }
+  /* Inner edge of the boards: a dark seam and the shadow they throw onto the records. Separate element so the mask
+     above doesn't clip it. */
+  html.np-std.af-crate #afcap {
+    display: block; inset: var(--T); z-index: 2; font-size: 0; color: transparent;
+    box-shadow: 0 0 0 0.2vmin rgba(30,14,4,0.7), inset 0 1.2vmin 1.6vmin -0.6vmin rgba(0,0,0,0.6), inset 1vmin 0 1.4vmin -0.8vmin rgba(0,0,0,0.5);
   }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
@@ -821,30 +852,51 @@
     var stylus='';
     return cw+tube+head+stylus;
   }
+  // Organic wood grain (shared by the wood turntable base and the wood album-art frames): wavy lines with uneven
+  // spacing and weight that bend around a couple of knots, in a 100x100 box. Uses filter #lpwoodblur.
+  function woodGrain(){
+    // Organic walnut: wavy lines with uneven spacing and weight that bend around a couple of knots.
+    var seed=7, R=function(){ seed=(seed*16807)%2147483647; return seed/2147483647; }, grain='', i, j, x, y, k;
+    var knots=[{x:24,y:68,r:2.6,e:1.6},{x:80,y:22,r:1.8,e:1.4},{x:58,y:86,r:1.5,e:1.3}];
+    var wv=[[R()*6.28,0.05+R()*0.03,1.6+R()*0.8],[R()*6.28,0.11+R()*0.05,0.7+R()*0.4],[R()*6.28,0.23+R()*0.08,0.25+R()*0.2]];
+    // Broad colour streaks first (heartwood/sapwood variation), then the fine lines.
+    grain+='<g filter="url(#lpwoodblur)">'; for(i=0;i<7;i++){ y=R()*100; grain+='<path d="M-4 '+y.toFixed(1)+' Q 50 '+(y+(R()-0.5)*14).toFixed(1)+' 104 '+(y+(R()-0.5)*10).toFixed(1)+'" fill="none" stroke="rgba('+(R()<0.5?'120,70,32,0.18':'25,10,3,0.22')+')" stroke-width="'+(3+R()*7).toFixed(1)+'"/>'; } grain+='</g>';
+    y=-3;
+    while(y<104){
+      y+=0.7+R()*R()*3.2;  // mostly tight, now and then a wide gap
+      var y0=y, ph=R()*6.28, d='', drift=(R()-0.5)*3;
+      for(x=-3;x<=103;x+=3){
+        var yy=y0+drift*x/100+0.35*Math.sin(x*0.17+ph);
+        wv.forEach(function(v){ yy+=v[2]*Math.sin(x*v[1]+v[0]+y0*0.04); });
+        knots.forEach(function(kn){ var dx=(x-kn.x)/(kn.r*kn.e*3.2), dy=y0-kn.y, sd=dy<0?-1:1, dist=Math.abs(dy); yy+=sd*kn.r*kn.r*3*Math.exp(-dx*dx)/(dist+kn.r*0.9); });
+        d+=(x===-3?'M':'L')+x+' '+yy.toFixed(2)+' ';
+      }
+      var dark=R()<0.78, w=dark?(0.12+R()*R()*0.7):(0.15+R()*0.3);
+      grain+='<path d="'+d+'" fill="none" stroke-linejoin="round" stroke="rgba('+(dark?'34,14,4,'+(0.18+R()*0.3).toFixed(2):'255,212,158,'+(0.04+R()*0.07).toFixed(2))+')" stroke-width="'+w.toFixed(2)+'"/>';
+    }
+    // Knots: dark eyes with a few rings, slightly lop-sided.
+    knots.forEach(function(kn){ for(k=4;k>=0;k--){ var rr=kn.r*(0.35+k*0.3); grain+='<ellipse cx="'+(kn.x+k*0.12)+'" cy="'+kn.y+'" rx="'+(rr*kn.e).toFixed(2)+'" ry="'+rr.toFixed(2)+'" fill="'+(k===0?'rgba(28,10,2,0.85)':'none')+'" stroke="rgba(30,12,3,'+(0.25+0.1*(4-k)).toFixed(2)+')" stroke-width="'+(0.18+R()*0.25).toFixed(2)+'"/>'; } });
+    return grain;
+  }
+  // The same grain as a CSS background (data-URI SVG, 100x100 stretched to the --art square), for the wood frames.
+  // Set once as --woodH/--woodV (walnut, like the turntable) and --crateH/--crateV (lighter cherry-stained pine);
+  // V is the grain turned 90 degrees for upright boards.
+  function woodTexture(stops, vertical){
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1">'+
+      stops.map(function(c,n){ return '<stop offset="'+(n/(stops.length-1))+'" stop-color="'+c+'"/>'; }).join('')+
+      '</linearGradient><filter id="lpwoodblur" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>'+
+      '<g'+(vertical?' transform="rotate(90 50 50)"':'')+'><rect x="-2" y="-2" width="104" height="104" fill="url(#w)"/>'+woodGrain()+'</g></svg>';
+    return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';
+  }
+  (function(){
+    var st=document.documentElement.style, walnut=['#6b3d1f','#4f2a13','#3a1d0c'], cherry=['#b07443','#94592f','#7a4524'];
+    st.setProperty('--woodH',woodTexture(walnut,false)); st.setProperty('--woodV',woodTexture(walnut,true));
+    st.setProperty('--crateH',woodTexture(cherry,false)); st.setProperty('--crateV',woodTexture(cherry,true));
+  })();
   // The plinth the platter sits on. All three keep the same 100x100, rx=5 footprint so the frame CSS matches.
   function lpBase(){
     if(LP_BASE==='wood'){
-      // Organic walnut: wavy lines with uneven spacing and weight that bend around a couple of knots.
-      var seed=7, R=function(){ seed=(seed*16807)%2147483647; return seed/2147483647; }, grain='', i, j, x, y, k;
-      var knots=[{x:24,y:68,r:2.6,e:1.6},{x:80,y:22,r:1.8,e:1.4},{x:58,y:86,r:1.5,e:1.3}];
-      var wv=[[R()*6.28,0.05+R()*0.03,1.6+R()*0.8],[R()*6.28,0.11+R()*0.05,0.7+R()*0.4],[R()*6.28,0.23+R()*0.08,0.25+R()*0.2]];
-      // Broad colour streaks first (heartwood/sapwood variation), then the fine lines.
-      grain+='<g filter="url(#lpwoodblur)">'; for(i=0;i<7;i++){ y=R()*100; grain+='<path d="M-4 '+y.toFixed(1)+' Q 50 '+(y+(R()-0.5)*14).toFixed(1)+' 104 '+(y+(R()-0.5)*10).toFixed(1)+'" fill="none" stroke="rgba('+(R()<0.5?'120,70,32,0.18':'25,10,3,0.22')+')" stroke-width="'+(3+R()*7).toFixed(1)+'"/>'; } grain+='</g>';
-      y=-3;
-      while(y<104){
-        y+=0.7+R()*R()*3.2;  // mostly tight, now and then a wide gap
-        var y0=y, ph=R()*6.28, d='', drift=(R()-0.5)*3;
-        for(x=-3;x<=103;x+=3){
-          var yy=y0+drift*x/100+0.35*Math.sin(x*0.17+ph);
-          wv.forEach(function(v){ yy+=v[2]*Math.sin(x*v[1]+v[0]+y0*0.04); });
-          knots.forEach(function(kn){ var dx=(x-kn.x)/(kn.r*kn.e*3.2), dy=y0-kn.y, sd=dy<0?-1:1, dist=Math.abs(dy); yy+=sd*kn.r*kn.r*3*Math.exp(-dx*dx)/(dist+kn.r*0.9); });
-          d+=(x===-3?'M':'L')+x+' '+yy.toFixed(2)+' ';
-        }
-        var dark=R()<0.78, w=dark?(0.12+R()*R()*0.7):(0.15+R()*0.3);
-        grain+='<path d="'+d+'" fill="none" stroke-linejoin="round" stroke="rgba('+(dark?'34,14,4,'+(0.18+R()*0.3).toFixed(2):'255,212,158,'+(0.04+R()*0.07).toFixed(2))+')" stroke-width="'+w.toFixed(2)+'"/>';
-      }
-      // Knots: dark eyes with a few rings, slightly lop-sided.
-      knots.forEach(function(kn){ for(k=4;k>=0;k--){ var rr=kn.r*(0.35+k*0.3); grain+='<ellipse cx="'+(kn.x+k*0.12)+'" cy="'+kn.y+'" rx="'+(rr*kn.e).toFixed(2)+'" ry="'+rr.toFixed(2)+'" fill="'+(k===0?'rgba(28,10,2,0.85)':'none')+'" stroke="rgba(30,12,3,'+(0.25+0.1*(4-k)).toFixed(2)+')" stroke-width="'+(0.18+R()*0.25).toFixed(2)+'"/>'; } });
+      var grain=woodGrain();
       return '<defs><linearGradient id="lpwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b3d1f"/><stop offset="0.5" stop-color="#4f2a13"/><stop offset="1" stop-color="#3a1d0c"/></linearGradient>'+
         '<radialGradient id="lpwoodlit" cx="0.3" cy="0.25" r="0.9"><stop offset="0" stop-color="rgba(255,220,170,0.16)"/><stop offset="1" stop-color="rgba(0,0,0,0.25)"/></radialGradient>'+
         '<clipPath id="lpbaseclip"><rect width="100" height="100" rx="5"/></clipPath><filter id="lpwoodblur" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>'+
