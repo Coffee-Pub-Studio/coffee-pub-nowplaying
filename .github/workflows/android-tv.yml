@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
+        # Default installs the long-removed 'tools' package, which now fails sdkmanager.
+        with: { packages: 'platform-tools' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Build APK
