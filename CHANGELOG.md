@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs
+
+- KIOSK.md (Raspberry Pi frame) rewritten for current FullPageOS 0.14 (Bookworm): WiFi via `wifi.nmconnection`, HDMI forcing via `cmdline.txt`, public URL.
+
 ### Added
 - **Christmas clock face**: holly wreath around the edge, glass baubles for the
   hours, a gold star at 12 and candy-cane hands.
