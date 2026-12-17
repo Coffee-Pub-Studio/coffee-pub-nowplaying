@@ -1308,7 +1308,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function dispRender(d){
     var box=$('#dispList'); if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)) return; // don't clobber a name being typed
     box.innerHTML='';
-    if(!(d.displays||[]).length){ box.innerHTML='<div class="dim" style="margin-top:10px">No displays yet. Open the display link on a screen and it appears here.</div>'; return; }
+    if(!(d.displays||[]).length){ box.innerHTML='<div class="dim" style="margin-top:10px">No displays yet. Open the display link on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes of showing Now Playing in a browser.</div>'; return; }
     d.displays.forEach(function(x){
       var on=d.now-x.lastSeen<60000;
       var r=document.createElement('div'); r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';

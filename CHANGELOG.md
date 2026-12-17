@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Settings > Displays no longer fills up with every browser tab that opened Now
+  Playing. A new screen appears right away only if it's the Android TV app, a
+  Pi frame, a home-screen/full-screen app or a display paired for remote
+  control; any other browser appears after 10 minutes of showing the page
+  (background tabs don't count). Unset entries that were only passing tabs are
+  forgotten when the server starts (and hourly), and unset displays unseen for
+  30 days go too. A browser that blocks storage no longer makes a new display
+  on every poll.
+
 ### Changed
 - Settings has a left navigation. Admin pages (Displays, Lyrics, Android TV
   app) sit on top and only show for the admin; below them, the profile picker

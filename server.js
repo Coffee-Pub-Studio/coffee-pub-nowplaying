@@ -775,6 +775,33 @@ function autoDisplayName(req) {
   if (/Macintosh/.test(ua) && !/Mobile/.test(ua)) return 'Mac browser';
   return deviceName('', req);
 }
+// A browser tab that opens Now Playing for a moment isn't a display. A new token joins the Displays list right away
+// only if it's clearly a screen: the Android TV app, a Pi frame (?pi=serial), a home-screen/full-screen app, or a
+// display paired for remote control. Any other browser joins once it has shown the page, visible, for DISPLAY_PROVE_MS
+// without a long gap. Until then it's tracked here in memory only.
+const DISPLAY_PROVE_MS = 10 * 60000, DISPLAY_GAP_MS = 2 * 60000;
+const candidates = new Map(); // id -> { since, last }
+setInterval(() => { const cut = Date.now() - DISPLAY_GAP_MS; for (const [k, v] of candidates) if (v.last < cut) candidates.delete(k); }, 60000).unref();
+function pairedAnywhere(hash) { return config.users.some((u) => (u.devices || []).some((x) => safeEq(x.hash, hash))); }
+function clearlyDisplay(req, hash, serial) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (serial) return true;
+  if (/NowPlayingTV/.test(ua) || (/Android/.test(ua) && /; wv\)/.test(ua))) return true;
+  if (/^(standalone|fullscreen|kiosk)$/.test(String(req.headers['x-display-mode'] || ''))) return true;
+  return pairedAnywhere(hash);
+}
+// A display that was only ever a passing tab: nothing set on it, no Pi, not paired, seen for under DISPLAY_PROVE_MS.
+// Unset displays also go after 30 days unseen.
+function strayDisplay(d, now) {
+  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.lyrOff || pairedAnywhere(d.hash)) return false;
+  return (d.lastSeen - d.firstSeen) < DISPLAY_PROVE_MS || now - d.lastSeen > 30 * 86400000;
+}
+function pruneDisplays() {
+  const now = Date.now(); let n = 0;
+  for (const d of [...displays.values()]) if (strayDisplay(d, now) && now - d.lastSeen > DISPLAY_GAP_MS) { displays.delete(d.id); n++; }
+  if (n) { displaysDirty = true; console.log(`[nowplaying] forgot ${n} display(s) that were only passing browser tabs`); }
+}
+setInterval(pruneDisplays, 3600000).unref();
 // Called on each /api/nowplaying poll. Returns what the display needs to know about itself, or null.
 function seeDisplay(req, userId) {
   const tok = deviceToken(req); if (!tok) return null;
@@ -782,6 +809,15 @@ function seeDisplay(req, userId) {
   const screen = String(req.headers['x-display-screen'] || '').replace(/[^\dx]/g, '').slice(0, 11);
   const serial = String(req.headers['x-display-serial'] || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 20);
   let d = displays.get(id);
+  if (!d && !clearlyDisplay(req, hash, serial)) {
+    const visible = req.headers['x-display-visible'] !== '0';
+    let c = candidates.get(id);
+    if (!c || now - c.last > DISPLAY_GAP_MS) { c = { since: now, last: now }; candidates.set(id, c); }
+    if (!visible) { c.since = now; c.last = now; return null; } // a background tab doesn't count
+    c.last = now;
+    if (now - c.since < DISPLAY_PROVE_MS) return null;
+    candidates.delete(id);
+  }
   if (!d) {
     if (displays.size >= 200) { // forget the longest-unseen display that has no name or profile set
       const old = [...displays.values()].filter((x) => !x.name && x.assigned == null).sort((a, b) => a.lastSeen - b.lastSeen)[0];
@@ -1576,6 +1612,7 @@ loadSessionKey();
 loadConfig();
 loadStatsCache();
 loadDisplays();
+pruneDisplays();
 migrateDisplayTz();
 loadAgents();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
