@@ -30,22 +30,22 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Fireside and Northern Lights scenes; Santa flyby (hour/half/quarter); village moon glow + clouds
 - [ ] Christmas Village: check smoothness on the Nvidia Shield and the Fire tablet (try Lite mode if it stutters)
 - [x] Pattern backgrounds: Christmas Wrap, Rock and Roll, Geometric Shapes, Waves, Plaid (scrolling wrapping paper; speed + direction per screen)
-- [ ] Pattern backgrounds: check scroll smoothness on the Nvidia Shield
+- [x] Pattern backgrounds: check scroll smoothness on the Nvidia Shield (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Ambient backgrounds: Neon Swirl, Psychedelic, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen)
-- [ ] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution)
+- [x] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Landscape backgrounds: Forest, Mountains, Beach, Ocean, Big City, Farmland (public/scenes/<id>.js)
-- [ ] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest)
+- [x] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Settings > Displays: name a display and assign its profile remotely; Identify shows its name on screen
 - [ ] Raspberry Pi frame: confirm the Comitup NowPlaying-Setup hotspot works at the destination, and that the screen never blanks
 - [x] Holiday backgrounds: New Year's Eve, Birthday, Valentine's Day, St Patrick's Day, Easter, 4th of July, Thanksgiving, Halloween (public/scenes/<id>.js)
-- [ ] Holiday backgrounds: check on the Nvidia Shield (fireworks scenes are the busiest)
+- [x] Holiday backgrounds: check on the Nvidia Shield (fireworks scenes are the busiest) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Random / Cycle backgrounds with a ticked list per screen (Cycle every 1-60 min)
 - [ ] Confirm on the Shield that no background draws over the track info
 - [ ] More screensaver ideas: stats tiles drifting in, tiles flipping, Ken Burns album art, drifting bubbles
 - [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)
 - [x] Rework the clock chimes (sounds) and the clock event animations (hour/half/quarter), per analogue face, with a Settings preview
-- [ ] Check the clock chimes' sound and animations on the Shield and the Pi
+- [x] Check the clock chimes' sound and animations on the Shield and the Pi (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Album Art Frame (Clean, Frosted Glass, Wooden Frame, Shadow Box, Polaroid) and Track Details glass panel
 
 ## Stats
