@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Settings: "Show weather on the clock" moved from General > Weather to the Clock section, next to "Show digital time on analog clocks". General > Weather keeps the location and units, now always shown (picking a location still turns the weather on).
+
+### Changed
+
 - Each clock face owns its backing shape: the analogue faces sit on a round backing, Album Covers on a rounded square, and Flip, Digital and LED on a rectangle that wraps the digits. The Clock Background (shape) setting is gone; Clock Fill (Frosted Glass for now) is the material applied to that shape, including the rectangle of the time faces.
 
 ### Changed
