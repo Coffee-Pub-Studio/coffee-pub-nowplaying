@@ -608,6 +608,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="ball">Ball</option>
               <option value="modern">Modern</option>
               <option value="xmas">Christmas</option>
+              <option value="rock">Rock &amp; Roll</option>
             </optgroup>
             <optgroup label="Digital">
               <option value="flip">Flip</option>
@@ -993,7 +994,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
     renderStatPages(); showStatPages();
-    var CF=['classic','sunburst','ball','modern','xmas','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','xmas'];
+    var CF=['classic','sunburst','ball','modern','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); }); showEv();
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"

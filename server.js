@@ -132,7 +132,7 @@ function normalizeDisplay(d) {
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'rock', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.
     const evOff = String(d.clockEvent) === 'off';
