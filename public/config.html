@@ -111,7 +111,7 @@
       </div>
       <div class="acctList" style="display:none;margin-top:8px"></div>
       <div class="sh">Players</div>
-      <div class="dim" style="margin-bottom:8px">The Plex apps this person plays music from. They appear here on their own once they've played something. Tick the ones to follow; if two are playing at once, the higher one in the list wins. None ticked = follow any player.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
       <div class="row pwrow" style="margin-top:12px">
@@ -665,13 +665,15 @@
     function ago(t){ if(!t) return 'not seen yet'; var m=Math.round((Date.now()-t)/60000); if(m<1) return 'seen just now'; if(m<60) return 'seen '+m+' min ago'; var h=Math.round(m/60); if(h<48) return 'seen '+h+' h ago'; return 'seen '+Math.round(h/24)+' days ago'; }
     function renderPlayers(){
       var box=$('.playerList',node); box.innerHTML=''; u.players=u.players||[];
-      if(!u.players.length){ var e=document.createElement('div'); e.className='dim'; e.textContent='No players seen yet. Play something in Plexamp (or any Plex app) as this person and it will show up here.'; box.appendChild(e); }
+      if(!u.players.some(function(p){ return p.id==='*'; })) u.players.push({id:'*',name:'Any other player',follow:!u.players.some(function(p){ return p.follow; })&&!u.playerName});
+      if(!u.players.some(function(p){ return p.id!=='*'; })){ var e=document.createElement('div'); e.className='dim'; e.textContent='No players seen yet. Play something in Plexamp (or any Plex app) as this person and it will show up here.'; box.appendChild(e); }
       u.players.forEach(function(p,i){
         var row=document.createElement('div'); row.className='row'; row.style.cssText='align-items:center;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:nowrap';
         var lb=document.createElement('label'); lb.className='chk'; lb.style.flex='1 1 auto';
         var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!p.follow; cb.addEventListener('change',function(){ p.follow=cb.checked; showLegacy(); });
         var nm=document.createElement('span'); nm.innerHTML='<b></b> <span class="dim"></span>';
-        nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+' — '+(p.showing?'on screen now':(p.active?'playing now':ago(p.lastSeen)));
+        if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'+(p.showing?' · on screen now':''); row.style.borderStyle='dashed'; }
+        else { nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+' — '+(p.showing?'on screen now':(p.active?'playing now':ago(p.lastSeen))); }
         lb.appendChild(cb); lb.appendChild(document.createTextNode(' ')); lb.appendChild(nm);
         function mv(d){ var j=i+d; if(j<0||j>=u.players.length) return; var t=u.players[i]; u.players[i]=u.players[j]; u.players[j]=t; renderPlayers(); }
         var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Higher priority'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
@@ -682,7 +684,7 @@
       showLegacy();
     }
     function showLegacy(){
-      var lg=$('.playerLegacy',node), on=u.playerName&&!(u.players||[]).some(function(p){ return p.follow; });
+      var lg=$('.playerLegacy',node), on=u.playerName&&!(u.players||[]).some(function(p){ return p.follow&&p.id!=='*'; });
       lg.style.display=on?'':'none';
       if(on){ lg.innerHTML=''; lg.appendChild(document.createTextNode('Using the old player filter "'+u.playerName+'" until you tick a player. ')); var a=document.createElement('a'); a.href='#'; a.textContent='Clear it'; a.onclick=function(e){ e.preventDefault(); u.playerName=''; showLegacy(); }; lg.appendChild(a); }
     }

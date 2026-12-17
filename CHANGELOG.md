@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Players: an "Any other player" row in each person's Players list. Tick it to fall
+  back to whatever else is playing when your ticked players are quiet, untick it to
+  follow only the ticked ones, and move it up or down like a player.
+- Remote overlay: Player picker. Auto follows the profile's list, or pin this
+  display to one player (remembered on the display).
+
+### Added
 - Random and Cycle backgrounds (new "Mix" group in both Screen Background
   dropdowns): tick which backgrounds to use, grouped like the dropdown. Random
   picks a new one for each song on Now Playing and each time the Clock & Stats
