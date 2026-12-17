@@ -33,6 +33,9 @@ self_update() { # $1 = version the server hands out
   logger -t np-agent "updated to $1, restarting"; exec /usr/local/sbin/np-agent.sh
 }
 
+$CTL fixups >/dev/null 2>&1   # idempotent system tweaks (e.g. the setup hotspot's network list)
+LAST_SCAN=0
+
 while true; do
   out=$(checkin "")
   cmd=$(field "$out" cmd); tz=$(field "$out" tz); want=$(field "$out" agent | tr -cd 'a-f0-9')
@@ -45,5 +48,7 @@ while true; do
   if [ -n "$want" ] && [ "$want" != "$VER" ] && [ $(( $(date +%s) - LAST_UPDATE_TRY )) -gt 3600 ]; then
     LAST_UPDATE_TRY=$(date +%s); self_update "$want"
   fi
+  # Keep a fresh list of nearby networks for the setup hotspot (it can't scan once it's up).
+  if [ $(( $(date +%s) - LAST_SCAN )) -gt 300 ] && $CTL status | grep -q '"mode":"wifi\|"mode":"ethernet'; then LAST_SCAN=$(date +%s); $CTL scan-cache; fi
   sleep 15
 done
