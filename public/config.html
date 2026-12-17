@@ -691,7 +691,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f">
           <label class="lbl">Clock tiles</label>
           <select class="tiles">
-            <option value="0">None — no album art</option>
             <option value="1">Single cover</option>
             <option value="9">3 × 3 — 9 covers</option>
             <option value="25">5 × 5 — 25 covers</option>
@@ -965,7 +964,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Clock & Stats
     sel('.clockArt',(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top',function(v){ d.clockArt=(v==='recent'||v==='library')?v:'top'; });
     sel('.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0,function(v){ d.clockArtMins=+v||0; });
-    sel('.tiles',d.tiles===0?0:(d.tiles||9),function(v){ d.tiles=isNaN(parseInt(v,10))?9:parseInt(v,10); });
+    sel('.tiles',[1,9,25].indexOf(+d.tiles)>=0?+d.tiles:9,function(v){ d.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
     var oc=$('.overlayColor',node); oc.value=d.overlayColor||'#000000'; oc.addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
     var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
