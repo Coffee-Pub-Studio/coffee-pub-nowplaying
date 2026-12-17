@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Ambient backgrounds sometimes stayed frozen after switching background,
+  switching screens or resizing: the old canvas's "context lost" event arrived
+  after the new canvas started and paused it.
+
 ### Added
 - **Christmas clock face**: holly wreath around the edge, glass baubles for the
   hours, a gold star at 12 and candy-cane hands.
