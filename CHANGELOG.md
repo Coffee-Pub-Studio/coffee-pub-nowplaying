@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Rock & Roll** analogue clock face: a black vinyl record dial with a red label, guitar picks for the hours and a lightning bolt at 12, a drumstick hour hand and an electric-guitar minute hand. Chimes: a drumstick count-in, a power-chord riff and a big ringing chord with a crash on the hour (the label spins, the picks light up, the dial shakes); two power chords on the half hour; a cowbell on the quarters that lights the pick at 3 or 9.
+
 ### Changed
 
 - Clock chimes reworked. Settings > Clock has **Chime Frequency** (On the Hour / Hour and Half Hour / Every Quarter Hour), **Play Sounds** and **Play Animations**, with a **Preview** button (On the Hour, Half Hour, Quarter Past, Quarter To). Each analogue face has its own big hour chime, shorter half-hour chime and little quarter chime, synthesised in `public/scenes/chimes.js`:
