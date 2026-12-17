@@ -87,19 +87,83 @@
   html.np-std #album { color: rgba(255,255,255,0.72); }
   /* Album Art Frame = Frosted Glass (display.npArtFrame): the cover sits on a frosted plate like the clock's,
      same footprint (--art) so the layout doesn't move. Lite: no blur, a denser tint instead. */
-  html.np-std.art-glass #art-wrap {
+  html.np-std.af-glass #art-wrap {
     padding: calc(var(--art) * 0.055); border-radius: 2.6vmin;
     background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
     box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(var(--artglow, 0,0,0), 0.22);
   }
-  .lite.np-std.art-glass #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
-  html.np-std.art-glass #art, html.np-std.art-glass #artph { border-radius: 1vmin; box-shadow: 0 0.6vmin 2vmin rgba(0,0,0,0.45); }
-  html.np-std.art-glass #artph { inset: calc(var(--art) * 0.055); overflow: hidden; }
-  html.np-std.art-glass #art-wrap::after {
+  .lite.np-std.af-glass #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  html.np-std.af-glass #art, html.np-std.af-glass #artph { border-radius: 1vmin; box-shadow: 0 0.6vmin 2vmin rgba(0,0,0,0.45); }
+  html.np-std.af-glass #artph { inset: calc(var(--art) * 0.055); overflow: hidden; }
+  html.np-std.af-glass #art-wrap::after {
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.16);
     background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%);
   }
   #artph { position: absolute; inset: 0; }
+  /* Frame decorations (display.npArtFrame); hidden unless a frame below uses them. */
+  #afback, #affront, #afcap { display: none; position: absolute; pointer-events: none; }
+  /* Wooden Frame: warm wood moulding + cream mat (insets are from the padding box). */
+  html.np-std.af-wood #art-wrap {
+    padding: calc(var(--art) * 0.1); border-radius: 0.5vmin;
+    background:
+      linear-gradient(135deg, rgba(255,214,160,0.16), rgba(0,0,0,0) 40%, rgba(0,0,0,0.28)),
+      repeating-linear-gradient(92deg, rgba(255,230,190,0.05) 0 0.25vmin, rgba(0,0,0,0.07) 0.25vmin 0.7vmin, rgba(255,230,190,0.02) 0.7vmin 1.5vmin),
+      linear-gradient(180deg, #8a5a34, #6a4226 55%, #7c4f2d);
+    box-shadow: inset 0.5vmin 0.5vmin 0.9vmin rgba(255,220,170,0.22), inset -0.6vmin -0.6vmin 1vmin rgba(0,0,0,0.45), inset 0 0 0 0.2vmin rgba(40,22,10,0.8),
+      0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.5);
+  }
+  html.np-std.af-wood #art, html.np-std.af-wood #artph { border: calc(var(--art) * 0.055) solid #efe6d2; border-radius: 0; }
+  html.np-std.af-wood #artph { inset: calc(var(--art) * 0.1); }
+  html.np-std.af-wood #affront { display: block; inset: calc(var(--art) * 0.1); box-shadow: inset 0.5vmin 0.6vmin 1.2vmin rgba(0,0,0,0.35); }
+  html.np-std.af-wood #art-wrap::after { inset: calc(var(--art) * 0.155); border-radius: 0; background: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25), inset 0.3vmin 0.3vmin 0.6vmin rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.5); }
+  /* Shadow Box: thin black frame with a brass lip, the cover floating over a deep backing. */
+  html.np-std.af-shadow #art-wrap {
+    padding: calc(var(--art) * 0.12); border: calc(var(--art) * 0.028) solid #0c0c0e; border-radius: 0.3vmin;
+    background: linear-gradient(160deg, #2a2a2e, #151517);
+    box-shadow: inset 0 0 0 0.25vmin #b08d57, inset 0 2.4vmin 4vmin rgba(0,0,0,0.6), 0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.55);
+  }
+  html.np-std.af-shadow #art, html.np-std.af-shadow #artph { border-radius: 0.3vmin; box-shadow: 0 1.4vmin 2.6vmin rgba(0,0,0,0.7), 0 0.3vmin 0.6vmin rgba(0,0,0,0.5); }
+  html.np-std.af-shadow #artph { inset: calc(var(--art) * 0.12); overflow: hidden; }
+  html.np-std.af-shadow #art-wrap::after { border-radius: 0; box-shadow: none; background: linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 32%, rgba(255,255,255,0) 48%); }
+  /* Polaroid: white instant-photo border, album title handwritten underneath. */
+  html.np-std.af-polaroid #art-wrap {
+    padding: calc(var(--art) * 0.07) calc(var(--art) * 0.11) calc(var(--art) * 0.15); border-radius: 0.4vmin; transform: rotate(-2.5deg);
+    background: linear-gradient(170deg, #fbf9f3, #ece7da); box-shadow: 0 0.8vmin 1.6vmin rgba(0,0,0,0.35), 0 3vmin 7vmin rgba(0,0,0,0.45);
+  }
+  html.np-std.af-polaroid #art, html.np-std.af-polaroid #artph { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
+  html.np-std.af-polaroid #artph { inset: calc(var(--art) * 0.07) calc(var(--art) * 0.11) calc(var(--art) * 0.15); }
+  html.np-std.af-polaroid #afcap {
+    display: block; left: calc(var(--art) * 0.11); right: calc(var(--art) * 0.11); bottom: 0; height: calc(var(--art) * 0.15); line-height: calc(var(--art) * 0.145);
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none;
+    font-family: "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", "Kalam", cursive; font-size: calc(var(--art) * 0.052); color: #2a2c3e; transform: rotate(-1deg);
+  }
+  html.np-std.af-polaroid #art-wrap::after { border-radius: 0.4vmin; box-shadow: none; background: linear-gradient(150deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%); }
+  /* Record Crate: the cover tilted in a wooden crate, other sleeves peeking out behind it. */
+  html.np-std.af-crate #art-wrap { background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+  html.np-std.af-crate #art-wrap::after { display: none; }
+  html.np-std.af-crate #art, html.np-std.af-crate #artph {
+    position: absolute; width: calc(var(--art) * 0.72); height: calc(var(--art) * 0.72); left: calc(var(--art) * 0.14); top: calc(var(--art) * 0.03);
+    transform: rotate(-3deg); border-radius: 0.4vmin; box-shadow: 0 1vmin 2.4vmin rgba(0,0,0,0.6); overflow: hidden;
+  }
+  html.np-std.af-crate #afback { display: block; inset: 0; }
+  html.np-std.af-crate #afback::before, html.np-std.af-crate #afback::after {
+    content: ''; position: absolute; width: calc(var(--art) * 0.72); height: calc(var(--art) * 0.72); border-radius: 0.4vmin; box-shadow: 0 0.6vmin 1.6vmin rgba(0,0,0,0.5);
+  }
+  html.np-std.af-crate #afback::before { left: calc(var(--art) * 0.07); top: calc(var(--art) * 0.1); transform: rotate(-9deg); background: linear-gradient(140deg, #34506b, #1d2c3c); }
+  html.np-std.af-crate #afback::after { left: calc(var(--art) * 0.2); top: calc(var(--art) * 0.08); transform: rotate(6deg); background: linear-gradient(140deg, #9a3b2e, #5c1f19); }
+  html.np-std.af-crate #affront {
+    display: block; left: 0; right: 0; bottom: 0; height: calc(var(--art) * 0.46); border-radius: 0.8vmin;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 7%, rgba(0,0,0,0) 93%, rgba(0,0,0,0.35)),
+      repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 calc(var(--art) * 0.138), #1d1108 calc(var(--art) * 0.138) calc(var(--art) * 0.153)),
+      repeating-linear-gradient(91deg, rgba(255,230,190,0.05) 0 0.3vmin, rgba(0,0,0,0.06) 0.3vmin 0.9vmin, rgba(255,230,190,0) 0.9vmin 1.8vmin),
+      linear-gradient(180deg, #a87447, #7e5230);
+    box-shadow: inset 0 0.3vmin 0 rgba(255,220,170,0.3), inset 0 -0.4vmin 0.8vmin rgba(0,0,0,0.4), 0 2vmin 4vmin rgba(0,0,0,0.55);
+  }
+  html.np-std.af-crate #affront::before {
+    content: ''; position: absolute; left: 50%; top: calc(var(--art) * 0.04); width: calc(var(--art) * 0.22); height: calc(var(--art) * 0.06); transform: translateX(-50%);
+    border-radius: 999px; background: #140b05; box-shadow: inset 0 0.5vmin 0.8vmin rgba(0,0,0,0.8), 0 0.2vmin 0 rgba(255,220,170,0.25);
+  }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
   #lp { position: absolute; inset: 0; }
@@ -517,7 +581,7 @@
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
-    <div id="art-wrap"><img id="art" alt="" /><div id="artph" class="hidden-hard"></div><div id="lp" class="hidden-hard"></div></div>
+    <div id="art-wrap"><div id="afback"></div><img id="art" alt="" /><div id="artph" class="hidden-hard"></div><div id="affront"></div><div id="afcap"></div><div id="lp" class="hidden-hard"></div></div>
     <div id="info">
       <div id="title"></div>
       <div id="artist"></div>
@@ -614,7 +678,7 @@
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
-  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (s==='clean'||s==='glass')?s:''; })();
+  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','crate','shadow','polaroid'].indexOf(s)>=0)?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -1446,6 +1510,7 @@
   function applyArtNow(d){
     $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     document.documentElement.classList.toggle("np-std", !(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
+    $("afcap").textContent = d.album || d.title || '';
     if(NP_PH){ buildPhone(d); }
     else if(NP_ZN){ buildZune(d); }
     else if(NP_CD){ buildCD(d); }
@@ -2949,7 +3014,8 @@
     var wasLP=NP_LP;
     var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='bronze'||d.npLpBase==='wood')?d.npLpBase:'classic');
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
-    document.documentElement.classList.toggle('art-glass',(ARTFRAME_FROM_URL||d.npArtFrame)==='glass');
+    var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
+    ['glass','wood','crate','shadow','polaroid'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
@@ -3100,7 +3166,7 @@
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npArtFrame',label:'Art Frame',opts:[['clean','Clean'],['glass','Frosted Glass']]},
+      {k:'npArtFrame',label:'Art Frame',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['crate','Record Crate'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
