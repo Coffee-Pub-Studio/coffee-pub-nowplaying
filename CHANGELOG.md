@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Christmas Wrap now sits in the Christmas group of the Screen Background
+  dropdowns (it still scrolls the same way).
+
+### Changed
 - Fireplace now sits in the Christmas group of the Screen Background dropdowns.
 
 ### Changed
