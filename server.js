@@ -23,9 +23,11 @@
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
  *   POST /api/agent           a Raspberry Pi helper checks in (status) and picks up a queued command
  *   GET /api/displays, POST /api/displays/update|identify|command|remove   every display that checked in; name it, set its profile (admin)
- *   GET /art?path=...         proxied Plex image (or Spotify album art from i.scdn.co)
+ *   GET /art?path=...         proxied Plex image (or album art from i.scdn.co / coverartarchive.org)
  *   GET /spotify/connect?user=, /spotify/callback   connect a profile's Spotify account (sign-in required)
  *   POST /api/spotify/app, /api/spotify/disconnect  Spotify app keys (admin); disconnect a profile's Spotify
+ *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
+ *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
  *   GET /healthz              "ok"
  */
 
@@ -47,10 +49,10 @@ const HISTORY_PAGE = 1000;
 const HISTORY_MAX_PAGES = 10;
 const DATA_DIR = process.env.DATA_DIR || '';
 
-if (!PLEX_BASE_URL || !PLEX_TOKEN) {
-  console.error('[nowplaying] Missing PLEX_BASE_URL or PLEX_TOKEN.');
-  process.exit(1);
-}
+// Plex is optional: without PLEX_BASE_URL / PLEX_TOKEN the server runs on Spotify and ListenBrainz alone
+// (no Plex players, listening stats, Plex lyrics or Plex art).
+const HAS_PLEX = !!(PLEX_BASE_URL && PLEX_TOKEN);
+if (!HAS_PLEX) console.warn('[nowplaying] PLEX_BASE_URL / PLEX_TOKEN not set: running without Plex (Spotify and ListenBrainz only).');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Background scenes that live in their own files (public/scenes/); one manifest line per background.
@@ -255,6 +257,7 @@ function normalizeConfig(raw) {
       id,
       label: String(u.label || u.plexUsername || id),
       plexUsername: String(u.plexUsername || '').trim(),
+      listenbrainz: validLbName(u.listenbrainz), // public ListenBrainz username this profile follows ('' = none)
       playerName: String(u.playerName || '').trim(), // legacy text filter; only used until a player is ticked to follow
       players: normalizePlayers(u.players, u.playerName),
       accountId: (u.accountId != null && /^\d+$/.test(String(u.accountId).trim())) ? String(u.accountId).trim() : null, // Plex account ids are numbers; drop anything else (e.g. a browser-autofilled username)
@@ -378,6 +381,7 @@ function saveStatsCache() {
 
 // ---- Plex helpers ----------------------------------------------------------
 async function plexFetch(plexPath) {
+  if (!HAS_PLEX) throw new Error('Plex is not set up');
   const sep = plexPath.includes('?') ? '&' : '?';
   const url = `${PLEX_BASE_URL}${plexPath}${sep}X-Plex-Token=${encodeURIComponent(PLEX_TOKEN)}`;
   const res = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -389,7 +393,7 @@ async function plexFetch(plexPath) {
 // player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
 // Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
-  const mine = items.filter((x) => !x._spotify && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u));
+  const mine = items.filter((x) => !x._spotify && !x._lb && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u));
   const now = Date.now(); let added = false;
   u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
@@ -427,9 +431,9 @@ function pickSession(items, u, r) {
 }
 function sessionMatchesUser(m, u, ignorePlayer) {
   if (m.type !== 'track') return false;
-  if (m._spotify) { // a Spotify item already belongs to this profile; only the old player-name filter applies
+  if (m._spotify || m._lb) { // a Spotify / ListenBrainz item already belongs to this profile; only the old player-name filter applies
     const pn = (u.playerName || '').toLowerCase();
-    return m._spotify === u.id && (ignorePlayer || !pn || String(m.Player.title + ' spotify').toLowerCase().includes(pn));
+    return (m._spotify || m._lb) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : 'spotify')).toLowerCase().includes(pn));
   }
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
@@ -445,7 +449,7 @@ function trackFromSession(m) {
   const media = (m.Media && m.Media[0]) || {};
   return {
     state: (m.Player && m.Player.state) || 'playing',
-    source: m._spotify ? 'spotify' : 'plex',
+    source: m._spotify ? 'spotify' : m._lb ? 'listenbrainz' : 'plex',
     title: m.title || '',
     artist: m.grandparentTitle || '',
     album: m.parentTitle || '',
@@ -488,7 +492,8 @@ async function lookupUserRating(ratingKey) {
 // ---- Now playing poll (one request, split across users) --------------------
 async function poll() {
   let items = null, err = null;
-  try {
+  if (!HAS_PLEX) items = [];
+  else try {
     const res = await plexFetch('/status/sessions');
     const data = await res.json();
     items = (data && data.MediaContainer && data.MediaContainer.Metadata) || [];
@@ -500,7 +505,7 @@ async function poll() {
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
-    if (err && !spotifyItemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
+    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items || [], u, r);
     if (m) {
       if (!r.accountId && m.User && m.User.id) {
@@ -546,6 +551,7 @@ async function buildTrack(m, r, slot) {
   }
   const ls = lyricsStatus(track); if (ls) track.lyrics = ls;
   const pl = m.Player || {};
+  if (m._lb) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', listenbrainz: true } }; } // read-only source
   if (m._spotify) {
     const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
     track.canControl = !player.restricted;
@@ -726,6 +732,143 @@ async function sendSpotifyCommand(player, cmd) {
 function spotifyArtUrl(p) {
   try { const x = new URL(p); return (x.protocol === 'https:' && x.hostname === 'i.scdn.co' && /^\/image\/[A-Za-z0-9]+$/.test(x.pathname) && !x.search) ? x.href : ''; }
   catch (e) { return ''; }
+}
+
+// ---- ListenBrainz ------------------------------------------------------------
+// A profile can follow a public ListenBrainz username. ListenBrainz is free and open; people feed it from Spotify
+// (linked on listenbrainz.org), or from Apple Music, YouTube Music and others through a scrobbler app. We read
+// GET /1/user/<name>/playing-now (no key, no sign-in) and feed it into pickSession as one more player, id lb:<name>.
+// It only says what is playing: no position (we count from when we first saw the track), no pause, no control.
+// Album art: Spotify's public oEmbed when the listen came from Spotify, else the Cover Art Archive (by the listen's
+// MusicBrainz release id, or a MusicBrainz search on artist + album).
+const LB_API = (process.env.LISTENBRAINZ_API_URL || 'https://api.listenbrainz.org').replace(/\/+$/, '');
+const MB_API = (process.env.MUSICBRAINZ_API_URL || 'https://musicbrainz.org/ws/2').replace(/\/+$/, '');
+const CAA_URL = (process.env.COVERART_URL || 'https://coverartarchive.org').replace(/\/+$/, '');
+const SPOTIFY_OEMBED = process.env.SPOTIFY_OEMBED_URL || 'https://open.spotify.com/oembed';
+const APP_UA = 'CoffeePubNowPlaying/' + BUILD_ID + ' ( https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying )'; // MetaBrainz asks for a contact URL
+const LB_PREFIX = 'lb:';
+const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
+const lbLive = new Map(); // userId -> { name, listen, at, nextAt, busy, error, first: { key, at } }
+let lbBackoffUntil = 0;
+function validLbName(n) { n = String(n || '').trim(); return (n.length <= 64 && !/[\/\\?#%\x00-\x1f]/.test(n)) ? n : ''; }
+async function extFetch(url, opts) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+  try { return await fetch(url, Object.assign({ headers: { 'User-Agent': APP_UA, Accept: 'application/json' }, signal: ctl.signal }, opts || {})); }
+  finally { clearTimeout(t); }
+}
+async function lbPlayingNow(name) {
+  const res = await extFetch(LB_API + '/1/user/' + encodeURIComponent(name) + '/playing-now');
+  // ListenBrainz rate limits per address and says how much is left; stop early rather than hit 429.
+  const left = Number(res.headers.get('x-ratelimit-remaining')), resetIn = Number(res.headers.get('x-ratelimit-reset-in'));
+  if (res.status === 429 || (isFinite(left) && left <= 1)) lbBackoffUntil = Date.now() + Math.min(120, Math.max(2, isFinite(resetIn) ? resetIn : 10)) * 1000;
+  if (res.status === 404) return { exists: false, listen: null };
+  if (!res.ok) { const e = new Error('ListenBrainz answered ' + res.status); e.status = res.status; throw e; }
+  const j = await res.json().catch(() => ({}));
+  const ls = (j && j.payload && j.payload.listens) || [];
+  return { exists: true, listen: (ls[0] && ls[0].track_metadata && ls[0].track_metadata.track_name) ? ls[0] : null };
+}
+async function pollLbFor(u) {
+  const name = validLbName(u.listenbrainz); if (!name) return;
+  const l = lbLive.get(u.id) || {}; lbLive.set(u.id, l);
+  if (l.name !== name) { l.name = name; l.listen = null; l.at = 0; l.nextAt = 0; l.error = ''; l.first = null; }
+  const now = Date.now();
+  if (l.busy || now < (l.nextAt || 0) || now < lbBackoffUntil) return;
+  l.busy = true;
+  try {
+    const r = await lbPlayingNow(name);
+    l.listen = r.listen; l.at = Date.now();
+    l.error = r.exists ? '' : 'ListenBrainz has no user called "' + name + '".';
+    l.nextAt = Date.now() + (l.listen ? LB_POLL_MS : LB_IDLE_MS);
+  } catch (e) {
+    if (e.status !== 429) l.error = String(e.message || e);
+    l.nextAt = Date.now() + LB_IDLE_MS;
+  } finally { l.busy = false; }
+}
+function pollLb() { for (const u of config.users) if (u.listenbrainz) pollLbFor(u).catch(() => {}); }
+const LB_SERVICES = { 'spotify.com': 'Spotify', 'music.apple.com': 'Apple Music', 'music.youtube.com': 'YouTube Music', 'youtube.com': 'YouTube', 'bandcamp.com': 'Bandcamp', 'deezer.com': 'Deezer', 'tidal.com': 'Tidal', 'soundcloud.com': 'SoundCloud', 'archive.org': 'Internet Archive' };
+function lbService(ai) {
+  const svc = String(ai.music_service || '').toLowerCase().replace(/^www\./, '');
+  return String(ai.music_service_name || LB_SERVICES[svc] || ai.media_player || ai.submission_client || '').slice(0, 40);
+}
+// One profile's ListenBrainz playing-now -> a Plex-session-shaped item (or nothing).
+function lbItemsFor(u) {
+  if (!u.listenbrainz) return [];
+  const l = lbLive.get(u.id); if (!l || !l.listen || Date.now() - (l.at || 0) > 120000) return [];
+  const md = l.listen.track_metadata, ai = md.additional_info || {};
+  const key = [md.artist_name, md.track_name, md.release_name].join('|');
+  if (!l.first || l.first.key !== key) l.first = { key, at: l.at || Date.now() };
+  const dur = Number(ai.duration_ms) > 0 ? Number(ai.duration_ms) : (Number(ai.duration) > 0 ? Number(ai.duration) * 1000 : 0);
+  const svc = lbService(ai);
+  return [{
+    type: 'track', _lb: u.id,
+    title: String(md.track_name || ''), grandparentTitle: String(md.artist_name || ''), parentTitle: String(md.release_name || ''),
+    duration: dur, viewOffset: dur ? Math.min(dur, Date.now() - l.first.at) : 0,
+    thumb: lbArt(md),
+    Player: { machineIdentifier: LB_PREFIX + l.name.toLowerCase(), title: 'ListenBrainz', product: 'ListenBrainz', platform: svc, state: 'playing' },
+    User: { title: l.name },
+    Media: [{ container: svc || 'ListenBrainz' }],
+  }];
+}
+function lbInfo(u) {
+  const l = lbLive.get(u.id) || {}, md = l.listen && l.listen.track_metadata;
+  return { name: u.listenbrainz || '', error: (u.listenbrainz && l.name === validLbName(u.listenbrainz) && l.error) || '', checkedAt: l.at || 0,
+    playing: md ? { title: md.track_name || '', artist: md.artist_name || '', service: lbService(md.additional_info || {}) } : null };
+}
+
+// Album art for a ListenBrainz listen, looked up once per album and kept in memory (misses retried after an hour).
+const lbArtCache = new Map(), lbArtBusy = new Set();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function lbArt(md) {
+  const k = (String(md.artist_name || '') + '|' + String(md.release_name || md.track_name || '')).toLowerCase();
+  const hit = lbArtCache.get(k);
+  if (hit && (hit.url || Date.now() - hit.at < 3600000)) return hit.url;
+  if (!lbArtBusy.has(k)) {
+    lbArtBusy.add(k);
+    findLbArt(md).catch(() => '').then((url) => {
+      if (lbArtCache.size > 1000) lbArtCache.clear();
+      lbArtCache.set(k, { url: url || '', at: Date.now() });
+    }).finally(() => lbArtBusy.delete(k));
+  }
+  return hit ? hit.url : '';
+}
+async function caaHas(url) {
+  try { const r = await extFetch(url, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': APP_UA, Accept: 'image/*' } }); return r.status === 200 || (r.status >= 301 && r.status <= 308); }
+  catch (e) { return false; }
+}
+let mbNextAt = 0; // MusicBrainz allows one request a second
+async function mbReleaseGroup(artist, album) {
+  const q = (s) => '"' + String(s).replace(/["\\]/g, ' ').trim() + '"';
+  const wait = mbNextAt - Date.now(); mbNextAt = Math.max(Date.now(), mbNextAt) + 1100;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const res = await extFetch(MB_API + '/release-group/?fmt=json&limit=3&query=' + encodeURIComponent('releasegroup:' + q(album) + ' AND artist:' + q(artist)));
+  if (!res.ok) return '';
+  const j = await res.json().catch(() => ({}));
+  const g = ((j && j['release-groups']) || []).find((x) => (x.score || 0) >= 90 && UUID_RE.test(x.id || ''));
+  return g ? g.id : '';
+}
+async function findLbArt(md) {
+  const ai = md.additional_info || {}, mm = md.mbid_mapping || {};
+  const sp = /album\/([A-Za-z0-9]{22})/.exec(String(ai.spotify_album_id || ''));
+  if (sp) {
+    try {
+      const r = await extFetch(SPOTIFY_OEMBED + '?url=' + encodeURIComponent('https://open.spotify.com/album/' + sp[1]));
+      const j = r.ok ? await r.json() : {};
+      const m = /\/image\/([0-9a-f]{40})$/.exec(String(j.thumbnail_url || ''));
+      if (m) return 'https://i.scdn.co/image/' + m[1].replace(/^ab67616d00001e02/, 'ab67616d0000b273'); // 300 px -> 640 px album cover
+    } catch (e) { /* try the Cover Art Archive */ }
+  }
+  const rel = [mm.caa_release_mbid, mm.release_mbid, ai.release_mbid].find((x) => UUID_RE.test(String(x || '')));
+  if (rel) { const url = CAA_URL + '/release/' + rel + '/front-500'; if (await caaHas(url)) return url; }
+  if (md.release_name && md.artist_name) {
+    const rg = await mbReleaseGroup(md.artist_name, md.release_name);
+    if (rg) { const url = CAA_URL + '/release-group/' + rg + '/front-500'; if (await caaHas(url)) return url; }
+  }
+  return '';
+}
+function caaArtUrl(p) {
+  const pre = CAA_URL + '/';
+  if (!String(p).startsWith(pre)) return '';
+  return /^(release|release-group)\/[0-9a-f-]{36}\/front-(250|500|1200)$/.test(String(p).slice(pre.length)) ? p : '';
 }
 
 // ---- Display pairing ---------------------------------------------------------
@@ -1059,6 +1202,7 @@ function displayList() {
 
 // ---- Resolve account ids for stats -----------------------------------------
 async function resolveAccounts() {
+  if (!HAS_PLEX) return;
   const need = config.users.filter((u) => u.plexUsername && !(runtime.get(u.id) || {}).accountId);
   if (!need.length) return;
   try {
@@ -1123,6 +1267,7 @@ async function randomLibraryThumbs() {
 async function refreshStatsFor(userId) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
+  if (!HAS_PLEX) { r.stats = { ready: false, reason: 'no-plex', message: 'Listening stats come from Plex history, and Plex is not set up.', updatedAt: Date.now() }; return; }
   if (!r.accountId) { await resolveAccounts(); }
   if (!r.accountId) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', message: 'No Plex account matched "' + (u.plexUsername || '') + '" yet. Check the username, or enter the account ID in /config.', updatedAt: Date.now() }; return; }
 
@@ -1261,10 +1406,10 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 // ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
-  const sp = spotifyArtUrl(p);
+  const sp = spotifyArtUrl(p) || caaArtUrl(p);
   if (sp) {
     try {
-      const up = await fetch(sp); const ct = up.headers.get('content-type') || '';
+      const up = await extFetch(sp, { headers: { 'User-Agent': APP_UA, Accept: 'image/*' } }); const ct = up.headers.get('content-type') || '';
       if (!up.ok || !/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
       const buf = Buffer.from(await up.arrayBuffer());
       res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' });
@@ -1329,6 +1474,7 @@ function publicConfig(sess) {
       tz: u.tz || '', autoTz: ((runtime.get(u.id) || {}).weather || {}).tz || '',
       display: u.display || defaultDisplay(),
       spotify: spotifyInfo(u.id),
+      listenbrainz: lbInfo(u),
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
@@ -1479,7 +1625,7 @@ function applyConfigEdit(sess, incoming) {
   if (!mine || !inc) throw new Error('nothing to save');
   const next = JSON.parse(JSON.stringify(config));
   const nu = next.users.find((u) => u.id === sess.user);
-  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.tz = inc.tz; nu.display = inc.display; nu.players = mergePlayers(nu.players, inc.players);
+  nu.label = inc.label; nu.listenbrainz = inc.listenbrainz; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.tz = inc.tz; nu.display = inc.display; nu.players = mergePlayers(nu.players, inc.players);
   return normalizeConfig(next);
 }
 
@@ -1612,6 +1758,56 @@ const server = http.createServer(async (req, res) => {
     return json(res, { ok: true, config: publicConfig(s) });
   }
 
+  // Settings' "Test" buttons. No user: are the app keys right (a client-credentials token)? With a user: can this
+  // person's connected account read playback? Answers in plain words for the setup guide.
+  if (p === '/api/spotify/test' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    if (!spotifyReady()) return json(res, { ok: false, message: 'No Spotify keys saved yet. Do step 3 first.' });
+    if (!b.user) {
+      if (s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
+      try { await spotifyTokenCall({ grant_type: 'client_credentials' }); return json(res, { ok: true, message: 'Spotify accepted the Client ID and secret.' }); }
+      catch (e) {
+        const msg = e.code === 'invalid_client' ? 'Spotify does not recognise this Client ID and secret. Copy both again from the app\'s Settings page (View client secret), and paste them in step 3.'
+          : 'Could not check the keys: ' + (e.message || e);
+        return json(res, { ok: false, message: msg });
+      }
+    }
+    const cu = cfgUser(String(b.user || ''));
+    if (!cu || (s.role !== 'admin' && s.user !== cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    const c = spotifyConn(cu.id);
+    if (!c || !c.refreshToken) return json(res, { ok: false, message: 'Not connected yet. Press Connect Spotify and sign in as ' + (cu.label || cu.id) + '.' });
+    try {
+      const r = await spotifyApi(cu.id, 'GET', '/me/player', { additional_types: 'track' });
+      if (r.status === 204) return json(res, { ok: true, message: 'Working. Nothing is playing on Spotify right now; start a song and it shows up.' });
+      if (r.ok) {
+        const st = await r.json().catch(() => ({})), it = st.item || {};
+        return json(res, { ok: true, message: it.name ? 'Working. Spotify is ' + (st.is_playing ? 'playing' : 'paused on') + ' "' + it.name + '"' + (st.device && st.device.name ? ' on ' + st.device.name : '') + '.' : 'Working.' });
+      }
+      if (r.status === 403) return json(res, { ok: false, message: 'Spotify refused this account. Add its name and Spotify email under User Management in the Spotify app (step 4), and check the app owner still has Premium.' });
+      if (r.status === 429) return json(res, { ok: false, message: 'Spotify says to slow down. Try again in a minute.' });
+      return json(res, { ok: false, message: 'Spotify answered ' + r.status + '.' });
+    } catch (e) {
+      return json(res, { ok: false, message: e.code === 'invalid_grant' ? 'The Spotify sign-in expired or was revoked. Press Connect Spotify again.' : 'Could not reach Spotify: ' + (e.message || e) });
+    }
+  }
+
+  // ---- ListenBrainz: check a username before saving it (Settings > Players)
+  if (p === '/api/listenbrainz/check' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const name = validLbName(b.name);
+    if (!name) return json(res, { ok: false, message: 'Type a ListenBrainz username.' });
+    if (Date.now() < lbBackoffUntil) return json(res, { ok: false, message: 'ListenBrainz asked us to slow down. Try again in a few seconds.' });
+    try {
+      const r = await lbPlayingNow(name);
+      if (!r.exists) return json(res, { ok: false, message: 'ListenBrainz has no user called "' + name + '". Use the name in your profile link, listenbrainz.org/user/<name>.' });
+      const md = r.listen && r.listen.track_metadata;
+      const svc = md ? lbService(md.additional_info || {}) : '';
+      return json(res, { ok: true, message: md ? 'Found it. Playing now: "' + md.track_name + '" by ' + md.artist_name + (svc ? ' (' + svc + ')' : '') + '.' : 'Found it. Nothing is playing right now; once something plays it shows up here within a few seconds of ListenBrainz hearing about it.' });
+    } catch (e) { return json(res, { ok: false, message: 'Could not reach ListenBrainz: ' + (e.message || e) }); }
+  }
+
   if (p === '/api/control' && req.method === 'POST') {
     const b = await readJson(req, res); if (!b) return;
     const id = pickUserId(String(b.user || '')), cu = id && cfgUser(id), r = id && runtime.get(id);
@@ -1625,6 +1821,7 @@ const server = http.createServer(async (req, res) => {
     const want = String(b.player || ''), pinned = want && want !== ANY_PLAYER ? (r.byPlayer || {})[want] : null;
     const target = want && want !== ANY_PLAYER ? (pinned && pinned.player) : r.player, cur = want && want !== ANY_PLAYER ? (pinned && pinned.track) : r.latest;
     if (!target || !target.id || !cur || !cur.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
+    if (target.listenbrainz) return json(res, { ok: false, error: 'ListenBrainz only shows what plays; control it from the app you are playing in' }, 409);
     const out = target.spotifyUser ? await sendSpotifyCommand(target, cmd) : await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
@@ -1849,11 +2046,12 @@ else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", 
 
 server.listen(PORT, () => {
   console.log(`[nowplaying] listening on :${PORT}`);
-  console.log(`[nowplaying] Plex: ${PLEX_BASE_URL}  users: ${config.users.map((x) => x.id).join(', ') || '(none)'}`);
+  console.log(`[nowplaying] Plex: ${HAS_PLEX ? PLEX_BASE_URL : '(not set up)'}  users: ${config.users.map((x) => x.id).join(', ') || '(none)'}`);
 });
 
 poll();
 setInterval(poll, POLL_MS);
+setInterval(pollLb, 1000); // likewise each ListenBrainz profile (8 s while playing, 20 s idle)
 setInterval(pollSpotify, 1000); // each profile is read on its own schedule (faster while playing); see pollSpotifyFor
 
 resolveAccounts().then(refreshAllStats).catch(() => {});

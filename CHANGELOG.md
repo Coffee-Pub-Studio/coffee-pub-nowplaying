@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- ListenBrainz as a music source. Each profile can follow a public ListenBrainz
+  username under Players (with a Check button), so Spotify, Apple Music,
+  YouTube Music and anything else that reaches ListenBrainz shows on the
+  display, with no developer app or paid account. It shows up as a
+  "ListenBrainz" player in the list, read-only (no pause/skip), with an
+  estimated progress bar and album art from Spotify or the Cover Art Archive.
+- Settings > Spotify is now a five-step setup guide: the https Redirect URI to
+  copy, exactly what to fill in on Spotify's dashboard, Save and test for the
+  keys, a reminder to add people under User Management, and every profile with
+  Connect and Test buttons. Players has a Spotify Test button too, and errors
+  are explained in plain words.
+- Plex is optional. Without `PLEX_BASE_URL` / `PLEX_TOKEN` the server runs on
+  Spotify and ListenBrainz alone (stats, tiles and the mosaic stay empty).
 - Spotify as a music source. The admin pastes a Spotify app's keys under
   Settings > Spotify (with the Redirect URI to register shown there), and each
   person connects their own Spotify account under Players. Their Spotify devices
