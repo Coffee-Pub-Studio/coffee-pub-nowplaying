@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Fireplace now sits in the Christmas group of the Screen Background dropdowns.
+
+### Changed
 
 - Album Covers face is round: the covers sit in a circle behind the hands, inside a frosted glass rim. Clock Fill now shows for this face too, like the other analogue faces.
 - Rock & Roll face: the "Now Playing" and "45 RPM" label text is gone; the record now sits under the weather and the digital time, which show on the label when they are turned on. Sunburst shows them too, inside the inner ring.
