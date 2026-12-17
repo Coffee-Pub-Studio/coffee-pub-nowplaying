@@ -242,8 +242,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
       </div>
       <div class="sh">Weather</div>
-      <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock screen</label>
-      <div class="wfields" style="display:none;margin-top:12px">
+      <div class="wfields">
         <div class="row">
           <div class="f">
             <label class="lbl">Location</label>
@@ -700,7 +699,10 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
           <input type="number" class="statsRotate" min="0" max="120" step="1">
         </div>
-        <div class="f"><label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label></div>
+        <div class="f" style="display:flex;flex-direction:column;gap:8px">
+          <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label>
+          <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock (location in General &gt; Weather)</label>
+        </div>
       </div>
     </div>
   </section>
@@ -842,9 +844,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     var w=u.weather=u.weather||{enabled:false,unit:'fahrenheit'};
     $('.wenabled',node).checked=!!w.enabled;
     $('.wunit',node).value=w.unit||'fahrenheit';
-    var wfields=$('.wfields',node); wfields.style.display=w.enabled?'':'none';
     updateWCurrent(node,u);
-    $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; wfields.style.display=w.enabled?'':'none'; });
+    $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; });
     $('.wunit',node).addEventListener('change',function(e){ w.unit=e.target.value; });
     $('.wsearchbtn',node).addEventListener('click',function(){ doGeo(node,u); });
     $('.wsearch',node).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();doGeo(node,u);} });
