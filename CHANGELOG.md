@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Record Crate album art frame (saved settings fall back to Clean).
+
 ### Added
 
 - Settings > Displays: per-display **Lite mode** (from link/profile, On, Off) that wins over `?lite=1`, and on a Pi's row a **Time zone** picker (Automatic = the shown profile's weather location). The Pi helper applies it with `timedatectl` and restarts the display.
