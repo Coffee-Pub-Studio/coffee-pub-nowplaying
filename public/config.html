@@ -26,6 +26,10 @@
   .navlink{display:block;color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;border-left:3px solid transparent;}
   .navlink:hover{background:var(--panel2);color:var(--fg);}
   .navlink.on{background:var(--panel2);color:var(--fg);border-left-color:var(--accent);}
+  .toollist{display:grid;grid-template-columns:190px 1fr;gap:8px 16px;align-items:baseline;}
+  .toollist a{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none;}
+  .toollist a:hover{text-decoration:underline;}
+  @media (max-width:860px){ .toollist{grid-template-columns:1fr;gap:2px;} .toollist .dim{margin-bottom:8px;} }
   .navsub{font-size:12px;color:var(--dim);font-weight:700;padding:10px 10px 2px;}
   .navgroup .navlink{padding:6px 10px 6px 18px;font-size:13.5px;}
   .navgroup#navAdmin .navlink{padding:8px 10px;font-size:14px;}
@@ -118,7 +122,7 @@
 <body>
 <div class="shell">
 <nav class="side" id="side">
-  <div class="brand"><img src="/brand/mark-dark.svg" alt="">Now Playing <span class="dot">·</span> Settings</div>
+  <div class="brand"><img src="/brand/mark-dark.svg" alt="">Now Playing</div>
   <div id="who" class="dim" style="display:none"><span id="whoTxt"></span> · <a href="#" id="signout" style="color:var(--accent)">Sign out</a></div>
 
   <div class="navgroup" id="navAdmin" style="display:none">
@@ -128,6 +132,7 @@
       <a class="navlink" href="#displays" data-page="displays">Displays</a>
       <a class="navlink" href="#lyrics" data-page="lyrics">Lyrics</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
+      <a class="navlink" href="#tools" data-page="tools">Tools</a>
     </div>
   </div>
 
@@ -206,6 +211,27 @@
       <div class="muted">Every profile with its id and frame link. Open a link on a screen to show that profile, or give a display its profile under Displays. New profiles get their id when you save.</div>
       <div id="profList" style="margin-top:6px"></div>
       <div class="urlbar"><span class="dim" style="flex:0 0 auto">Android TV app</span><code id="profTv">/tv</code></div>
+    </div>
+  </section>
+
+  <section class="sec page" id="toolsSec" data-page="tools">
+    <h2>Tools</h2>
+    <div class="card">
+      <div class="muted">Raw data from this server, for checking what it sees. Each opens in a new tab.</div>
+      <div class="sh">Server</div>
+      <div class="toollist">
+        <a href="/api/accounts" target="_blank" rel="noopener">Plex accounts and ids</a><span class="dim">Every Plex account the server can see, and which one each profile matched</span>
+        <a href="/api/displays" target="_blank" rel="noopener">Displays</a><span class="dim">Every display that has checked in, as JSON</span>
+        <a href="/api/config" target="_blank" rel="noopener">Display settings</a><span class="dim">The settings the screens load (no accounts or secrets)</span>
+        <a href="/healthz" target="_blank" rel="noopener">Health check</a><span class="dim">Says “ok” when the server is up</span>
+      </div>
+      <div class="sh">For profile: <span id="toolProf"></span></div>
+      <div class="toollist">
+        <a id="toolNp" target="_blank" rel="noopener">Now playing</a><span class="dim">What this profile's screens are showing right now</span>
+        <a id="toolStats" target="_blank" rel="noopener">Stats</a><span class="dim">Top artists, albums and tracks and the totals</span>
+        <a id="toolWx" target="_blank" rel="noopener">Weather</a><span class="dim">The weather the clock is using</span>
+      </div>
+      <div class="dim" style="margin-top:12px">Build __BUILD__</div>
     </div>
   </section>
 
@@ -988,6 +1014,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   // Admin > Profiles & links: every profile with its id and frame link
   function renderProfiles(){
+    var u=cur(), q=u&&u.id?'?user='+encodeURIComponent(u.id):'';
+    $('#toolProf').textContent=u?personName(u)+(u.id?'':' (save first)'):'';
+    $('#toolNp').href='/api/nowplaying'+q; $('#toolStats').href='/api/stats'+q; $('#toolWx').href='/api/weather'+q;
     var box=$('#profList'); if(!box) return; box.innerHTML=''; $('#profTv').textContent=location.origin+'/tv';
     state.users.forEach(function(x,i){
       var r=document.createElement('div'); r.className='row'; r.style.cssText='align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px';
@@ -1010,7 +1039,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','tvapp'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats'];
   var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   function idleShows(p){ var u=cur(), v=(u&&u.display&&u.display.ambientView)||'both'; if(p==='idle-clock') return v==='both'||v==='clock'; if(p==='idle-stats') return v==='both'||v==='stats'; return true; }
