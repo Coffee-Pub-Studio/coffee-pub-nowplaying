@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Santa flyby (all scenes): the reindeer now fly level with the sleigh, and the
+  reins run from the sleigh through each reindeer's harness instead of hanging
+  below them. Rudolph's nose sits on his nose.
+
 ### Changed
 
 - Clock chimes reworked. Settings > Clock has **Chime Frequency** (On the Hour / Hour and Half Hour / Every Quarter Hour), **Play Sounds** and **Play Animations**, with a **Preview** button (On the Hour, Half Hour, Quarter Past, Quarter To). Each analogue face has its own big hour chime, shorter half-hour chime and little quarter chime, synthesised in `public/scenes/chimes.js`:
