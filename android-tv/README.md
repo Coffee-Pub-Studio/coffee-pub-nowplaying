@@ -4,7 +4,10 @@ A thin full-screen WebView that shows the Now Playing display on an Android TV /
 All the real work stays in the web app, so server updates appear on the TV with no new APK.
 
 ## Get the APK
-GitHub → **Actions → Build Android TV app → Run workflow** (optionally type the address to bake in,
+Newest build: `https://<your-server>/tv` (redirects to the `android-tv` GitHub Release asset
+`NowPlayingTV.apk`). Settings → **Android TV app** has the full install guide.
+
+To bake in an address instead: GitHub → **Actions → Build Android TV app → Run workflow** (optionally type the address to bake in,
 e.g. `https://nowplaying.coffeepub.live/?user=dad`) → download the **NowPlayingTV-apk** artifact.
 It also builds automatically when anything in `android-tv/` changes.
 
