@@ -155,55 +155,6 @@
     font-family: "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", "Kalam", cursive; font-size: calc(var(--art) * 0.052); color: #2a2c3e; transform: rotate(-1deg);
   }
   html.np-std.af-polaroid #art-wrap::after { border-radius: 0.4vmin; box-shadow: none; background: linear-gradient(150deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%); }
-  /* Record Crate: a wooden crate seen from the front (open side towards us), records standing in it. The cover is
-     the front record; the sleeves behind show as a stack of edges above and to its right. #afback = the crate's
-     shadowed interior, #afback::before = the stack, #affront = the four front boards (cherry-stained, same grain as
-     the wood turntable), #affront::before = the shadow the boards throw inward. T = board thickness. */
-  html.np-std.af-crate #art-wrap { --T: calc(var(--art) * 0.065); background: none; box-shadow: 0 2vmin 5vmin rgba(0,0,0,0.5); overflow: visible; border-radius: 0.4vmin; }
-  html.np-std.af-crate #art-wrap::after { display: none; }
-  html.np-std.af-crate #afback {
-    display: block; inset: 0; border-radius: 0.4vmin;
-    background:
-      linear-gradient(90deg, rgba(0,0,0,0.25), rgba(0,0,0,0) 18%, rgba(0,0,0,0) 82%, rgba(0,0,0,0.45)),
-      linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.35)),
-      var(--crateV) 0 0 / var(--art) var(--art) no-repeat, #7a4524;
-  }
-  html.np-std.af-crate #afback::before {
-    content: ''; position: absolute; left: calc(var(--T) + var(--art) * 0.035); bottom: calc(var(--T) * 0.4);
-    width: calc(var(--art) * 0.74); height: calc(var(--art) * 0.74);
-    background: #2b2622; border-radius: 0.3vmin;
-    box-shadow:
-      0.25vmin -0.35vmin 0 #d9cfbd, 0.5vmin -0.7vmin 0 #3a332d, 0.75vmin -1.05vmin 0 #2a2b31, 1vmin -1.4vmin 0 #cfc4b0,
-      1.25vmin -1.75vmin 0 #4a3a2e, 1.5vmin -2.1vmin 0 #23252b, 1.75vmin -2.45vmin 0 #8c7f6c, 2vmin -2.8vmin 0 #3b302a,
-      2.25vmin -3.15vmin 0 #2c2f36, 2.5vmin -3.5vmin 0 #d4c9b6, 2.75vmin -3.85vmin 0 #3d3129, 3vmin -4.2vmin 0 #26282e,
-      3.4vmin -4.4vmin 2.4vmin rgba(0,0,0,0.5);
-  }
-  html.np-std.af-crate #art, html.np-std.af-crate #artph {
-    position: absolute; width: calc(var(--art) * 0.74); height: calc(var(--art) * 0.74); left: calc(var(--T) + var(--art) * 0.035); bottom: calc(var(--T) * 0.4); top: auto;
-    border-radius: 0.3vmin; box-shadow: 0.3vmin -0.3vmin 1.6vmin rgba(0,0,0,0.55); overflow: hidden;
-  }
-  html.np-std.af-crate #affront {
-    display: block; inset: 0; z-index: 2; border-radius: 0.4vmin;
-    background:
-      linear-gradient(180deg, rgba(255,225,180,0.22), rgba(0,0,0,0.25)) 0 0 / 100% var(--T) no-repeat,
-      linear-gradient(180deg, rgba(255,225,180,0.18), rgba(0,0,0,0.3)) 0 100% / 100% var(--T) no-repeat,
-      var(--crateH) 0 0 / var(--art) var(--art) no-repeat,
-      var(--crateH) 0 100% / var(--art) var(--art) no-repeat,
-      linear-gradient(90deg, rgba(255,225,180,0.16), rgba(0,0,0,0.25)) 0 0 / var(--T) 100% no-repeat,
-      linear-gradient(90deg, rgba(255,225,180,0.10), rgba(0,0,0,0.35)) 100% 0 / var(--T) 100% no-repeat,
-      var(--crateV) 0 0 / var(--art) var(--art) no-repeat,
-      var(--crateV) 100% 0 / var(--art) var(--art) no-repeat;
-    -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% var(--T) no-repeat, linear-gradient(#000 0 0) 0 100% / 100% var(--T) no-repeat,
-      linear-gradient(#000 0 0) 0 0 / var(--T) 100% no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--T) 100% no-repeat;
-    mask: linear-gradient(#000 0 0) 0 0 / 100% var(--T) no-repeat, linear-gradient(#000 0 0) 0 100% / 100% var(--T) no-repeat,
-      linear-gradient(#000 0 0) 0 0 / var(--T) 100% no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--T) 100% no-repeat;
-  }
-  /* Inner edge of the boards: a dark seam and the shadow they throw onto the records. Separate element so the mask
-     above doesn't clip it. */
-  html.np-std.af-crate #afcap {
-    display: block; inset: var(--T); z-index: 2; font-size: 0; color: transparent;
-    box-shadow: 0 0 0 0.2vmin rgba(30,14,4,0.7), inset 0 1.2vmin 1.6vmin -0.6vmin rgba(0,0,0,0.6), inset 1vmin 0 1.4vmin -0.8vmin rgba(0,0,0,0.5);
-  }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
   #lp { position: absolute; inset: 0; }
@@ -720,7 +671,7 @@
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
   var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass')?s:''; })();
-  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','crate','shadow','polaroid'].indexOf(s)>=0)?s:''; })();
+  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','shadow','polaroid'].indexOf(s)>=0)?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -880,8 +831,7 @@
     return grain;
   }
   // The same grain as a CSS background (data-URI SVG, 100x100 stretched to the --art square), for the wood frames.
-  // Set once as --woodH/--woodV (walnut, like the turntable) and --crateH/--crateV (lighter cherry-stained pine);
-  // V is the grain turned 90 degrees for upright boards.
+  // Set once as --woodH/--woodV (walnut, like the turntable); V is the grain turned 90 degrees for upright boards.
   function woodTexture(stops, vertical){
     var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1">'+
       stops.map(function(c,n){ return '<stop offset="'+(n/(stops.length-1))+'" stop-color="'+c+'"/>'; }).join('')+
@@ -890,9 +840,8 @@
     return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';
   }
   (function(){
-    var st=document.documentElement.style, walnut=['#6b3d1f','#4f2a13','#3a1d0c'], cherry=['#b07443','#94592f','#7a4524'];
+    var st=document.documentElement.style, walnut=['#6b3d1f','#4f2a13','#3a1d0c'];
     st.setProperty('--woodH',woodTexture(walnut,false)); st.setProperty('--woodV',woodTexture(walnut,true));
-    st.setProperty('--crateH',woodTexture(cherry,false)); st.setProperty('--crateV',woodTexture(cherry,true));
   })();
   // The plinth the platter sits on. All three keep the same 100x100, rx=5 footprint so the frame CSS matches.
   function lpBase(){
@@ -3079,7 +3028,7 @@
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
     document.documentElement.classList.toggle('info-glass',(INFOPANEL_FROM_URL||d.npInfoPanel)==='glass');
-    ['glass','wood','crate','shadow','polaroid'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
+    ['glass','wood','shadow','polaroid'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
@@ -3258,7 +3207,7 @@
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npArtFrame',label:'Art Frame',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['crate','Record Crate'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
+      {k:'npArtFrame',label:'Art Frame',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
       {k:'npInfoPanel',label:'Track Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
