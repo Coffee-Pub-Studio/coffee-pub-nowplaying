@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Raspberry Pi management**: a small helper on the Pi (`kiosk/np-agent.sh`, `np-ctl.sh`) checks in with the server, so the Pi's row in Settings > Displays shows Wi-Fi, temperature, power and uptime, with Reload display, Reboot, Shut down and Wi-Fi setup mode buttons. A local page on the Pi (`http://<pi-ip>/np/`, locked with a code from Settings) has the same controls. New `POST /api/agent`, `POST /api/displays/command`; stored in `DATA_DIR/agents.json`.
+
+### Added
+
 - **Settings > Displays** (admin): every screen that opens Now Playing checks in and is listed (name, online/last seen, profile it shows, screen size, IP). Give a display a name and a profile from Settings and it switches within seconds, with no keyboard or mouse on the display; **Identify** puts its name on its screen. Stored in `DATA_DIR/displays.json`.
 - Raspberry Pi kiosk: `kiosk/` first-boot scripts (no screen blanking, Wi-Fi help screen, Comitup `NowPlaying-Setup` fallback hotspot).
 

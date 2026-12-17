@@ -97,7 +97,7 @@ The `D` forces the HDMI output on even if the monitor isn't detected at boot. If
 picture is wrong or blank, try `video=HDMI-A-1:1280x720@60D` instead.
 
 ### d. Hands-free Wi-Fi fallback (copy the `kiosk/` files)
-Copy `kiosk/firstrun.sh`, `kiosk/np-setup.sh` and `kiosk/np-wifi-help.png` onto `bootfs`, and add this to the
+Copy all the `kiosk/` files (`firstrun.sh`, `np-setup.sh`, `np-wifi-help.png`, `np-ctl.sh`, `np-agent.sh`, `np-local.php`) onto `bootfs`, and add this to the
 **end** of the `cmdline.txt` line (after the `video=` entry; `systemd.run` must come last):
 
 ```
@@ -110,7 +110,18 @@ one-time service. The first time the Pi is online (your Wi-Fi or Ethernet), that
 **`NowPlaying-Setup`**; join it from a phone, pick the house Wi-Fi, type the password, done. The screen
 shows those steps while it waits. Progress is logged to `np-setup.log` on `bootfs`.
 
-### e. SSH
+### e. Managing the Pi without a keyboard
+`firstrun.sh` also installs (when `np-ctl.sh`, `np-agent.sh` and `np-local.php` from `kiosk/` are on `bootfs`):
+- **Settings → Displays**: the Pi's row shows its Wi-Fi, temperature, power and uptime, with **Reload display**,
+  **Reboot**, **Shut down** and **Wi-Fi setup mode** buttons. Works from anywhere; the Pi checks in every 15 s.
+  It's matched to its display by the board serial, so `firstrun.sh` adds `pi={serial}` to the URL in `fullpageos.txt`.
+- **A local page** at `http://<pi-ip>/np/` on the same network, with the same buttons and a setup log. It's locked
+  with a code shown on the Pi's row in Settings.
+
+To add or update these on a Pi that's already set up: copy the `kiosk/` files to `bootfs` again and put the
+`systemd.run=...` entry back on the end of `cmdline.txt`. `firstrun.sh` is safe to run again.
+
+### f. SSH
 Already on in FullPageOS, nothing to do. (Adding an empty file named `ssh` does no harm.)
 
 ---
