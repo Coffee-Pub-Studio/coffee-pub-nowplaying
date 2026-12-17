@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Wooden Frame now uses the wood turntable's grain, with mitred corners.
+- Record Crate redrawn as a real crate seen from the front: four boards around
+  the records, the cover as the front record and the other sleeves' edges
+  stacked behind it.
+
 ### Added
 
 - **Raspberry Pi management**: a small helper on the Pi (`kiosk/np-agent.sh`, `np-ctl.sh`) checks in with the server, so the Pi's row in Settings > Displays shows Wi-Fi, temperature, power and uptime, with Reload display, Reboot, Shut down and Wi-Fi setup mode buttons. A local page on the Pi (`http://<pi-ip>/np/`, locked with a code from Settings) has the same controls. New `POST /api/agent`, `POST /api/displays/command`; stored in `DATA_DIR/agents.json`.
