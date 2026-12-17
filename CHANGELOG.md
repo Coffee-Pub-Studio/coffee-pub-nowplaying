@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+
+- Each clock face owns its backing shape: the analogue faces sit on a round backing, Album Covers on a rounded square, and Flip, Digital and LED on a rectangle that wraps the digits. The Clock Background (shape) setting is gone; Clock Fill (Frosted Glass for now) is the material applied to that shape, including the rectangle of the time faces.
+
+### Changed
 - Fireplace background: the opening and fire now fill most of the screen, and a
   mantel across the top is dressed for Christmas with pine garland swags,
   twinkling lights, gold bells, red bows, baubles, stockings, candles and little

@@ -392,18 +392,19 @@
   #dial { z-index: 0; } #aweather, #digital { z-index: 1; } #analog, #timeface { z-index: 2; } #glass { z-index: 3; }
 
   /* Shapes */
-  html.shape-rounded #clockface { border-radius: 17%; }
+  /* Each face owns its backing shape (Clock Fill is the material): round analogue faces, a rounded square of covers,
+     and a rectangle around the digits of the flip, digital and LED faces. */
   html.shape-circle #clockface { border-radius: 50%; }
-  html.shape-arch #clockface { border-radius: 50% 50% 2.4vmin 2.4vmin; }
-  html.shape-hex #clockface { border-radius: 0; box-shadow: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-  html.shape-hex #aleft { filter: drop-shadow(0 2vmin 3vmin rgba(0,0,0,0.55)); }
+  html.shape-rect #clockface { height: calc(var(--art) * 0.5); border-radius: 3vmin; }
+  html.shape-rect #dial { inset: 13% 6%; }
+  html.face-digital #dial { display: none; }
   /* Weather + digital time sit inside the dial on analog faces (like watch complications), and under the time on time faces. */
   html.face-analog #aweather { left: 50%; top: 29%; transform: translateX(-50%); text-align: center; max-width: 34%; font-size: 1.7vmin; }
   html.face-analog #digital { left: 50%; right: auto; top: 63%; bottom: auto; transform: translateX(-50%); font-size: 2.4vmin; }
   html.face-modern #aweather, html.face-modern #digital { color: #1b1b1f; text-shadow: none; }
   html.face-sunburst.face-analog #aweather, html.face-sunburst.face-analog #digital { display: none; }
   html.face-time #digital { display: none; }
-  html.face-time #aweather { left: 50%; top: auto; bottom: 13%; transform: translateX(-50%); text-align: center; max-width: 80%; font-size: 2.2vmin; }
+  html.face-time #aweather { left: 50%; top: auto; bottom: 5%; transform: translateX(-50%); text-align: center; max-width: 80%; font-size: 2.2vmin; }
   html.am-clock.face-time #aweather { font-size: 3vmin; }
 
   /* Flip clock */
@@ -1882,9 +1883,9 @@
   }
   // ---- Clock faces ---------------------------------------------------------------------------------------------
   // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
-  // display.clockShape: square | rounded | circle | arch | hex. ?face= / ?shape= override for testing.
+  // The backing shape follows the face (setShape). ?face= / ?shape= (square | circle | rect) override for testing.
   var FACES=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'];
-  var SHAPES=['square','rounded','circle','arch','hex'];
+  var SHAPES=['square','circle','rect'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return FACES.indexOf(s)>=0?s:''; })();
   var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
   var FACE='', SHAPE='';
@@ -2996,7 +2997,8 @@
     tickClock();
   }
   function setShape(s){
-    if(SHAPES.indexOf(s)<0) s='square';
+    // The face decides: covers = rounded square, other analogue faces = circle, time faces = rectangle. ?shape= still overrides for testing.
+    if(SHAPES.indexOf(s)<0) s=FACE==='covers'?'square':(FACE==='flip'||FACE==='digital'||FACE==='led')?'rect':'circle';
     SHAPE=s; var cl=document.documentElement.classList;
     SHAPES.forEach(function(x){ cl.toggle('shape-'+x, x===s); });
     cl.toggle('shape-boxy', s==='square'||s==='rounded');
@@ -3135,7 +3137,7 @@
     // Old configs: 'off' meant no clock event at all.
     EV_ANIM=d.clockEvent==='off'?false:d.clockEventAnim!==false; if(d.clockEvent==='off') EV_SOUND=false;
     CLOCK_EVENT=['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';
-    setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL||d.clockShape);
+    setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL);
     if(EV_FROM_URL){ var tq=EV_FROM_URL; EV_FROM_URL=''; setTimeout(function(){ window.NPChimePreview(tq,null,EV_SOUND); },800); }
     // Album-art placeholder style — re-render the placeholder if one is currently showing.
     ART_STYLE = ARTSTYLE_FROM_URL || (d.artStyle==='vinyl' ? 'vinyl' : 'monogram');
@@ -3459,12 +3461,12 @@
   });
 
   if(PREVIEW){
-    setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
+    setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL); renderMosaic([]); loadDisplayConfig();
     showAmbient(); tickClock(); pollStats(); setupTickTimers();
     return;
   }
   pairCheck();
-  setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL||'square'); renderMosaic([]); loadDisplayConfig();
+  setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL); renderMosaic([]); loadDisplayConfig();
   tickClock(); poll(); pollStats(); pollWeather();
   setInterval(poll,POLL_MS);
   setInterval(pollStats,STATS_MS);
