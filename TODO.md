@@ -19,6 +19,12 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - Uses the album year from Plex (`parentYear`/`year`); tracks with no year fall back to random
   - Not yet verified against real Plex data
 
+## Lyrics
+- [x] Line-by-line timed lyrics beside the art (Plex / LRCLIB, admin-picked, off by default), per-display timing slider + remote nudges
+- [ ] Verify Plex Pass lyrics on the real server (lyrics stream shape is a best guess)
+- [ ] Word-by-word karaoke fill (LRCLIB `lyricsfile` word timings, enhanced LRC), line-sweep fallback
+- [ ] Optional: Lyrics Only view; plain (unsynced) lyrics
+
 ## Now Playing / clock
 - [x] Use background art on the clock screen (Clock Art setting + timed changes)
 - [x] Clock faces overhaul: new Classic dial (brass bezel, frosted plate, steel/lume hands), Sunburst, Ball, Modern, Flip, Digital, LED

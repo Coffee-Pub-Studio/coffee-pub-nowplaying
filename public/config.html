@@ -103,6 +103,28 @@
   <div id="sections"></div>
   <div class="dim" style="margin-top:6px">Every setting here belongs to the person selected above — each frame uses its own. Orientation is set on the Pi itself (see KIOSK.md).</div>
 
+  <section class="sec" id="lyricsSec" style="display:none">
+    <h2>Lyrics</h2>
+    <div class="card">
+      <div class="muted">Timed lyrics in place of the track details, the current line highlighted as the song plays. Each profile turns them on under Now Playing &gt; Lyrics. No lyrics come with this app: they are looked up while a song plays, from the source picked here, and kept only on this server.</div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f"><label class="lbl">Lyrics source</label>
+          <select id="lyrProvider">
+            <option value="off">Off</option>
+            <option value="plex">Plex (Plex Pass lyrics)</option>
+            <option value="lrclib">LRCLIB (community lyrics)</option>
+            <option value="plex-lrclib">Plex, then LRCLIB</option>
+          </select></div>
+        <div class="f"><label class="lbl">Keep looked-up lyrics</label>
+          <select id="lyrKeep">
+            <option value="disk">On this server's disk (survives restarts)</option>
+            <option value="memory">In memory only</option>
+          </select></div>
+      </div>
+      <div class="dim" style="margin-top:10px">Plex lyrics come with a Plex Pass. LRCLIB (lrclib.net) is a free database people contribute to. Lyrics only show on screens that are signed in here, paired for remote control, or named or given a profile in Displays below. Each display's lyrics timing is in Displays.</div>
+    </div>
+  </section>
+
   <section class="sec" id="displaysSec" style="display:none">
     <h2>Displays</h2>
     <div class="card">
@@ -456,6 +478,13 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="glass">Frosted Glass</option>
           </select>
         </div>
+        <div class="f" style="flex:0 0 150px">
+          <label class="lbl">Lyrics</label>
+          <select class="npLyrics">
+            <option value="off">Off</option>
+            <option value="lines">On</option>
+          </select>
+        </div>
         <div class="f npCycleBox" style="flex:0 0 130px;display:none">
           <label class="lbl">Style Cycle</label>
           <input type="number" class="npCycle" min="10" max="3600" step="5" placeholder="sec">
@@ -754,7 +783,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -942,6 +971,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
     sel('.npInfoPanel',d.npInfoPanel==='glass'?'glass':'none',function(v){ d.npInfoPanel=v; });
+    sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; });
     sel('.npArtFrame',(['glass','wood','shadow','polaroid'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
     sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
     sel('.npStyle',(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard',function(v){ d.npStyle=(NP_STYLE_OK.indexOf(v)>=0)?v:'standard'; showCycle(); });
@@ -1133,6 +1163,7 @@ adb install -r NowPlayingTV.apk</code></pre>
                  weather:u.weather||{enabled:false}, tz:u.tz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
+      lyrics: { provider: $('#lyrProvider').value, keep: $('#lyrKeep').value },
     };
   }
   function adopt(c,keepId){
@@ -1146,6 +1177,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     fetch('/api/admin/config').then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(c){
       ME={role:c.role||'admin',user:c.me||'admin'};
       $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+ME.user;
+      if(ME.role==='admin'){ $('#lyricsSec').style.display=''; var ly=c.lyrics||{}; $('#lyrProvider').value=ly.provider||'off'; $('#lyrKeep').value=ly.keep==='memory'?'memory':'disk'; }
       state.canPersist=c.canPersist!==false; $('#persistHint').style.display=state.canPersist?'none':'';
       adopt(c,null);
       if(!state.users.length) addUser(); else render();
@@ -1179,6 +1211,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       r.innerHTML='<div class="row" style="align-items:flex-end"><div class="f"><label class="lbl">Name</label><input type="text" class="dn" maxlength="40"></div>'+
         '<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>'+
         '<div class="f" style="flex:0 1 170px"><label class="lbl">Lite mode</label><select class="dl"><option value="">From link / profile</option><option value="on">On</option><option value="off">Off</option></select></div>'+
+        '<div class="f" style="flex:0 1 220px"><label class="lbl">Lyrics timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
         '<div style="flex:0 0 auto;display:flex;gap:8px"><button class="btn ghost di" type="button">Identify</button><button class="btn danger dr" type="button">Forget</button></div></div>'+
         '<div class="dim ds" style="margin-top:8px"></div>';
       var dn=r.querySelector('.dn'), dp=r.querySelector('.dp');
@@ -1209,6 +1242,11 @@ adb install -r NowPlayingTV.apk</code></pre>
         }); });
         r.appendChild(pb);
       }
+      var lyo=r.querySelector('.lyo'), lyv=r.querySelector('.lyv');
+      var lyLbl=function(){ var v=parseFloat(lyo.value)||0; lyv.textContent=(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1)+'s'+(v>0?' (later)':v<0?' (earlier)':''); };
+      lyo.value=((x.lyrOff||0)/1000).toFixed(1); lyLbl();
+      lyo.addEventListener('input',lyLbl);
+      lyo.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,lyrOff:Math.round(parseFloat(lyo.value)*1000)},'Lyrics timing saved. The display picks it up within a few seconds.'); });
       var dl=r.querySelector('.dl'); dl.value=x.lite===true?'on':x.lite===false?'off':'';
       dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,lite:dl.value==='on'?true:dl.value==='off'?false:null},'Lite mode saved. The display reloads within a few seconds.'); });
       dn.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });

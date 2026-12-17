@@ -97,7 +97,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -115,6 +115,7 @@ function normalizeDisplay(d) {
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
     out.npInfoPanel = ['none', 'glass'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
+    out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
     out.npArtFrame = ['clean', 'glass', 'wood', 'shadow', 'polaroid'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
@@ -230,7 +231,7 @@ function normalizeDevices(list) {
   }));
 }
 function normalizeConfig(raw) {
-  const out = { users: [], defaultUserId: null, display: defaultDisplay() };
+  const out = { users: [], defaultUserId: null, display: defaultDisplay(), lyrics: normalizeLyrics(raw && raw.lyrics) };
   const taken = new Set();
   const users = Array.isArray(raw && raw.users) ? raw.users : [];
   for (const u of users) {
@@ -434,6 +435,7 @@ function trackFromSession(m) {
     year: m.parentYear || m.year || null,
     duration: m.duration || 0,
     viewOffset: m.viewOffset || 0,
+    ratingKey: m.ratingKey ? String(m.ratingKey) : '',
     thumb: m.thumb || m.parentThumb || m.grandparentThumb || '',
     player: (m.Player && (m.Player.title || m.Player.product)) || '',
     user: (m.User && m.User.title) || '',
@@ -525,6 +527,7 @@ async function buildTrack(m, r, slot) {
     const adv = Math.min(nowMs - pos.seenAt, 30000);
     track.viewOffset = Math.min(track.duration || Infinity, pos.reported + adv);
   }
+  const ls = lyricsStatus(track); if (ls) track.lyrics = ls;
   const pl = m.Player || {};
   const player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
   track.canControl = !!player.id && (!player.caps || /playback/.test(player.caps));
@@ -579,6 +582,150 @@ function deviceName(given, req) {
   return 'Browser';
 }
 
+// ---- Lyrics (Settings > Lyrics, admin) ------------------------------------------
+// Nothing is bundled: lyrics are fetched while a track plays, from the provider the admin picks (off by default),
+// parsed here into timed lines, and cached only on this server (DATA_DIR/lyrics, or memory only). Displays get them
+// from /api/lyrics, which needs a sign-in, a paired display or a display set up in Settings > Displays.
+const LYRIC_PROVIDERS = ['off', 'plex', 'lrclib', 'plex-lrclib'];
+const LYRICS_UA = 'CoffeePubNowPlaying (https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying)';
+const LYRICS_MISS_MS = 7 * 86400000; // a song with no lyrics is looked up again after a week
+const LYRICS_ERR_MS = 10 * 60000;    // a failed lookup (timeout, service down) is retried after 10 minutes
+const lyricsMem = new Map();         // key -> { status, lines, source, at }
+const lyricsBusy = new Set();
+function normalizeLyrics(l) {
+  l = (l && typeof l === 'object') ? l : {};
+  return { provider: LYRIC_PROVIDERS.includes(l.provider) ? l.provider : 'off', keep: l.keep === 'memory' ? 'memory' : 'disk' };
+}
+function lyricsCfg() { return config.lyrics || normalizeLyrics(null); }
+function lyricsKey(t) {
+  return sha256([lyricsCfg().provider, t.ratingKey || '', t.artist, t.title, t.album, Math.round((t.duration || 0) / 1000)].join('|')).slice(0, 32);
+}
+function lyricsDir() { return DATA_DIR ? path.join(DATA_DIR, 'lyrics') : ''; }
+function lyricsFresh(e) {
+  if (!e) return false;
+  if (e.status === 'error') return Date.now() - e.at < LYRICS_ERR_MS;
+  if (e.status === 'none') return Date.now() - e.at < LYRICS_MISS_MS;
+  return true;
+}
+function lyricsCached(key) {
+  let e = lyricsMem.get(key);
+  if (!e && lyricsCfg().keep === 'disk' && lyricsDir()) {
+    try { e = JSON.parse(fs.readFileSync(path.join(lyricsDir(), key + '.json'), 'utf8')); lyricsMem.set(key, e); } catch (err) { e = null; }
+  }
+  return lyricsFresh(e) ? e : null;
+}
+function lyricsStore(key, e) {
+  if (lyricsMem.size >= 300) lyricsMem.delete(lyricsMem.keys().next().value);
+  lyricsMem.set(key, e);
+  if (e.status === 'error' || lyricsCfg().keep !== 'disk' || !lyricsDir()) return;
+  try { fs.mkdirSync(lyricsDir(), { recursive: true }); fs.writeFileSync(path.join(lyricsDir(), key + '.json'), JSON.stringify(e)); }
+  catch (err) { console.warn('[nowplaying] could not cache lyrics:', err.message || err); }
+}
+// The track's lyrics status for the now-playing payload ('' when lyrics are off). Starts a lookup when needed.
+function lyricsStatus(t) {
+  if (lyricsCfg().provider === 'off' || !t || !t.title) return '';
+  const key = lyricsKey(t), e = lyricsCached(key);
+  if (e) return e.status === 'error' ? 'none' : e.status;
+  if (!lyricsBusy.has(key)) {
+    lyricsBusy.add(key);
+    findLyrics(t).then((r) => lyricsStore(key, Object.assign({ at: Date.now() }, r)))
+      .catch((err) => { console.warn('[nowplaying] lyrics lookup failed:', err.message || err); lyricsStore(key, { status: 'error', lines: [], source: '', at: Date.now() }); })
+      .finally(() => lyricsBusy.delete(key));
+  }
+  return 'pending';
+}
+// LRC text -> [{ t: ms, text }], sorted. Handles several stamps on one line ([00:12.00][01:30.00]), [offset:+/-ms],
+// metadata tags, and enhanced-LRC word stamps (<mm:ss.xx>), which are dropped for now (line highlighting only).
+function parseLrc(txt) {
+  const out = []; let offset = 0;
+  const om = /\[offset:\s*([+-]?\d+)\s*\]/i.exec(txt); if (om) offset = parseInt(om[1], 10) || 0;
+  for (const raw of String(txt).split(/\r?\n/)) {
+    const stamps = []; let rest = raw, m;
+    const re = /^\s*\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/;
+    while ((m = re.exec(rest))) { stamps.push(parseInt(m[1], 10) * 60000 + Math.round(parseFloat(m[2].replace(':', '.')) * 1000)); rest = rest.slice(m[0].length); }
+    if (!stamps.length) continue;
+    const text = rest.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, '').replace(/\s+/g, ' ').trim();
+    for (const s of stamps) out.push({ t: Math.max(0, s - offset), text });
+  }
+  out.sort((a, b) => a.t - b.t);
+  return out;
+}
+const fold = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+// "Song (2011 Remaster)", "Song - Live at X", "Song (feat. Y)" -> "Song".
+function cleanTitle(s) {
+  return String(s || '')
+    .replace(/\s*[([][^)\]]*(remaster|live|mono|stereo|version|edit|mix|deluxe|bonus|explicit|feat|ft\.|with )[^)\]]*[)\]]/gi, '')
+    .replace(/\s+-\s+[^-]*(remaster|live|version|edit|mix|mono|stereo)[^-]*$/i, '')
+    .replace(/\s+(feat\.?|ft\.?)\s.*$/i, '').trim();
+}
+async function lyricsHttp(url, headers) {
+  const res = await fetch(url, { headers: Object.assign({ 'User-Agent': LYRICS_UA }, headers || {}), signal: AbortSignal.timeout(5000) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('lyrics service responded ' + res.status);
+  return res.json();
+}
+function fromLrclib(rec) {
+  if (!rec) return null;
+  if (rec.instrumental) return { status: 'instrumental', lines: [], source: 'LRCLIB' };
+  if (rec.syncedLyrics) { const lines = parseLrc(rec.syncedLyrics); if (lines.some((x) => x.text)) return { status: 'synced', lines, source: 'LRCLIB' }; }
+  if (rec.plainLyrics) return { status: 'plain', lines: [], source: 'LRCLIB' }; // not shown (yet), so not kept
+  return null;
+}
+async function lrclibLookup(t) {
+  const base = 'https://lrclib.net/api/', dur = Math.round((t.duration || 0) / 1000);
+  const q = (o) => Object.keys(o).filter((k) => o[k]).map((k) => k + '=' + encodeURIComponent(o[k])).join('&');
+  const exact = await lyricsHttp(base + 'get?' + q({ track_name: t.title, artist_name: t.artist, album_name: t.album, duration: dur || '' }));
+  const hit = fromLrclib(exact); if (hit && hit.status !== 'plain') return hit;
+  const list = await lyricsHttp(base + 'search?' + q({ track_name: cleanTitle(t.title), artist_name: t.artist })) || [];
+  const fa = fold(t.artist), ft = fold(cleanTitle(t.title));
+  const ok = (Array.isArray(list) ? list : []).filter((r) => {
+    const ra = fold(r.artistName), rt = fold(cleanTitle(r.trackName));
+    return (!fa || ra === fa || ra.includes(fa) || fa.includes(ra)) && (rt === ft || rt.includes(ft)) && (!dur || !r.duration || Math.abs(r.duration - dur) <= 3);
+  }).sort((a, b) => (!!b.syncedLyrics - !!a.syncedLyrics) || (!!b.hasWordSync - !!a.hasWordSync) || (Math.abs((a.duration || 0) - dur) - Math.abs((b.duration || 0) - dur)));
+  for (const r of ok) { const x = fromLrclib(r); if (x && x.status !== 'plain') return x; }
+  return hit || (ok[0] && fromLrclib(ok[0])) || null;
+}
+// Plex Pass lyrics: a lyrics stream (streamType 4) on the track's media part. Unverified shape, so read it defensively:
+// raw LRC text, or Plex's JSON (Lyrics -> Line[startOffset] -> Span[text]).
+async function plexLyricsLookup(t) {
+  if (!t.ratingKey) return null;
+  const data = await (await plexFetch('/library/metadata/' + encodeURIComponent(t.ratingKey))).json();
+  const md = ((data.MediaContainer || {}).Metadata || [])[0] || {};
+  const streams = [];
+  for (const me of md.Media || []) for (const pa of me.Part || []) for (const s of pa.Stream || []) if (Number(s.streamType) === 4 && s.key) streams.push(s);
+  streams.sort((a, b) => (/lrc/i.test(b.format || b.codec || '') - /lrc/i.test(a.format || a.codec || '')));
+  for (const s of streams) {
+    const res = await plexFetch(s.key);
+    const body = await res.text();
+    let lines = [];
+    if (/^\s*\{/.test(body)) {
+      try {
+        const j = JSON.parse(body), mc = j.MediaContainer || j;
+        for (const ly of [].concat(mc.Lyrics || [])) for (const ln of [].concat(ly.Line || [])) {
+          if (ln.startOffset == null) continue;
+          lines.push({ t: Number(ln.startOffset) || 0, text: [].concat(ln.Span || []).map((sp) => sp.text || '').join('').trim() });
+        }
+      } catch (e) { lines = []; }
+    } else lines = parseLrc(body);
+    if (lines.some((x) => x.text)) return { status: 'synced', lines: lines.sort((a, b) => a.t - b.t), source: 'Plex' };
+  }
+  return null;
+}
+async function findLyrics(t) {
+  const p = lyricsCfg().provider;
+  let r = null;
+  if (p === 'plex' || p === 'plex-lrclib') { try { r = await plexLyricsLookup(t); } catch (e) { if (p === 'plex') throw e; } }
+  if (!r && (p === 'lrclib' || p === 'plex-lrclib')) r = await lrclibLookup(t);
+  return r || { status: 'none', lines: [], source: '' };
+}
+function lyricsAllowed(req, cu) {
+  const s = getSession(req); if (s && (s.role === 'admin' || s.user === cu.id)) return true;
+  if (pairedDevice(cu, req)) return true;
+  const tok = deviceToken(req); if (!tok) return false;
+  const d = displays.get(sha256(tok).slice(0, 12));
+  return !!(d && (d.name || d.assigned != null));
+}
+
 // ---- Displays (DATA_DIR/displays.json) -----------------------------------------
 // Every display that polls with its device token shows up in Settings > Displays (admin), even if it was never
 // paired, so a keyboard-less frame (a Raspberry Pi) can be found there, named and given a profile. An assignment is
@@ -597,10 +744,12 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', lite: typeof d.lite === 'boolean' ? d.lite : null, firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', lite: typeof d.lite === 'boolean' ? d.lite : null, lyrOff: clampLyrOff(d.lyrOff), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
+// Lyrics timing per display, in ms (+ = lyrics later, to match a speaker that plays behind the reported position).
+function clampLyrOff(v) { const n = Math.round(Number(v) / 50) * 50; return isFinite(n) ? Math.max(-5000, Math.min(5000, n)) : 0; }
 function saveDisplays() {
   const p = displaysPath(); displaysDirty = false; displaysSavedAt = Date.now(); if (!p) return;
   try { fs.writeFileSync(p, JSON.stringify([...displays.values()], null, 2)); }
@@ -637,6 +786,7 @@ function seeDisplay(req, userId) {
   const out = { id, name: d.name || d.autoName };
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
   if (typeof d.lite === 'boolean') out.lite = d.lite;
+  out.lyrOff = d.lyrOff || 0;
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
 }
@@ -697,7 +847,7 @@ function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, lyrOff: d.lyrOff || 0, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -934,6 +1084,7 @@ function displayConfig() {
       players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.name })) })),
     defaultUserId: config.defaultUserId,
     display: config.display,
+    lyrics: { on: lyricsCfg().provider !== 'off' },
   };
 }
 function publicConfig(sess) {
@@ -955,6 +1106,7 @@ function publicConfig(sess) {
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
+    lyrics: lyricsCfg(),
     canPersist: !!configPath(),
   };
 }
@@ -1277,6 +1429,7 @@ const server = http.createServer(async (req, res) => {
       if (!d) return json(res, { ok: false, error: 'That display is gone. Reload the list.' }, 404);
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
+        if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
         if (b.lite !== undefined) { d.lite = b.lite === true || b.lite === false ? b.lite : null; audit(`display ${d.id} lite set to ${d.lite} by ${s.user}`); }
         if (b.assigned !== undefined) {
           const want = b.assigned === null ? null : String(b.assigned);
@@ -1300,6 +1453,26 @@ const server = http.createServer(async (req, res) => {
       } else return json(res, { ok: false, error: 'not found' }, 404);
     }
     return json(res, { ok: true, now: Date.now(), displays: displayList(), profiles: config.users.map((x) => ({ id: x.id, label: x.label })), defaultUserId: config.defaultUserId });
+  }
+  // A display nudging its own lyrics timing from the remote overlay (its device token says which display it is).
+  if (p === '/api/display/lyrics-offset' && req.method === 'POST') {
+    const b = await readJson(req, res); if (!b) return;
+    const tok = deviceToken(req), d = tok && displays.get(sha256(tok).slice(0, 12));
+    if (!d) return json(res, { ok: false, error: 'Unknown display' }, 404);
+    d.lyrOff = clampLyrOff(b.lyrOff); displaysDirty = true;
+    return json(res, { ok: true, lyrOff: d.lyrOff });
+  }
+  // Timed lyrics for what a display is showing: ?user= and ?player= as for /api/nowplaying.
+  if (p === '/api/lyrics') {
+    const id = pickUserId(u.searchParams.get('user')), cu = id && cfgUser(id), r = id && runtime.get(id);
+    if (!cu || !r) return json(res, { status: 'none' }, 404);
+    if (lyricsCfg().provider === 'off') return json(res, { status: 'off' });
+    if (!lyricsAllowed(req, cu)) return json(res, { status: 'locked' }, 403);
+    const want = String(u.searchParams.get('player') || '');
+    const t = want && want !== ANY_PLAYER ? (((r.byPlayer || {})[want] || {}).track) : r.latest;
+    if (!t || !t.title) return json(res, { status: 'none' });
+    const st = lyricsStatus(t), e = st === 'synced' ? lyricsCached(lyricsKey(t)) : null;
+    return json(res, { status: st, title: t.title, artist: t.artist, album: t.album, source: e ? e.source : '', lines: e ? e.lines : [] });
   }
   if (p === '/api/nowplaying') {
     const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id);

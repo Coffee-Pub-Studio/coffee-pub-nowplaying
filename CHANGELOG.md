@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Lyrics on the Now Playing screen: timed lyrics replace the track details
+  beside the art, the current line highlighted and scrolling with the song.
+  Off by default. An admin picks the source in Settings > Lyrics (Plex Pass
+  lyrics, LRCLIB, or Plex then LRCLIB) and each profile turns lyrics on under
+  Now Playing > Lyrics. No lyrics ship with the app: they are fetched while a
+  song plays, kept only on this server, and served only to signed-in, paired or
+  set-up displays. Songs without timed lyrics show the normal details.
+- Lyrics timing per display: a slider in Settings > Displays, and Earlier /
+  Later nudges in the remote overlay while a song plays.
 - Cover Mosaic background (Album Art group, both screens): an edge-to-edge wall
   of album covers that flip in one by one, then keep swapping one cover at a
   time. Uses the Sliding Tiles settings (tile art, change interval, speed).

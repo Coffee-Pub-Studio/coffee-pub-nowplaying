@@ -201,6 +201,31 @@
   #wave .bar.played { background: var(--accent); }
   html.bg-busy #wave .bar:not(.played) { background: #5d5a60; box-shadow: 0 0 0.6vmin rgba(0,0,0,0.6); }
   #times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 2vmin; color: var(--muted); margin-top: 0.8vmin; }
+  /* ---- Lyrics (display.npLyrics = 'lines'; admin picks the provider in Settings > Lyrics) ----
+     The lyrics take the details column: title and artist shrink to a header, the current line is large and in the
+     accent colour, and the column scrolls as lines change. Shown only while the track has timed lyrics. */
+  #lyrics { display: none; position: relative; width: 100%; max-width: 80vmin; height: 46vh; margin: 2vmin 0 1vmin; overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); }
+  #lyr-lines { position: absolute; left: 0; right: 0; top: 0; padding-right: 12%; transition: transform 0.6s cubic-bezier(.3,.7,.2,1); will-change: transform; }
+  #lyr-lines div { font-size: 3.3vmin; font-weight: 600; line-height: 1.28; padding: 0.9vmin 0; opacity: 0.38; transform-origin: 0 50%;
+    transition: opacity 0.4s ease, transform 0.4s ease, color 0.4s ease; }
+  #lyr-lines div.on { opacity: 1; color: var(--accent); transform: scale(1.14); }
+  #lyr-lines div.gap { letter-spacing: 0.3em; }
+  #lyr-src { position: absolute; right: 0; bottom: 0; font-size: 1.4vmin; color: var(--dim); opacity: 0.6; }
+  html.np-lyr #lyrics { display: block; }
+  html.np-lyr #album, html.np-lyr #detail, html.np-lyr #nowstats { display: none; }
+  html.np-lyr #title { font-size: 3.6vmin; -webkit-line-clamp: 1; }
+  html.np-lyr #artist { font-size: 2.6vmin; margin-top: 0.8vmin; }
+  html.np-lyr:not(.vert) #title { font-size: 4vmin; }
+  html.np-lyr:not(.vert) #artist { font-size: 2.8vmin; }
+  html.vert.np-lyr #lyrics { height: 24vh; }
+  html.np-info.np-lyr #lyrics, html.vert.np-lyr #lyrics { text-align: center; }
+  html.np-info.np-lyr #lyrics { max-width: 90vmin; }
+  html.np-info.np-lyr #lyr-lines, html.vert.np-lyr #lyr-lines { padding: 0 7%; }
+  html.np-info.np-lyr #lyr-lines div, html.vert.np-lyr #lyr-lines div { transform-origin: 50% 50%; }
+  html.np-info.np-lyr #lyr-lines div { font-size: 4.4vmin; }
+  .lite #lyr-lines, .lite #lyr-lines div { transition: none; }
+  @media (prefers-reduced-motion: reduce) { #lyr-lines, #lyr-lines div { transition: none; } }
   #nowstats { margin-top: 3vmin; font-size: 1.9vmin; color: var(--dim); font-weight: 500; text-align: left; }
 
   /* Landscape: larger type. Layout is handled by the shared zone grid above. */
@@ -660,6 +685,7 @@
         <span id="bitrate"></span><span class="sep" id="sep2">·</span>
         <span id="stars"></span>
       </div>
+      <div id="lyrics" aria-hidden="true"><div id="lyr-lines"></div><div id="lyr-src"></div></div>
       <div id="progress-wrap">
         <div id="wave"></div>
         <div id="times"><span id="t-cur">0:00</span><span id="t-dur">0:00</span></div>
@@ -1885,6 +1911,7 @@
       else if(drift>400){ localOffset+=drift*0.25; }
     }
     playing=d.state==='playing'||d.state==='buffering'; current=d;
+    lyrUpdate(d);
   }
 
   function showPausedOrIdle(d){
@@ -1915,9 +1942,61 @@
       if(NP_TAPE) updateTape(pct);
       if(NP_ZN) updateZune(pct,localOffset,current.duration);
       if(NP_PH) updatePhone(pct,localOffset,current.duration);
+      if(LYR.lines.length) lyrTick(localOffset);
     }
     if(NP_LP||NP_TAPE||NP_CD||NP_T8){ document.documentElement.classList.toggle('lp-playing', playing); setSpin(playing); }
   }
+  // ---- Lyrics ----------------------------------------------------------------------------------------------------
+  // The server says per track whether it has timed lyrics (d.lyrics = 'synced'); then this display fetches them once
+  // and highlights the line at the playback position, shifted by this display's timing offset (+ = later).
+  var LYRICS_ON=false;
+  var LYR_FROM_URL=(function(){ var s=_qp.get('lyrics'); return (s==='lines'||s==='off')?s:''; })();
+  var LYR={want:false,key:'',lines:[],els:[],cur:-2,off:0,offHold:0,loading:'',src:''};
+  function lyrKey(d){ return d?((d.title||'')+'|'+(d.artist||'')+'|'+(d.album||'')):''; }
+  function lyrShowing(){ return LYR.want&&LYR.lines.length>0&&!!current&&LYR.key===lyrKey(current); }
+  function lyrApply(){ document.documentElement.classList.toggle('np-lyr',lyrShowing()); }
+  function lyrSet(key,lines,src){
+    LYR.key=key; LYR.lines=lines||[]; LYR.src=src||''; LYR.cur=-2;
+    var box=$('lyr-lines'); if(!box) return;
+    box.innerHTML=''; LYR.els=LYR.lines.map(function(l){
+      var x=document.createElement('div'); if(l.text) x.textContent=l.text; else { x.textContent='\u266A'; x.className='gap'; }
+      box.appendChild(x); return x;
+    });
+    $('lyr-src').textContent=LYR.src?('Lyrics: '+LYR.src):'';
+    lyrApply(); if(LYR.lines.length) lyrTick(localOffset);
+  }
+  function lyrUpdate(d){
+    var k=lyrKey(d);
+    if(!LYR.want||!d.lyrics){ if(LYR.key||LYR.lines.length) lyrSet('',[]); else lyrApply(); return; }
+    if(d.lyrics==='synced'){ if(LYR.key!==k&&LYR.loading!==k) lyrFetch(k); }
+    else if(d.lyrics!=='pending'&&LYR.key!==k) lyrSet(k,[]);
+    lyrApply();
+  }
+  function lyrFetch(k){
+    LYR.loading=k;
+    fetch(api(PLAYER?'/api/lyrics?player='+encodeURIComponent(PLAYER):'/api/lyrics'),{cache:'no-store',credentials:'same-origin',headers:{'X-Device-Token':deviceToken()}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ LYR.loading=''; var jk=lyrKey(j); if(jk!==k&&j.title) return; lyrSet(k,(j.status==='synced'&&Array.isArray(j.lines))?j.lines:[],j.source); })
+      .catch(function(){ LYR.loading=''; lyrSet(k,[]); });
+  }
+  function lyrTick(pos){
+    if(!lyrShowing()) return;
+    var p=pos-LYR.off, L=LYR.lines, lo=0, hi=L.length-1, i=-1;
+    while(lo<=hi){ var m=(lo+hi)>>1; if(L[m].t<=p){ i=m; lo=m+1; } else hi=m-1; }
+    if(i===LYR.cur) return;
+    if(LYR.els[LYR.cur]) LYR.els[LYR.cur].classList.remove('on');
+    LYR.cur=i; var e=LYR.els[Math.max(0,i)], win=$('lyrics');
+    if(i>=0&&e) e.classList.add('on');
+    if(e&&win) $('lyr-lines').style.transform='translateY('+Math.round(win.clientHeight*0.34-e.offsetTop-e.offsetHeight/2)+'px)';
+  }
+  function lyrSetOff(ms,save){
+    ms=Math.max(-5000,Math.min(5000,Math.round(ms/50)*50)); LYR.off=ms; LYR.cur=-2; if(LYR.lines.length) lyrTick(localOffset);
+    if(!save) return;
+    LYR.offHold=Date.now()+6000;
+    fetch('/api/display/lyrics-offset',{method:'POST',headers:pairHeaders(),credentials:'same-origin',body:JSON.stringify({lyrOff:ms})}).catch(function(){});
+  }
+  function lyrOffLabel(){ var s=LYR.off/1000; return (s>0?'+':s<0?'\u2212':'')+Math.abs(s).toFixed(2).replace(/\.?0+$/,'')+'s'; }
+  addEventListener('resize',function(){ LYR.cur=-2; });
   // ---- Clock faces ---------------------------------------------------------------------------------------------
   // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
   // The backing shape follows the face (setShape). ?face= / ?shape= (square | circle | rect) override for testing.
@@ -3266,6 +3345,7 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     applyViews(d.npView, d.ambientView);
+    LYR.want=LYRICS_ON&&(LYR_FROM_URL||d.npLyrics)==='lines'; if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
@@ -3309,6 +3389,7 @@
         if(!mine) mine=list[0];
         PLAYERS=((mine&&mine.players)||[]).slice();
         CLOCK_TZ=(mine&&mine.tz)||'';
+        LYRICS_ON=!!(c&&c.lyrics&&c.lyrics.on);
         LAST_D=(mine&&mine.display)||(c&&c.display)||null; applyDisplay(effD());
       }).catch(function(){ applyDisplay(null); });
   }
@@ -3369,6 +3450,7 @@
     }
     var wl=x.lite===true?'1':x.lite===false?'0':'', hl='';
     try{ hl=localStorage.getItem('np-lite')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-lite',wl); else localStorage.removeItem('np-lite'); location.reload(); return true; } }catch(e){}
+    if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
     var idn=$('identify');
     if(x.identify){
       if(!idn){ idn=document.createElement('div'); idn.id='identify';
@@ -3439,6 +3521,7 @@
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
+      {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']]},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
@@ -3481,6 +3564,7 @@
     host.appendChild(pr); rows.push(prow);
     var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
     SETTINGS[screen].forEach(function(st){
+      if(st.k==='npLyrics'&&!LYRICS_ON) return;
       var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
       var b=document.createElement('button'); b.className='sb';
       b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
@@ -3519,6 +3603,17 @@
       sr.appendChild(qb); srow.push(qb);
     }
     host.appendChild(sr); rows.push(srow);
+    // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
+    if(screen==='np'&&LYR.want){
+      var lr=document.createElement('div'); lr.className='rrow'; var lrow=[];
+      [['\u2212 0.25s',-250],['Lyrics timing',0],['+ 0.25s',250]].forEach(function(x){
+        var b=document.createElement('button'); b.className='sb';
+        if(x[1]){ b.innerHTML='<span class="k">'+(x[1]<0?'Earlier':'Later')+'</span><span class="v"></span>'; b.querySelector('.v').textContent=x[0]; b._act=function(){ lyrSetOff(LYR.off+x[1],true); rmRender(); }; }
+        else { b.innerHTML='<span class="k">Lyrics timing</span><span class="v"></span>'; b.querySelector('.v').textContent=lyrOffLabel()+(LYR.off?'  \u00b7 reset':''); b._act=function(){ lyrSetOff(0,true); rmRender(); }; }
+        lr.appendChild(b); lrow.push(b);
+      });
+      host.appendChild(lr); rows.push(lrow);
+    }
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
