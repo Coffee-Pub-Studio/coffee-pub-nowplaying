@@ -61,6 +61,18 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, lite } }
+// Stat pages on the Clock & Stats screen, in default order. display.statPages = [{id,on}] (order = rotation order).
+const STAT_PAGES = ['artists', 'totals', 'tracks', 'activity', 'albums'];
+function normalizeStatPages(list) {
+  const out = [], seen = new Set();
+  for (const x of (Array.isArray(list) ? list : [])) {
+    const id = x && String(x.id); if (!STAT_PAGES.includes(id) || seen.has(id)) continue;
+    seen.add(id); out.push({ id, on: x.on !== false });
+  }
+  for (const id of STAT_PAGES) if (!seen.has(id)) out.push({ id, on: true });
+  if (!out.some((x) => x.on)) out[0].on = true;
+  return out;
+}
 const NP_CYCLE_STYLES = ['standard', 'lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone'];
 const NP_ERA_DEFAULTS = [
   { style: 'lp', enabled: true, from: null, to: 1969 },
@@ -82,7 +94,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -150,6 +162,8 @@ function normalizeDisplay(d) {
     out.showDigital = d.showDigital !== false;
     const rs = parseInt(d.statsRotateSec, 10);
     out.statsRotateSec = isFinite(rs) ? Math.max(0, Math.min(120, rs)) : 12;
+    out.statPages = normalizeStatPages(d.statPages);
+    out.statsTop = [5, 8, 10].includes(Number(d.statsTop)) ? Number(d.statsTop) : 10;
   }
   return out;
 }
