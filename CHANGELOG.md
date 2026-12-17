@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Spotify playback that `/me/player` leaves empty (Alexa / Echo playing by
+  voice, some Connect speakers) now falls back to Spotify's currently-playing
+  endpoint, so it still shows. New Settings > Tools > Spotify link shows what
+  Spotify reports for a profile right now (playback, track, devices), to find
+  devices that don't appear.
+
 ### Added
 - Settings > Players shows each player's source icon (Plex, Spotify,
   ListenBrainz) so it's easy to tell them apart.
