@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Raspberry Pi setup hotspot listed no networks: the Pi 3's Wi-Fi can't scan while it is the hotspot. The Pi helper now saves a scan before the hotspot starts (and every 5 min while connected) and Comitup falls back to it; the setup page is retitled "Connect Now Playing to your Wi-Fi". Applied by the helper's self-update, no card needed.
+
 ### Removed
 - Record Crate album art frame (saved settings fall back to Clean).
 
