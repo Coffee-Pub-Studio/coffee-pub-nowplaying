@@ -283,6 +283,7 @@
         <a id="toolNp" target="_blank" rel="noopener">Now playing</a><span class="dim">What this profile's screens are showing right now</span>
         <a id="toolStats" target="_blank" rel="noopener">Stats</a><span class="dim">Top artists, albums and tracks and the totals</span>
         <a id="toolWx" target="_blank" rel="noopener">Weather</a><span class="dim">The weather the clock is using</span>
+        <a id="toolSp" target="_blank" rel="noopener">Spotify</a><span class="dim">What Spotify reports for this profile right now: playback, the current track and every device it sees</span>
       </div>
       <div class="dim" style="margin-top:12px">Build __BUILD__</div>
     </div>
@@ -1083,7 +1084,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function renderProfiles(){
     var u=cur(), q=u&&u.id?'?user='+encodeURIComponent(u.id):'';
     $('#toolProf').textContent=u?personName(u)+(u.id?'':' (save first)'):'';
-    $('#toolNp').href='/api/nowplaying'+q; $('#toolStats').href='/api/stats'+q; $('#toolWx').href='/api/weather'+q;
+    $('#toolNp').href='/api/nowplaying'+q; $('#toolStats').href='/api/stats'+q; $('#toolWx').href='/api/weather'+q; $('#toolSp').href='/api/spotify/debug'+q;
     var box=$('#profList'); if(!box) return; box.innerHTML=''; $('#profTv').textContent=location.origin+'/tv';
     state.users.forEach(function(x,i){
       var r=document.createElement('div'); r.className='row'; r.style.cssText='align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px';

@@ -26,6 +26,7 @@
  *   GET /art?path=...         proxied Plex image (or album art from i.scdn.co / coverartarchive.org)
  *   GET /spotify/connect?user=, /spotify/callback   connect a profile's Spotify account (sign-in required)
  *   POST /api/spotify/app, /api/spotify/disconnect  Spotify app keys (admin); disconnect a profile's Spotify
+ *   GET /api/spotify/debug?user= what Spotify reports for a profile right now (admin; for devices that don't show up)
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
  *   GET /healthz              "ok"
@@ -693,8 +694,8 @@ async function pollSpotifyFor(userId) {
   l.busy = true;
   try {
     const res = await spotifyApi(userId, 'GET', '/me/player', { additional_types: 'track' });
-    if (res.status === 204) { l.state = null; l.error = ''; }
-    else if (res.ok) { l.state = await res.json(); l.error = ''; }
+    if (res.status === 204) { l.state = await spotifyCurrentFallback(userId); l.error = ''; }
+    else if (res.ok) { l.state = await res.json(); l.error = ''; if (!l.state || !l.state.item) l.state = (await spotifyCurrentFallback(userId, l.state)) || l.state; }
     else if (res.status === 429) { /* backoff set in spotifyApi; keep the last state */ }
     else if (res.status === 403) { l.state = null; l.error = 'Spotify refused (403). Check this account is added under User Management in the Spotify app, and that the app owner has Premium.'; }
     else { l.error = 'Spotify answered ' + res.status; }
@@ -705,6 +706,17 @@ async function pollSpotifyFor(userId) {
     if (!l.error) l.error = String(e.message || e);
     l.nextAt = Date.now() + SPOTIFY_IDLE_MS;
   } finally { l.busy = false; }
+}
+// Some speakers (Alexa / Echo playing Spotify by voice, some Connect speakers) leave /me/player empty (204, or no item)
+// while /me/player/currently-playing still knows the track. Use that, keeping the device from /me/player when there is one.
+async function spotifyCurrentFallback(userId, base) {
+  try {
+    const r = await spotifyApi(userId, 'GET', '/me/player/currently-playing', { additional_types: 'track' });
+    if (r.status !== 200) return null;
+    const cp = await r.json().catch(() => null);
+    if (!cp || !cp.item) return null;
+    return Object.assign({}, cp, { device: (base && base.device) || cp.device || { id: '', name: 'Spotify', type: '' } });
+  } catch (e) { return null; }
 }
 function pollSpotify() {
   if (!spotifyReady()) return;
@@ -1760,6 +1772,26 @@ const server = http.createServer(async (req, res) => {
 
   // Settings' "Test" buttons. No user: are the app keys right (a client-credentials token)? With a user: can this
   // person's connected account read playback? Answers in plain words for the setup guide.
+  // Admin diagnostic: what Spotify reports for one profile right now (no tokens), for players that don't show up.
+  if (p === '/api/spotify/debug') {
+    const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { error: 'Admin sign-in required' }, 401);
+    const cu = cfgUser(String(u.searchParams.get('user') || '')); if (!cu) return json(res, { error: 'Unknown profile' }, 404);
+    const c = spotifyConn(cu.id); if (!c || !c.refreshToken) return json(res, { error: 'This profile has no Spotify connected' });
+    const sum = (st) => st ? { is_playing: st.is_playing, currently_playing_type: st.currently_playing_type, private_session: st.device ? st.device.is_private_session : undefined,
+      device: st.device ? { id: st.device.id ? 'set' : null, name: st.device.name, type: st.device.type, is_active: st.device.is_active, is_restricted: st.device.is_restricted } : null,
+      track: st.item ? { name: st.item.name, type: st.item.type, artists: (st.item.artists || []).map((a) => a.name) } : null, progress_ms: st.progress_ms } : null;
+    const call = async (path) => { try { const r = await spotifyApi(cu.id, 'GET', path, { additional_types: 'track' }); return { status: r.status, body: r.status === 200 ? await r.json().catch(() => null) : null }; } catch (e) { return { error: String(e.message || e) }; } };
+    const pl = await call('/me/player'), cp = await call('/me/player/currently-playing'), dv = await call('/me/player/devices');
+    const l = spotifyLive.get(cu.id) || {}, shown = spotifyItemsFor(cu)[0];
+    return json(res, {
+      profile: cu.id, spotifyAccount: c.name || '',
+      player: { status: pl.status, error: pl.error, state: sum(pl.body) },
+      currentlyPlaying: { status: cp.status, error: cp.error, state: sum(cp.body) },
+      devices: { status: dv.status, list: ((dv.body || {}).devices || []).map((d) => ({ name: d.name, type: d.type, is_active: d.is_active, is_restricted: d.is_restricted, is_private_session: d.is_private_session })) },
+      server: { lastPoll: l.at ? new Date(l.at).toISOString() : null, error: l.error || '', showing: shown ? { title: shown.title, player: shown.Player.title, id: shown.Player.machineIdentifier } : null,
+        playerRow: shown ? (cu.players || []).find((x) => x.id === shown.Player.machineIdentifier) || 'not in list yet' : null },
+    });
+  }
   if (p === '/api/spotify/test' && req.method === 'POST') {
     const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
     const b = await readJson(req, res); if (!b) return;
