@@ -66,6 +66,25 @@
     background: rgba(255,255,255,0.04); justify-self: center; align-self: center; position: relative;
   }
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Plain album-art style (no turntable/tape/CD): a slightly smaller cover set beside the text as one centred
+     group, a thin light rim + soft top sheen so it reads as a physical sleeve, and a faint glow in the cover's
+     own average colour (--artglow, sampled in JS) instead of a flat black drop shadow. */
+  html.np-std:not(.vert):not(.np-art):not(.np-info) #stage {
+    --art: min(36vw, 68vh);
+    grid-template-columns: var(--art) minmax(0, min(44vw, 90vmin)); justify-content: center; gap: 7vmin;
+  }
+  html.np-std #art-wrap {
+    border-radius: 1.2vmin;
+    box-shadow: 0 0.6vmin 1.4vmin rgba(0,0,0,0.35), 0 3vmin 7vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(var(--artglow, 0,0,0), 0.28);
+    transition: opacity 0.35s ease, box-shadow 1.2s ease;
+  }
+  html.np-std #art-wrap::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.22);
+    background: linear-gradient(155deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 38%);
+  }
+  html.np-std:not(.vert) #info { justify-content: center; }
+  html.np-std #album { color: rgba(255,255,255,0.72); }
   #artph { position: absolute; inset: 0; }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
@@ -673,6 +692,7 @@
   function showArtPlaceholder(artist, album){
     el.art.removeAttribute('src'); el.art.classList.add('hidden-hard'); el.lp.classList.add('hidden-hard');
     el.artph.innerHTML = artPlaceholderSVG(artist, album, ART_STYLE);
+    $("art-wrap").style.removeProperty('--artglow');
     el.artph.classList.remove('hidden-hard');
   }
 
@@ -1398,15 +1418,26 @@
     NP_LASTKEY=k; clearTimeout(NP_FADE); wrap.style.opacity='1';
     applyArtNow(d);
   }
+  // Average colour of the cover (8x8 downsample) -> --artglow, used for the plain-art style's soft halo.
+  function sampleArtGlow(){
+    try{
+      var cv=document.createElement('canvas'); cv.width=cv.height=8; var g=cv.getContext('2d'); g.drawImage(el.art,0,0,8,8);
+      var px=g.getImageData(0,0,8,8).data, r=0,gg=0,b=0,n=0;
+      for(var i=0;i<px.length;i+=4){ r+=px[i]; gg+=px[i+1]; b+=px[i+2]; n++; }
+      r/=n; gg/=n; b/=n; var mx=Math.max(r,gg,b,1), k=Math.min(1.6, 200/mx);  // lift dark covers so the glow still shows
+      $("art-wrap").style.setProperty('--artglow', Math.round(r*k)+','+Math.round(gg*k)+','+Math.round(b*k));
+    }catch(e){ $("art-wrap").style.removeProperty('--artglow'); }
+  }
   function applyArtNow(d){
     $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
+    document.documentElement.classList.toggle("np-std", !(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     if(NP_PH){ buildPhone(d); }
     else if(NP_ZN){ buildZune(d); }
     else if(NP_CD){ buildCD(d); }
     else if(NP_T8){ buildTape8(d); }
     else if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
-    else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.src=artUrl(d.thumb); showArtImage(); }
+    else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.onload=sampleArtGlow; el.art.src=artUrl(d.thumb); showArtImage(); }
     else { showArtPlaceholder(d.artist,d.album); }
     spinApply();
   }
