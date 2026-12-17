@@ -221,7 +221,10 @@
   #npscene .sscrim { position: absolute; inset: 0; opacity: var(--scrimo,1); background: radial-gradient(ellipse at 50% 45%, rgba(4,6,12,0.5) 0%, rgba(4,6,12,0.2) 42%, rgba(4,6,12,0) 68%); }
   html.am-bg-scene #spages,
   html.am-bg-xmas #spages, html.am-bg-fireside #spages, html.am-bg-aurora #spages, html.am-bg-window #spages,
-  html.am-bg-tiles #spages { background: rgba(10, 8, 8, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 2vmin; padding: 2vmin; }
+  html.am-bg-tiles #spages { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; border-radius: 2vmin; padding: 2vmin; }
+  /* Same frosted glass as the clock plate (#clockface). Lite: no blur, so a denser tint like the clock's. */
+  .lite.am-bg-scene #spages, .lite.am-bg-xmas #spages, .lite.am-bg-fireside #spages, .lite.am-bg-aurora #spages, .lite.am-bg-window #spages,
+  .lite.am-bg-tiles #spages { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
 
   /* ============ Clock faces & shapes (see "Clock faces" in the script) ============ */
   /* Frosted plate behind the dial: keeps the hands readable over busy album art. */
@@ -350,6 +353,8 @@
   .tree .ct { color: var(--accent); font-weight: 700; margin-top: 0.2vmin; }
   .tree .rkb { position: absolute; left: 0.8vmin; top: 0.8vmin; min-width: 2.6vmin; height: 2.6vmin; padding: 0 0.7vmin; box-sizing: border-box; border-radius: 1.4vmin; background: rgba(0,0,0,.62); color: var(--accent); font-weight: 800; font-size: 1.5vmin; display: flex; align-items: center; justify-content: center; }
   .tree .sb { color: rgba(239,231,214,0.72); font-weight: 500; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Titles get two lines on bigger tiles, so names fit instead of cutting off. */
+  .tree .tile:not(.sm) .nm { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .tree .tile.sm .sb { display: none; }
   .tree .tile.sm .rkb { left: auto; right: 0.6vmin; top: 0.6vmin; }
   .vert .tree { flex: none; height: 56vmin; width: 82vmin; max-width: 100%; }
@@ -1480,7 +1485,13 @@
     var list=c._list; if(!list||!list.length) return;
     var W=c.clientWidth,H=c.clientHeight; if(W<50||H<50) return;
     var key=W+'x'+H; if(c._lk===key&&c._built) return; c._lk=key; c._built=true;
-    var kind=c._kind||'artist', out=[]; squarify(list.map(function(a,i){return{a:a,i:i,v:Math.max(1,a.count||1)};}),0,0,W,H,out);
+    var kind=c._kind||'artist', out=[], items=list.map(function(a,i){return{a:a,i:i,v:Math.max(1,a.count||1)};});
+    if(items.length===5){
+      // Top 5: a big #1, with the other four in a 2x2 grid beside it (below it on a tall panel).
+      var wide=W>=H*0.9, bw=wide?W*0.5:W, bh=wide?H:H*0.5, ox=wide?bw:0, oy=wide?0:bh, cw=(W-ox)/2, chh=(H-oy)/2;
+      out.push({e:items[0],x:0,y:0,w:bw,h:bh});
+      for(var q=1;q<5;q++) out.push({e:items[q],x:ox+((q-1)%2)*cw,y:oy+Math.floor((q-1)/2)*chh,w:cw,h:chh});
+    } else squarify(items,0,0,W,H,out);
     c.innerHTML='';
     out.forEach(function(o){
       var a=o.e.a, nmTxt=kind==='track'?a.title:(kind==='album'?a.album:a.name), sbTxt=kind==='artist'?'':(a.artist||''), t=document.createElement('div'); t.className='tile'+(o.h<H*0.15?' sm':'');
@@ -1539,8 +1550,17 @@
     if(rotTimer){ clearInterval(rotTimer); rotTimer=0; }
     if(rotMs>0 && pageList.length>1) rotTimer=setInterval(nextPage,rotMs);
   }
+  // Which stat pages rotate, and in what order (/config display.statPages = [{id,on}]).
+  var STAT_ORDER=null, lastAvail={};
+  // How many entries the Top Artists/Tracks/Albums pages show (/config display.statsTop: 5, 8 or 10).
+  var STAT_TOP=10;
+  function setStatOrder(list){
+    var ids=Array.isArray(list)?list.filter(function(x){ return x&&x.on!==false&&PAGE_IDS.indexOf('pg-'+x.id)>=0; }).map(function(x){ return 'pg-'+x.id; }):[];
+    STAT_ORDER=ids.length?ids:null; setPages(lastAvail);
+  }
   function setPages(avail){
-    pageList=PAGE_IDS.filter(function(id){return avail[id];});
+    lastAvail=avail||{};
+    pageList=(STAT_ORDER||PAGE_IDS).filter(function(id){return lastAvail[id];});
     if(!pageList.length) pageList=['pg-artists'];
     if(pageList.indexOf(pageCur)<0) pageCur=pageList[0];
     paintPages(); setupRotation(false);
@@ -1585,9 +1605,9 @@
       var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
-        statTree(el.topArtists,(s.topArtists||[]).slice(0,10),'artist');
-        statTree(el.topTracks,(s.topTracks||[]).slice(0,10),'track');
-        statTree(el.topAlbums,(s.topAlbums||[]).slice(0,10),'album');
+        statTree(el.topArtists,(s.topArtists||[]).slice(0,STAT_TOP),'artist');
+        statTree(el.topTracks,(s.topTracks||[]).slice(0,STAT_TOP),'track');
+        statTree(el.topAlbums,(s.topAlbums||[]).slice(0,STAT_TOP),'album');
         MOSAIC_POOLS = s.mosaicPools || {}; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
         ['np','am'].forEach(function(k){ if(!TILE_LISTS[k].length){ TILE_LISTS[k]=tilePick(TILE_CFG[k].art); if(SAVER.on&&SAVER.key===k) saverBuild(TILE_LISTS[k]); } });
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
@@ -2830,6 +2850,8 @@
     });
     applyBg();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
+    setStatOrder(d.statPages);
+    var stp=[5,8,10].indexOf(+d.statsTop)>=0?+d.statsTop:10; if(stp!==STAT_TOP){ STAT_TOP=stp; if(typeof pollStats==='function') pollStats(); }
     document.documentElement.classList.toggle('no-weather', d.showWeather===false);
     document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.

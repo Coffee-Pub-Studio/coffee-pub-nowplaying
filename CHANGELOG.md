@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Clock & Stats: Stat Pages list in Settings (shown when the view includes stats).
+  Tick the pages to show and use the arrows to set the rotation order.
+- "Top lists show" setting: Top 5, 8 or 10. Top 5 is a big #1 with four tiles beside it.
+
+### Changed
+- The stats panel uses the same frosted glass as the clock plate.
+- Titles on bigger stat tiles wrap to two lines instead of cutting off.
+
+### Added
 - Players: an "Any other player" row in each person's Players list. Tick it to fall
   back to whatever else is playing when your ticked players are quiet, untick it to
   follow only the ticked ones, and move it up or down like a player.

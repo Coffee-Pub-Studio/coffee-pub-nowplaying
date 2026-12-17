@@ -515,6 +515,15 @@
           </select>
         </div>
       </div>
+      <div class="statPagesBox" style="margin-top:12px">
+        <div class="row" style="margin-bottom:10px"><div class="f" style="flex:0 0 240px">
+          <label class="lbl">Top lists show</label>
+          <select class="statsTop"><option value="5">Top 5</option><option value="8">Top 8</option><option value="10">Top 10</option></select>
+        </div></div>
+        <label class="lbl">Stat Pages</label>
+        <div class="dim" style="margin-bottom:4px">Tick the pages to show and put them in the order they rotate. Pages with no data yet are skipped.</div>
+        <div class="statPages"></div>
+      </div>
       <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Clock Background</label>
@@ -620,7 +629,7 @@
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -809,7 +818,30 @@
     var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
-    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='none')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats'||v==='none')?v:'both'; });
+    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='none')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats'||v==='none')?v:'both'; showStatPages(); });
+    // Stat pages: enable + rotation order (shown when the view includes stats)
+    var STAT_NAMES={artists:'Top Artists',totals:'By the Numbers',tracks:'Top Tracks',activity:'When You Listen',albums:'Top Albums'};
+    (function(){ var have={}, out=[]; (Array.isArray(d.statPages)?d.statPages:[]).forEach(function(x){ if(x&&STAT_NAMES[x.id]&&!have[x.id]){ have[x.id]=1; out.push({id:x.id,on:x.on!==false}); } });
+      Object.keys(STAT_NAMES).forEach(function(k){ if(!have[k]) out.push({id:k,on:true}); }); d.statPages=out; })();
+    function showStatPages(){ $('.statPagesBox',node).style.display=(d.ambientView==='both'||d.ambientView==='stats'||!d.ambientView)?'':'none'; }
+    function renderStatPages(){
+      var box=$('.statPages',node); box.innerHTML='';
+      d.statPages.forEach(function(p,i){
+        var row=document.createElement('div'); row.className='row'; row.style.cssText='align-items:center;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:nowrap';
+        var lb=document.createElement('label'); lb.className='chk'; lb.style.flex='1 1 auto';
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!p.on;
+        cb.addEventListener('change',function(){ if(!cb.checked&&!d.statPages.some(function(q){ return q!==p&&q.on; })){ cb.checked=true; return; } p.on=cb.checked; });
+        var nm=document.createElement('b'); nm.textContent=STAT_NAMES[p.id];
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(' ')); lb.appendChild(nm);
+        function mv(dd){ var j=i+dd; if(j<0||j>=d.statPages.length) return; var t=d.statPages[i]; d.statPages[i]=d.statPages[j]; d.statPages[j]=t; renderStatPages(); }
+        var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Earlier'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
+        var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Later'; dn.disabled=i===d.statPages.length-1; dn.onclick=function(){ mv(1); };
+        [up,dn].forEach(function(b){ b.style.cssText='flex:0 0 auto;padding:6px 12px'; });
+        row.appendChild(lb); row.appendChild(up); row.appendChild(dn); box.appendChild(row);
+      });
+    }
+    sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
+    renderStatPages(); showStatPages();
     var CF=['classic','sunburst','ball','modern','flip','digital','led'], CS=['square','rounded','circle','arch','hex'];
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; });
     sel('.clockShape',CS.indexOf(d.clockShape)>=0?d.clockShape:'square',function(v){ d.clockShape=v; });
