@@ -3007,8 +3007,11 @@
     if(NP_RAW!=='cycle'||!current||!current.title||el.stage.classList.contains('hidden-hard')) return;
     if(resolveNP('cycle',current)!==NP_EFF) applyArt(current);
   },1000);
+  // Profile time zone (Settings > General > Time Zone); '' = this device's own clock.
+  var CLOCK_TZ='';
+  function clockNow(){ var n=new Date(); if(!CLOCK_TZ) return n; try{ return new Date(n.toLocaleString('en-US',{timeZone:CLOCK_TZ})); }catch(e){ return n; } }
   function tickClock(){
-    var d=new Date(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
+    var d=clockNow(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
     var ap=h>=12?'PM':'AM',h12=h%12;if(h12===0)h12=12;
     if(el.digital)el.digital.textContent=h12+':'+(m<10?'0':'')+m+' '+ap;
     var sa=s*6, ma=m*6+s*0.1, ha=(h%12)*30+m*0.5;
@@ -3066,7 +3069,7 @@
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
   window.NPChimePreview=function(tier,ctx,sound){
-    var d=new Date(), pos=tier==='quarter-to'?9:3; if(tier==='quarter-to') tier='quarter';
+    var d=clockNow(), pos=tier==='quarter-to'?9:3; if(tier==='quarter-to') tier='quarter';
     fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:pos,sound:sound!==false,anim:true,ctx:ctx});
   };
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
@@ -3200,6 +3203,7 @@
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
         PLAYERS=((mine&&mine.players)||[]).slice();
+        CLOCK_TZ=(mine&&mine.tz)||'';
         LAST_D=(mine&&mine.display)||(c&&c.display)||null; applyDisplay(effD());
       }).catch(function(){ applyDisplay(null); });
   }

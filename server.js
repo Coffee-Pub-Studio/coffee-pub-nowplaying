@@ -254,6 +254,9 @@ function normalizeConfig(raw) {
         label: String(w.label || ''),
         unit: w.unit === 'celsius' ? 'celsius' : 'fahrenheit',
       },
+      // Profile time zone (Settings > General): '' = automatic (the weather location's zone, else the device's own).
+      // The clock shows it, and a Pi showing this profile sets its system clock to it.
+      tz: validTz(u.tz) ? u.tz : '',
       // Per-profile display settings. Migrate old global display onto users that lack their own.
       display: normalizeDisplay(u.display || (raw && raw.display)),
     });
@@ -648,8 +651,20 @@ const KIOSK_DIR = path.join(__dirname, 'kiosk'), AGENT_FILES = ['np-agent.sh', '
 let AGENT_HASH = '';
 try { AGENT_HASH = sha256(AGENT_FILES.map((f) => fs.readFileSync(path.join(KIOSK_DIR, f), 'utf8')).join('\n')).slice(0, 16); } catch (e) { /* no kiosk dir */ }
 function validTz(z) { if (typeof z !== 'string' || !/^[A-Za-z][\w+-]*(\/[\w+-]+){0,2}$/.test(z)) return false; try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (e) { return false; } }
-// Time zone a Pi should use: the one set on its display in Settings, else the time zone of the shown profile's weather location.
-function displayTz(d) { if (d.tz) return d.tz; const r = d.user && runtime.get(d.user); return (r && r.weather && r.weather.tz) || ''; }
+// Time zone a Pi should use: the shown profile's time zone (Settings > General), else the time zone of the profile's
+// weather location.
+function displayTz(d) { const u = d.user && cfgUser(d.user); if (u && u.tz) return u.tz; const r = d.user && runtime.get(d.user); return (r && r.weather && r.weather.tz) || ''; }
+// Time zones used to be set per display. Move each onto its profile (if the profile has none yet) and drop it.
+function migrateDisplayTz() {
+  let cfg = false;
+  for (const d of displays.values()) {
+    if (!d.tz) continue;
+    const u = d.user && cfgUser(d.user);
+    if (u && !u.tz) { u.tz = d.tz; cfg = true; console.log(`[nowplaying] time zone ${d.tz} moved from display ${d.id} to profile ${u.id}`); }
+    d.tz = ''; displaysDirty = true;
+  }
+  if (cfg) saveConfig();
+}
 const agents = new Map(); // serial -> { serial, hash, status, lastSeen, pending, pendingAt, lastCmd, lastCmdAt }
 let agentsDirty = false;
 function agentsPath() { return DATA_DIR ? path.join(DATA_DIR, 'agents.json') : ''; }
@@ -682,7 +697,7 @@ function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, tz: d.tz || '', autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -915,7 +930,7 @@ function servePage(res, file) {
 // What the display page needs and nothing more: no Plex usernames, account ids or home location.
 function displayConfig() {
   return {
-    users: config.users.map((u) => ({ id: u.id, label: u.label, display: u.display || defaultDisplay(),
+    users: config.users.map((u) => ({ id: u.id, label: u.label, tz: u.tz || '', display: u.display || defaultDisplay(),
       players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.name })) })),
     defaultUserId: config.defaultUserId,
     display: config.display,
@@ -935,6 +950,7 @@ function publicConfig(sess) {
       }),
       hasAccount: !!u.accountId, accountId: u.accountId || '',
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
+      tz: u.tz || '', autoTz: ((runtime.get(u.id) || {}).weather || {}).tz || '',
       display: u.display || defaultDisplay(),
     })),
     defaultUserId: config.defaultUserId,
@@ -1083,7 +1099,7 @@ function applyConfigEdit(sess, incoming) {
   if (!mine || !inc) throw new Error('nothing to save');
   const next = JSON.parse(JSON.stringify(config));
   const nu = next.users.find((u) => u.id === sess.user);
-  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.display = inc.display; nu.players = mergePlayers(nu.players, inc.players);
+  nu.label = inc.label; nu.playerName = inc.playerName; nu.weather = inc.weather; nu.tz = inc.tz; nu.display = inc.display; nu.players = mergePlayers(nu.players, inc.players);
   return normalizeConfig(next);
 }
 
@@ -1262,7 +1278,6 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
         if (b.lite !== undefined) { d.lite = b.lite === true || b.lite === false ? b.lite : null; audit(`display ${d.id} lite set to ${d.lite} by ${s.user}`); }
-        if (typeof b.tz === 'string') { if (b.tz && !validTz(b.tz)) return json(res, { ok: false, error: 'Unknown time zone' }, 400); d.tz = b.tz; audit(`display ${d.id} time zone set to ${b.tz || '(automatic)'} by ${s.user}`); }
         if (b.assigned !== undefined) {
           const want = b.assigned === null ? null : String(b.assigned);
           if (want && !cfgUser(want)) return json(res, { ok: false, error: 'Unknown profile' }, 400);
@@ -1367,6 +1382,7 @@ loadSessionKey();
 loadConfig();
 loadStatsCache();
 loadDisplays();
+migrateDisplayTz();
 loadAgents();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);
 else console.log(`[nowplaying] admin sign-in enabled (username "${ADMIN_USER}", ADMIN_PASSWORD set)`);

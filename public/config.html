@@ -256,6 +256,11 @@ adb install -r NowPlayingTV.apk</code></pre>
         </div>
         <div class="muted wcurrent" style="margin-top:8px"></div>
       </div>
+      <div class="sh">Time Zone</div>
+      <div class="row"><div class="f" style="flex:0 1 340px">
+        <select class="ptz"></select>
+      </div></div>
+      <div class="dim" style="margin-top:6px">The clock shows this time zone, and a Raspberry Pi showing this profile sets its own clock to it.</div>
     </div>
   </section>
 
@@ -779,7 +784,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -847,6 +852,12 @@ adb install -r NowPlayingTV.apk</code></pre>
     updateWCurrent(node,u);
     $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; });
     $('.wunit',node).addEventListener('change',function(e){ w.unit=e.target.value; });
+    // time zone (General): '' = automatic
+    (function(){ var tzs=$('.ptz',node), zl=[]; try{ zl=Intl.supportedValuesOf('timeZone'); }catch(e){}
+      if(u.tz&&zl.indexOf(u.tz)<0) zl.unshift(u.tz);
+      [['','Automatic'+(u.autoTz?' ('+u.autoTz.replace(/_/g,' ')+', from the weather location)':' (the weather location\u2019s, else each device\u2019s own)')]].concat(zl.map(function(z){ return [z,z.replace(/_/g,' ')]; }))
+        .forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; tzs.appendChild(op); });
+      tzs.value=u.tz||''; tzs.addEventListener('change',function(){ u.tz=tzs.value; }); })();
     $('.wsearchbtn',node).addEventListener('click',function(){ doGeo(node,u); });
     $('.wsearch',node).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();doGeo(node,u);} });
 
@@ -1112,7 +1123,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     return {
       users: keep.map(function(u){
         return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow}; }), accountId:u.accountId||null,
-                 weather:u.weather||{enabled:false}, display:u.display||Object.assign({},DEF_DISPLAY) };
+                 weather:u.weather||{enabled:false}, tz:u.tz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
     };
@@ -1174,18 +1185,14 @@ adb install -r NowPlayingTV.apk</code></pre>
         var pi=x.pi, st=pi.status||{}, pon=d.now-pi.lastSeen<60000, pb=document.createElement('div');
         pb.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)';
         pb.innerHTML='<div class="muted pst"></div><div class="dim ploc" style="margin-top:4px"></div>'+
-          '<div class="row" style="margin-top:8px"><div class="f" style="flex:0 1 340px"><label class="lbl">Time zone</label><select class="ptz"></select></div></div>'+
+          '<div class="dim pitz" style="margin-top:8px"></div>'+
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" data-c="reload">Reload display</button><button class="btn ghost" type="button" data-c="reboot">Reboot</button><button class="btn ghost" type="button" data-c="shutdown">Shut down</button><button class="btn danger" type="button" data-c="wifi-setup">Wi-Fi setup mode</button></div>';
         var conn={wifi:'Wi-Fi'+(st.ssid?' '+st.ssid:'')+(st.signal!=null?' ('+st.signal+'%)':''),ethernet:'Ethernet',hotspot:'Setup hotspot is open',offline:'Offline'}[st.mode]||'?';
         var pw=st.throttled==null?'':(st.throttled==='0x0'?'power OK':'under-voltage seen ('+st.throttled+')');
         pb.querySelector('.pst').textContent='Pi '+(pon?'online':'helper last seen '+ago(d.now-pi.lastSeen))+' \u00b7 '+conn+(st.temp!=null?' \u00b7 '+st.temp+'\u00b0C':'')+(pw?' \u00b7 '+pw:'')+(st.uptime!=null?' \u00b7 up '+(st.uptime/3600).toFixed(1)+' h':'')+(st.tz?' \u00b7 '+st.tz:'')+(pi.pending?' \u00b7 sending '+pi.pending+'\u2026':'');
         if(st.ip&&st.localCode){ var lk='http://'+st.ip+'/np/'; pb.querySelector('.ploc').innerHTML='Local page (same network): <a target="_blank" rel="noopener" style="color:var(--accent)"></a> \u00b7 code <b style="color:var(--fg);letter-spacing:.08em"></b>';
           pb.querySelector('.ploc a').href=lk; pb.querySelector('.ploc a').textContent=lk; pb.querySelector('.ploc b').textContent=st.localCode; }
-        var tzs=pb.querySelector('.ptz'), zl=[]; try{ zl=Intl.supportedValuesOf('timeZone'); }catch(e){}
-        if(x.tz&&zl.indexOf(x.tz)<0) zl.unshift(x.tz);
-        [['','Automatic'+(x.autoTz?' ('+x.autoTz+', from the profile\u2019s weather location)':' (set a weather location on the profile, or pick one)')]].concat(zl.map(function(z){ return [z,z.replace(/_/g,' ')]; })).forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; tzs.appendChild(e); });
-        tzs.value=x.tz||'';
-        tzs.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,tz:tzs.value},'Time zone saved. The Pi switches within 15 seconds and its display restarts once.'); });
+        pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s General > Time Zone)';
         pb.querySelectorAll('button[data-c]').forEach(function(bt){ bt.addEventListener('click',function(){
           var c=bt.getAttribute('data-c');
           if(c==='reboot'&&!confirm('Reboot this Pi? It is back in about a minute.')) return;
