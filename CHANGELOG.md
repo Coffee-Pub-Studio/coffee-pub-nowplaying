@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Spotify as a music source. The admin pastes a Spotify app's keys under
+  Settings > Spotify (with the Redirect URI to register shown there), and each
+  person connects their own Spotify account under Players. Their Spotify devices
+  appear in the player list next to the Plex players and follow the same ticks
+  and order (playing beats paused, then priority). Track, artist, album, year,
+  progress and album art come through to every Now Playing style, and
+  play/pause/skip on a display works for Premium accounts. Keys and tokens are
+  kept in `DATA_DIR/spotify.json`, never in the settings browsers can read.
+  Stats, album tiles and the mosaic still come from Plex only.
+
 ### Fixed
 - Settings > Displays no longer fills up with every browser tab that opened Now
   Playing. A new screen appears right away only if it's the Android TV app, a

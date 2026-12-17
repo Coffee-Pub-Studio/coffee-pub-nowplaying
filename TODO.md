@@ -19,6 +19,11 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - Uses the album year from Plex (`parentYear`/`year`); tracks with no year fall back to random
   - Not yet verified against real Plex data
 
+## Spotify
+- [x] Spotify sign-in per profile, Spotify devices in the player list, display + play/pause/skip (Premium)
+- [ ] Verify against a real Spotify app (Thomas to create the app and paste keys)
+- [ ] Count Spotify plays in stats / tiles / mosaic (own play log; Spotify only returns the last 50 plays)
+
 ## Lyrics
 - [x] Line-by-line timed lyrics beside the art (Plex / LRCLIB, admin-picked, off by default), per-display timing slider + remote nudges
 - [ ] Verify Plex Pass lyrics on the real server (lyrics stream shape is a best guess)
