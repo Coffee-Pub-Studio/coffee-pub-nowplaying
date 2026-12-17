@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Album Art Frame: four more frames, Wooden Frame (wood moulding + cream mat),
+  Record Crate (cover tilted in a crate with other sleeves behind), Shadow Box
+  (black frame with a brass lip, cover floating) and Polaroid (album title
+  handwritten underneath).
+
+### Added
 - Album Art Frame setting (Settings > Now Playing, next to Style; also in the
   remote overlay and `?artframe=`): Clean, or Frosted Glass, which sets the
   cover on a frosted plate like the clock's.

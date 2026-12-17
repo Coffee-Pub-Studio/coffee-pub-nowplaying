@@ -112,7 +112,7 @@ function normalizeDisplay(d) {
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
-    out.npArtFrame = ['clean', 'glass'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
+    out.npArtFrame = ['clean', 'glass', 'wood', 'crate', 'shadow', 'polaroid'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
