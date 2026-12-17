@@ -45,7 +45,7 @@ Replace the whole file with one line:
 https://nowplaying.coffeepub.live/?user=<id>&perf=light
 ```
 
-- `<id>` = the profile id for this frame (Settings → Person & Plex). Leave `?user=`
+- `<id>` = the profile id for this frame (Settings → Person & Plex → Account). Leave `?user=`
   out to show the default profile.
 - `perf=light` = Light performance mode: animated backgrounds hold a still frame. The Pi 3
   is the weakest display in the house, so start here. Settings > Displays can change the

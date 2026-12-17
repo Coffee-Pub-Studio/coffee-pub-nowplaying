@@ -26,9 +26,11 @@
   .navlink{display:block;color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;border-left:3px solid transparent;}
   .navlink:hover{background:var(--panel2);color:var(--fg);}
   .navlink.on{background:var(--panel2);color:var(--fg);border-left-color:var(--accent);}
-  .subnav{margin:2px 0 6px 14px;border-left:1px solid var(--line);}
-  .subnav a{display:block;color:var(--dim);text-decoration:none;font-size:13px;padding:4px 10px;}
-  .subnav a:hover{color:var(--fg);}
+  .navsub{font-size:12px;color:var(--dim);font-weight:700;padding:10px 10px 2px;}
+  .navgroup .navlink{padding:6px 10px 6px 18px;font-size:13.5px;}
+  .navgroup#navAdmin .navlink{padding:8px 10px;font-size:14px;}
+  .navlink.hide{display:none;}
+  .page > h2:first-child .grp{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:700;margin-bottom:2px;}
   .profpick{padding:0 4px 8px;}
   .profpick select{padding:8px 10px;font-size:14px;}
   .profpick .pbtns{display:flex;gap:6px;margin-top:6px;}
@@ -50,7 +52,8 @@
     .navgroup .links{display:flex;flex-wrap:wrap;gap:6px;}
     .navlink{border-left:0;border:1px solid var(--line);padding:6px 11px;font-size:13px;}
     .navlink.on{border-color:var(--accent);}
-    .subnav{display:none;}
+    .navsub{flex:0 0 100%;padding:6px 2px 0;}
+    .navgroup .navlink,.navgroup#navAdmin .navlink{padding:6px 11px;font-size:13px;}
     .profpick{display:flex;gap:6px;align-items:center;}
     .profpick .pbtns{margin-top:0;}
     .main{padding:18px 14px 120px;}
@@ -121,6 +124,7 @@
   <div class="navgroup" id="navAdmin" style="display:none">
     <div class="navh">Admin</div>
     <div class="links">
+      <a class="navlink" href="#profiles" data-page="profiles">Profiles &amp; links</a>
       <a class="navlink" href="#displays" data-page="displays">Displays</a>
       <a class="navlink" href="#lyrics" data-page="lyrics">Lyrics</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
@@ -137,10 +141,23 @@
       </div>
     </div>
     <div class="links">
-      <a class="navlink" href="#person" data-page="person">Person &amp; Plex</a>
-      <a class="navlink" href="#general" data-page="general">General</a>
-      <a class="navlink" href="#nowplaying" data-page="nowplaying">Now Playing</a>
-      <a class="navlink" href="#clock" data-page="clock">Clock &amp; Stats</a>
+      <div class="navsub">Person &amp; Plex</div>
+      <a class="navlink" href="#account" data-page="account">Account</a>
+      <a class="navlink" href="#players" data-page="players">Players</a>
+      <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
+      <div class="navsub">General</div>
+      <a class="navlink" href="#display" data-page="display">Display</a>
+      <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
+      <a class="navlink" href="#weather" data-page="weather">Weather</a>
+      <div class="navsub">Now Playing</div>
+      <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
+      <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
+      <a class="navlink" href="#np-style" data-page="np-style">Style</a>
+      <div class="navsub">Idle Mode</div>
+      <a class="navlink" href="#idle-bg" data-page="idle-bg">Background</a>
+      <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
+      <a class="navlink" href="#idle-clock" data-page="idle-clock">Clock</a>
+      <a class="navlink" href="#idle-stats" data-page="idle-stats">Stats</a>
     </div>
   </div>
 </nav>
@@ -180,6 +197,15 @@
           </select></div>
       </div>
       <div class="dim" style="margin-top:10px">Plex lyrics come with a Plex Pass. LRCLIB (lrclib.net) is a free database people contribute to. Lyrics only show on screens that are signed in here, paired for remote control, or named or given a profile in Displays below. Each display's lyrics timing is in Displays.</div>
+    </div>
+  </section>
+
+  <section class="sec page" id="profilesSec" data-page="profiles">
+    <h2>Profiles &amp; links</h2>
+    <div class="card">
+      <div class="muted">Every profile with its id and frame link. Open a link on a screen to show that profile, or give a display its profile under Displays. New profiles get their id when you save.</div>
+      <div id="profList" style="margin-top:6px"></div>
+      <div class="urlbar"><span class="dim" style="flex:0 0 auto">Android TV app</span><code id="profTv">/tv</code></div>
     </div>
   </section>
 
@@ -242,7 +268,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <summary>4. Pair the remote</summary>
         <ol class="steps">
           <li>On the TV press <b>Select</b> (the middle button) to bring up the remote overlay, then press <b>Play/Pause</b>.</li>
-          <li>The TV shows a 4-digit code. Here, under the profile's <b>Person &amp; Plex → Remote Control</b>, approve the request with the same code.</li>
+          <li>The TV shows a 4-digit code. Here, under the profile's <b>Person &amp; Plex → Remote Control</b> page, approve the request with the same code.</li>
           <li>From then on the TV remote can play, pause and skip on your Plex player.</li>
         </ol>
       </details>
@@ -267,9 +293,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 
 <template id="secTpl">
 <div class="sections">
-
-  <section class="sec page" data-page="person">
-    <h2>Person &amp; Plex</h2>
+  <section class="sec page" data-page="account">
+    <h2><span class="grp">Person &amp; Plex</span>Account</h2>
     <div class="card">
       <div class="row">
         <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="e.g. Dad" autocomplete="off"></div>
@@ -281,10 +306,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         </div>
       </div>
       <div class="acctList" style="display:none;margin-top:8px"></div>
-      <div class="sh">Players</div>
-      <div class="dim" style="margin-bottom:8px">The Plex apps this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
-      <div class="playerList"></div>
-      <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
+      <div class="sh">Sign-in</div>
       <div class="row pwrow" style="margin-top:12px">
         <input type="text" class="pwUser" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0">
         <div class="f pwcur" style="display:none"><label class="lbl">Current password</label><input type="password" class="pwCurrent" autocomplete="current-password"></div>
@@ -292,7 +314,21 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn pwbtn" type="button">Set password</button></div>
       </div>
       <div class="dim pwmsg" style="margin-top:4px"></div>
-      <div class="sh">Remote Control</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="players">
+    <h2><span class="grp">Person &amp; Plex</span>Players</h2>
+    <div class="card">
+      <div class="dim" style="margin-bottom:8px">The Plex apps this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
+      <div class="playerList"></div>
+      <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="remote">
+    <h2><span class="grp">Person &amp; Plex</span>Remote Control</h2>
+    <div class="card">
       <div class="dim" style="margin-bottom:8px">Displays that may send play, pause, next and previous to your Plex player. Press a playback button on a display (Select on the TV remote) and it shows a 4-digit code here to approve.</div>
       <div class="pairPending"></div>
       <div class="pairDevices"></div>
@@ -300,10 +336,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
-  <section class="sec page" data-page="general">
-    <h2>General</h2>
+  <section class="sec page" data-page="display">
+    <h2><span class="grp">General</span>Display</h2>
     <div class="card">
-      <div class="sh" style="margin-top:0;border-top:0;padding-top:0">Display</div>
       <div class="row">
         <div class="f">
           <label class="lbl">Layout</label>
@@ -335,7 +370,23 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="sh">Weather</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="timezone">
+    <h2><span class="grp">General</span>Time Zone</h2>
+    <div class="card">
+      <div class="row"><div class="f" style="flex:0 1 340px">
+        <select class="ptz"></select>
+      </div></div>
+      <div class="dim" style="margin-top:6px">The clock shows this time zone, and a Raspberry Pi showing this profile sets its own clock to it.</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="weather">
+    <h2><span class="grp">General</span>Weather</h2>
+    <div class="card">
+      <div class="dim" style="margin-bottom:10px">Where the clock's weather comes from. Turn it on or off for the clock under Idle Mode &gt; Clock.</div>
       <div class="wfields">
         <div class="row">
           <div class="f">
@@ -350,18 +401,12 @@ adb install -r NowPlayingTV.apk</code></pre>
         </div>
         <div class="muted wcurrent" style="margin-top:8px"></div>
       </div>
-      <div class="sh">Time Zone</div>
-      <div class="row"><div class="f" style="flex:0 1 340px">
-        <select class="ptz"></select>
-      </div></div>
-      <div class="dim" style="margin-top:6px">The clock shows this time zone, and a Raspberry Pi showing this profile sets its own clock to it.</div>
     </div>
   </section>
 
-  <section class="sec page" data-page="nowplaying">
-    <h2>Now Playing</h2>
+  <section class="sec page" data-page="np-bg">
+    <h2><span class="grp">Now Playing</span>Background</h2>
     <div class="card">
-      <div class="sh first">Background</div>
       <div class="row">
         <div class="f">
           <label class="lbl">Screen Background</label>
@@ -486,8 +531,12 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="sh">Presentation</div>
+  <section class="sec page" data-page="np-layout">
+    <h2><span class="grp">Now Playing</span>Layout</h2>
+    <div class="card">
       <div class="row">
         <div class="f">
           <label class="lbl">Now Playing View</label>
@@ -497,7 +546,28 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="details">Track Details Only</option>
           </select>
         </div>
+        <div class="f" style="flex:0 0 150px">
+          <label class="lbl">Track Details</label>
+          <select class="npInfoPanel">
+            <option value="none">No Panel</option>
+            <option value="glass">Frosted Glass</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 150px">
+          <label class="lbl">Lyrics</label>
+          <select class="npLyrics">
+            <option value="off">Off</option>
+            <option value="lines">On</option>
+          </select>
+        </div>
       </div>
+      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics).</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="np-style">
+    <h2><span class="grp">Now Playing</span>Style</h2>
+    <div class="card">
       <div class="row" style="margin-top:12px">
         <div class="f">
           <label class="lbl">Now Playing Style</label>
@@ -537,20 +607,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="polaroid">Polaroid</option>
           </select>
         </div>
-        <div class="f" style="flex:0 0 150px">
-          <label class="lbl">Track Details</label>
-          <select class="npInfoPanel">
-            <option value="none">No Panel</option>
-            <option value="glass">Frosted Glass</option>
-          </select>
-        </div>
-        <div class="f" style="flex:0 0 150px">
-          <label class="lbl">Lyrics</label>
-          <select class="npLyrics">
-            <option value="off">Off</option>
-            <option value="lines">On</option>
-          </select>
-        </div>
         <div class="f npCycleBox" style="flex:0 0 130px;display:none">
           <label class="lbl">Style Cycle</label>
           <input type="number" class="npCycle" min="10" max="3600" step="5" placeholder="sec">
@@ -567,10 +623,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
-  <section class="sec page" data-page="clock">
-    <h2>Clock &amp; Stats</h2>
+  <section class="sec page" data-page="idle-bg">
+    <h2><span class="grp">Idle Mode</span>Background</h2>
     <div class="card">
-      <div class="sh first">Background</div>
       <div class="row">
         <div class="f">
           <label class="lbl">Screen Background</label>
@@ -695,10 +750,15 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="sh">Presentation</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="idle-layout">
+    <h2><span class="grp">Idle Mode</span>Layout</h2>
+    <div class="card">
       <div class="row">
         <div class="f">
-          <label class="lbl">Clock &amp; Stats View</label>
+          <label class="lbl">Show on screen</label>
           <select class="ambientView">
             <option value="both">Clock and Stats</option>
             <option value="clock">Clock Only</option>
@@ -706,6 +766,15 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="none">None (Background Only)</option>
           </select>
         </div>
+      </div>
+      <div class="dim" style="margin-top:10px">What the idle screen shows when nothing is playing. The Clock and Stats pages only appear in the menu when they are part of it.</div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="idle-clock">
+    <h2><span class="grp">Idle Mode</span>Clock</h2>
+    <div class="card">
+      <div class="row">
         <div class="f">
           <label class="lbl">Clock Face</label>
           <select class="clockFace">
@@ -743,15 +812,6 @@ adb install -r NowPlayingTV.apk</code></pre>
           <div style="flex:0 0 auto"><button class="btn chimePreview" type="button">Preview</button></div>
         </div>
         <div class="dim" style="margin-top:6px">Each analogue face has its own chime: the big one on the hour, a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.</div>
-      </div>
-      <div class="statPagesBox" style="margin-top:12px">
-        <div class="row" style="margin-bottom:10px"><div class="f" style="flex:0 0 240px">
-          <label class="lbl">Top lists show</label>
-          <select class="statsTop"><option value="5">Top 5</option><option value="8">Top 8</option><option value="10">Top 10</option></select>
-        </div></div>
-        <label class="lbl">Stat Pages</label>
-        <div class="dim" style="margin-bottom:4px">Tick the pages to show and put them in the order they rotate. Pages with no data yet are skipped.</div>
-        <div class="statPages"></div>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f clockFillBox" style="flex:0 0 240px">
@@ -802,14 +862,31 @@ adb install -r NowPlayingTV.apk</code></pre>
           <input type="range" class="overlayOpacity" min="0" max="100" step="1">
         </div>
       </div>
-      <div class="row" style="margin-top:12px;align-items:flex-end">
-        <div class="f" style="flex:0 0 240px">
-          <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
-          <input type="number" class="statsRotate" min="0" max="120" step="1">
-        </div>
+      <div class="row" style="margin-top:12px">
         <div class="f" style="display:flex;flex-direction:column;gap:8px">
           <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label>
           <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock (location in General &gt; Weather)</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="idle-stats">
+    <h2><span class="grp">Idle Mode</span>Stats</h2>
+    <div class="card">
+      <div class="statPagesBox">
+        <div class="row" style="margin-bottom:10px"><div class="f" style="flex:0 0 240px">
+          <label class="lbl">Top lists show</label>
+          <select class="statsTop"><option value="5">Top 5</option><option value="8">Top 8</option><option value="10">Top 10</option></select>
+        </div></div>
+        <label class="lbl">Stat Pages</label>
+        <div class="dim" style="margin-bottom:4px">Tick the pages to show and put them in the order they rotate. Pages with no data yet are skipped.</div>
+        <div class="statPages"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f" style="flex:0 0 240px">
+          <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
+          <input type="number" class="statsRotate" min="0" max="120" step="1">
         </div>
       </div>
     </div>
@@ -907,34 +984,49 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#isDef').checked=!!u&&u===state.defaultRef;
     $('#frameurl').textContent=u&&(u.id||u.plexUsername||u.label)?frameUrl(u):'(save to generate link)';
     $('#profName').textContent=u?personName(u):'Profile';
+    renderProfiles();
+  }
+  // Admin > Profiles & links: every profile with its id and frame link
+  function renderProfiles(){
+    var box=$('#profList'); if(!box) return; box.innerHTML=''; $('#profTv').textContent=location.origin+'/tv';
+    state.users.forEach(function(x,i){
+      var r=document.createElement('div'); r.className='row'; r.style.cssText='align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px';
+      var nm=document.createElement('div'); nm.style.cssText='flex:0 0 170px;min-width:0';
+      var b=document.createElement('div'); b.style.fontWeight='700'; b.textContent=personName(x)+(x===state.defaultRef?' (default)':''); nm.appendChild(b);
+      var idl=document.createElement('div'); idl.className='dim'; idl.textContent=x.id?('id: '+x.id+(x.plexUsername?' \u00b7 Plex: '+x.plexUsername:'')):'not saved yet'; nm.appendChild(idl);
+      r.appendChild(nm);
+      var link=x.id?location.origin+'/?user='+encodeURIComponent(x.id):'';
+      var c=document.createElement('code'); c.style.cssText='flex:1 1 220px;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      c.textContent=link||'(save to generate link)'; r.appendChild(c);
+      var btns=document.createElement('div'); btns.style.cssText='display:flex;gap:6px;flex:0 0 auto';
+      function mk(t,fn){ var e=document.createElement('button'); e.type='button'; e.className='btn ghost'; e.textContent=t; e.addEventListener('click',fn); btns.appendChild(e); return e; }
+      if(link){
+        mk('Copy',function(){ if(navigator.clipboard) navigator.clipboard.writeText(link); setStatus('Link copied','ok'); });
+        mk('Open',function(){ window.open(link,'_blank'); });
+      }
+      mk('Edit',function(){ state.sel=i; render(); history.replaceState(null,'','#account'); showPage('account',true); });
+      r.appendChild(btns); box.appendChild(r);
+    });
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['displays','lyrics','tvapp'], PROFILE_PAGES=['person','general','nowplaying','clock'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','tvapp'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats'];
+  var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
+  // Idle Mode > Clock / Stats only when the idle layout shows them
+  function idleShows(p){ var u=cur(), v=(u&&u.display&&u.display.ambientView)||'both'; if(p==='idle-clock') return v==='both'||v==='clock'; if(p==='idle-stats') return v==='both'||v==='stats'; return true; }
+  function updateIdleNav(){ ['idle-clock','idle-stats'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
   var PAGE=null;
-  function pageOk(p){ return PROFILE_PAGES.indexOf(p)>=0 || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
+  function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
-    if(!pageOk(p)){ var last=''; try{ last=localStorage.getItem('np-settings-page')||''; }catch(e){} p=pageOk(last)?last:(ME.role==='admin'?'displays':'person'); }
+    if(OLD_PAGES[p]) p=OLD_PAGES[p];
+    updateIdleNav();
+    if(!pageOk(p) && /^idle-/.test(p||'')) p='idle-layout';
+    if(!pageOk(p)){ var last=''; try{ last=localStorage.getItem('np-settings-page')||''; }catch(e){} last=OLD_PAGES[last]||last; p=pageOk(last)?last:(ME.role==='admin'?'displays':'account'); }
     PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){}
     var isProf=PROFILE_PAGES.indexOf(p)>=0;
     document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',e.getAttribute('data-page')===p); });
     $('#profHead').classList.toggle('on',isProf); $('#profNote').classList.toggle('on',isProf);
-    document.querySelectorAll('.subnav').forEach(function(e){ e.remove(); });
-    document.querySelectorAll('.navlink').forEach(function(a){
-      var on=a.getAttribute('data-page')===p; a.classList.toggle('on',on);
-      if(!on) return;
-      // Sub-links to this page's sub-headings
-      var pg=document.querySelector('.page.on'), hs=pg?pg.querySelectorAll('.sh'):[];
-      if(hs.length<2) return;
-      var sub=document.createElement('div'); sub.className='subnav';
-      Array.prototype.forEach.call(hs,function(h){
-        if(h.offsetParent===null) return;
-        var l=document.createElement('a'); l.href='#'+p; l.textContent=h.textContent;
-        l.addEventListener('click',function(ev){ ev.preventDefault(); h.scrollIntoView({behavior:'smooth',block:'start'}); });
-        sub.appendChild(l);
-      });
-      a.insertAdjacentElement('afterend',sub);
-    });
+    document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     if(scroll) window.scrollTo(0,0);
   }
   document.querySelectorAll('.navlink').forEach(function(a){
@@ -1110,7 +1202,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
-    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='none')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats'||v==='none')?v:'both'; showStatPages(); });
+    sel('.ambientView',(d.ambientView==='clock'||d.ambientView==='stats'||d.ambientView==='none')?d.ambientView:'both',function(v){ d.ambientView=(v==='clock'||v==='stats'||v==='none')?v:'both'; showStatPages(); updateIdleNav(); });
     // Stat pages: enable + rotation order (shown when the view includes stats)
     var STAT_NAMES={artists:'Top Artists',totals:'By the Numbers',tracks:'Top Tracks',activity:'When You Listen',albums:'Top Albums'};
     (function(){ var have={}, out=[]; (Array.isArray(d.statPages)?d.statPages:[]).forEach(function(x){ if(x&&STAT_NAMES[x.id]&&!have[x.id]){ have[x.id]=1; out.push({id:x.id,on:x.on!==false}); } });
