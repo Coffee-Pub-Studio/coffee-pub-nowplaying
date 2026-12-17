@@ -657,6 +657,9 @@
   /* One place for global status (Paused, Last played, connection problems): the top gutter, on every screen. */
   /* Lite mode (?lite=1): lighter effects for low-power devices (e.g. Pi 2/3). */
   .lite #backdrop { filter: blur(16px) saturate(1.2) brightness(0.48); transition: opacity 0.4s ease; }
+  /* Light mode (display.perf = light): backgrounds hold still. The scene engine, ambients, patterns and the Christmas
+     scenes draw one frame; this stops their CSS motion (hanging ornaments, swaying, twinkles). */
+  html.light #xmas *, html.light #npscene *, html.light #patbg * { animation: none !important; transition: none !important; }
   .lite #backdrop.ambient { filter: blur(18px) saturate(1.15) brightness(0.6); }
   .lite #wave .bar { transition: none; }
 
@@ -739,13 +742,20 @@
   var _qp = new URLSearchParams(location.search);
   var GRACE_FROM_URL = _qp.has('grace');
   var PAUSE_GRACE_MS = GRACE_FROM_URL ? parseInt(_qp.get('grace'), 10) : 20000;
-  // Lite mode for low-power displays (e.g. Raspberry Pi 2/3): lighter blur and a
-  // slower progress tick. Set in /config (display.lite); ?lite=1 overrides for testing.
-  var LITE_FROM_URL = _qp.has('lite');
-  var LITE = LITE_FROM_URL && _qp.get('lite') !== '0';
-  // Settings > Displays can force lite mode on or off for this display; that wins over the link and the profile.
-  try{ var _dl=localStorage.getItem('np-lite'); if(_dl==='1'||_dl==='0'){ LITE_FROM_URL=true; LITE=_dl==='1'; } }catch(e){}
-  if (LITE) document.documentElement.classList.add('lite');
+  // Performance mode (display.perf): full | balanced | light. Balanced (LITE, the old "Lite mode") has fewer particles,
+  // lower frame rates, no glass blur and a slower progress tick. Light (LIGHT) is balanced plus still backgrounds:
+  // animated scenes, ambients and patterns draw one frame and stop, tiles change slowly. ?perf= (or the old ?lite=1,
+  // which means balanced) overrides the profile; Settings > Displays can set it per display, which wins over both.
+  var PERF_MODES=['full','balanced','light'];
+  var PERF_FROM_URL = PERF_MODES.indexOf(_qp.get('perf'))>=0 || _qp.has('lite');
+  var PERF = PERF_MODES.indexOf(_qp.get('perf'))>=0 ? _qp.get('perf') : (_qp.has('lite') && _qp.get('lite')!=='0' ? 'balanced' : 'full');
+  try{ var _dp=localStorage.getItem('np-perf'), _dl=localStorage.getItem('np-lite');
+    if(!_dp&&(_dl==='1'||_dl==='0')){ _dp=_dl==='1'?'balanced':'full'; localStorage.setItem('np-perf',_dp); }
+    if(_dl!=null) localStorage.removeItem('np-lite');
+    if(PERF_MODES.indexOf(_dp)>=0){ PERF_FROM_URL=true; PERF=_dp; } }catch(e){}
+  var LITE = PERF!=='full', LIGHT = PERF==='light';
+  document.documentElement.classList.toggle('lite', LITE);
+  document.documentElement.classList.toggle('light', LIGHT);
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
   // Profile picked from the remote overlay is remembered on this display and wins over ?user= (pick the URL's profile again to go back).
@@ -818,7 +828,16 @@
 
   function fmt(ms) { if (!ms || ms < 0) ms = 0; var s = Math.floor(ms/1000), m = Math.floor(s/60); s %= 60; return m + ':' + (s<10?'0':'') + s; }
   function sameTrack(a, b) { return a && b && a.title===b.title && a.artist===b.artist && a.album===b.album; }
-  function artUrl(t) { return '/art?path=' + encodeURIComponent(t); }
+  // Album art comes from the server scaled down to what the screen shows (Plex's own images can be 3000px across, slow
+  // to decode and heavy on a 1 GB Pi). size: 'big' (the cover, record faces), 'small' (tiles, mosaic, lists) or 'bg'
+  // (the blurred backdrop, which only needs a tiny copy). Sizes snap to steps so the browser cache keeps working.
+  function artPx(size){
+    if(size==='bg') return 240;
+    if(size==='small') return LIGHT?300:400;
+    var v=Math.min(window.innerWidth,window.innerHeight)*(LIGHT?1:Math.min(2,window.devicePixelRatio||1))*(LIGHT?0.7:0.9);
+    return Math.max(400,Math.min(1600,Math.round(v/200)*200));
+  }
+  function artUrl(t,size) { return '/art?path=' + encodeURIComponent(t) + '&w=' + artPx(size); }
 
   // ---- generated "no album art" placeholder (monogram | vinyl) ----
   function monoInitials(name){
@@ -1640,7 +1659,7 @@
     spinApply();
   }
   function setBackdrop(thumb, ambient, artist, album) {
-    if (thumb) { el.backdrop.style.backgroundImage = 'url("' + artUrl(thumb) + '")'; el.backdrop.classList.add('show'); }
+    if (thumb) { el.backdrop.style.backgroundImage = 'url("' + artUrl(thumb,'bg') + '")'; el.backdrop.classList.add('show'); }
     else if (artist || album) { el.backdrop.style.backgroundImage = artGradientCss(artist, album); el.backdrop.classList.add('show'); }
     else { el.backdrop.classList.remove('show'); }
     el.backdrop.classList.toggle('ambient', !!ambient);
@@ -1694,7 +1713,7 @@
     var d=document.createElement('span'); d.className='th'+(kind==='track'?' sq':'');
     var nm1=kind==='track'?x.artist:x.name, nm2=kind==='track'?x.title:'';
     function ph(){ d.textContent=monoInitials(nm1||nm2); d.style.background=artGradientCss(nm1,nm2); }
-    if(x.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(x.thumb); d.appendChild(im); }
+    if(x.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(x.thumb,'small'); d.appendChild(im); }
     else ph();
     return d;
   }
@@ -1745,7 +1764,7 @@
       var fs=Math.max(12,Math.min(38,Math.sqrt(o.w*o.h)/11));
       var tin=document.createElement('div'); tin.className='tin';
       function ph(){ tin.style.background=artGradientCss(kind==='artist'?a.name:(a.artist||nmTxt),kind==='artist'?'':nmTxt); if(o.h>=H*0.28&&Math.min(o.w,o.h)>90){ tin.style.alignItems='flex-start'; tin.style.paddingTop=(o.h*0.14)+'px'; } if(o.h>=H*0.28&&Math.min(o.w,o.h)>90) tin.insertBefore(document.createTextNode(monoInitials(kind==='artist'?a.name:(a.artist||nmTxt))),tin.firstChild); tin.style.fontSize=(Math.min(o.w,o.h)*0.3)+'px'; }
-      if(a.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(a.thumb); tin.appendChild(im); } else ph();
+      if(a.thumb){ var im=new Image(); im.alt=''; im.onerror=function(){ if(im.parentNode) im.parentNode.removeChild(im); ph(); }; im.src=artUrl(a.thumb,'small'); tin.appendChild(im); } else ph();
       var sh=document.createElement('div'); sh.className='sh'; tin.appendChild(sh);
       var rk=document.createElement('span'); rk.className='rkb'; rk.textContent=o.e.i+1; tin.appendChild(rk);
       var lb=document.createElement('div'); lb.className='lb';
@@ -2243,7 +2262,7 @@
       var e=document.createElement('div'); e.className='stile';
       e.style.width=(SAVER.cw-4)+'px'; e.style.height=(SAVER.ch-4)+'px';
       var t=SAVER.list.length?SAVER.list[i%SAVER.list.length]:null;
-      if(t) e.style.backgroundImage="url('"+artUrl(t)+"')"; else e.classList.add('empty');
+      if(t) e.style.backgroundImage="url('"+artUrl(t,'small')+"')"; else e.classList.add('empty');
       host.appendChild(e); SAVER.els.push(e); SAVER.pos.push(i);
       saverPlace(i);
     }
@@ -2254,7 +2273,7 @@
     if(SAVER.mode==='mosaic') return;   // the mosaic flips the new albums in one at a time
     SAVER.els.forEach(function(e,i){
       var t=list[i%list.length]; if(!t) return;
-      var url=artUrl(t), im=new Image();
+      var url=artUrl(t,'small'), im=new Image();
       im.onload=function(){
         var x=document.createElement('div'); x.className='sxf'; x.style.backgroundImage="url('"+url+"')"; x.style.transitionDelay=((i%6)*150)+'ms';
         e.appendChild(x); void x.offsetWidth; x.style.opacity='1';
@@ -2307,7 +2326,7 @@
     else if(on){
       if(!TILE_LISTS[k].length) TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
       saverBuild(TILE_LISTS[k]);
-      SAVER.timer=setInterval(saverStep, LITE?Math.max(5000,TILE_SPEED_MS[TILE_CFG[k].speed]||2600):(TILE_SPEED_MS[TILE_CFG[k].speed]||2600));
+      SAVER.timer=setInterval(saverStep, LIGHT?15000:LITE?Math.max(5000,TILE_SPEED_MS[TILE_CFG[k].speed]||2600):(TILE_SPEED_MS[TILE_CFG[k].speed]||2600));
       SAVER.speed=TILE_CFG[k].speed;
     }
     else { if(host) host.innerHTML=''; SAVER.els=[]; MOS.cells=[]; }
@@ -2327,7 +2346,7 @@
   function mosSet(cell,u,anim){
     if(cell.url){ MOS.shown[cell.url]=Math.max(0,(MOS.shown[cell.url]||1)-1); }
     cell.url=u; MOS.shown[u]=(MOS.shown[u]||0)+1;
-    var f=document.createElement('div'); f.className='mface'+(anim?' in':''); f.style.backgroundImage="url('"+artUrl(u)+"')";
+    var f=document.createElement('div'); f.className='mface'+(anim?' in':''); f.style.backgroundImage="url('"+artUrl(u,'small')+"')";
     var old=cell.el.querySelectorAll('.mface');
     for(var i=0;i<old.length;i++){ var o=old[i]; if(anim){ o.classList.add('out'); (function(o){ setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },1300); })(o); } else o.parentNode.removeChild(o); }
     cell.el.appendChild(f);
@@ -2353,7 +2372,7 @@
   function mosStep(){
     MOS.timer=0;
     if(!SAVER.on||SAVER.mode!=='mosaic'||!MOS.cells.length) return;
-    var swap=MOS_SWAP_MS[TILE_CFG[SAVER.key]?TILE_CFG[SAVER.key].speed:'normal']||3200; if(LITE) swap=Math.max(5000,swap);
+    var swap=MOS_SWAP_MS[TILE_CFG[SAVER.key]?TILE_CFG[SAVER.key].speed:'normal']||3200; if(LITE) swap=Math.max(LIGHT?15000:5000,swap);
     var showing=document.documentElement.classList.contains('show-saver')&&!document.hidden;
     if(showing&&SAVER.list.length){
       if(MOS.order.length){ var c=MOS.cells[MOS.order.shift()]; mosSet(c,mosPick(),true); }
@@ -3112,6 +3131,11 @@
     XMAS.raf=requestAnimationFrame(xmasFrame);
     if(ts-XMAS.last<1000/(LITE?18:30)-2) return;
     var dt=XMAS.last?Math.min(0.1,(ts-XMAS.last)/1000):0; XMAS.last=ts;
+    if(LIGHT){ // Light mode: run a few seconds in one go (so the snow is spread out), keep that frame and stop
+      cancelAnimationFrame(XMAS.raf); XMAS.raf=0;
+      for(var i=0;i<30;i++) xmasDraw(20+i*0.2,0.2);
+      return;
+    }
     xmasDraw(ts/1000,dt);
   }
   function xmasSetup(k,scene){
@@ -3120,7 +3144,7 @@
     XMAS.on=true; XMAS.key=k; XMAS.snow=XMAS_CFG[k].snow; XMAS.extras=XMAS_CFG[k].extras; XMAS.santaEvery=XMAS_CFG[k].santa;
     if(changed||!XMAS.host||XMAS.W!==window.innerWidth||XMAS.H!==window.innerHeight) xmasBuild(); else xmasFlakes();
     if(!XMAS.extras){ XMAS.puffs=[]; XMAS.embers=[]; XMAS.deers=[]; }
-    if(!XMAS.raf){ XMAS.last=0; XMAS.raf=requestAnimationFrame(xmasFrame); }
+    if(!XMAS.raf&&(!LIGHT||XMAS.stillFor!==XMAS.host)){ XMAS.stillFor=XMAS.host; XMAS.last=0; XMAS.raf=requestAnimationFrame(xmasFrame); }
   }
   var XMAS_RS=0;
   window.addEventListener('resize',function(){ if(!XMAS.on) return; clearTimeout(XMAS_RS); XMAS_RS=setTimeout(function(){ if(XMAS.on){ XMAS.host=null; xmasSetup(XMAS.key,XMAS.scene); } },300); });
@@ -3161,8 +3185,8 @@
     var want=(bg==='tiles'||bg==='mosaic')?(onAm?'am':'np'):'', wmode=bg==='mosaic'?'mosaic':'tiles';
     if(want!==SAVER.key||(want&&(SAVER.speed!==TILE_CFG[want].speed||SAVER.mode!==wmode))) saverSetup(want,wmode);
     xmasSetup(isScene?(onAm?'am':'np'):'',bg);
-    if(window.NPPatterns){ var pk=onAm?'am':'np'; NPPatterns.setup(isPat(bg)?bg:'',{speed:PAT_CFG[pk].speed,dir:PAT_CFG[pk].dir,lite:LITE}); }
-    if(window.NPScene) NPScene.setup(isPack(bg)?(onAm?'am':'np'):'',bg,{lite:LITE,d:(typeof effD==='function'?effD():{})});
+    if(window.NPPatterns){ var pk=onAm?'am':'np'; NPPatterns.setup(isPat(bg)?bg:'',{speed:LIGHT?'still':PAT_CFG[pk].speed,dir:PAT_CFG[pk].dir,lite:LITE}); }
+    if(window.NPScene) NPScene.setup(isPack(bg)?(onAm?'am':'np'):'',bg,{lite:LITE,still:LIGHT,d:(typeof effD==='function'?effD():{})});
   }
   function setFace(f){
     if(FACES.indexOf(f)<0) f='classic';
@@ -3269,7 +3293,7 @@
     var cells=el.mosaic.children;
     for(var i=0;i<TILES;i++){ (function(c,tr,i){
       if(!tr){ return; }
-      var url=artUrl(tr), im=new Image();
+      var url=artUrl(tr,TILES===1?'big':'small'), im=new Image();
       im.onload=function(){
         var x=document.createElement('div'); x.className='xf'; x.style.backgroundImage="url('"+url+"')";
         x.style.transitionDelay=((i%7)*120)+'ms';
@@ -3287,7 +3311,7 @@
     el.mosaic.innerHTML='';
     for(var i=0;i<TILES;i++){
       var c=document.createElement('div'); var t=list&&list[i];
-      if(t){ c.className='mcell'; c.style.backgroundImage="url('"+artUrl(t)+"')"; }
+      if(t){ c.className='mcell'; c.style.backgroundImage="url('"+artUrl(t,TILES===1?'big':'small')+"')"; }
       else { c.className='mcell empty'; }
       el.mosaic.appendChild(c);
     }
@@ -3372,10 +3396,12 @@
     document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
-    // Lite mode — config-driven; toggle the class and reset tick rates if it changed.
-    if(!LITE_FROM_URL){
-      var nl=!!d.lite;
-      if(nl!==LITE){ LITE=nl; document.documentElement.classList.toggle('lite',LITE); if(typeof setupTickTimers==='function') setupTickTimers(); }
+    // Performance mode — config-driven; toggle the classes and reset tick rates if it changed.
+    if(!PERF_FROM_URL){
+      var np=PERF_MODES.indexOf(d.perf)>=0?d.perf:(d.lite?'balanced':'full');
+      if(np!==PERF){ PERF=np; LITE=PERF!=='full'; LIGHT=PERF==='light';
+        document.documentElement.classList.toggle('lite',LITE); document.documentElement.classList.toggle('light',LIGHT);
+        if(typeof setupTickTimers==='function') setupTickTimers(); }
     }
   }
   function loadDisplayConfig(){
@@ -3448,8 +3474,8 @@
         if((had||linkUser)!==want){ notice('Switching profile\u2026'); setTimeout(function(){ location.reload(); },600); return true; }
       }
     }
-    var wl=x.lite===true?'1':x.lite===false?'0':'', hl='';
-    try{ hl=localStorage.getItem('np-lite')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-lite',wl); else localStorage.removeItem('np-lite'); location.reload(); return true; } }catch(e){}
+    var wl=PERF_MODES.indexOf(x.perf)>=0?x.perf:'', hl='';
+    try{ hl=localStorage.getItem('np-perf')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-perf',wl); else localStorage.removeItem('np-perf'); location.reload(); return true; } }catch(e){}
     if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
     var idn=$('identify');
     if(x.identify){

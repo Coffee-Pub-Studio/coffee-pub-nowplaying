@@ -1,6 +1,6 @@
 #!/bin/bash
 # Now Playing Pi control: run as root (np-agent, or the /np/ page through sudo).
-#   np-ctl.sh status | reboot | shutdown | reload | wifi-setup | tz <Area/City> | log
+#   np-ctl.sh status | reboot | shutdown | reload | wifi-setup | tz <Area/City> | res <WxH> | log
 B=/boot/firmware
 clean() { printf '%s' "$1" | tr -d '"\\\000-\037' | cut -c1-64; }
 case "$1" in
@@ -18,8 +18,9 @@ case "$1" in
     os=$(. /etc/os-release 2>/dev/null; echo "$VERSION_CODENAME")
     url=$(head -n1 $B/fullpageos.txt 2>/dev/null)
     tz=$(timedatectl show -p Timezone --value 2>/dev/null)
-    printf '{"ssid":"%s","signal":"%s","ip":"%s","mode":"%s","temp":"%s","throttled":"%s","uptime":"%s","model":"%s","os":"%s","tz":"%s","url":"%s"}\n' \
-      "$(clean "$ssid")" "$(clean "$sig")" "$(clean "$ip")" "$mode" "$(clean "$temp")" "$(clean "$thr")" "$(clean "$up")" "$(clean "$model")" "$(clean "$os")" "$(clean "$tz")" "$(printf '%s' "$url" | tr -d '"\\\000-\037' | cut -c1-200)"
+    res=$(head -n1 $B/cmdline.txt 2>/dev/null | grep -o 'video=HDMI-A-1:[0-9]*x[0-9]*' | cut -d: -f2)
+    printf '{"ssid":"%s","signal":"%s","ip":"%s","mode":"%s","temp":"%s","throttled":"%s","uptime":"%s","model":"%s","os":"%s","tz":"%s","res":"%s","url":"%s"}\n' \
+      "$(clean "$ssid")" "$(clean "$sig")" "$(clean "$ip")" "$mode" "$(clean "$temp")" "$(clean "$thr")" "$(clean "$up")" "$(clean "$model")" "$(clean "$os")" "$(clean "$tz")" "$(clean "$res")" "$(printf '%s' "$url" | tr -d '"\\\000-\037' | cut -c1-200)"
     ;;
   reboot) logger -t np-ctl reboot; systemctl reboot ;;
   shutdown) logger -t np-ctl shutdown; systemctl poweroff ;;
@@ -39,6 +40,21 @@ case "$1" in
       [ "$(timedatectl show -p Timezone --value 2>/dev/null)" = "$2" ] && exit 0
       logger -t np-ctl "time zone $2"; timedatectl set-timezone "$2" && systemctl restart lightdm
     else echo "unknown time zone: $2" >&2; exit 1; fi
+    ;;
+  res)
+    # Screen resolution (Settings > Displays). The Pi's KMS driver takes it from cmdline.txt, so this edits the
+    # video= entry (keeping any rotate) and reboots. Tries a given resolution once, so a bad edit can't loop reboots.
+    case "$2" in 1920x1080|1600x900|1280x720) ;; *) echo "unsupported resolution: $2" >&2; exit 1 ;; esac
+    f=$B/cmdline.txt; line=$(head -n1 "$f"); [ -n "$line" ] || exit 1
+    cur=$(printf '%s' "$line" | grep -o 'video=HDMI-A-1:[0-9]*x[0-9]*' | cut -d: -f2)
+    [ "$cur" = "$2" ] && { rm -f /var/lib/np-res.try; exit 0; }
+    [ "$(cat /var/lib/np-res.try 2>/dev/null)" = "$2" ] && exit 0
+    echo "$2" > /var/lib/np-res.try
+    if [ -n "$cur" ]; then new=$(printf '%s' "$line" | sed -E "s#video=HDMI-A-1:[0-9]+x[0-9]+#video=HDMI-A-1:$2#")
+    else new="$line video=HDMI-A-1:$2@60D"; fi
+    printf '%s' "$new" | grep -q "video=HDMI-A-1:$2" || { echo "could not edit cmdline.txt" >&2; exit 1; }
+    cp -f "$f" "$f.bak" && printf '%s\n' "$new" > "$f.tmp" && mv -f "$f.tmp" "$f" && sync
+    logger -t np-ctl "resolution $cur -> $2, rebooting"; systemctl reboot
     ;;
   scan-cache)
     # The Pi 3's Wi-Fi chip can't scan while it is the NowPlaying-Setup hotspot, so Comitup's list came up empty.
@@ -76,5 +92,5 @@ PY
     fi
     ;;
   log) tail -n 40 $B/np-setup.log 2>/dev/null; echo; echo "saved Wi-Fi scan: $(grep -c '^BSS ' /var/lib/np-scan.txt 2>/dev/null || echo 0) networks"; journalctl -t np-agent -t np-ctl -n 20 --no-pager 2>/dev/null ;;
-  *) echo "usage: $0 status|reboot|shutdown|reload|wifi-setup|tz <zone>|scan-cache|fixups|log" >&2; exit 2 ;;
+  *) echo "usage: $0 status|reboot|shutdown|reload|wifi-setup|tz <zone>|res <WxH>|scan-cache|fixups|log" >&2; exit 2 ;;
 esac

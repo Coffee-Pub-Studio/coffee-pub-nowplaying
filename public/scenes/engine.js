@@ -1,6 +1,7 @@
 // Scene engine for backgrounds that live in their own files (see manifest.js).
 // index.html calls NPScene.setup(key, id, opts) from applyBg: key is 'np' or 'am' (which screen is up) or '' to stop,
-// id is the background, opts = {lite, d} where d is that profile's display settings.
+// id is the background, opts = {lite, still, d} where d is that profile's display settings. still (Light performance
+// mode) draws one frame and stops; own-DOM scenes get E.still and should do the same.
 // The scene file for an id (manifest "file", default the id) is loaded on first use and calls NPScene.register.
 //
 // Two shapes of scene:
@@ -104,12 +105,12 @@
     S.W = W; S.H = H; S.s = s; S.dpr = Math.min(window.devicePixelRatio || 1, S.opts.lite ? 1 : 1.5);
     return { W: W, H: H, s: s, VW: W / s, VH: H / s, port: W < H };
   }
-  function envFor(g) { return { id: S.id, key: S.key, d: S.opts.d || {}, lite: !!S.opts.lite, port: g.port, W: g.W, H: g.H, VW: g.VW, VH: g.VH, s: g.s }; }
+  function envFor(g) { return { id: S.id, key: S.key, d: S.opts.d || {}, lite: !!S.opts.lite, still: !!S.opts.still, port: g.port, W: g.W, H: g.H, VW: g.VW, VH: g.VH, s: g.s }; }
   function build() {
     teardown();
     var def = DEFS[S.id]; if (!def) return;
     var host = hostEl(), g = geometry();
-    S.built = { id: S.id, W: g.W, H: g.H, lite: !!S.opts.lite };
+    S.built = { id: S.id, W: g.W, H: g.H, lite: !!S.opts.lite, still: !!S.opts.still };
     if (typeof def !== 'function') {
       var box = document.createElement('div'); box.className = 'own'; host.appendChild(box);
       S.own = def; try { def.mount(box, envFor(g)); } catch (e) { console.error('[scene]', e); }
@@ -133,6 +134,14 @@
     if (ts - S.last < 1000 / (S.opts.lite ? 18 : 30) - 2) return;
     var dt = S.last ? Math.min(0.1, (ts - S.last) / 1000) : 0; S.last = ts;
     var t = ts / 1000, k = S.dpr * S.s, sc = S.inst;
+    if (S.opts.still) {
+      // Still (Light mode): run the scene's clock forward a few seconds in one go so falling things are spread
+      // out and anything that fades in has arrived, draw that one frame, and stop.
+      cancelAnimationFrame(S.raf); S.raf = 0;
+      [[S.cvB, sc.drawBack], [S.cvF, sc.draw]].forEach(function (p) { var c = p[0]; if (!c) return;
+        c.setTransform(k, 0, 0, k, 0, 0); for (var i = 0; i < 30; i++) { try { p[1](c, 20 + i * 0.2, 0.2, S.E); } catch (e) { return; } } });
+      t = 26; dt = 0.2;
+    }
     [[S.cvB, sc.drawBack], [S.cvF, sc.draw]].forEach(function (p) {
       var c = p[0]; if (!c) return;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height);
@@ -161,7 +170,7 @@
     S.on = true; S.key = key; S.id = id; S.opts = opts || {};
     load(id, function () {
       if (!S.on || S.id !== id) return;
-      var same = prev.id === id && prev.W === window.innerWidth && prev.H === window.innerHeight && prev.lite === !!S.opts.lite && (S.own || S.inst);
+      var same = prev.id === id && prev.W === window.innerWidth && prev.H === window.innerHeight && prev.lite === !!S.opts.lite && prev.still === !!S.opts.still && (S.own || S.inst);
       if (!same) return build();
       var g = geometry();
       if (S.own) { if (S.own.update) { try { S.own.update(envFor(g)); } catch (e) { console.error('[scene]', e); } } }
