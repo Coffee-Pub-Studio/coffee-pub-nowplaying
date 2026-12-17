@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Fireplace** background (Scenes): a fieldstone fireplace filling the screen,
+  with a crackling fire on iron dogs, glowing coals, rising sparks, the room's
+  light flickering with the fire, and candles on the mantel. Not seasonal, so it
+  works all year.
+
 ### Fixed
 
 - Clock Fill "Album Tiles" showed empty glass when the profile's Clock tiles was set to "None — no album art". That option is gone (Frosted Glass is the no-art fill); old "None" settings now get 3 x 3. The analogue dials are see-through over the tiles, so the covers show behind the hands on every face, also with the Circle shape.

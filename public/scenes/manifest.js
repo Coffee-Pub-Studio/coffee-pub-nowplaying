@@ -5,6 +5,7 @@
 (function (root) {
   var SCENES = [
     // { id: 'my-scene', label: 'My Scene', group: 'Holidays' },  // file defaults to the id; set file: 'x' to share one
+    { id: 'fireplace', label: 'Fireplace', group: 'Scenes' },
     // Holidays
     { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
     { id: 'birthday', label: 'Birthday', group: 'Holidays' },
