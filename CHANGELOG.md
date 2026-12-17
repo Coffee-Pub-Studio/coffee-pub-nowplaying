@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clock & Stats: Stat Pages list in Settings (shown when the view includes stats).
   Tick the pages to show and use the arrows to set the rotation order.
 - "Top lists show" setting: Top 5, 8 or 10. Top 5 is a big #1 with four tiles beside it.
+- Settings: an "Android TV app" section with a Download APK button, a short link
+  (`/tv`) for the Downloader app, and a step-by-step install guide (developer
+  options and unknown sources, Downloader or adb, entering the display address,
+  pairing the remote).
+- The "Build Android TV app" workflow now publishes each plain build to the
+  `android-tv` GitHub Release as `NowPlayingTV.apk`; the server's `/tv` link
+  redirects there (override with `TV_APK_URL`).
 
 ### Changed
 - The stats panel uses the same frosted glass as the clock plate.

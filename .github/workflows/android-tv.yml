@@ -1,6 +1,9 @@
 name: Build Android TV app
 
 # Builds the sideloadable APK in android-tv/ and attaches it to the run as an artifact.
+# Plain builds (no baked-in address) are also published to the "android-tv" GitHub Release as
+# NowPlayingTV.apk, so https://github.com/<repo>/releases/download/android-tv/NowPlayingTV.apk
+# (and the server's /tv short link) always serves the newest app.
 # Only runs when the app changes (or on demand).
 
 on:
@@ -12,6 +15,9 @@ on:
       default_url:
         description: 'Optional address to bake into the app (e.g. https://nowplaying.example.com/?user=dad)'
         required: false
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -32,3 +38,16 @@ jobs:
         with:
           name: NowPlayingTV-apk
           path: android-tv/app/build/outputs/apk/debug/*.apk
+      - name: Publish to the android-tv release
+        if: ${{ !github.event.inputs.default_url }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk NowPlayingTV.apk
+          if ! gh release view android-tv >/dev/null 2>&1; then
+            gh release create android-tv --target "$GITHUB_SHA" --title "Now Playing - Android TV app" \
+              --notes "Latest build of the Android TV app. Install guide: Settings page, Android TV app section, or android-tv/README.md." \
+              --latest=false
+          fi
+          gh release upload android-tv NowPlayingTV.apk --clobber
+          gh release edit android-tv --notes "Latest build of the Android TV app (commit ${GITHUB_SHA::7}). Install guide: Settings page, Android TV app section, or android-tv/README.md."

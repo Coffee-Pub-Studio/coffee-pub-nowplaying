@@ -53,6 +53,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SCENE_IDS = require('./public/scenes/manifest.js').map((x) => x.id);
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
+const TV_APK_URL = process.env.TV_APK_URL || 'https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying/releases/download/android-tv/NowPlayingTV.apk';
 const BUILD_ID = (process.env.BUILD_ID || 'dev').slice(0, 7);
 let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so open displays reload and pick them up
 
@@ -1129,6 +1130,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/config') return json(res, displayConfig());
   if (p === '/art') return serveArt(res, u);
+  // Android TV app: short link for the Downloader app / browsers. The APK is published by the
+  // "Build Android TV app" workflow to the android-tv GitHub Release.
+  if (p === '/tv' || p === '/tv.apk' || p === '/apk') return redirect(res, TV_APK_URL);
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (p.startsWith('/brand/')) {
     const BRAND = { 'app-icon.svg': 'image/svg+xml', 'app-icon-dark.svg': 'image/svg+xml', 'mark.svg': 'image/svg+xml', 'mark-dark.svg': 'image/svg+xml',

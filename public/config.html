@@ -59,6 +59,15 @@
   .sh.first{margin-top:0;padding-top:0;border-top:none;}
   .topbar{position:sticky;top:0;z-index:5;background:var(--panel);}
   input[type=color]{width:100%;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;}
+  /* Android TV app guide (static, not per-person) */
+  .tvapp .steps{margin:8px 0 0 20px;font-size:14px;color:var(--muted);}
+  .tvapp .steps li{margin:6px 0;}
+  .tvapp .steps b{color:var(--fg);}
+  .tvapp code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);word-break:break-all;}
+  .tvapp details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
+  .tvapp summary{cursor:pointer;font-weight:700;font-size:14px;}
+  .tvapp pre{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;overflow-x:auto;}
+  .tvapp pre code{word-break:normal;white-space:pre;}
   .def-tag{font-size:11px;color:var(--accent);border:1px solid rgba(240,180,41,.4);border-radius:999px;padding:2px 8px;font-weight:700;letter-spacing:.04em;}
 </style>
 </head>
@@ -87,6 +96,72 @@
 
   <div id="sections"></div>
   <div class="dim" style="margin-top:6px">Every setting here belongs to the person selected above — each frame uses its own. Orientation is set on the Pi itself (see KIOSK.md).</div>
+
+  <section class="sec tvapp" id="tvapp">
+    <h2>Android TV app</h2>
+    <div class="card">
+      <div class="cardhead" style="margin-bottom:8px"><span class="nm">Now Playing for Android TV</span>
+        <a class="btn primary" id="tvApkLink" href="/tv" style="text-decoration:none;font-size:14px;display:inline-block;padding:8px 14px;border-radius:9px;font-weight:600;flex:0 0 auto">Download APK</a></div>
+      <div class="muted">A small full-screen app for an NVIDIA Shield, Chromecast with Google TV or any Android TV box. It shows the same display as a tablet, stays awake and reconnects on its own, and the TV remote works as the remote control. Server updates show up on the TV without reinstalling.</div>
+      <div class="urlbar"><span class="dim" style="flex:0 0 auto">Short link</span><code id="tvShort">/tv</code><button class="btn ghost" id="tvCopy" type="button">Copy link</button></div>
+      <div class="dim" style="margin-top:6px">Always the newest build. It isn't in the Play Store, so it's installed (“sideloaded”) one of the two ways below.</div>
+
+      <details open>
+        <summary>1. Allow installs on the TV</summary>
+        <ol class="steps">
+          <li>Turn on developer options: on a Shield or most Android TV boxes open <b>Settings → Device Preferences → About</b> and press <b>Build</b> 7 times (on Google TV: <b>Settings → System → About → Android TV OS build</b>) until it says you're a developer.</li>
+          <li>For the Downloader way, after installing Downloader (step 2a): <b>Settings → Device Preferences → Security &amp; restrictions → Unknown sources</b> (Google TV: <b>Settings → Apps → Security &amp; restrictions</b>) and turn it on for <b>Downloader</b>.</li>
+          <li>For the computer way: <b>Settings → Device Preferences → Developer options</b> and turn on <b>Network debugging</b> (Shield) or <b>USB debugging</b> / <b>ADB debugging</b>. Note the TV's IP address from <b>Settings → Network</b>.</li>
+        </ol>
+      </details>
+
+      <details open>
+        <summary>2a. Install with the Downloader app (no computer)</summary>
+        <ol class="steps">
+          <li>On the TV install <b>Downloader</b> (by AFTVnews) from the Play Store.</li>
+          <li>Open it, pick the address box and type the short link: <code class="tvShortTxt">/tv</code></li>
+          <li>It downloads the APK and offers to install it. Choose <b>Install</b>, then <b>Done</b>. You can delete the downloaded file afterwards.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>2b. Install from a computer with adb</summary>
+        <ol class="steps">
+          <li>Download the APK on the computer with the button above, and install Android's <b>platform-tools</b> (adb).</li>
+          <li>Run these, using your TV's IP. The first time, the TV asks to allow debugging from this computer: tick <b>Always allow</b> and choose <b>OK</b>.</li>
+        </ol>
+<pre><code>adb connect TV-IP:5555
+adb install -r NowPlayingTV.apk</code></pre>
+      </details>
+
+      <details open>
+        <summary>3. First launch</summary>
+        <ol class="steps">
+          <li>Open <b>Now Playing</b> from the apps row (add it to your favourites to keep it handy).</li>
+          <li>It asks for the display address. Enter this person's frame link from the top of this page: <code id="tvFrame">—</code></li>
+          <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
+        </ol>
+      </details>
+
+      <details open>
+        <summary>4. Pair the remote</summary>
+        <ol class="steps">
+          <li>On the TV press <b>Select</b> (the middle button) to bring up the remote overlay, then press <b>Play/Pause</b>.</li>
+          <li>The TV shows a 4-digit code. Here, under <b>Person &amp; Plex → Remote Control</b>, approve the request with the same code.</li>
+          <li>From then on the TV remote can play, pause and skip on your Plex player.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Updating and troubleshooting</summary>
+        <ul class="steps">
+          <li>To update, install the new APK the same way. If the TV says <b>App not installed</b>, uninstall Now Playing first (<b>Settings → Apps</b>), then install again and re-enter the address.</li>
+          <li>A blank or “can't reach” screen usually means the address is wrong or the TV can't reach this server. Press Back → Change address and check it opens in a browser.</li>
+          <li>Plain <code>http://</code> addresses on your home network work too, e.g. <code>http://192.168.1.20:8099/?user=dad</code>.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
 </div>
 
 <div class="bar"><div class="inner">
@@ -1006,6 +1081,20 @@
   $('#removeUser').addEventListener('click',removeUser);
   $('#save').addEventListener('click',save);
   load();
+})();
+</script>
+<script>
+// Android TV app section: fill in this server's short link and the selected person's frame link.
+(function(){
+  var short=location.origin+'/tv', shortEl=document.getElementById('tvShort');
+  shortEl.textContent=short;
+  Array.prototype.forEach.call(document.querySelectorAll('.tvShortTxt'),function(e){e.textContent=short;});
+  document.getElementById('tvCopy').addEventListener('click',function(){
+    var b=this; (navigator.clipboard?navigator.clipboard.writeText(short):Promise.reject()).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link';},1500);},function(){});
+  });
+  var src=document.getElementById('frameurl'), dst=document.getElementById('tvFrame');
+  function sync(){ dst.textContent=src.textContent||'—'; }
+  sync(); new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});
 })();
 </script>
 </body>
