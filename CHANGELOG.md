@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Album Art Frame setting (Settings > Now Playing, next to Style; also in the
+  remote overlay and `?artframe=`): Clean, or Frosted Glass, which sets the
+  cover on a frosted plate like the clock's.
+
 ### Changed
 - Plain album-art view: the cover is about 15% smaller and sits beside the
   track text as one centred group, with a thin light rim, a soft sheen and a
