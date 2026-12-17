@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+
+- Rock & Roll face: the "Now Playing" and "45 RPM" label text is gone; the record now sits under the weather and the digital time, which show on the label when they are turned on. Sunburst shows them too, inside the inner ring.
+- Flip face: AM/PM is its own flip card, and the four digit cards are always there (a single-digit hour leaves the first card blank, so nothing shifts).
+- Digital face redesigned: big heavy digits with a two-dot colon, AM/PM indicator lamps, a hairline that fills across each minute, and a bold small-caps date.
+- Flip, Digital and LED: with weather on, the glass rectangle grows and the weather gets its own single line underneath (no more overlap or wrapping).
+
+### Changed
 - Settings: the Android TV app section is collapsed by default ("Show install guide").
 - Android TV app: every build is signed with one permanent key (kept in the repo's
   Actions secrets, never committed), so new APKs install over the old app. Each build
