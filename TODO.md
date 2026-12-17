@@ -44,6 +44,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] More screensaver ideas: stats tiles drifting in, tiles flipping, Ken Burns album art, drifting bubbles
 - [ ] Ideas: 24-hour option, seconds on the digital faces, more lounge faces (e.g. Atomic wall clock, tilted bar)
 - [x] Full screen clock (Clock & Stats View: Clock Only)
+- [ ] Rework the clock chimes (sounds) and the clock event animations (hour/half/quarter)
+- [x] Album Art Frame (Clean, Frosted Glass, Wooden Frame, Shadow Box, Polaroid) and Track Details glass panel
 
 ## Stats
 - [x] Revisit all stats screens (verified on the real server)
