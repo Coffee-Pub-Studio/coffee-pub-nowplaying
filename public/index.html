@@ -279,6 +279,18 @@
   .stile { position: absolute; left: 0; top: 0; background-size: cover; background-position: center; border-radius: 1.4vmin; overflow: hidden;
     box-shadow: 0 0.6vmin 2vmin rgba(0,0,0,0.5); transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1); will-change: transform; }
   .stile.empty { background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02)); }
+  /* Cover Mosaic: edge-to-edge grid; each cell flips its covers in (.mface.in) and the old one out. */
+  #saver.mosaic { background: #08080a; }
+  .mtile { position: absolute; perspective: 60vmin; overflow: hidden; }
+  .mface { position: absolute; inset: 1px; background-size: cover; background-position: center; border-radius: 0.4vmin; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .mface.in { animation: mflipin 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .mface.out { animation: mflipout 0.6s ease-in both; }
+  @keyframes mflipin { 0% { opacity: 0; transform: rotateY(-90deg) scale(0.85); } 50% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  @keyframes mflipout { to { opacity: 0; transform: rotateY(90deg) scale(0.9); } }
+  .lite .mface.in { animation: mfadein 1.2s ease both; }
+  .lite .mface.out { animation: mfadeout 1.2s ease both; }
+  @keyframes mfadein { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mfadeout { to { opacity: 0; } }
   .sxf { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.2s ease-in-out; }
   /* Off the framed background the clock sits on a frosted plate in the chosen shape instead of the tile mosaic. */
   html:not(.clock-tiles) #mosaic, html:not(.clock-tiles) #clockscrim { display: none; }
@@ -1817,7 +1829,7 @@
         statTree(el.topTracks,(s.topTracks||[]).slice(0,STAT_TOP),'track');
         statTree(el.topAlbums,(s.topAlbums||[]).slice(0,STAT_TOP),'album');
         MOSAIC_POOLS = s.mosaicPools || {}; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
-        ['np','am'].forEach(function(k){ if(!TILE_LISTS[k].length){ TILE_LISTS[k]=tilePick(TILE_CFG[k].art); if(SAVER.on&&SAVER.key===k) saverBuild(TILE_LISTS[k]); } });
+        ['np','am'].forEach(function(k){ if(!TILE_LISTS[k].length){ TILE_LISTS[k]=tilePick(TILE_CFG[k].art); if(SAVER.on&&SAVER.key===k){ if(SAVER.mode==='mosaic') SAVER.list=TILE_LISTS[k]; else saverBuild(TILE_LISTS[k]); } } });
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
         setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
@@ -2160,6 +2172,7 @@
   // Crossfade the tiles to new art in place (used when the Clock Art interval fires).
   function saverEase(list){
     SAVER.list=list;
+    if(SAVER.mode==='mosaic') return;   // the mosaic flips the new albums in one at a time
     SAVER.els.forEach(function(e,i){
       var t=list[i%list.length]; if(!t) return;
       var url=artUrl(t), im=new Image();
@@ -2193,7 +2206,7 @@
   // New art for one screen's tiles; crossfade in place if that screen's tiles are on show.
   function tileRefresh(k,ease){
     TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
-    if(SAVER.on&&SAVER.key===k){ if(ease&&SAVER.els.length) saverEase(TILE_LISTS[k]); else saverBuild(TILE_LISTS[k]); }
+    if(SAVER.on&&SAVER.key===k){ if(SAVER.mode==='mosaic') SAVER.list=TILE_LISTS[k]; else if(ease&&SAVER.els.length) saverEase(TILE_LISTS[k]); else saverBuild(TILE_LISTS[k]); }
   }
   function tileSlot(k){ var m=TILE_CFG[k].mins; if(!m) return -1; var n=new Date(); return Math.floor((n.getHours()*60+n.getMinutes())/m); }
   setInterval(function(){
@@ -2202,19 +2215,74 @@
       if(s>=0&&was>=0) tileRefresh(k,true);
     });
   },1000);
-  function saverSetup(k){
+  function saverSetup(k,mode){
     var on=!!k;
     if(SAVER.timer){ clearInterval(SAVER.timer); SAVER.timer=0; }
-    SAVER.on=on; SAVER.key=k||'';
-    if(on){
+    if(MOS.timer){ clearTimeout(MOS.timer); MOS.timer=0; }
+    SAVER.on=on; SAVER.key=k||''; SAVER.mode=mode||'tiles';
+    var host=$('saver'); if(host) host.classList.toggle('mosaic',on&&SAVER.mode==='mosaic');
+    if(on&&SAVER.mode==='mosaic'){
+      if(!TILE_LISTS[k].length) TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
+      mosaicBuild(TILE_LISTS[k]); SAVER.speed=TILE_CFG[k].speed;
+    }
+    else if(on){
       if(!TILE_LISTS[k].length) TILE_LISTS[k]=tilePick(TILE_CFG[k].art);
       saverBuild(TILE_LISTS[k]);
       SAVER.timer=setInterval(saverStep, LITE?Math.max(5000,TILE_SPEED_MS[TILE_CFG[k].speed]||2600):(TILE_SPEED_MS[TILE_CFG[k].speed]||2600));
       SAVER.speed=TILE_CFG[k].speed;
     }
-    else { var host=$('saver'); if(host) host.innerHTML=''; SAVER.els=[]; }
+    else { if(host) host.innerHTML=''; SAVER.els=[]; MOS.cells=[]; }
   }
-  window.addEventListener('resize',function(){ if(SAVER.on) saverBuild(); });
+  window.addEventListener('resize',function(){ if(SAVER.on){ if(SAVER.mode==='mosaic') mosaicBuild(); else saverBuild(); } });
+  // ---- Cover Mosaic background (npBackground / ambientBackground = 'mosaic') ----
+  // A full-screen wall of covers, edge to edge. It starts empty and the covers flip in one by one in a random order;
+  // once the wall is full, one cover at a time flips over to another album. Uses the Sliding Tiles settings
+  // (art source, change interval, speed) and the same #saver host and dimming. Lite: fades instead of 3D flips.
+  var MOS={cells:[],order:[],timer:0,cols:0,rows:0,shown:{}};
+  var MOS_SWAP_MS={slow:6000,normal:3200,fast:1600};
+  function mosPick(){
+    var L=SAVER.list; if(!L.length) return null;
+    for(var tries=0;tries<12;tries++){ var u=L[(Math.random()*L.length)|0]; if(!MOS.shown[u]||tries>8) return u; }
+    return L[0];
+  }
+  function mosSet(cell,u,anim){
+    if(cell.url){ MOS.shown[cell.url]=Math.max(0,(MOS.shown[cell.url]||1)-1); }
+    cell.url=u; MOS.shown[u]=(MOS.shown[u]||0)+1;
+    var f=document.createElement('div'); f.className='mface'+(anim?' in':''); f.style.backgroundImage="url('"+artUrl(u)+"')";
+    var old=cell.el.querySelectorAll('.mface');
+    for(var i=0;i<old.length;i++){ var o=old[i]; if(anim){ o.classList.add('out'); (function(o){ setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },1300); })(o); } else o.parentNode.removeChild(o); }
+    cell.el.appendChild(f);
+  }
+  function mosaicBuild(list){
+    var host=$('saver'); if(!host) return;
+    if(list&&list.length) SAVER.list=list;
+    if(MOS.timer){ clearTimeout(MOS.timer); MOS.timer=0; }
+    host.innerHTML=''; MOS.cells=[]; MOS.shown={};
+    var W=window.innerWidth,H=window.innerHeight, target=Math.min(W,H)/(LITE?4:5);
+    MOS.cols=Math.max(3,Math.round(W/target)); MOS.rows=Math.max(3,Math.round(H/target));
+    var cw=W/MOS.cols, ch=H/MOS.rows, n=MOS.cols*MOS.rows, i;
+    for(i=0;i<n;i++){
+      var e=document.createElement('div'); e.className='mtile';
+      e.style.left=((i%MOS.cols)*cw)+'px'; e.style.top=(Math.floor(i/MOS.cols)*ch)+'px'; e.style.width=cw+'px'; e.style.height=ch+'px';
+      host.appendChild(e); MOS.cells.push({el:e,url:''});
+    }
+    // Fill order: random, so the wall builds up all over the screen.
+    MOS.order=MOS.cells.map(function(c,k){ return k; });
+    for(i=MOS.order.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=MOS.order[i]; MOS.order[i]=MOS.order[j]; MOS.order[j]=t; }
+    mosStep();
+  }
+  function mosStep(){
+    MOS.timer=0;
+    if(!SAVER.on||SAVER.mode!=='mosaic'||!MOS.cells.length) return;
+    var swap=MOS_SWAP_MS[TILE_CFG[SAVER.key]?TILE_CFG[SAVER.key].speed:'normal']||3200; if(LITE) swap=Math.max(5000,swap);
+    var showing=document.documentElement.classList.contains('show-saver')&&!document.hidden;
+    if(showing&&SAVER.list.length){
+      if(MOS.order.length){ var c=MOS.cells[MOS.order.shift()]; mosSet(c,mosPick(),true); }
+      else { var k=(Math.random()*MOS.cells.length)|0; mosSet(MOS.cells[k],mosPick(),true); }
+    }
+    // Filling: a new cover every ~0.35 s (whole wall in well under a minute); then the swap pace.
+    MOS.timer=setTimeout(mosStep, MOS.order.length?(LITE?700:350):swap);
+  }
   // ---- Christmas village background (display.npBackground / ambientBackground = 'xmas') ----
   // A paper-cut village at night, drawn in code (no images). The scene is one static SVG built to fit the screen
   // (so it is painted once); everything that moves is cheap: snow, window glow, string-light twinkle, chimney smoke
@@ -2985,10 +3053,10 @@
   // Random / Cycle: the screen's background is picked from a chosen list (npBgPool/amBgPool). Random picks a new one
   // for each song on Now Playing and each time the Clock & Stats screen comes up; Cycle steps through the list in order
   // every npBgCycleMins/amBgCycleMins minutes (on the clock, so every display shows the same one).
-  function isBgId(s){ return s==='album'||s==='tiles'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s); }
+  function isBgId(s){ return s==='album'||s==='tiles'||s==='mosaic'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s); }
   function isMix(s){ return s==='random'||s==='cycle'; }
   var BG_MIX={np:{pool:[],mins:10,cur:'',trk:''},am:{pool:[],mins:10,cur:'',trk:'',shown:''}}, BG_SHOWN='';
-  function mixPool(k){ var p=BG_MIX[k].pool.filter(isBgId); return p.length?p:['album','tiles'].concat(XMAS_SCENES,(window.NPPatterns?NPPatterns.list:[]).map(function(x){ return x[0]; }),PACK_OPTS.map(function(x){ return x[0]; })); }
+  function mixPool(k){ var p=BG_MIX[k].pool.filter(isBgId); return p.length?p:['album','tiles','mosaic'].concat(XMAS_SCENES,(window.NPPatterns?NPPatterns.list:[]).map(function(x){ return x[0]; }),PACK_OPTS.map(function(x){ return x[0]; })); }
   function effBg(k){
     var raw=k==='am'?AM_BG:NP_BG, M=BG_MIX[k]; if(!isMix(raw)) return raw;
     var pool=mixPool(k);
@@ -3003,16 +3071,16 @@
   function applyBg(){
     var cl=document.documentElement.classList, onAm=!el.ambient.classList.contains('hidden-hard');
     var bg=effBg(onAm?'am':'np'), amEff=onAm?bg:(isMix(AM_BG)?'':AM_BG); BG_SHOWN=bg;
-    cl.toggle('show-saver',bg==='tiles'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color'); cl.toggle('bg-busy',isScene||isPat(bg)||isPack(bg));
-    ['album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, amEff===k); });
+    cl.toggle('show-saver',bg==='tiles'||bg==='mosaic'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color'); cl.toggle('bg-busy',isScene||isPat(bg)||isPack(bg)||bg==='mosaic');
+    ['album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, amEff===k||(k==='tiles'&&amEff==='mosaic')); });
     cl.toggle('am-bg-scene', isPack(amEff));
     cl.toggle('clock-tiles', FACE==='covers');
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
     var dm=BG_DIM[onAm?'am':'np'], rs=document.documentElement.style;
     rs.setProperty('--dimc',(dm*0.16+Math.max(0,dm-0.5)*0.8).toFixed(3)); rs.setProperty('--dime',Math.min(0.95,dm*1.2).toFixed(3));
     rs.setProperty('--saverb',(1-0.8*dm).toFixed(3)); rs.setProperty('--scrimo',Math.min(1,dm*2).toFixed(3));
-    var want=(bg==='tiles')?(onAm?'am':'np'):'';
-    if(want!==SAVER.key||(want&&SAVER.speed!==TILE_CFG[want].speed)) saverSetup(want);
+    var want=(bg==='tiles'||bg==='mosaic')?(onAm?'am':'np'):'', wmode=bg==='mosaic'?'mosaic':'tiles';
+    if(want!==SAVER.key||(want&&(SAVER.speed!==TILE_CFG[want].speed||SAVER.mode!==wmode))) saverSetup(want,wmode);
     xmasSetup(isScene?(onAm?'am':'np'):'',bg);
     if(window.NPPatterns){ var pk=onAm?'am':'np'; NPPatterns.setup(isPat(bg)?bg:'',{speed:PAT_CFG[pk].speed,dir:PAT_CFG[pk].dir,lite:LITE}); }
     if(window.NPScene) NPScene.setup(isPack(bg)?(onAm?'am':'np'):'',bg,{lite:LITE,d:(typeof effD==='function'?effD():{})});
@@ -3371,12 +3439,12 @@
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
-      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
       {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
       {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
-      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
+      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }

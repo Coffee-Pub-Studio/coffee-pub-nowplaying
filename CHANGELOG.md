@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Cover Mosaic background (Album Art group, both screens): an edge-to-edge wall
+  of album covers that flip in one by one, then keep swapping one cover at a
+  time. Uses the Sliding Tiles settings (tile art, change interval, speed).
+
 ### Changed
 - Fireplace now sits in the Christmas group of the Screen Background dropdowns.
 
