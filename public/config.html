@@ -581,6 +581,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="sunburst">Sunburst</option>
               <option value="ball">Ball</option>
               <option value="modern">Modern</option>
+              <option value="xmas">Christmas</option>
             </optgroup>
             <optgroup label="Digital">
               <option value="flip">Flip</option>
@@ -588,6 +589,16 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="led">LED</option>
             </optgroup>
           </select>
+        </div>
+        <div class="f clockEventBox">
+          <label class="lbl">Clock Event</label>
+          <select class="clockEvent">
+            <option value="off">Off</option>
+            <option value="60">On the Hour</option>
+            <option value="30">On the Half Hour</option>
+            <option value="15">On the Quarter Hour</option>
+          </select>
+          <label class="chk" style="margin-top:6px;display:block"><input type="checkbox" class="clockEventSound"> Play a sound</label>
         </div>
       </div>
       <div class="statPagesBox" style="margin-top:12px">
@@ -704,7 +715,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -917,8 +928,11 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
     renderStatPages(); showStatPages();
-    var CF=['classic','sunburst','ball','modern','flip','digital','led'], CS=['square','rounded','circle','arch','hex'];
-    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; });
+    var CF=['classic','sunburst','ball','modern','xmas','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['xmas'];
+    function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
+    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); }); showEv();
+    sel('.clockEvent',['off','15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60',function(v){ d.clockEvent=v; });
+    var ces=$('.clockEventSound',node); ces.checked=d.clockEventSound===true; ces.addEventListener('change',function(e){ d.clockEventSound=e.target.checked; });
     sel('.clockShape',CS.indexOf(d.clockShape)>=0?d.clockShape:'square',function(v){ d.clockShape=v; });
     num('.statsRotate',(d.statsRotateSec!=null?d.statsRotateSec:12),function(v){ var n=parseInt(v,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
     var sd=$('.showDigital',node); sd.checked=d.showDigital!==false; sd.addEventListener('change',function(e){ d.showDigital=e.target.checked; });

@@ -235,6 +235,22 @@
   .lite #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,9,9,0.8); }
   #glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%); }
   html.face-sunburst #dial { inset: 28%; }
+  /* Christmas face: a deep green dial inside a holly wreath. */
+  html.face-xmas #dial { inset: 6%; background: radial-gradient(circle at 50% 38%, rgba(30,84,62,0.92), rgba(9,38,28,0.96)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.face-xmas #aweather, html.face-xmas #digital { color: #fbeed2; }
+  /* Clock event (Christmas face): the ornaments swing, the star flares and snow drifts across the face for a few seconds. */
+  #xmorn .xb { transform-box: fill-box; transform-origin: 50% 0; }
+  html.clock-ev #xmorn .xb { animation: xbswing 1.1s ease-in-out 6 alternate; }
+  html.clock-ev #xmorn .xb:nth-child(2n) { animation-delay: -0.55s; }
+  @keyframes xbswing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  #xmstar { transform-box: fill-box; transform-origin: 50% 50%; }
+  html.clock-ev #xmstar { animation: xmstar 1.6s ease-in-out 4 alternate; }
+  @keyframes xmstar { from { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,220,120,0)); } to { transform: scale(1.35) rotate(18deg); filter: drop-shadow(0 0 1.6px rgba(255,220,120,0.95)); } }
+  #clockev { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+  #clockev i { position: absolute; top: -6%; color: #fff; font-style: normal; text-shadow: 0 0 0.6vmin rgba(255,255,255,0.8); animation: cevfall linear forwards; }
+  #clockev i.g { color: #ffd86b; text-shadow: 0 0 0.8vmin rgba(255,200,90,0.9); }
+  @keyframes cevfall { 0% { transform: translate(0,0) rotate(0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx),95vmin) rotate(220deg); opacity: 0; } }
+  .lite #clockev { display: none; }
   html.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.97), rgba(226,218,200,0.95)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.3vmin rgba(0,0,0,0.12), 0 1.2vmin 3vmin rgba(0,0,0,0.45); }
   html.face-flip #dial, html.face-flip #glass { display: none; }
   html.face-digital #dial { inset: 31% 7%; border-radius: 3vmin; }
@@ -496,6 +512,7 @@
         <svg id="analog" viewBox="0 0 100 100" aria-hidden="true"></svg>
         <div id="timeface"></div>
         <div id="glass"></div>
+        <div id="clockev"></div>
         <div id="aweather"></div>
         <div id="digital">--:--</div>
       </div>
@@ -1699,9 +1716,9 @@
     if(NP_LP||NP_TAPE||NP_CD||NP_T8){ document.documentElement.classList.toggle('lp-playing', playing); setSpin(playing); }
   }
   // ---- Clock faces ---------------------------------------------------------------------------------------------
-  // display.clockFace: classic | sunburst | ball | modern (analog) and flip | digital | led (time faces).
+  // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
   // display.clockShape: square | rounded | circle | arch | hex. ?face= / ?shape= override for testing.
-  var FACES=['classic','sunburst','ball','modern','flip','digital','led'];
+  var FACES=['classic','sunburst','ball','modern','xmas','flip','digital','led'];
   var SHAPES=['square','rounded','circle','arch','hex'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return FACES.indexOf(s)>=0?s:''; })();
   var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
@@ -1767,6 +1784,32 @@
          '<g id="hhour" class="hand"><rect x="48.3" y="24" width="3.4" height="33" rx="1.7" fill="url(#gSteel)" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/></g>'+
          '<g id="hmin" class="hand"><rect x="48.8" y="9" width="2.4" height="48" rx="1.2" fill="url(#gSteel)" stroke="rgba(0,0,0,0.5)" stroke-width="0.4"/></g></g>'+
          secHand('#ff8264')+'<circle cx="50" cy="50" r="3.8" fill="url(#gBall)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><circle cx="50" cy="50" r="1.2" fill="#ff8264"/></g>';
+    } else if(f==='xmas'){
+      // Holly wreath around the edge, glass baubles for the hours, a gold star at 12, candy-cane hands.
+      var hl='', hb='', ang, P1, j2;
+      for(j2=0;j2<72;j2++){ ang=j2*5+(j2%2?2.5:0); P1=pol(43.6+(j2%3-1)*1.1,ang);
+        hl+='<path d="M0 -3.4 L1 -1.8 L2.1 -1.9 L1.5 -0.4 L2.2 0.9 L1 1.1 L0 3.4 L-1 1.1 L-2.2 0.9 L-1.5 -0.4 L-2.1 -1.9 L-1 -1.8 Z" fill="'+['#1d6b47','#2a8a5c','#16563a'][j2%3]+'" stroke="rgba(0,0,0,0.35)" stroke-width="0.2" transform="translate('+f1(P1[0])+' '+f1(P1[1])+') rotate('+(ang+(j2%2?62:-58))+') scale(0.95)"/>'; }
+      for(j2=0;j2<12;j2++){ for(var bq=0;bq<3;bq++){ P1=pol(43.4+(bq===1?1.3:-0.6),j2*30+15+(bq-1)*2.2); hb+='<circle cx="'+f1(P1[0])+'" cy="'+f1(P1[1])+'" r="0.95" fill="#d42b36" stroke="rgba(0,0,0,0.35)" stroke-width="0.15"/><circle cx="'+f1(P1[0]-0.3)+'" cy="'+f1(P1[1]-0.3)+'" r="0.3" fill="#ffb3b3"/>'; } }
+      s+='<circle cx="50" cy="50" r="43.6" fill="none" stroke="#123d2b" stroke-width="5.5"/>'+hl+hb;
+      s+='<defs><pattern id="gCane" patternUnits="userSpaceOnUse" width="2.6" height="2.6" patternTransform="rotate(40)"><rect width="2.6" height="2.6" fill="#fbf5ea"/><rect width="1.2" height="2.6" fill="#d42b36"/></pattern>'+
+         '<radialGradient id="gXr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffb0a8"/><stop offset=".5" stop-color="#d42b36"/><stop offset="1" stop-color="#6e0f18"/></radialGradient>'+
+         '<radialGradient id="gXg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#d9a640"/><stop offset="1" stop-color="#6d4b14"/></radialGradient>'+
+         '<radialGradient id="gXs" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfd9e0"/><stop offset="1" stop-color="#6c7a86"/></radialGradient>'+
+         '<radialGradient id="gXb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c4f0e0"/><stop offset=".5" stop-color="#2f8f78"/><stop offset="1" stop-color="#0f3d33"/></radialGradient></defs>';
+      s+='<g id="xmorn">';
+      for(j2=1;j2<12;j2++){ P1=pol(34.5,j2*30); var big=(j2%3===0), br=big?3.3:2.4, gx=['gXr','gXg','gXs','gXb'][j2%4];
+        s+='<g class="xb"><line x1="'+f1(P1[0])+'" y1="'+f1(P1[1]-br-2.2)+'" x2="'+f1(P1[0])+'" y2="'+f1(P1[1]-br-0.6)+'" stroke="#d9a640" stroke-width="0.25"/>'+
+           '<rect x="'+f1(P1[0]-br*0.35)+'" y="'+f1(P1[1]-br-1)+'" width="'+f1(br*0.7)+'" height="1.2" rx="0.3" fill="#d9a640" stroke="rgba(0,0,0,0.4)" stroke-width="0.15"/>'+
+           '<circle cx="'+f1(P1[0])+'" cy="'+f1(P1[1])+'" r="'+br+'" fill="url(#'+gx+')" stroke="rgba(0,0,0,0.4)" stroke-width="0.25"/>'+
+           '<ellipse cx="'+f1(P1[0]-br*0.35)+'" cy="'+f1(P1[1]-br*0.4)+'" rx="'+f1(br*0.3)+'" ry="'+f1(br*0.18)+'" fill="#fff" fill-opacity="0.55"/></g>'; }
+      s+='</g>';
+      var st=''; for(j2=0;j2<10;j2++){ var rr=j2%2?2.2:5.2, aa=(j2*36-90)*Math.PI/180; st+=(j2?'L':'M')+f1(50+rr*Math.cos(aa))+' '+f1(15.5+rr*Math.sin(aa)); }
+      s+='<path id="xmstar" d="'+st+'Z" fill="url(#gXg)" stroke="#6d4b14" stroke-width="0.3"/>';
+      s+=minuteTicks(39.4,40.6,'#fbeed2',0.45,0.3);
+      s+='<g class="hlow">'+
+         '<g id="hhour" class="hand"><rect x="48.3" y="25" width="3.4" height="30" rx="1.7" fill="url(#gCane)" stroke="rgba(0,0,0,0.5)" stroke-width="0.35"/></g>'+
+         '<g id="hmin" class="hand"><rect x="48.8" y="10" width="2.4" height="45" rx="1.2" fill="url(#gCane)" stroke="rgba(0,0,0,0.5)" stroke-width="0.35"/></g></g>'+
+         secHand('#e23a3f')+'<circle cx="50" cy="50" r="3.6" fill="url(#gXr)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><circle cx="50" cy="50" r="1.1" fill="#d9a640"/></g>';
     } else { // modern
       for(var n=1;n<=12;n++){ var q=pol(35,n*30);
         s+='<text x="'+f1(q[0])+'" y="'+f1(q[1]+2.5)+'" text-anchor="middle" font-size="7.4" font-weight="600" fill="#1b1b1f" font-family="Helvetica Neue,Helvetica,Arial,sans-serif">'+n+'</text>'; }
@@ -2719,7 +2762,7 @@
     if(FACES.indexOf(f)<0) f='classic';
     if(f===FACE) return;
     FACE=f;
-    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern');
+    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern'||f==='xmas');
     FACES.forEach(function(x){ cl.toggle('face-'+x, x===f); });
     cl.toggle('face-analog',analog); cl.toggle('face-time',!analog);
     if(analog){
@@ -2749,6 +2792,41 @@
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
     if(FACE==='flip'||FACE==='digital'||FACE==='led') tickTimeFace(d);
+    clockEventCheck(d);
+  }
+  // Optional sound: church-bell chime then sleigh bells, synthesised with Web Audio (no files). Browsers only allow
+  // sound after the page has been tapped/clicked once, so the first touch unlocks it.
+  var EV_SOUND=false, ACTX=null;
+  function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
+  function bell(c,out,t,f,len,vol){ [[1,1],[2.01,0.45],[2.76,0.3],[4.07,0.18],[5.4,0.1]].forEach(function(p){ var o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f*p[0];
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol*p[1],t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+len/p[0]*1.4); o.connect(g); g.connect(out); o.start(t); o.stop(t+len*1.5); }); }
+  function jingle(c,out,t,vol){ var n=Math.round(c.sampleRate*0.12), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0); for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    var s=c.createBufferSource(), hp=c.createBiquadFilter(), g=c.createGain(); s.buffer=b; hp.type='bandpass'; hp.frequency.value=6500+Math.random()*2500; hp.Q.value=2.5; g.gain.value=vol; s.connect(hp); hp.connect(g); g.connect(out); s.start(t); }
+  function playClockSound(){
+    var c=audioCtx(); if(!c) return; var t=c.currentTime+0.05, out=c.createGain(); out.gain.value=0.5; out.connect(c.destination);
+    [659.3,523.3,587.3,392].forEach(function(f,i){ bell(c,out,t+i*0.7,f,2.2,0.28); });           // E C D G, like a tower chime
+    for(var k=0;k<20;k++) jingle(c,out,t+3.1+k*0.16+(k%2?0.03:0),k%4===0?0.5:0.3);               // sleigh bells
+    bell(c,out,t+6.4,392,3.5,0.3);
+  }
+  // ---- Clock event: on faces that have one (Christmas), something happens on the hour / half hour / quarter hour ----
+  var EV_FACES=['xmas'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0;
+  var EV_FROM_URL=_qp.has('clockevent');
+  function clockEventCheck(d){
+    if(EV_FACES.indexOf(FACE)<0||CLOCK_EVENT==='off') return;
+    var n=+CLOCK_EVENT, m=d.getMinutes(), key=d.getHours()+':'+m;
+    if(m%n!==0||key===EV_LAST) return; EV_LAST=key;
+    if(d.getSeconds()>(LITE?40:20)) return;   // only fire near the top of the minute (not when the page loads mid-minute)
+    fireClockEvent();
+  }
+  function fireClockEvent(){
+    if(EV_SOUND) playClockSound();
+    var cl=document.documentElement.classList, host=$('clockev');
+    clearTimeout(EV_TIMER); cl.remove('clock-ev'); void document.documentElement.offsetWidth; cl.add('clock-ev');
+    if(host&&!LITE){ var h=''; for(var i=0;i<34;i++){ var g=(i%5===0), sz=(g?1.6:1.2+Math.random()*1.8).toFixed(2);
+        h+='<i class="'+(g?'g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz+'vmin;--dx:'+((Math.random()-0.5)*12).toFixed(1)+'vmin;animation-duration:'+(3.5+Math.random()*3).toFixed(2)+'s;animation-delay:'+(Math.random()*2.5).toFixed(2)+'s">'+(g?'✦':'❄')+'</i>'; }
+      host.innerHTML=h; }
+    EV_TIMER=setTimeout(function(){ cl.remove('clock-ev'); if(host) host.innerHTML=''; }, 9000);
   }
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
@@ -2814,7 +2892,10 @@
       }, 1000);
     }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
+    EV_SOUND=d.clockEventSound===true;
+    CLOCK_EVENT=['off','15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';
     setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL||d.clockShape);
+    if(EV_FROM_URL){ EV_FROM_URL=false; setTimeout(fireClockEvent,800); }
     // Album-art placeholder style — re-render the placeholder if one is currently showing.
     ART_STYLE = ARTSTYLE_FROM_URL || (d.artStyle==='vinyl' ? 'vinyl' : 'monogram');
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
@@ -2976,7 +3057,7 @@
     ],
     am:[
       {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
-      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['flip','Flip'],['digital','Digital'],['led','LED']]},
+      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['xmas','Christmas'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'clockFill',label:'Clock Fill',opts:[['tiles','Album Tiles'],['frosted','Frosted Glass']]},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
