@@ -12,6 +12,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - KIOSK.md (Raspberry Pi frame) rewritten for current FullPageOS 0.14 (Bookworm): WiFi via `wifi.nmconnection`, HDMI forcing via `cmdline.txt`, public URL.
 
 ### Added
+- Track Details setting (Settings > Now Playing, remote overlay, `?infopanel=`):
+  No Panel, or Frosted Glass, which puts the title, artist and progress on a
+  frosted panel. Works with every now-playing style.
+- Album Art Frame: four more frames, Wooden Frame (wood moulding + cream mat),
+  Record Crate (cover tilted in a crate with other sleeves behind), Shadow Box
+  (black frame with a brass lip, cover floating) and Polaroid (album title
+  handwritten underneath).
+
+### Added
+- Album Art Frame setting (Settings > Now Playing, next to Style; also in the
+  remote overlay and `?artframe=`): Clean, or Frosted Glass, which sets the
+  cover on a frosted plate like the clock's.
+
+### Changed
+- Plain album-art view: the cover is about 15% smaller and sits beside the
+  track text as one centred group, with a thin light rim, a soft sheen and a
+  faint glow in the cover's own colour instead of a flat black shadow.
+
+### Fixed
+- Ambient backgrounds sometimes stayed frozen after switching background,
+  switching screens or resizing: the old canvas's "context lost" event arrived
+  after the new canvas started and paused it.
+
+### Added
 - **Christmas clock face**: holly wreath around the edge, glass baubles for the
   hours, a gold star at 12 and candy-cane hands.
 - **Clock Event** (Christmas face, shown only when that face is picked): On the
