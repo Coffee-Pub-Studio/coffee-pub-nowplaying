@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Clock chimes reworked. Settings > Clock has **Chime Frequency** (On the Hour / Hour and Half Hour / Every Quarter Hour), **Play Sounds** and **Play Animations**, with a **Preview** button (On the Hour, Half Hour, Quarter Past, Quarter To). Each analogue face has its own big hour chime, shorter half-hour chime and little quarter chime, synthesised in `public/scenes/chimes.js`:
+  - Christmas: "Jingle Bells, Jingle Bells, Jingle all the way" with sleigh bells on the hour (wreath swings, snow), "Jingle Bells" on the half hour (gentler sway, light snow), a little bell on the quarters that shakes the ornament at 3 or 9.
+  - Classic: Westminster Quarters on tower bells, striking the hour; the hour bars glow with each note.
+  - Sunburst: vibraphone arpeggios that burst the rays in turn.
+  - Ball: bouncy marimba, one ball bounces per note.
+  - Modern: soft station chime; the numerals light up in turn.
+  Old "Off" settings become both switches off.
+- Remote menu: "Art Frame" is now "Art" and "Track Details" is "Details". Settings: "Default frame" is now "Default".
+
 ### Fixed
 
 - Raspberry Pi setup hotspot listed no networks: the Pi 3's Wi-Fi can't scan while it is the hotspot. The Pi helper now saves a scan before the hotspot starts (and every 5 min while connected) and Comitup falls back to it; the setup page is retitled "Connect Now Playing to your Wi-Fi". Applied by the helper's self-update, no card needed.
