@@ -285,6 +285,11 @@
   html:not(.clock-tiles) #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
   .lite:not(.clock-tiles) #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
   html.am-clock:not(.clock-tiles) #ambient { --art: min(72vh, 72vw); }
+  /* Album Covers face: round. The covers sit in a circle inside a frosted glass rim (the Clock Fill), like the other analogue faces. */
+  html.face-covers #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
+  .lite.face-covers #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  html.face-covers #mosaic, html.face-covers #clockscrim { inset: 4.5%; border-radius: 50%; overflow: hidden; }
+  html.face-covers #clockscrim { box-shadow: 0 0 0 0.35vmin rgba(255,255,255,0.16), inset 0 0 2.4vmin rgba(0,0,0,0.6); }
   /* Christmas Village: code-drawn paper-cut scene (#xmas); see "Christmas village background" in the script. */
   #xmas { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #03131a; }
   html.show-xmas #xmas { display: block; }
@@ -3029,8 +3034,8 @@
     tickClock();
   }
   function setShape(s){
-    // The face decides: covers = rounded square, other analogue faces = circle, time faces = rectangle. ?shape= still overrides for testing.
-    if(SHAPES.indexOf(s)<0) s=FACE==='covers'?'square':(FACE==='flip'||FACE==='digital'||FACE==='led')?'rect':'circle';
+    // The face decides: analogue faces (Album Covers too) = circle, time faces = rectangle. ?shape= still overrides for testing.
+    if(SHAPES.indexOf(s)<0) s=(FACE==='flip'||FACE==='digital'||FACE==='led')?'rect':'circle';
     SHAPE=s; var cl=document.documentElement.classList;
     SHAPES.forEach(function(x){ cl.toggle('shape-'+x, x===s); });
     cl.toggle('shape-boxy', s==='square'||s==='rounded');
