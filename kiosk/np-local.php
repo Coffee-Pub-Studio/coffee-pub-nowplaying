@@ -51,6 +51,7 @@ $st = $ok ? json_decode(ctl('status'), true) : null;
   <tr><td>Connection</td><td><?= h(['wifi' => 'Wi-Fi', 'ethernet' => 'Ethernet', 'hotspot' => 'Setup hotspot', 'offline' => 'Offline'][$st['mode'] ?? ''] ?? '?') ?><?= !empty($st['ssid']) ? ' &middot; ' . h($st['ssid']) . (isset($st['signal']) && $st['signal'] !== '' ? ' (' . h($st['signal']) . '%)' : '') : '' ?></td></tr>
   <tr><td>IP address</td><td><?= h($st['ip'] ?? '') ?></td></tr>
   <tr><td>Showing</td><td style="word-break:break-all"><?= h($st['url'] ?? '') ?></td></tr>
+  <tr><td>Time zone</td><td><?= h($st['tz'] ?? '?') ?> &middot; <?= h(date('D H:i')) ?> <span class="dim">(set it in Settings &rsaquo; Displays)</span></td></tr>
   <tr><td>Temperature</td><td><?= h($st['temp'] ?? '?') ?> &deg;C</td></tr>
   <tr><td>Power</td><td><?= $t === '0x0' ? 'OK' : ($t === '' ? '?' : 'Under-voltage seen (' . h($t) . '). Use a better power supply.') ?></td></tr>
   <tr><td>Up for</td><td><?= h(round(((int)($st['uptime'] ?? 0)) / 3600, 1)) ?> h</td></tr>

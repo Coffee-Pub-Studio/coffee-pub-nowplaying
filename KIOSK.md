@@ -118,6 +118,9 @@ shows those steps while it waits. Progress is logged to `np-setup.log` on `bootf
 - **A local page** at `http://<pi-ip>/np/` on the same network, with the same buttons and a setup log. It's locked
   with a code shown on the Pi's row in Settings.
 
+The Pi's row also has a **Time zone** picker (Automatic = the profile's weather location) and every display row has a
+**Lite mode** override. Once installed, the helper keeps itself up to date from the server (`/kiosk/<file>`).
+
 To add or update these on a Pi that's already set up: copy the `kiosk/` files to `bootfs` again and put the
 `systemd.run=...` entry back on the end of `cmdline.txt`. `firstrun.sh` is safe to run again.
 
