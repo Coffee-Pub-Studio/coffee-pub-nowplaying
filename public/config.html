@@ -267,7 +267,14 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">Pause Grace (seconds)</label>
           <input type="number" class="grace" min="0" max="600" step="1">
         </div>
-        <div class="f"><label class="chk"><input type="checkbox" class="lite"> Lite mode (low‑power screens like a Pi 2)</label></div>
+        <div class="f" style="flex:0 1 340px">
+          <label class="lbl">Performance</label>
+          <select class="perf">
+            <option value="full">Full: every effect and animation</option>
+            <option value="balanced">Balanced: lighter effects (fewer particles, no glass blur)</option>
+            <option value="light">Light: still backgrounds, for a Pi 3 or Fire tablet</option>
+          </select>
+        </div>
       </div>
       <div class="sh">Weather</div>
       <div class="wfields">
@@ -783,7 +790,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1047,7 +1054,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 
     // General (behaviour)
     num('.grace',Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000),function(v){ d.pauseGraceMs=Math.max(0,(parseInt(v,10)||0)*1000); });
-    var lt=$('.lite',node); lt.checked=!!d.lite; lt.addEventListener('change',function(e){ d.lite=e.target.checked; });
+    var pf=$('.perf',node); pf.value=['full','balanced','light'].indexOf(d.perf)>=0?d.perf:(d.lite?'balanced':'full'); delete d.lite;
+    pf.addEventListener('change',function(e){ d.perf=e.target.value; });
 
     // Sign-in password (admin sets anyone's; a person changes their own)
     var isAdmin=ME.role==='admin';
@@ -1210,7 +1218,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var r=document.createElement('div'); r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
       r.innerHTML='<div class="row" style="align-items:flex-end"><div class="f"><label class="lbl">Name</label><input type="text" class="dn" maxlength="40"></div>'+
         '<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>'+
-        '<div class="f" style="flex:0 1 170px"><label class="lbl">Lite mode</label><select class="dl"><option value="">From link / profile</option><option value="on">On</option><option value="off">Off</option></select></div>'+
+        '<div class="f" style="flex:0 1 170px"><label class="lbl">Performance</label><select class="dl"><option value="">From link / profile</option><option value="full">Full</option><option value="balanced">Balanced</option><option value="light">Light</option></select></div>'+
         '<div class="f" style="flex:0 1 220px"><label class="lbl">Lyrics timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
         '<div style="flex:0 0 auto;display:flex;gap:8px"><button class="btn ghost di" type="button">Identify</button><button class="btn danger dr" type="button">Forget</button></div></div>'+
         '<div class="dim ds" style="margin-top:8px"></div>';
@@ -1232,6 +1240,13 @@ adb install -r NowPlayingTV.apk</code></pre>
         pb.querySelector('.pst').textContent='Pi '+(pon?'online':'helper last seen '+ago(d.now-pi.lastSeen))+' \u00b7 '+conn+(st.temp!=null?' \u00b7 '+st.temp+'\u00b0C':'')+(pw?' \u00b7 '+pw:'')+(st.uptime!=null?' \u00b7 up '+(st.uptime/3600).toFixed(1)+' h':'')+(st.tz?' \u00b7 '+st.tz:'')+(pi.pending?' \u00b7 sending '+pi.pending+'\u2026':'');
         if(st.ip&&st.localCode){ var lk='http://'+st.ip+'/np/'; pb.querySelector('.ploc').innerHTML='Local page (same network): <a target="_blank" rel="noopener" style="color:var(--accent)"></a> \u00b7 code <b style="color:var(--fg);letter-spacing:.08em"></b>';
           pb.querySelector('.ploc a').href=lk; pb.querySelector('.ploc a').textContent=lk; pb.querySelector('.ploc b').textContent=st.localCode; }
+        var rs=document.createElement('div'); rs.className='row'; rs.style.cssText='margin-top:8px;align-items:flex-end';
+        rs.innerHTML='<div class="f" style="flex:0 1 260px"><label class="lbl">Screen resolution</label><select class="pres"><option value="">Leave as set up on the Pi</option><option value="1920x1080">1080p (1920 \u00d7 1080)</option><option value="1600x900">900p (1600 \u00d7 900)</option><option value="1280x720">720p (1280 \u00d7 720), lightest</option></select></div><div class="dim" style="flex:1 1 200px;padding-bottom:9px"></div>';
+        var prs=rs.querySelector('.pres'); prs.value=x.res||'';
+        rs.lastChild.textContent='Now '+(st.res?st.res.replace('x',' \u00d7 '):'unknown')+'. Changing it reboots the Pi once (about a minute).';
+        prs.addEventListener('change',function(){ if(prs.value&&!confirm('Set this Pi to '+prs.options[prs.selectedIndex].text+'?\n\nIt reboots to apply it (about a minute).')){ prs.value=x.res||''; return; }
+          dispPost('/api/displays/update',{id:x.id,res:prs.value},prs.value?'Resolution saved. The Pi picks it up within 15 seconds and reboots.':'Resolution left to the Pi.'); });
+        pb.insertBefore(rs,pb.querySelector('.pitz'));
         pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s General > Time Zone)';
         pb.querySelectorAll('button[data-c]').forEach(function(bt){ bt.addEventListener('click',function(){
           var c=bt.getAttribute('data-c');
@@ -1247,8 +1262,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       lyo.value=((x.lyrOff||0)/1000).toFixed(1); lyLbl();
       lyo.addEventListener('input',lyLbl);
       lyo.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,lyrOff:Math.round(parseFloat(lyo.value)*1000)},'Lyrics timing saved. The display picks it up within a few seconds.'); });
-      var dl=r.querySelector('.dl'); dl.value=x.lite===true?'on':x.lite===false?'off':'';
-      dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,lite:dl.value==='on'?true:dl.value==='off'?false:null},'Lite mode saved. The display reloads within a few seconds.'); });
+      var dl=r.querySelector('.dl'); dl.value=x.perf||'';
+      dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,perf:dl.value||null},'Performance saved. The display reloads within a few seconds.'); });
       dn.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
       dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display keeps showing what it shows now.'); });
       r.querySelector('.di').addEventListener('click',function(){ dispPost('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });

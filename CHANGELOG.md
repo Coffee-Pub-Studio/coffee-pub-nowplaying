@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Performance modes replace the Lite mode checkbox: Full (every effect),
+  Balanced (the old Lite: fewer particles, lower frame rates, no glass blur, no
+  spinning records) and Light (Balanced plus still backgrounds: animated
+  scenes, the Christmas scenes, Ambient shaders and patterns draw one frame and
+  stop, and tiles change every 15 s). Set per profile in General, or per
+  display in Settings > Displays (which wins). Profiles and displays that had
+  Lite on are now Balanced. `?perf=full|balanced|light` overrides for testing;
+  `?lite=1` still works and means Balanced.
+- Screen resolution for Raspberry Pi displays (Settings > Displays): 1080p,
+  900p or 720p. The Pi's helper edits `video=` in cmdline.txt and reboots once.
+- Album art is served scaled down to what the screen shows (`/art?w=`, using
+  Plex's photo transcoder, with the original as a fallback): a tiny copy for
+  the blurred backdrop, small ones for tiles, mosaics and lists.
 - Lyrics on the Now Playing screen: timed lyrics replace the track details
   beside the art, the current line highlighted and scrolling with the song.
   Off by default. An admin picks the source in Settings > Lyrics (Plex Pass

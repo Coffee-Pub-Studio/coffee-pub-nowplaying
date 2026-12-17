@@ -1,7 +1,7 @@
 #!/bin/bash
 # Now Playing Pi helper: checks in with the Now Playing server every 15 s so Settings > Displays can show this
-# Pi's status and send it a command (reboot, shutdown, reload, wifi-setup). It also applies the time zone set in
-# Settings, and keeps itself up to date: when the server hands out a different set of helper files
+# Pi's status and send it a command (reboot, shutdown, reload, wifi-setup). It also applies the time zone and screen
+# resolution set in Settings, and keeps itself up to date: when the server hands out a different set of helper files
 # (np-agent.sh, np-ctl.sh, np-local.php), it downloads them from <server>/kiosk/ and restarts.
 # Installed by firstrun.sh as np-agent.service.
 B=/boot/firmware
@@ -38,13 +38,14 @@ LAST_SCAN=0
 
 while true; do
   out=$(checkin "")
-  cmd=$(field "$out" cmd); tz=$(field "$out" tz); want=$(field "$out" agent | tr -cd 'a-f0-9')
+  cmd=$(field "$out" cmd); tz=$(field "$out" tz); res=$(field "$out" res | tr -cd '0-9x'); want=$(field "$out" agent | tr -cd 'a-f0-9')
   if [ -n "$cmd" ]; then
     checkin "$cmd" >/dev/null   # acknowledge before acting (a reboot would cut it off)
     logger -t np-agent "running $cmd"
     case "$cmd" in reboot|shutdown|reload|wifi-setup) $CTL "$cmd" ;; esac
   fi
   [ -n "$tz" ] && $CTL tz "$tz" >/dev/null 2>&1
+  [ -n "$res" ] && $CTL res "$res" >/dev/null 2>&1   # reboots when it changes the resolution
   if [ -n "$want" ] && [ "$want" != "$VER" ] && [ $(( $(date +%s) - LAST_UPDATE_TRY )) -gt 3600 ]; then
     LAST_UPDATE_TRY=$(date +%s); self_update "$want"
   fi

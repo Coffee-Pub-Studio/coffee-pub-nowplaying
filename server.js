@@ -63,7 +63,7 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 // Shape:
 // { users: [ { id, label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
-//   defaultUserId, display: { pauseGraceMs, lite } }
+//   defaultUserId, display: { pauseGraceMs, perf } }
 // Stat pages on the Clock & Stats screen, in default order. display.statPages = [{id,on}] (order = rotation order).
 const STAT_PAGES = ['artists', 'totals', 'tracks', 'activity', 'albums'];
 function normalizeStatPages(list) {
@@ -96,15 +96,25 @@ function normalizeEras(list) {
   });
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
+// Performance modes: full (everything), balanced (the old "Lite": fewer particles, lower frame rate, no glass blur),
+// light (balanced + animated backgrounds hold a still frame). Old saves had a lite flag: true = balanced.
+const PERF_MODES = ['full', 'balanced', 'light'];
+function normPerf(v, legacyLite) {
+  if (PERF_MODES.includes(v)) return v;
+  if (typeof legacyLite === 'boolean') return legacyLite ? 'balanced' : 'full';
+  return null;
+}
+// Screen resolutions a Pi can be set to from Settings > Displays ('' = leave the Pi's own setting alone).
+const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
     const g = parseInt(d.pauseGraceMs, 10);
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
-    out.lite = !!d.lite;
+    out.perf = normPerf(d.perf, d.lite) || 'full';
     const t = parseInt(d.tiles, 10);
     out.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;   // 0 ("no album art") was dropped: Clock Fill > Frosted Glass is that
     out.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
@@ -744,7 +754,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', lite: typeof d.lite === 'boolean' ? d.lite : null, lyrOff: clampLyrOff(d.lyrOff), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', lyrOff: clampLyrOff(d.lyrOff), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -785,7 +795,7 @@ function seeDisplay(req, userId) {
   d.lastSeen = now;
   const out = { id, name: d.name || d.autoName };
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
-  if (typeof d.lite === 'boolean') out.lite = d.lite;
+  if (d.perf) out.perf = d.perf;
   out.lyrOff = d.lyrOff || 0;
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
@@ -835,7 +845,7 @@ setInterval(() => {
 function cleanStatus(st) {
   const o = {}, str = (v, n) => String(v == null ? '' : v).replace(/[^\w .,:/()%+@#-]/g, '').slice(0, n);
   if (!st || typeof st !== 'object') return o;
-  for (const k of ['ssid', 'ip', 'mode', 'model', 'os', 'tz', 'agent']) if (st[k] != null) o[k] = str(st[k], 64);
+  for (const k of ['ssid', 'ip', 'mode', 'model', 'os', 'tz', 'agent', 'res']) if (st[k] != null) o[k] = str(st[k], 64);
   if (st.url != null) o.url = String(st.url).replace(/[^\w .,:/?&=%+#{}~-]/g, '').slice(0, 200);
   if (/^[A-Za-z0-9]{6,16}$/.test(st.localCode || '')) o.localCode = st.localCode;
   for (const k of ['uptime', 'temp', 'signal']) { const n = parseFloat(st[k]); if (isFinite(n)) o[k] = Math.round(n * 10) / 10; }
@@ -847,7 +857,7 @@ function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, lyrOff: d.lyrOff || 0, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || null, res: d.res || '', lyrOff: d.lyrOff || 0, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -1057,8 +1067,18 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
   if (!/^\/(library|photo)\//.test(p) || p.includes('..') || p.includes('\\')) { res.writeHead(400); return res.end('bad path'); }
+  // ?w= asks for a scaled copy (Plex's photo transcoder), so displays don't decode full-size art they show small.
+  // Falls back to the original if the transcoder isn't available.
+  const w = parseInt(u.searchParams.get('w'), 10);
   try {
-    const upstream = await plexFetch(p);
+    let upstream = null;
+    if (w >= 64 && w <= 2000) {
+      try {
+        const t = await plexFetch(`/photo/:/transcode?width=${w}&height=${w}&minSize=1&upscale=0&url=${encodeURIComponent(p)}`);
+        if (t.ok && /^image\//i.test(t.headers.get('content-type') || '')) upstream = t;
+      } catch (e) { /* use the original */ }
+    }
+    if (!upstream) upstream = await plexFetch(p);
     const ct = upstream.headers.get('content-type') || 'image/jpeg';
     if (!/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
     const buf = Buffer.from(await upstream.arrayBuffer());
@@ -1415,7 +1435,7 @@ const server = http.createServer(async (req, res) => {
     if (a.pending && Date.now() - a.pendingAt < 10 * 60000) { cmd = a.pending; a.lastCmd = cmd; a.lastCmdAt = Date.now(); }
     else a.pending = null;
     const disp = [...displays.values()].filter((x) => x.serial === serial).sort((x, y) => y.lastSeen - x.lastSeen)[0];
-    return json(res, { ok: true, cmd, tz: disp ? displayTz(disp) : '', agent: AGENT_HASH });
+    return json(res, { ok: true, cmd, tz: disp ? displayTz(disp) : '', res: (disp && disp.res) || '', agent: AGENT_HASH });
   }
   if (p.startsWith('/kiosk/') && AGENT_FILES.includes(p.slice(7))) {
     try { const buf = fs.readFileSync(path.join(KIOSK_DIR, p.slice(7))); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(buf); }
@@ -1430,7 +1450,8 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
         if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
-        if (b.lite !== undefined) { d.lite = b.lite === true || b.lite === false ? b.lite : null; audit(`display ${d.id} lite set to ${d.lite} by ${s.user}`); }
+        if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || '(profile)'} by ${s.user}`); }
+        if (b.res !== undefined) { d.res = PI_RES.includes(b.res) ? b.res : ''; audit(`display ${d.id} resolution set to ${d.res || '(Pi default)'} by ${s.user}`); }
         if (b.assigned !== undefined) {
           const want = b.assigned === null ? null : String(b.assigned);
           if (want && !cfgUser(want)) return json(res, { ok: false, error: 'Unknown profile' }, 400);

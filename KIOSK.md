@@ -42,14 +42,14 @@ Use a plain-text editor (Notepad is fine; **not** Word).
 Replace the whole file with one line:
 
 ```
-https://nowplaying.coffeepub.live/?user=<id>&lite=1
+https://nowplaying.coffeepub.live/?user=<id>&perf=light
 ```
 
 - `<id>` = the profile id for this frame (Settings → Person & Plex). Leave `?user=`
   out to show the default profile.
-- `lite=1` = lighter effects. Start with it on; the Pi 3 is the weakest display in the
-  house. Try removing it later if the frame feels smooth. The heavy WebGL "Ambient"
-  backgrounds are the ones most likely to stutter on a Pi 3.
+- `perf=light` = Light performance mode: animated backgrounds hold a still frame. The Pi 3
+  is the weakest display in the house, so start here. Settings > Displays can change the
+  mode for this display later (Full / Balanced / Light), and that wins over the link.
 
 ### b. WiFi: `wifi.nmconnection`
 The file is all commented out. Replace it with this, filling in the network name and
@@ -119,7 +119,8 @@ shows those steps while it waits. Progress is logged to `np-setup.log` on `bootf
   with a code shown on the Pi's row in Settings.
 
 The Pi's row also has a **Time zone** picker (Automatic = the profile's weather location) and every display row has a
-**Lite mode** override. Once installed, the helper keeps itself up to date from the server (`/kiosk/<file>`).
+**Performance** override, and the Pi's row has a **Screen resolution** picker (1080p / 900p / 720p; changing it
+reboots the Pi once). 720p is the lightest. Once installed, the helper keeps itself up to date from the server (`/kiosk/<file>`).
 
 To add or update these on a Pi that's already set up: copy the `kiosk/` files to `bootfs` again and put the
 `systemd.run=...` entry back on the end of `cmdline.txt`. `firstrun.sh` is safe to run again.
@@ -192,5 +193,5 @@ from a phone, pick the WiFi and type the password on the phone.
 | **Rainbow square then nothing** | Re-flash; usually a bad write or a weak SD card. |
 | **Shows the FullPageDashboard page instead of Now Playing** | `fullpageos.txt` wasn't saved, or has the wrong URL. Fix it on the card (or over SSH) and reboot. |
 | **Won't join WiFi** | Re-check `ssid=` / `psk=` (exact case, no quotes). Hidden networks need `hidden=true` under `[wifi]`. Plug in Ethernet to get in and run `nmcli`. |
-| **Animations stutter** | Keep `lite=1`, and pick a lighter background (Album, Color or Tiles) for this display. |
+| **Animations stutter** | Set the display to Light in Settings > Displays (still backgrounds), and try 720p in the Pi's Screen resolution. |
 | **`fullpageos.local` not found** | Use the Pi's IP from your router's device list. |

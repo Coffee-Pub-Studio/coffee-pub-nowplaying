@@ -35,6 +35,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Christmas Village: windows that switch on/off, steady chimney smoke; Background dimming slider per screen; grouped background dropdowns
 - [x] Fireside and Northern Lights scenes; Santa flyby (hour/half/quarter); village moon glow + clouds
 - [ ] Christmas Village: check smoothness on the Nvidia Shield and the Fire tablet (try Lite mode if it stutters)
+- [x] Performance modes Full / Balanced / Light (Light = still backgrounds) and Pi screen resolution in Settings > Displays
+- [ ] Performance: confirm on the Pi 3 that Light + 720p makes Now Playing smooth, and that Plex's photo transcoder answers /art?w= (else it falls back to full-size art)
 - [x] Pattern backgrounds: Christmas Wrap, Rock and Roll, Geometric Shapes, Waves, Plaid (scrolling wrapping paper; speed + direction per screen)
 - [x] Pattern backgrounds: check scroll smoothness on the Nvidia Shield (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Ambient backgrounds: Neon Swirl, Psychedelic, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen)

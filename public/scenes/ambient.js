@@ -160,7 +160,7 @@
     if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; S.img = null; }
     if (S.gl) S.gl.viewport(0, 0, w, h);
   }
-  function onResize() { clearTimeout(S.rsT); S.rsT = setTimeout(sizeCanvas, 200); }
+  function onResize() { clearTimeout(S.rsT); S.rsT = setTimeout(function () { sizeCanvas(); if (S.still) render(); }, 200); }
 
   function compile(gl, type, src) {
     var sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
@@ -281,6 +281,10 @@
     S.lite = lite;
     if (o.id && MODE[o.id] != null && o.id !== S.id) { S.id = o.id; S.mode = MODE[o.id]; rebuildProg = true; }
     if (rebuildProg && S.gl) { try { S.prog = program(S.mode); } catch (e) { build(); } sizeCanvas(); }
+    // still (Light performance mode): one frame, no animation loop.
+    if (o.still != null) S.still = !!o.still;
+    if (S.still) { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; render(); }
+    else if (S.host && !S.raf) { S.last = 0; S.raf = requestAnimationFrame(frame); }
   }
 
   function mount(host, o) {
@@ -289,7 +293,6 @@
     var fresh = host !== S.host || !S.cv || !S.cv.parentNode;
     if (fresh) { S.host = host; S.id = o.id && MODE[o.id] != null ? o.id : 'amb-neon'; S.mode = MODE[S.id]; S.lite = !!o.lite; build(); }
     apply(o);
-    if (!S.raf) { S.last = 0; S.raf = requestAnimationFrame(frame); }
     window.removeEventListener('resize', onResize); window.addEventListener('resize', onResize);
     render();
   }
@@ -304,7 +307,7 @@
   // Scene engine hookup (public/scenes/engine.js): one own-DOM scene per id, all sharing this renderer.
   function optsFrom(E) {
     var d = (E && E.d) || {}, k = (E && E.key) || 'np';
-    return { id: E && E.id, speed: d[k + 'AmbSpeed'] || 'normal', dim: d[k + 'BgDim'] != null ? d[k + 'BgDim'] : 0.5, lite: !!(E && E.lite) };
+    return { id: E && E.id, speed: d[k + 'AmbSpeed'] || 'normal', dim: d[k + 'BgDim'] != null ? d[k + 'BgDim'] : 0.5, lite: !!(E && E.lite), still: !!(E && E.still) };
   }
   if (window.NPScene && window.NPScene.register) {
     LIST.forEach(function (x) {

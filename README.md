@@ -119,7 +119,7 @@ page — no file editing needed:
   one Plex token serve everyone — his frame shows his playback, yours shows yours.
 - **Weather** (optional, per person): toggle it on, search a city, pick a result.
   Uses [Open‑Meteo](https://open-meteo.com) — **no API key**. Shows on the clock screen.
-- **Display defaults:** pause grace, and lite mode (baked into each frame's link).
+- **Display defaults:** pause grace, and performance mode (Full / Balanced / Light; a display can override it in Settings > Displays).
 
 `PLEX_USERNAME` in the compose just **seeds the first person** on first run; after
 that, manage everyone from `/config` (saved to `config.json` in your `/config` volume).
@@ -127,7 +127,7 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 
 ## Endpoints
 
-- `GET /` — the display page (`?user=<id>` selects the person; `?lite=1`, `?grace=<ms>`)
+- `GET /` — the display page (`?user=<id>` selects the person; `?perf=full|balanced|light`, `?grace=<ms>`)
 - `GET /config` — the settings page
 - `GET /api/nowplaying?user=<id>` — JSON current track (or idle, with last track)
 - `GET /api/stats?user=<id>` — top artists/tracks/albums + totals
