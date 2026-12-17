@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **Album Covers** analogue clock face: the album-cover grid is the dial, with bold white outlined markers and hands. Its options (Album Covers count, Clock Art, Change Clock Art, overlay colour and dimming) show only when this face is picked. Chimes: warm electric-piano chords; on the hour the markers light in turn, the covers brighten and shuffle to a new set.
+
+### Changed
+
+- Clock Fill now styles the other faces' dials and keeps Frosted Glass (more styles to come); Album Tiles moved out of it into the Album Covers face. Saved settings with the Album Tiles fill on the Classic face (the old default) switch to Album Covers. The see-through dials from the previous build are reverted.
+
+### Added
 - **Fireplace** background (Scenes): a fieldstone fireplace filling the screen,
   with a crackling fire on iron dogs, glowing coals, rising sparks, the room's
   light flickering with the fire, and candles on the mantel. Not seasonal, so it

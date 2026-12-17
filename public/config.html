@@ -607,6 +607,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="sunburst">Sunburst</option>
               <option value="ball">Ball</option>
               <option value="modern">Modern</option>
+              <option value="covers">Album Covers</option>
               <option value="xmas">Christmas</option>
               <option value="rock">Rock &amp; Roll</option>
             </optgroup>
@@ -656,10 +657,9 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="hex">Hexagon</option>
           </select>
         </div>
-        <div class="f">
+        <div class="f clockFillBox">
           <label class="lbl">Clock Fill</label>
           <select class="clockFill">
-            <option value="tiles">Album Tiles</option>
             <option value="frosted">Frosted Glass</option>
           </select>
         </div>
@@ -689,7 +689,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row framedOpts" style="margin-top:12px">
         <div class="f">
-          <label class="lbl">Clock tiles</label>
+          <label class="lbl">Album Covers</label>
           <select class="tiles">
             <option value="1">Single cover</option>
             <option value="9">3 × 3 — 9 covers</option>
@@ -749,7 +749,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'tiles',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,lite:false,tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockShape:'square',clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -873,8 +873,9 @@ adb install -r NowPlayingTV.apk</code></pre>
       ['np','am'].forEach(function(k){ var b=d[k==='np'?'npBackground':'ambientBackground'], mix=(b==='random'||b==='cycle'); $('.'+k+'MixOpts',node).style.display=mix?'':'none'; $('.'+k+'MixMinsBox',node).style.display=(b==='cycle')?'':'none'; });
       $('.npBgColorBox',node).style.display=inBg('np',function(b){ return b==='color'; })?'':'none';
       $('.amBgColorBox',node).style.display=inBg('am',function(b){ return b==='color'; })?'':'none';
-      $('.framedOpts',node).style.display=(d.clockFill!=='frosted')?'':'none';
-      $('.artOpts',node).style.display=(d.clockFill!=='frosted')?'':'none';
+      $('.framedOpts',node).style.display=(d.clockFace==='covers')?'':'none';
+      $('.artOpts',node).style.display=(d.clockFace==='covers')?'':'none';
+      $('.clockFillBox',node).style.display=(d.clockFace==='covers'||['flip','digital','led'].indexOf(d.clockFace)>=0)?'none':'';
       $('.npTileOpts',node).style.display=inBg('np',function(b){ return b==='tiles'; })?'':'none';
       $('.amTileOpts',node).style.display=inBg('am',function(b){ return b==='tiles'; })?'':'none';
       $('.npAmbOpts',node).style.display=inBg('np',function(b){ return /^amb-/.test(b); })?'':'none';
@@ -887,10 +888,11 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.amSantaBox',node).style.display=inBg('am',function(b){ return b==='xmas'||b==='aurora'||b==='window'; })?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
-    if(d.ambientBackground==='framed'){ d.ambientBackground='album'; if(!d.clockFill) d.clockFill='tiles'; }
-    if(d.clockFill!=='frosted'&&d.clockFill!=='tiles') d.clockFill='tiles';
+    if(d.ambientBackground==='framed') d.ambientBackground='album';
+    if(d.clockFill==='tiles'&&(!d.clockFace||d.clockFace==='classic')) d.clockFace='covers';   // old Album Tiles fill = the Album Covers face
+    d.clockFill='frosted';
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'album',function(v){ d.ambientBackground=v; showBg(); });
-    sel('.clockFill',d.clockFill,function(v){ d.clockFill=(v==='frosted')?'frosted':'tiles'; showBg(); });
+    sel('.clockFill',d.clockFill,function(v){ d.clockFill='frosted'; showBg(); });
     // Random / Cycle list (grouped checkboxes) and interval, per screen.
     ['np','am'].forEach(function(k){
       if(!Array.isArray(d[k+'BgPool'])||!d[k+'BgPool'].length) d[k+'BgPool']=BG_ALL.slice();
@@ -993,9 +995,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
     renderStatPages(); showStatPages();
-    var CF=['classic','sunburst','ball','modern','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','xmas','rock'];
+    var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
-    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); }); showEv();
+    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); showBg(); }); showEv();
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"
     sel('.clockEvent',['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60',function(v){ d.clockEvent=v; });
     var ces=$('.clockEventSound',node); ces.checked=d.clockEventSound===true; ces.addEventListener('change',function(e){ d.clockEventSound=e.target.checked; });

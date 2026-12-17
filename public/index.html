@@ -321,9 +321,6 @@
     -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
     box-shadow: inset 0 0 0 0.25vmin rgba(255,255,255,0.07), inset 0 1vmin 3vmin rgba(0,0,0,0.4), 0 1.2vmin 3vmin rgba(0,0,0,0.4); }
   .lite #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,9,9,0.8); }
-  /* Album Tiles clock fill: the dial is see-through so the covers show behind the hands on every face. */
-  html.clock-tiles #dial { background: radial-gradient(circle at 50% 36%, rgba(20,16,14,0.26), rgba(8,6,6,0.52)); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
-  html.lite.clock-tiles #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10,8,8,0.42); }
   #glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%); }
   html.face-sunburst #dial { inset: 28%; }
   /* Christmas face: a deep green dial inside a holly wreath. */
@@ -366,6 +363,14 @@
   html.face-rock #analog.rkhit { animation: rkshake 0.45s ease-out 1; }
   @keyframes rkshake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-0.6%,0.4%) rotate(-0.6deg); } 35% { transform: translate(0.5%,-0.3%) rotate(0.5deg); } 55% { transform: translate(-0.3%,0.2%); } 75% { transform: translate(0.2%,0); } }
   html.face-rock #aweather, html.face-rock #digital { color: #fbe9c0; }
+  /* Album Covers face: the album-tile grid is the dial; white markers and hands with a shadow sit on the covers. */
+  html.face-covers #dial { display: none; }
+  html.face-covers #analog { filter: drop-shadow(0 0.25vmin 0.5vmin rgba(0,0,0,0.75)); }
+  html.lite.face-covers #analog { filter: none; }
+  #analog .cm.evp { animation: cmglow 1.1s ease-out 1; }
+  @keyframes cmglow { 0% { fill: #fff; } 18% { fill: #ffc04a; } 100% { fill: #fff; } }
+  #mosaic.tglow { animation: tglow 1.6s ease-out 1; }
+  @keyframes tglow { 0% { filter: brightness(1); } 25% { filter: brightness(1.45) saturate(1.2); } 100% { filter: brightness(1); } }
   /* Modern: the numerals light up in the accent colour. */
   #analog .mn { transform-box: fill-box; transform-origin: 50% 50%; }
   #analog .mn.evp { animation: mnlit 1.3s ease-out 1; }
@@ -376,10 +381,6 @@
   @keyframes cevfall { 0% { transform: translate(0,0) rotate(0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx),95vmin) rotate(220deg); opacity: 0; } }
   .lite #clockev { display: none; }
   html.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.97), rgba(226,218,200,0.95)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.3vmin rgba(0,0,0,0.12), 0 1.2vmin 3vmin rgba(0,0,0,0.45); }
-  html.clock-tiles.face-xmas #dial { background: radial-gradient(circle at 50% 38%, rgba(30,84,62,0.55), rgba(9,38,28,0.72)); }
-  html.clock-tiles.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.8), rgba(226,218,200,0.74)); }
-  html.clock-tiles.face-rock #dial { background: rgba(11,11,13,0.3); }
-  html.clock-tiles #analog .rkdisc { fill-opacity: 0.5; }
   html.face-flip #dial, html.face-flip #glass { display: none; }
   html.face-digital #dial { inset: 31% 7%; border-radius: 3vmin; }
   html.face-led #dial { inset: 30% 9%; border-radius: 2vmin; background: linear-gradient(#0c0707, #170c0a); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.35vmin rgba(255,255,255,0.1), inset 0 0.8vmin 2vmin rgba(0,0,0,0.8), 0 1.2vmin 3vmin rgba(0,0,0,0.5); }
@@ -1882,7 +1883,7 @@
   // ---- Clock faces ---------------------------------------------------------------------------------------------
   // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
   // display.clockShape: square | rounded | circle | arch | hex. ?face= / ?shape= override for testing.
-  var FACES=['classic','sunburst','ball','modern','xmas','rock','flip','digital','led'];
+  var FACES=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'];
   var SHAPES=['square','rounded','circle','arch','hex'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return FACES.indexOf(s)>=0?s:''; })();
   var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
@@ -1977,6 +1978,16 @@
          '<g id="hhour" class="hand"><rect x="48.3" y="25" width="3.4" height="30" rx="1.7" fill="url(#gCane)" stroke="rgba(0,0,0,0.5)" stroke-width="0.35"/></g>'+
          '<g id="hmin" class="hand"><rect x="48.8" y="10" width="2.4" height="45" rx="1.2" fill="url(#gCane)" stroke="rgba(0,0,0,0.5)" stroke-width="0.35"/></g></g>'+
          secHand('#e23a3f')+'<circle cx="50" cy="50" r="3.6" fill="url(#gXr)" stroke="rgba(0,0,0,0.5)" stroke-width="0.3"/><circle cx="50" cy="50" r="1.1" fill="#d9a640"/></g>';
+    } else if(f==='covers'){
+      // Album Covers: the album tiles behind are the dial. Bold white markers and hands, outlined so they read on any art.
+      var O='stroke="rgba(0,0,0,0.6)" stroke-width="0.35"';
+      s+=minuteTicks(44.2,46.4,'#ffffff',0.8,0.45);
+      for(var hc=0;hc<12;hc++){ var qd=(hc%3===0), bw=qd?2.6:1.7, bh=qd?9:6.5;
+        s+='<rect class="cm" data-h="'+hc+'" x="'+f1(50-bw/2)+'" y="3.6" width="'+bw+'" height="'+bh+'" rx="'+f1(bw/2)+'" fill="#fff" '+O+' transform="rotate('+(hc*30)+' 50 50)"/>'; }
+      s+='<g class="hlow">'+
+         '<g id="hhour" class="hand"><path d="M48.1 56 L48.4 25.5 Q50 22.5 51.6 25.5 L51.9 56 Q50 57.4 48.1 56 Z" fill="#fff" '+O+'/></g>'+
+         '<g id="hmin" class="hand"><path d="M48.6 57 L48.8 8.6 Q50 6 51.2 8.6 L51.4 57 Q50 58.2 48.6 57 Z" fill="#fff" '+O+'/></g></g>'+
+         secHand('#ffb020')+'<circle cx="50" cy="50" r="3.2" fill="#fff" '+O+'/><circle cx="50" cy="50" r="1.2" fill="#ffb020"/></g>';
     } else if(f==='rock'){
       // Rock & Roll: a black vinyl record for the dial (grooves, a red label), guitar picks for the hours with a
       // lightning bolt at 12, a drumstick hour hand and an electric guitar for the minute hand.
@@ -2958,7 +2969,7 @@
     cl.toggle('show-saver',bg==='tiles'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color'); cl.toggle('bg-busy',isScene||isPat(bg)||isPack(bg));
     ['album','tiles','color','xmas','fireside','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, amEff===k); });
     cl.toggle('am-bg-scene', isPack(amEff));
-    cl.toggle('clock-tiles', CLOCK_FILL==='tiles');
+    cl.toggle('clock-tiles', FACE==='covers');
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
     var dm=BG_DIM[onAm?'am':'np'], rs=document.documentElement.style;
     rs.setProperty('--dimc',(dm*0.16+Math.max(0,dm-0.5)*0.8).toFixed(3)); rs.setProperty('--dime',Math.min(0.95,dm*1.2).toFixed(3));
@@ -2973,9 +2984,9 @@
     if(FACES.indexOf(f)<0) f='classic';
     if(f===FACE) return;
     FACE=f;
-    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern'||f==='xmas'||f==='rock');
+    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern'||f==='covers'||f==='xmas'||f==='rock');
     FACES.forEach(function(x){ cl.toggle('face-'+x, x===f); });
-    cl.toggle('face-analog',analog); cl.toggle('face-time',!analog);
+    cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('clock-tiles', f==='covers');
     if(analog){
       el.analog.innerHTML=buildAnalog(f); el.timeface.innerHTML='';
       el.hHour=$('hhour'); el.hMin=$('hmin'); el.hSec=$('hsec');
@@ -3012,7 +3023,7 @@
   var EV_SOUND=false, EV_ANIM=true, ACTX=null;
   function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
-  var EV_FACES=['classic','sunburst','ball','modern','xmas','rock'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
+  var EV_FACES=['classic','sunburst','ball','modern','covers','xmas','rock'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
   function clockEventCheck(d){
@@ -3037,6 +3048,8 @@
     for(var i=0;i<items.length;i++) byH[items[i].getAttribute('data-h')]=items[i];
     function pulse(e){ if(!e) return; e.classList.remove('evp'); void e.getBoundingClientRect(); e.classList.add('evp'); }
     seq.ev.forEach(function(e){ if(e.p==null) return;
+      if(e.p==='tiles'){ EV_PULSES.push(setTimeout(function(){ if(!el.mosaic) return; el.mosaic.classList.remove('tglow'); void el.mosaic.offsetWidth; el.mosaic.classList.add('tglow'); },Math.round(e.t*1000+60))); return; }
+      if(e.p==='reshuffle'){ EV_PULSES.push(setTimeout(function(){ reshuffleMosaic(true); },Math.round(e.t*1000+60))); return; }
       if(e.p==='shake'){ EV_PULSES.push(setTimeout(function(){ if(!el.analog) return; el.analog.classList.remove('rkhit'); void el.analog.getBoundingClientRect(); el.analog.classList.add('rkhit'); },Math.round(e.t*1000+60))); return; }
       var who=e.p==='all'?Object.keys(byH):[e.p==='hour'?(o.hour||12)%12:e.p==='pos'?(o.pos===9?9:3):e.p];
       EV_PULSES.push(setTimeout(function(){ who.forEach(function(h){ pulse(byH[h]); }); },Math.round(e.t*1000+60))); });
@@ -3047,7 +3060,7 @@
       host.innerHTML=h; }
     var dur=Math.max(seq.dur,tier==='hour'&&FACE==='xmas'?9:0);
     EV_TIMER=setTimeout(function(){ cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); if(host) host.innerHTML='';
-      for(var x in byH) byH[x].classList.remove('evp'); if(el.analog) el.analog.classList.remove('rkhit'); }, Math.round(dur*1000+1500));
+      for(var x in byH) byH[x].classList.remove('evp'); if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
   window.NPChimePreview=function(tier,ctx,sound){
@@ -3146,9 +3159,9 @@
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
-    CLOCK_FILL=(amb==='framed')?'tiles':((d.clockFill==='frosted'||d.clockFill==='tiles')?d.clockFill:'tiles');
-    if(CLOCK_FILL==='tiles'&&TILES===0&&!TILES_FROM_URL){ TILES=9; GRID=3; renderMosaic(lastMosaic); }   // old "None" tile count: Frosted Glass is the no-art fill now
-    if(_qp.get('clockfill')==='tiles'||_qp.get('clockfill')==='frosted') CLOCK_FILL=_qp.get('clockfill');
+    // Clock Fill styles the dial of the other faces (Frosted Glass for now). The album tiles are the Album Covers face.
+    CLOCK_FILL='frosted';
+    if(TILES===0&&!TILES_FROM_URL){ TILES=9; GRID=3; renderMosaic(lastMosaic); }   // old "None" tile count
     AM_BG=(amb==='framed')?'album':amb;
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
     ['np','am'].forEach(function(k){
@@ -3319,8 +3332,7 @@
     ],
     am:[
       {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
-      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
-      {k:'clockFill',label:'Clock Fill',opts:[['tiles','Album Tiles'],['frosted','Frosted Glass']]},
+      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
   };
