@@ -19,7 +19,8 @@
     glock:  {p:[[1,1],[2.76,0.22],[5.4,0.07]], a:0.003},
     vib:    {p:[[1,1],[3.98,0.14],[10.2,0.03]], a:0.006, trem:5.6},
     marimba:{p:[[1,1],[3.9,0.22],[9.2,0.04]], a:0.004},
-    soft:   {p:[[1,1],[2,0.16],[3,0.05]], a:0.035}
+    soft:   {p:[[1,1],[2,0.16],[3,0.05]], a:0.035},
+    epiano: {p:[[1,1],[2,0.3],[3,0.07],[7.1,0.025]], a:0.004, trem:4.2}
   };
   function tone(c,out,e){
     var V=VOICES[e.v]; if(!V) return;
@@ -165,6 +166,28 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
       return s.done();
     },
     quarter:function(){ var s=new Seq(); s.note(0,'soft','G5',2.4,0.24,'pos'); return s.done(); }
+  };
+
+  // Album Covers: warm electric-piano chords, like the last bars of a record; the markers light up and, on the hour,
+  // the covers shuffle to a new set.
+  function chord(s,t,notes,len,vol,gap){ notes.forEach(function(nt,i){ s.note(t+i*(gap||0.035),'epiano',nt,len,vol); }); }
+  FACES.covers={
+    hour:function(info){ var s=new Seq(), i;
+      chord(s,0,['D3','F4','A4','C5','E5'],2.2,0.23);
+      chord(s,1.1,['G2','F4','A4','B4','E5'],2.2,0.23);
+      chord(s,2.2,['C3','E4','G4','B4','D5'],4.2,0.23,0.06);
+      ['E5','G5','B5','D6'].forEach(function(nt,k){ s.note(2.8+k*0.16,'epiano',nt,2.6,0.1); });
+      for(i=0;i<12;i++) s.cue(i*0.2,(i+1)%12);
+      s.cue(2.2,'tiles'); s.cue(2.6,'reshuffle'); s.cue(3.4,'hour');
+      return s.done();
+    },
+    half:function(){ var s=new Seq(), i;
+      chord(s,0,['F3','E4','A4','C5'],2,0.23); chord(s,0.9,['C3','E4','G4','B4','D5'],3.4,0.23,0.05);
+      for(i=0;i<7;i++) s.cue(i*0.18,i);
+      s.cue(0.9,'tiles');
+      return s.done();
+    },
+    quarter:function(){ var s=new Seq(); s.note(0,'epiano','E5',2,0.29,'pos'); s.note(0.28,'epiano','G5',2.4,0.27,'pos'); return s.done(); }
   };
 
   // Rock & Roll: on the hour a drumstick count-in, a crunchy power-chord riff and a big ringing chord with a crash;

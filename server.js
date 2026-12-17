@@ -97,7 +97,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -130,9 +130,13 @@ function normalizeDisplay(d) {
     // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.
     const amBg = ['framed', 'random', 'cycle'].concat(BGS).includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
-    out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
+    // Clock Fill styles the other faces' dials (Frosted Glass for now; more styles later). The album tiles became the
+    // Album Covers face: an old Album Tiles fill on the Classic face (the old default) moves to Album Covers.
+    const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
+    out.clockFill = 'frosted';
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'rock', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'covers', 'xmas', 'rock', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.
     const evOff = String(d.clockEvent) === 'off';
