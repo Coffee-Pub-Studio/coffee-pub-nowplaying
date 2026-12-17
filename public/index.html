@@ -84,6 +84,15 @@
     background: linear-gradient(155deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 38%);
   }
   html.np-std:not(.vert) #info { justify-content: center; }
+  /* Track Details = Frosted Glass (display.npInfoPanel): the text sits on a frosted panel like the clock's plate. */
+  html.info-glass #info {
+    height: auto; align-self: center; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none;
+    background-color: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    background-image: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
+    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .lite.info-glass #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(16, 12, 12, 0.6); }
+  html.info-glass.np-info #info { width: auto; max-width: 90vw; }
   html.np-std #album { color: rgba(255,255,255,0.72); }
   /* Album Art Frame = Frosted Glass (display.npArtFrame): the cover sits on a frosted plate like the clock's,
      same footprint (--art) so the layout doesn't move. Lite: no blur, a denser tint instead. */
@@ -678,6 +687,7 @@
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
+  var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass')?s:''; })();
   var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','crate','shadow','polaroid'].indexOf(s)>=0)?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
@@ -3015,6 +3025,7 @@
     var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='bronze'||d.npLpBase==='wood')?d.npLpBase:'classic');
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
+    document.documentElement.classList.toggle('info-glass',(INFOPANEL_FROM_URL||d.npInfoPanel)==='glass');
     ['glass','wood','crate','shadow','polaroid'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
@@ -3167,6 +3178,7 @@
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art Frame',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['crate','Record Crate'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
+      {k:'npInfoPanel',label:'Track Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[

@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Track Details setting (Settings > Now Playing, remote overlay, `?infopanel=`):
+  No Panel, or Frosted Glass, which puts the title, artist and progress on a
+  frosted panel. Works with every now-playing style.
 - Album Art Frame: four more frames, Wooden Frame (wood moulding + cream mat),
   Record Crate (cover tilted in a crate with other sleeves behind), Shadow Box
   (black frame with a brass lip, cover floating) and Polaroid (album title
