@@ -64,8 +64,14 @@
   .tvapp .steps li{margin:6px 0;}
   .tvapp .steps b{color:var(--fg);}
   .tvapp code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);word-break:break-all;}
-  .tvapp details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
-  .tvapp summary{cursor:pointer;font-weight:700;font-size:14px;}
+  .tvapp .card details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
+  .tvapp .card summary{cursor:pointer;font-weight:700;font-size:14px;}
+  details.tvapp > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;}
+  details.tvapp > summary::-webkit-details-marker{display:none;}
+  details.tvapp > summary h2{margin:28px 0 12px;}
+  details.tvapp > summary .tvtoggle{margin-top:16px;font-size:12px;color:var(--accent);font-weight:600;}
+  details.tvapp > summary .tvtoggle::before{content:"▸ Show install guide";}
+  details.tvapp[open] > summary .tvtoggle::before{content:"▾ Hide";}
   .tvapp pre{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;overflow-x:auto;}
   .tvapp pre code{word-break:normal;white-space:pre;}
   .def-tag{font-size:11px;color:var(--accent);border:1px solid rgba(240,180,41,.4);border-radius:999px;padding:2px 8px;font-weight:700;letter-spacing:.04em;}
@@ -106,8 +112,8 @@
     </div>
   </section>
 
-  <section class="sec tvapp" id="tvapp">
-    <h2>Android TV app</h2>
+  <details class="sec tvapp" id="tvapp">
+    <summary><h2>Android TV app</h2><span class="tvtoggle"></span></summary>
     <div class="card">
       <div class="cardhead" style="margin-bottom:8px"><span class="nm">Now Playing for Android TV</span>
         <a class="btn primary" id="tvApkLink" href="/tv" style="text-decoration:none;font-size:14px;display:inline-block;padding:8px 14px;border-radius:9px;font-weight:600;flex:0 0 auto">Download APK</a></div>
@@ -164,13 +170,13 @@ adb install -r NowPlayingTV.apk</code></pre>
       <details>
         <summary>Updating and troubleshooting</summary>
         <ul class="steps">
-          <li>To update, install the new APK the same way. If the TV says <b>App not installed</b>, uninstall Now Playing first (<b>Settings → Apps</b>), then install again and re-enter the address.</li>
+          <li>To update, install the new APK the same way: it goes over the top and keeps your address. Apps installed before mid-December 2026 were signed differently, so if the TV says <b>App not installed</b>, uninstall Now Playing once (<b>Settings → Apps</b>) and install again.</li>
           <li>A blank or “can't reach” screen usually means the address is wrong or the TV can't reach this server. Press Back → Change address and check it opens in a browser.</li>
           <li>Plain <code>http://</code> addresses on your home network work too, e.g. <code>http://192.168.1.20:8099/?user=dad</code>.</li>
         </ul>
       </details>
     </div>
-  </section>
+  </details>
 </div>
 
 <div class="bar"><div class="inner">

@@ -27,3 +27,9 @@ Local build (needs the Android SDK + JDK 17): `gradle assembleDebug [-PdefaultUr
 - "Start on boot" may be blocked on newer Android TV versions unless you also grant the app
   "Display over other apps".
 - Plain `http://` LAN addresses work (e.g. `http://10.10.10.10:8099/?user=dad`).
+
+## Signing
+CI signs every build with one permanent key so updates install over the old app. The key lives
+only in the repo's Actions secrets: `TV_KEYSTORE_B64` (the .jks file, base64) and
+`TV_KEYSTORE_PASSWORD` (store and key password, alias `nowplaying`). Without them the build falls
+back to a throwaway debug key and logs a warning. Never commit a keystore (`*.jks` is ignored).
