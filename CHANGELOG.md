@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Settings > Displays no longer fills up with every browser tab that opened Now
+  Playing. A new screen appears right away only if it's the Android TV app, a
+  Pi frame, a home-screen/full-screen app or a display paired for remote
+  control; any other browser appears after 10 minutes of showing the page
+  (background tabs don't count). Unset entries that were only passing tabs are
+  forgotten when the server starts (and hourly), and unset displays unseen for
+  30 days go too. A browser that blocks storage no longer makes a new display
+  on every poll.
+
 ### Added
 - Performance modes replace the Lite mode checkbox: Full (every effect),
   Balanced (the old Lite: fewer particles, lower frame rates, no glass blur, no

@@ -3433,9 +3433,13 @@
     el.connmsg.classList.add('show');
     return true;
   }
+  // How the page is shown: a home-screen app or full screen counts as a display straight away (see server.js).
+  function displayMode(){ try{ if(navigator.standalone) return 'standalone'; var m=['fullscreen','standalone'];
+    for(var i=0;i<m.length;i++) if(window.matchMedia&&matchMedia('(display-mode: '+m[i]+')').matches) return m[i];
+    if(document.fullscreenElement) return 'fullscreen'; }catch(e){} return 'browser'; }
   async function poll(){
     try{
-      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height),'X-Display-Serial':_qp.get('pi')||''}});var d=await res.json();
+      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height),'X-Display-Serial':_qp.get('pi')||'','X-Display-Visible':document.hidden?'0':'1','X-Display-Mode':displayMode()}});var d=await res.json();
       if(d.display&&applyDisplayInfo(d.display)) return;
       // Self-update: the server reports its build + settings revision. If it changed since this page loaded
       // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
@@ -3507,14 +3511,16 @@
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
   // a 4-digit code; the person approves it in Settings > Remote Control, and from then on the token is enough.
   var PAIR={approved:null,code:null,timer:0,until:0};
+  var DEV_TOK='';
   function deviceToken(){
+    if(DEV_TOK) return DEV_TOK; // kept in memory too, so a browser that blocks storage doesn't make a new token each poll
     var t=''; try{ t=localStorage.getItem('np-device-token')||''; }catch(e){}
     if(!/^[A-Za-z0-9_-]{32,128}$/.test(t)){
       var a=new Uint8Array(24); (window.crypto||window.msCrypto).getRandomValues(a);
       t=Array.prototype.map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
       try{ localStorage.setItem('np-device-token',t); }catch(e){}
     }
-    return t;
+    DEV_TOK=t; return t;
   }
   function pairHeaders(){ return {'Content-Type':'application/json','X-Device-Token':deviceToken()}; }
   function pairCheck(){

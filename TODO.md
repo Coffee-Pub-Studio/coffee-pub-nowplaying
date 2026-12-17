@@ -43,6 +43,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Landscape backgrounds: Forest, Mountains, Beach, Ocean, Big City, Farmland (public/scenes/<id>.js)
 - [x] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
+- [x] Displays list only real screens (passing browser tabs no longer register)
 - [x] Settings > Displays: name a display and assign its profile remotely; Identify shows its name on screen
 - [ ] Raspberry Pi frame: confirm the Comitup NowPlaying-Setup hotspot works at the destination, and that the screen never blanks
 - [x] Holiday backgrounds: New Year's Eve, Birthday, Valentine's Day, St Patrick's Day, Easter, 4th of July, Thanksgiving, Halloween (public/scenes/<id>.js)
