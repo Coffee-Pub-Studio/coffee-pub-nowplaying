@@ -587,7 +587,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', lite: typeof d.lite === 'boolean' ? d.lite : null, firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -626,6 +626,7 @@ function seeDisplay(req, userId) {
   d.lastSeen = now;
   const out = { id, name: d.name || d.autoName };
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
+  if (typeof d.lite === 'boolean') out.lite = d.lite;
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
 }
@@ -635,6 +636,13 @@ function seeDisplay(req, userId) {
 // ?pi={serial}). Settings can queue one command for it: reboot, shutdown, reload (restart the browser) or wifi-setup (forget
 // Wi-Fi and open the NowPlaying-Setup hotspot). The first token seen for a serial is kept; Forget clears it.
 const AGENT_CMDS = ['reboot', 'shutdown', 'reload', 'wifi-setup'];
+// The helper scripts this server hands out. A Pi whose installed set differs downloads them (/kiosk/<file>) and restarts.
+const KIOSK_DIR = path.join(__dirname, 'kiosk'), AGENT_FILES = ['np-agent.sh', 'np-ctl.sh', 'np-local.php'];
+let AGENT_HASH = '';
+try { AGENT_HASH = sha256(AGENT_FILES.map((f) => fs.readFileSync(path.join(KIOSK_DIR, f), 'utf8')).join('\n')).slice(0, 16); } catch (e) { /* no kiosk dir */ }
+function validTz(z) { if (typeof z !== 'string' || !/^[A-Za-z][\w+-]*(\/[\w+-]+){0,2}$/.test(z)) return false; try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (e) { return false; } }
+// Time zone a Pi should use: the one set on its display in Settings, else the time zone of the shown profile's weather location.
+function displayTz(d) { if (d.tz) return d.tz; const r = d.user && runtime.get(d.user); return (r && r.weather && r.weather.tz) || ''; }
 const agents = new Map(); // serial -> { serial, hash, status, lastSeen, pending, pendingAt, lastCmd, lastCmdAt }
 let agentsDirty = false;
 function agentsPath() { return DATA_DIR ? path.join(DATA_DIR, 'agents.json') : ''; }
@@ -655,7 +663,7 @@ setInterval(() => {
 function cleanStatus(st) {
   const o = {}, str = (v, n) => String(v == null ? '' : v).replace(/[^\w .,:/()%+@#-]/g, '').slice(0, n);
   if (!st || typeof st !== 'object') return o;
-  for (const k of ['ssid', 'ip', 'mode', 'model', 'os']) if (st[k] != null) o[k] = str(st[k], 64);
+  for (const k of ['ssid', 'ip', 'mode', 'model', 'os', 'tz', 'agent']) if (st[k] != null) o[k] = str(st[k], 64);
   if (st.url != null) o.url = String(st.url).replace(/[^\w .,:/?&=%+#{}~-]/g, '').slice(0, 200);
   if (/^[A-Za-z0-9]{6,16}$/.test(st.localCode || '')) o.localCode = st.localCode;
   for (const k of ['uptime', 'temp', 'signal']) { const n = parseFloat(st[k]); if (isFinite(n)) o[k] = Math.round(n * 10) / 10; }
@@ -667,7 +675,7 @@ function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen,
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, lite: typeof d.lite === 'boolean' ? d.lite : null, tz: d.tz || '', autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -862,6 +870,7 @@ async function refreshWeatherFor(userId, force) {
       code: cur.weather_code, text, icon,
       hi: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0]) : null,
       lo: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0]) : null,
+      tz: typeof d.timezone === 'string' ? d.timezone : '',
       updatedAt: Date.now(),
     };
     r.weatherAt = Date.now();
@@ -1230,7 +1239,12 @@ const server = http.createServer(async (req, res) => {
     let cmd = null;
     if (a.pending && Date.now() - a.pendingAt < 10 * 60000) { cmd = a.pending; a.lastCmd = cmd; a.lastCmdAt = Date.now(); }
     else a.pending = null;
-    return json(res, { ok: true, cmd });
+    const disp = [...displays.values()].filter((x) => x.serial === serial).sort((x, y) => y.lastSeen - x.lastSeen)[0];
+    return json(res, { ok: true, cmd, tz: disp ? displayTz(disp) : '', agent: AGENT_HASH });
+  }
+  if (p.startsWith('/kiosk/') && AGENT_FILES.includes(p.slice(7))) {
+    try { const buf = fs.readFileSync(path.join(KIOSK_DIR, p.slice(7))); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(buf); }
+    catch (e) { res.writeHead(404); return res.end('not found'); }
   }
   if (p === '/api/displays' || p.startsWith('/api/displays/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
@@ -1240,6 +1254,8 @@ const server = http.createServer(async (req, res) => {
       if (!d) return json(res, { ok: false, error: 'That display is gone. Reload the list.' }, 404);
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
+        if (b.lite !== undefined) { d.lite = b.lite === true || b.lite === false ? b.lite : null; audit(`display ${d.id} lite set to ${d.lite} by ${s.user}`); }
+        if (typeof b.tz === 'string') { if (b.tz && !validTz(b.tz)) return json(res, { ok: false, error: 'Unknown time zone' }, 400); d.tz = b.tz; audit(`display ${d.id} time zone set to ${b.tz || '(automatic)'} by ${s.user}`); }
         if (b.assigned !== undefined) {
           const want = b.assigned === null ? null : String(b.assigned);
           if (want && !cfgUser(want)) return json(res, { ok: false, error: 'Unknown profile' }, 400);

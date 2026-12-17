@@ -455,7 +455,6 @@
   .led .lc i { width: calc(var(--art) * 0.026); height: calc(var(--art) * 0.026); background: #ff6a2b; box-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.9); animation: blink 2s steps(1) infinite; }
   .led .lap { align-self: flex-end; font-size: calc(var(--art) * 0.036); font-weight: 800; letter-spacing: 0.1em; color: #ff6a2b; text-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.8); margin-left: calc(var(--art) * 0.01); }
   .lite .led .lc i { animation: none; }
-  .lite #hsec { display: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
   /* Weather sits in the upper-left of the clock face, diagonally opposite the time. */
@@ -687,6 +686,8 @@
   // slower progress tick. Set in /config (display.lite); ?lite=1 overrides for testing.
   var LITE_FROM_URL = _qp.has('lite');
   var LITE = LITE_FROM_URL && _qp.get('lite') !== '0';
+  // Settings > Displays can force lite mode on or off for this display; that wins over the link and the profile.
+  try{ var _dl=localStorage.getItem('np-lite'); if(_dl==='1'||_dl==='0'){ LITE_FROM_URL=true; LITE=_dl==='1'; } }catch(e){}
   if (LITE) document.documentElement.classList.add('lite');
   // Which user's playback this frame shows (?user=<id>); blank = server default.
   var USER = _qp.get('user') || '';
@@ -3187,6 +3188,8 @@
         if((had||linkUser)!==want){ notice('Switching profile\u2026'); setTimeout(function(){ location.reload(); },600); return true; }
       }
     }
+    var wl=x.lite===true?'1':x.lite===false?'0':'', hl='';
+    try{ hl=localStorage.getItem('np-lite')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-lite',wl); else localStorage.removeItem('np-lite'); location.reload(); return true; } }catch(e){}
     var idn=$('identify');
     if(x.identify){
       if(!idn){ idn=document.createElement('div'); idn.id='identify';
@@ -3206,7 +3209,7 @@
     if(progTimer) clearInterval(progTimer);
     if(clockTimer) clearInterval(clockTimer);
     progTimer = setInterval(tickProgress, LITE ? 1000 : 300);
-    clockTimer = setInterval(tickClock, LITE ? 30000 : 1000);
+    clockTimer = setInterval(tickClock, 1000); // once a second even in lite mode: the second hand is one cheap transform
   }
 
 

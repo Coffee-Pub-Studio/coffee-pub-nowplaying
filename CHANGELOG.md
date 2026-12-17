@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Displays: per-display **Lite mode** (from link/profile, On, Off) that wins over `?lite=1`, and on a Pi's row a **Time zone** picker (Automatic = the shown profile's weather location). The Pi helper applies it with `timedatectl` and restarts the display.
+- Pi helper updates itself: when the server's `kiosk/` helper files differ from the installed ones, it downloads them from `/kiosk/<file>` and restarts (the image now includes `kiosk/`).
+
+### Fixed
+
+- Lite mode no longer hides the clock's second hand. The clock ticks every second in lite mode too.
+
 ### Changed
 - Wooden Frame now uses the wood turntable's grain, with mitred corners.
 - Record Crate redrawn as a real crate seen from the front: four boards around

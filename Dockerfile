@@ -13,6 +13,8 @@ WORKDIR /app
 COPY package.json ./
 COPY server.js ./
 COPY public ./public
+# Raspberry Pi helper scripts: Pis running an older helper download these to update themselves.
+COPY kiosk ./kiosk
 
 # Print what's baked in, and REFUSE to build an image missing the page assets.
 RUN echo "=== /app/public ===" && ls -la /app/public \
