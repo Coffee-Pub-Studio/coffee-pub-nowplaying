@@ -1,6 +1,6 @@
-/* Fireplace: just a fireplace with a crackling fire, filling the screen (asked for by the kids).
-   A fieldstone chimney breast on a warm wall, a wooden mantel with candles, a deep firebox with logs on iron dogs,
-   and a stone hearth. Not seasonal, so it works all year (Fireside is the Christmas living room).
+/* Fireplace: a big fireplace with a crackling fire, filling the screen (asked for by the kids).
+   The firebox takes up most of the screen; a mantel runs across the top, dressed for Christmas with pine garland,
+   twinkling lights, gold bells, bows, baubles, candles and stockings. Fieldstone surround and a stone hearth.
    Motion: flames (back canvas, so the front log and the andirons sit in front of them), the room's light flickering
    with the fire, glowing embers in the logs, sparks rising, candle flames (front canvas, bright over the dimming). */
 (function () {
@@ -10,10 +10,10 @@
     var R = K.rng(4407), o = [], ov = [], port = VW < VH, i, j;
     var cx = VW / 2;
     // Chimney breast fills most of the width; the firebox is a big arched opening in it.
-    var BW = port ? VW * 0.98 : Math.min(VW * 0.78, VH * 1.5);
-    var hearthY = VH - (port ? 150 : 110);
-    var mantY = port ? VH * 0.34 : VH * 0.24, mantH = 44;
-    var FW = BW * (port ? 0.74 : 0.6), FT = mantY + mantH + (port ? 70 : 56), FH = hearthY - FT, fx0 = cx - FW / 2, fx1 = cx + FW / 2;
+    var BW = VW + 40;
+    var hearthY = VH - (port ? 120 : 84);
+    var mantY = port ? VH * 0.17 : VH * 0.11, mantH = port ? 60 : 54;
+    var FW = VW * (port ? 0.86 : 0.8), FT = mantY + mantH + (port ? 110 : 78), FH = hearthY - FT, fx0 = cx - FW / 2, fx1 = cx + FW / 2;
     var archR = Math.min(FW * 0.5, FH * 0.35);
 
     o.push('<defs>' +
@@ -72,7 +72,7 @@
       '<rect x="' + f(fx0) + '" y="' + f(hearthY - 16) + '" width="' + f(FW) + '" height="16" fill="#1a0f0a"/></g>');
 
     // Logs: the back two are part of the static scene (the flames rise in front of them); the front log is in "over".
-    var LS = Math.min(FW * 0.75, 560), logY = hearthY - 30, lc = '#4a2e1e', lcd = '#2e1b11';
+    var LS = FW * 0.74, LR = Math.max(20, LS / 30), logY = hearthY - LR * 1.4, lc = '#4a2e1e', lcd = '#2e1b11';
     function log(x, y, len, rad, rot, endL) {
       var g = '<g transform="rotate(' + rot + ' ' + f(x) + ' ' + f(y) + ')">' +
         '<rect x="' + f(x - len / 2) + '" y="' + f(y - rad) + '" width="' + f(len) + '" height="' + f(rad * 2) + '" rx="' + f(rad) + '" fill="' + lc + '"/>' +
@@ -85,7 +85,7 @@
         '<ellipse cx="' + f(ex) + '" cy="' + f(y) + '" rx="' + f(rad * 0.25) + '" ry="' + f(rad * 0.32) + '" fill="none" stroke="#8a5f3a" stroke-width="1.2"/></g>';
       return g;
     }
-    o.push(log(cx - LS * 0.12, logY - 20, LS * 0.78, 20, -4, true) + log(cx + LS * 0.14, logY - 30, LS * 0.7, 18, 5, false));
+    o.push(log(cx - LS * 0.12, logY - LR, LS * 0.78, LR * 0.95, -4, true) + log(cx + LS * 0.14, logY - LR * 1.5, LS * 0.7, LR * 0.85, 5, false));
 
     // Mantel beam with a little shelf of candles; the hearth slab across the bottom.
     var mL = bl - 30, mW = BW + 60;
@@ -94,29 +94,75 @@
     var gr = '';
     for (i = 0; i < 9; i++) { var gy = mantY + 6 + R() * (mantH - 12), ph = R() * 6.3; gr += 'M' + f(mL + 4) + ' ' + f(gy); for (var gx = mL + 4; gx <= mL + mW - 4; gx += 40) gr += 'L' + f(gx) + ' ' + f(gy + Math.sin(gx / 90 + ph) * 2.5 + Math.sin(gx / 37 + ph * 2) * 1.2); }
     o.push('<path d="' + gr + '" fill="none" stroke="#2a160b" stroke-opacity=".45" stroke-width="1.2"/><rect x="' + f(mL) + '" y="' + f(mantY) + '" width="' + f(mW) + '" height="4" rx="2" fill="#a0683e" fill-opacity=".7"/>');
-    var candles = [], cs = port ? [[0.16, 62], [0.24, 44], [0.8, 52], [0.86, 36]] : [[0.12, 70], [0.18, 48], [0.84, 58], [0.89, 40]];
+    var dL = 24, dW = VW - 48;
+    // ---- Christmas on the mantel ----
+    var candles = [], lights = [], LC = ['#ffd36b', '#ff5a4f', '#8fe6cf', '#fff1c9'];
+    function needles(pts, len, wdt) {  // pine garland along a list of points
+      var NE = ['#1c4d40', '#26614f', '#357761', '#14402f'], np = ['', '', '', ''];
+      pts.forEach(function (p) { for (var q = 0; q < 5; q++) { var na = R() * 6.283, L = len * (0.55 + R() * 0.5); np[(R() * 4) | 0] += 'M' + f(p[0]) + ' ' + f(p[1]) + 'l' + f(Math.cos(na) * L) + ' ' + f(Math.sin(na) * L * 0.75); } });
+      return np.map(function (d, k) { return '<path d="' + d + '" stroke="' + NE[k] + '" stroke-width="' + wdt + '" stroke-linecap="round" fill="none"/>'; }).join('');
+    }
+    function curve(a, b, sag, n) { var out = [], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + sag * 2; for (var k = 0; k <= n; k++) { var u = k / n; out.push([(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * mx + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * my + u * u * b[1]]); } return out; }
+    function bow(x, y, r) {
+      return '<g fill="#c8323c"><path d="M' + f(x) + ' ' + f(y) + 'l' + f(-r * 0.4) + ' ' + f(r * 1.3) + 'l' + f(r * 0.22) + ' ' + f(-r * 0.15) + 'l' + f(r * 0.14) + ' ' + f(r * 0.22) + 'z"/><path d="M' + f(x) + ' ' + f(y) + 'l' + f(r * 0.4) + ' ' + f(r * 1.3) + 'l' + f(-r * 0.22) + ' ' + f(-r * 0.15) + 'l' + f(-r * 0.14) + ' ' + f(r * 0.22) + 'z"/>' +
+        '<ellipse cx="' + f(x - r * 0.5) + '" cy="' + f(y - r * 0.1) + '" rx="' + f(r * 0.55) + '" ry="' + f(r * 0.32) + '" transform="rotate(-20 ' + f(x - r * 0.5) + ' ' + f(y - r * 0.1) + ')"/><ellipse cx="' + f(x + r * 0.5) + '" cy="' + f(y - r * 0.1) + '" rx="' + f(r * 0.55) + '" ry="' + f(r * 0.32) + '" transform="rotate(20 ' + f(x + r * 0.5) + ' ' + f(y - r * 0.1) + ')"/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r * 0.22) + '"/></g>' +
+        '<ellipse cx="' + f(x - r * 0.55) + '" cy="' + f(y - r * 0.18) + '" rx="' + f(r * 0.2) + '" ry="' + f(r * 0.08) + '" fill="#fff" fill-opacity=".3"/>';
+    }
+    function bell(x, y, r) {
+      return '<path d="M' + f(x - r) + ' ' + f(y + r * 0.85) + 'Q' + f(x - r * 0.85) + ' ' + f(y - r * 0.7) + ' ' + f(x) + ' ' + f(y - r) + 'Q' + f(x + r * 0.85) + ' ' + f(y - r * 0.7) + ' ' + f(x + r) + ' ' + f(y + r * 0.85) + 'Q' + f(x) + ' ' + f(y + r * 0.6) + ' ' + f(x - r) + ' ' + f(y + r * 0.85) + 'Z" fill="url(#fpgold)" stroke="#6d4b14" stroke-width="1.2"/>' +
+        '<circle cx="' + f(x) + '" cy="' + f(y + r * 0.95) + '" r="' + f(r * 0.22) + '" fill="#8a6320"/><path d="M' + f(x - r * 0.45) + ' ' + f(y - r * 0.45) + 'q' + f(r * 0.1) + ' ' + f(r * 0.6) + ' ' + f(-r * 0.25) + ' ' + f(r * 1.0) + '" stroke="#fff6d0" stroke-opacity=".55" stroke-width="' + f(r * 0.14) + '" fill="none" stroke-linecap="round"/>';
+    }
+    function bauble(x, y, r, g) { return '<line x1="' + f(x) + '" y1="' + f(y - r - 10) + '" x2="' + f(x) + '" y2="' + f(y - r) + '" stroke="#d9a640" stroke-width="1"/><rect x="' + f(x - r * 0.3) + '" y="' + f(y - r - 3) + '" width="' + f(r * 0.6) + '" height="4" rx="1" fill="#d9a640"/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="url(#' + g + ')"/><ellipse cx="' + f(x - r * 0.35) + '" cy="' + f(y - r * 0.4) + '" rx="' + f(r * 0.3) + '" ry="' + f(r * 0.18) + '" fill="#fff" fill-opacity=".55"/>'; }
+    o.push('<defs><radialGradient id="fpgold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#d9a640"/><stop offset="1" stop-color="#6d4b14"/></radialGradient>' +
+      '<radialGradient id="fpred" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffb0a8"/><stop offset=".5" stop-color="#d42b36"/><stop offset="1" stop-color="#6e0f18"/></radialGradient>' +
+      '<radialGradient id="fpteal" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c4f0e0"/><stop offset=".5" stop-color="#2f8f78"/><stop offset="1" stop-color="#0f3d33"/></radialGradient>' +
+      '<radialGradient id="fpsil" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfd9e0"/><stop offset="1" stop-color="#6c7a86"/></radialGradient></defs>');
+    // On top of the mantel: candles of different heights and little paper-cone trees, with garland lying along the edge.
+    var top = '', cs = port ? [[0.1, 70], [0.17, 48], [0.83, 58], [0.9, 40]] : [[0.07, 62], [0.12, 44], [0.88, 54], [0.93, 38]];
     cs.forEach(function (c2) {
-      var x = mL + mW * c2[0], top = mantY - c2[1];
-      o.push('<rect x="' + f(x - 11) + '" y="' + f(top) + '" width="22" height="' + c2[1] + '" rx="2" fill="#efe2c4"/><rect x="' + f(x + 2) + '" y="' + f(top) + '" width="9" height="' + c2[1] + '" fill="#000" fill-opacity=".12"/>' +
-        '<path d="M' + f(x - 11) + ' ' + f(top + 3) + 'q4 8 6 0q3 10 7 0" fill="#f6ecd4"/><rect x="' + f(x - 0.8) + '" y="' + f(top - 7) + '" width="1.6" height="7" fill="#2a1a10"/>');
-      candles.push({ x: x, y: top - 14, ph: R() * 6.3 });
+      var x = dL + dW * c2[0], tp = mantY - c2[1];
+      top += '<rect x="' + f(x - 11) + '" y="' + f(tp) + '" width="22" height="' + c2[1] + '" rx="2" fill="#efe2c4"/><rect x="' + f(x + 2) + '" y="' + f(tp) + '" width="9" height="' + c2[1] + '" fill="#000" fill-opacity=".12"/>' +
+        '<path d="M' + f(x - 11) + ' ' + f(tp + 3) + 'q4 8 6 0q3 10 7 0" fill="#f6ecd4"/><rect x="' + f(x - 0.8) + '" y="' + f(tp - 7) + '" width="1.6" height="7" fill="#2a1a10"/>';
+      candles.push({ x: x, y: tp - 14, ph: R() * 6.3 });
     });
-    // A small plant in a pot on the mantel, between the candles and the middle.
-    (function () { var x = mL + mW * (port ? 0.66 : 0.7), b = mantY, d = '';
-      o.push('<path d="M' + f(x - 20) + ' ' + f(b - 34) + 'h40l-6 34h-28z" fill="#9c4f32"/><rect x="' + f(x - 22) + '" y="' + f(b - 38) + '" width="44" height="7" rx="2" fill="#b25d3c"/>');
-      for (var k = 0; k < 9; k++) { var a = (-160 + k * 17.5) * Math.PI / 180, L = 34 + R() * 22; d += 'M' + f(x) + ' ' + f(b - 36) + 'Q' + f(x + Math.cos(a) * L * 0.4) + ' ' + f(b - 36 + Math.sin(a) * L * 0.9) + ' ' + f(x + Math.cos(a) * L) + ' ' + f(b - 36 + Math.sin(a) * L * 0.6); }
-      o.push('<path d="' + d + '" stroke="#3f7a4a" stroke-width="5" stroke-linecap="round" fill="none"/>'); })();
+    [[0.27, 0.9], [0.33, 0.65], [0.67, 0.75], [0.73, 1]].forEach(function (tr, k) {
+      var x = dL + dW * tr[0], h = (port ? 70 : 62) * tr[1], w = h * 0.55;
+      top += '<path d="M' + f(x) + ' ' + f(mantY - h) + 'L' + f(x + w / 2) + ' ' + f(mantY) + 'H' + f(x - w / 2) + 'Z" fill="' + ['#1f5a4a', '#e9dfc9', '#2a7a5c', '#c8323c'][k] + '"/><path d="M' + f(x) + ' ' + f(mantY - h) + 'L' + f(x + w / 2) + ' ' + f(mantY) + 'H' + f(x) + 'Z" fill="#000" fill-opacity=".15"/>' +
+        '<circle cx="' + f(x) + '" cy="' + f(mantY - h - 3) + '" r="4" fill="#e9b84f"/>';
+    });
+    var topG = curve([mL + 10, mantY - 4], [dL + dW - 10, mantY - 4], 0, Math.round(mW / 9));
+    o.push(top + needles(topG, 13, 3.5));
+    // Front of the mantel: swags of garland hanging below it, with a bow and a gold bell at every join, baubles in the dips, and lights all along.
+    var stk = [], front = '', nS = port ? 4 : 5, sag = port ? 34 : 38, ly = mantY + mantH - 4, joins = [];
+    for (i = 0; i <= nS; i++) joins.push(dL + 20 + (dW - 40) * i / nS);
+    for (i = 0; i < nS; i++) {
+      var sw = curve([joins[i], ly], [joins[i + 1], ly], sag, Math.round((joins[i + 1] - joins[i]) / 6));
+      front += needles(sw, 17, 4);
+      sw.forEach(function (p, k) { if (k % 5 === 2) { var c = (k / 5 | 0) % 4; lights.push({ x: p[0], y: p[1] + 8, r: 3.4, c: LC[(c + i) % 4] }); front += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1] + 8) + '" r="3.4" fill="' + ['#9a7a3c', '#9a3f36', '#4f8577', '#a09684'][(c + i) % 4] + '"/>'; } });
+      var mid = sw[Math.round(sw.length / 2)]; if (i === 0 || i === nS - 1) stk.push([mid[0], mid[1] - 6, i ? 1 : 0]);
+      if (!(i === 0 || i === nS - 1)) front += bauble(mid[0], mid[1] + 30, port ? 13 : 14, ['fpred', 'fpteal', 'fpsil', 'fpgold'][i % 4]) + bauble(mid[0] - 34, mid[1] + 16, 9, ['fpgold', 'fpred', 'fpteal', 'fpsil'][i % 4]) + bauble(mid[0] + 36, mid[1] + 18, 9, ['fpsil', 'fpgold', 'fpred', 'fpteal'][i % 4]);
+    }
+    joins.forEach(function (x, k) { var br = port ? 16 : 18; front += '<path d="M' + f(x) + ' ' + f(ly) + 'V' + f(ly + 42) + '" stroke="#c8323c" stroke-width="4"/>' + bell(x, ly + 52, br) + bow(x, ly - 2, port ? 22 : 26); });
+    // Stockings hung from the middle of the outer swags (the right one faces the other way).
+    stk.forEach(function (st2) {
+      var x = st2[0], sy = st2[1], h = Math.min(port ? 150 : 170, FH * 0.3), w = h * 0.42, col = st2[2] ? '#2a7a5c' : '#c8323c';
+      var d = 'M' + f(x - w / 2) + ' ' + f(sy + 20) + 'V' + f(sy + h * 0.72) + 'Q' + f(x - w / 2) + ' ' + f(sy + h) + ' ' + f(x + w * 0.2) + ' ' + f(sy + h) + 'H' + f(x + w * 1.0) + 'Q' + f(x + w * 1.25) + ' ' + f(sy + h * 0.84) + ' ' + f(x + w * 0.95) + ' ' + f(sy + h * 0.66) + 'H' + f(x + w / 2) + 'V' + f(sy + 20) + 'Z';
+      front += '<g' + (st2[2] ? ' transform="translate(' + f(2 * x) + ',0) scale(-1,1)"' : '') + '><path d="' + d + '" transform="translate(3,4)" fill="#000" fill-opacity=".3"/><path d="' + d + '" fill="' + col + '"/>' +
+        '<path d="M' + f(x - w * 0.3) + ' ' + f(sy + h * 0.45) + 'l' + f(w * 0.15) + ' -12l' + f(w * 0.15) + ' 12l' + f(w * 0.15) + ' -12l' + f(w * 0.15) + ' 12" stroke="#f3ece0" stroke-width="3" fill="none"/>' +
+        '<rect x="' + f(x - w / 2 - 5) + '" y="' + f(sy) + '" width="' + f(w + 10) + '" height="28" rx="6" fill="#f3ece0"/></g><path d="M' + f(x) + ' ' + f(sy - 10) + 'v12" stroke="#d9a640" stroke-width="3"/>';
+    });
+    ov.push(front);
     o.push('<rect x="' + f(bl - 40) + '" y="' + f(hearthY) + '" width="' + f(BW + 80) + '" height="34" rx="3" fill="url(#fphearth)"/>' +
       '<rect x="' + f(bl - 40) + '" y="' + f(hearthY + 30) + '" width="' + f(BW + 80) + '" height="8" fill="#000" fill-opacity=".4"/>');
     for (i = 1; i < 6; i++) o.push('<rect x="' + f(bl - 40 + (BW + 80) * i / 6) + '" y="' + f(hearthY + 2) + '" width="2" height="28" fill="#2b2520" fill-opacity=".6"/>');
 
     // In front of the flames: the front log, a bed of coals, and the iron fire dogs.
-    ov.push(log(cx, logY, LS * 0.92, 22, -1.5, false));
-    var coal = ''; for (i = 0; i < 26; i++) { var kx = cx + (R() - 0.5) * LS * 0.9, ky = hearthY - 6 - R() * 8, kr = 5 + R() * 7; coal += '<ellipse cx="' + f(kx) + '" cy="' + f(ky) + '" rx="' + f(kr) + '" ry="' + f(kr * 0.6) + '" fill="' + ['#3a1a0e', '#2a120a', '#4a2010'][i % 3] + '"/>'; }
+    ov.push(log(cx, logY, LS * 0.92, LR * 1.05, -1.5, false));
+    var coal = ''; for (i = 0; i < 40; i++) { var kx = cx + (R() - 0.5) * LS * 0.9, ky = hearthY - 6 - R() * 10, kr = (5 + R() * 7) * LR / 22; coal += '<ellipse cx="' + f(kx) + '" cy="' + f(ky) + '" rx="' + f(kr) + '" ry="' + f(kr * 0.6) + '" fill="' + ['#3a1a0e', '#2a120a', '#4a2010'][i % 3] + '"/>'; }
     ov.push(coal);
     [cx - LS * 0.36, cx + LS * 0.36].forEach(function (dx) {
-      ov.push('<path d="M' + f(dx - 6) + ' ' + f(hearthY) + 'V' + f(logY - 44) + 'h12V' + f(hearthY) + 'z" fill="#141010"/><circle cx="' + f(dx) + '" cy="' + f(logY - 50) + '" r="11" fill="#1d1818"/>' +
-        '<circle cx="' + f(dx - 3) + '" cy="' + f(logY - 53) + '" r="3.5" fill="#fff" fill-opacity=".12"/><path d="M' + f(dx - 20) + ' ' + f(hearthY) + 'q20 -16 40 0z" fill="#141010"/>');
+      ov.push('<path d="M' + f(dx - 6) + ' ' + f(hearthY) + 'V' + f(logY - LR * 2.1) + 'h12V' + f(hearthY) + 'z" fill="#141010"/><circle cx="' + f(dx) + '" cy="' + f(logY - LR * 2.4) + '" r="' + f(LR * 0.5) + '" fill="#1d1818"/>' +
+        '<circle cx="' + f(dx - 3) + '" cy="' + f(logY - LR * 2.55) + '" r="' + f(LR * 0.16) + '" fill="#fff" fill-opacity=".12"/><path d="M' + f(dx - 20) + ' ' + f(hearthY) + 'q20 -16 40 0z" fill="#141010"/>');
     });
     // Fireplace tools on the hearth, to the right of the opening.
     (function () { var tx = fx1 + (bl + BW - fx1) * 0.5 + (port ? 0 : 10), tb = hearthY + 4;
@@ -126,11 +172,11 @@
         '<path d="M' + f(tx - 14) + ' ' + f(tb - 132) + 'V' + f(tb - 30) + 'l-6 14M' + f(tx + 14) + ' ' + f(tb - 132) + 'V' + f(tb - 26) + 'M' + f(tx + 8) + ' ' + f(tb - 26) + 'h12v14h-12z" stroke="#262020" stroke-width="3" fill="#262020"/>'); })();
 
     // ---- Motion -------------------------------------------------------------------------------------------------
-    var NT = K.lite ? 7 : 11, tongues = [];
+    var NT = K.lite ? 8 : 14, tongues = [];
     for (i = 0; i < NT; i++) tongues.push({ u: (i + 0.5) / NT - 0.5, a: R() * 6.3, b: R() * 6.3, s: 0.8 + R() * 0.5 });
-    var fireW = LS * 0.85, fireH = Math.min(FH * 0.72, 330), baseY = logY - 8;
+    var fireW = LS * 0.85, fireH = FH * 0.66, baseY = logY - LR * 0.4;
     var sparks = [], embers = [];
-    for (i = 0; i < 18; i++) embers.push({ x: cx + (R() - 0.5) * LS * 0.85, y: hearthY - 8 - R() * 30, r: 5 + R() * 9, ph: R() * 6.3, w: 0.6 + R() * 1.6 });
+    for (i = 0; i < 26; i++) embers.push({ x: cx + (R() - 0.5) * LS * 0.85, y: hearthY - 8 - R() * LR * 1.4, r: (5 + R() * 9) * LR / 22, ph: R() * 6.3, w: 0.6 + R() * 1.6 });
     var COLS = [['rgba(170,40,14,0.85)', 'rgba(230,90,20,0.75)', 'rgba(150,25,10,0)'], ['rgba(255,140,30,0.9)', 'rgba(255,170,50,0.7)', 'rgba(255,120,20,0)'], ['rgba(255,240,180,0.95)', 'rgba(255,220,120,0.8)', 'rgba(255,200,90,0)']];
     function noise(t, k, a) { return 0.55 + 0.22 * Math.sin(t * (2.1 + k * 0.4) + a) + 0.14 * Math.sin(t * (5.3 + k * 0.9) + a * 2.3) + 0.09 * Math.sin(t * (11.7 + k) + a * 3.1); }
 
@@ -176,6 +222,7 @@
           p.x += (p.vx + Math.sin(t * 7 + p.ph) * 18) * dt; p.y += p.vy * dt; p.vy *= Math.pow(0.7, dt);
           var a = 1 - p.age / p.life; K.glow(c, p.x, p.y, 7, '#ffb347', a); K.glow(c, p.x, p.y, 2.5, '#fff1c8', a);
         }
+        K.twinkle(c, lights, t);
         // Candle flames.
         candles.forEach(function (cd) {
           var fl = 0.85 + 0.1 * Math.sin(t * 9 + cd.ph) + 0.05 * Math.sin(t * 23 + cd.ph * 2), sw = Math.sin(t * 2.3 + cd.ph) * 1.2;

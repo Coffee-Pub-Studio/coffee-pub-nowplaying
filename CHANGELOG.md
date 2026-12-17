@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Fireplace background: the opening and fire now fill most of the screen, and a
+  mantel across the top is dressed for Christmas with pine garland swags,
+  twinkling lights, gold bells, red bows, baubles, stockings, candles and little
+  paper trees.
+
 ### Added
 
 - **Album Covers** analogue clock face: the album-cover grid is the dial, with bold white outlined markers and hands. Its options (Album Covers count, Clock Art, Change Clock Art, overlay colour and dimming) show only when this face is picked. Chimes: warm electric-piano chords; on the hour the markers light in turn, the covers brighten and shuffle to a new set.
