@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Clock Fill "Album Tiles" showed empty glass when the profile's Clock tiles was set to "None — no album art". That option is gone (Frosted Glass is the no-art fill); old "None" settings now get 3 x 3. The analogue dials are see-through over the tiles, so the covers show behind the hands on every face, also with the Circle shape.
+
 ### Added
 
 - **Rock & Roll** analogue clock face: a black vinyl record dial with a red label, guitar picks for the hours and a lightning bolt at 12, a drumstick hour hand and an electric-guitar minute hand. Chimes: a drumstick count-in, a power-chord riff and a big ringing chord with a crash on the hour (the label spins, the picks light up, the dial shakes); two power chords on the half hour; a cowbell on the quarters that lights the pick at 3 or 9.

@@ -321,6 +321,9 @@
     -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
     box-shadow: inset 0 0 0 0.25vmin rgba(255,255,255,0.07), inset 0 1vmin 3vmin rgba(0,0,0,0.4), 0 1.2vmin 3vmin rgba(0,0,0,0.4); }
   .lite #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,9,9,0.8); }
+  /* Album Tiles clock fill: the dial is see-through so the covers show behind the hands on every face. */
+  html.clock-tiles #dial { background: radial-gradient(circle at 50% 36%, rgba(20,16,14,0.26), rgba(8,6,6,0.52)); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
+  html.lite.clock-tiles #dial { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10,8,8,0.42); }
   #glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%); }
   html.face-sunburst #dial { inset: 28%; }
   /* Christmas face: a deep green dial inside a holly wreath. */
@@ -373,6 +376,10 @@
   @keyframes cevfall { 0% { transform: translate(0,0) rotate(0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx),95vmin) rotate(220deg); opacity: 0; } }
   .lite #clockev { display: none; }
   html.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.97), rgba(226,218,200,0.95)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.3vmin rgba(0,0,0,0.12), 0 1.2vmin 3vmin rgba(0,0,0,0.45); }
+  html.clock-tiles.face-xmas #dial { background: radial-gradient(circle at 50% 38%, rgba(30,84,62,0.55), rgba(9,38,28,0.72)); }
+  html.clock-tiles.face-modern #dial { background: radial-gradient(circle at 50% 30%, rgba(250,245,233,0.8), rgba(226,218,200,0.74)); }
+  html.clock-tiles.face-rock #dial { background: rgba(11,11,13,0.3); }
+  html.clock-tiles #analog .rkdisc { fill-opacity: 0.5; }
   html.face-flip #dial, html.face-flip #glass { display: none; }
   html.face-digital #dial { inset: 31% 7%; border-radius: 3vmin; }
   html.face-led #dial { inset: 30% 9%; border-radius: 2vmin; background: linear-gradient(#0c0707, #170c0a); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.35vmin rgba(255,255,255,0.1), inset 0 0.8vmin 2vmin rgba(0,0,0,0.8), 0 1.2vmin 3vmin rgba(0,0,0,0.5); }
@@ -1979,7 +1986,7 @@
          '<radialGradient id="gRkBody" cx=".45" cy=".45" r=".7"><stop offset="0" stop-color="#ffcf5a"/><stop offset=".55" stop-color="#d8561e"/><stop offset="1" stop-color="#3a0d08"/></radialGradient>'+
          '<linearGradient id="gRkWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9c48a"/><stop offset=".5" stop-color="#c99a5b"/><stop offset="1" stop-color="#8a6233"/></linearGradient>'+
          '<linearGradient id="gRkGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#f2b31c"/><stop offset="1" stop-color="#9a5d08"/></linearGradient></defs>';
-      R+='<circle cx="50" cy="50" r="46.6" fill="#0e0e10" stroke="#000" stroke-width="0.6"/>';
+      R+='<circle class="rkdisc" cx="50" cy="50" r="46.6" fill="#0e0e10" stroke="#000" stroke-width="0.6"/>';
       for(ii=19;ii<46;ii+=0.9) R+='<circle cx="50" cy="50" r="'+ii.toFixed(1)+'" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="0.22"/>';
       [27.5,33.8,39.6].forEach(function(r){ R+='<circle cx="50" cy="50" r="'+r+'" fill="none" stroke="#000" stroke-opacity="0.7" stroke-width="0.7"/>'; });
       function wedge(a0,a1){ var A=pol(46,a0), B=pol(46,a1); return '<path d="M50 50 L'+f1(A[0])+' '+f1(A[1])+' A46 46 0 0 1 '+f1(B[0])+' '+f1(B[1])+' Z" fill="url(#gRkSheen)"/>'; }
@@ -3140,6 +3147,7 @@
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
     CLOCK_FILL=(amb==='framed')?'tiles':((d.clockFill==='frosted'||d.clockFill==='tiles')?d.clockFill:'tiles');
+    if(CLOCK_FILL==='tiles'&&TILES===0&&!TILES_FROM_URL){ TILES=9; GRID=3; renderMosaic(lastMosaic); }   // old "None" tile count: Frosted Glass is the no-art fill now
     if(_qp.get('clockfill')==='tiles'||_qp.get('clockfill')==='frosted') CLOCK_FILL=_qp.get('clockfill');
     AM_BG=(amb==='framed')?'album':amb;
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';

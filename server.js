@@ -106,7 +106,7 @@ function normalizeDisplay(d) {
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
     out.lite = !!d.lite;
     const t = parseInt(d.tiles, 10);
-    out.tiles = (t === 0 || t === 1 || t === 9 || t === 25) ? t : 9;
+    out.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;   // 0 ("no album art") was dropped: Clock Fill > Frosted Glass is that
     out.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
     const o = parseFloat(d.overlayOpacity);
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
