@@ -50,8 +50,10 @@ jobs:
         run: gradle --no-daemon assembleDebug -PbuildNumber=${{ github.run_number }} -PdefaultUrl="${{ github.event.inputs.default_url }}"
       - name: Check the signature
         run: |
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+          ls app/build/outputs/apk/debug/
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "Using $APKSIGNER"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: NowPlayingTV-apk
