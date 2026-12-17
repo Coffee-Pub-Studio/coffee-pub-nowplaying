@@ -608,6 +608,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="ball">Ball</option>
               <option value="modern">Modern</option>
               <option value="xmas">Christmas</option>
+              <option value="rock">Rock &amp; Roll</option>
             </optgroup>
             <optgroup label="Digital">
               <option value="flip">Flip</option>
@@ -690,7 +691,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f">
           <label class="lbl">Clock tiles</label>
           <select class="tiles">
-            <option value="0">None — no album art</option>
             <option value="1">Single cover</option>
             <option value="9">3 × 3 — 9 covers</option>
             <option value="25">5 × 5 — 25 covers</option>
@@ -964,7 +964,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Clock & Stats
     sel('.clockArt',(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top',function(v){ d.clockArt=(v==='recent'||v==='library')?v:'top'; });
     sel('.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0,function(v){ d.clockArtMins=+v||0; });
-    sel('.tiles',d.tiles===0?0:(d.tiles||9),function(v){ d.tiles=isNaN(parseInt(v,10))?9:parseInt(v,10); });
+    sel('.tiles',[1,9,25].indexOf(+d.tiles)>=0?+d.tiles:9,function(v){ d.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
     var oc=$('.overlayColor',node); oc.value=d.overlayColor||'#000000'; oc.addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
     var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
@@ -993,7 +993,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
     renderStatPages(); showStatPages();
-    var CF=['classic','sunburst','ball','modern','xmas','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','xmas'];
+    var CF=['classic','sunburst','ball','modern','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); }); showEv();
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"

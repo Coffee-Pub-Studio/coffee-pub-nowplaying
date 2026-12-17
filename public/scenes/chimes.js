@@ -40,12 +40,39 @@
     s.connect(bp); bp.connect(g); g.connect(out); s.start(e.t0);
   }
 
+  // ---- rock voices: a distorted power chord, kick, snare, crash, drumstick click and cowbell ----
+  var DIST=null;
+  function distCurve(){ if(DIST) return DIST; var k=14, N=2048; DIST=new Float32Array(N); for(var i=0;i<N;i++){ var x=i*2/N-1; DIST[i]=Math.tanh(k*x)/Math.tanh(k); } return DIST; }
+  function noiseBuf(c,secs,shape){ var len=Math.max(1,Math.round(c.sampleRate*secs)), b=c.createBuffer(1,len,c.sampleRate), d=b.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,shape); return b; }
+  function noise(c,out,t,secs,shape,type,freq,q,vol){ var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+    s.buffer=noiseBuf(c,secs,shape); f.type=type; f.frequency.value=freq; f.Q.value=q; g.gain.value=vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); }
+  var DRUMS={
+    gtr:function(c,out,e){ var t=e.t0, pre=c.createGain(), ws=c.createWaveShaper(), hp=c.createBiquadFilter(), lp=c.createBiquadFilter(), env=c.createGain();
+      pre.gain.value=0.5; ws.curve=distCurve(); ws.oversample='4x'; hp.type='highpass'; hp.frequency.value=90; lp.type='lowpass'; lp.frequency.value=e.len<0.4?1500:2800; lp.Q.value=0.8;
+      pre.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(env); env.connect(out);
+      [[1,0],[1,7],[1.4983,-5],[2,4]].forEach(function(p){ var o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=e.f*p[0]; o.detune.value=p[1]; o.connect(pre); o.start(t); o.stop(t+e.len+0.4); });
+      env.gain.setValueAtTime(0.0001,t); env.gain.exponentialRampToValueAtTime(e.vol,t+0.006);
+      env.gain.setTargetAtTime(e.vol*0.55,t+0.05,0.15); env.gain.setTargetAtTime(0.0001,t+e.len,0.08); },
+    kick:function(c,out,e){ var t=e.t0, o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+0.13);
+      g.gain.setValueAtTime(e.vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.38); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.4); },
+    snare:function(c,out,e){ var t=e.t0, o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(160,t+0.08);
+      g.gain.setValueAtTime(e.vol*0.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.15);
+      noise(c,out,t,0.22,2,'highpass',1600,0.7,e.vol); },
+    crash:function(c,out,e){ noise(c,out,e.t0,e.len,1.6,'highpass',5200,0.5,e.vol); noise(c,out,e.t0,e.len*0.6,2.5,'bandpass',3400,0.8,e.vol*0.5); },
+    stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
+    cowbell:function(c,out,e){ var t=e.t0, bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.frequency.value=1100; bp.Q.value=1.2;
+      g.gain.setValueAtTime(e.vol,t); g.gain.exponentialRampToValueAtTime(e.vol*0.35,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.45);
+      [562,835].forEach(function(f){ var o=c.createOscillator(); o.type='square'; o.frequency.value=f; o.connect(bp); o.start(t); o.stop(t+0.5); }); bp.connect(g); g.connect(out); }
+  };
+
   // ---- helpers to build a sequence ----
   function Seq(){ this.ev=[]; this.end=0; }
   Seq.prototype.note=function(t,v,f,len,vol,p){ this.ev.push({t:t,v:v,f:typeof f==='string'?n(f):f,len:len,vol:vol,p:p}); this.end=Math.max(this.end,t+len*0.6); return this; };
   Seq.prototype.cue=function(t,p){ this.ev.push({t:t,p:p}); this.end=Math.max(this.end,t+0.6); return this; };
   Seq.prototype.shake=function(t,count,gap,vol){ for(var i=0;i<count;i++) this.ev.push({t:t+i*gap+(i%2?gap*0.18:0),v:'jingle',vol:(i%4===0?1:0.6)*vol}); this.end=Math.max(this.end,t+count*gap); return this; };
-  Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return a.t-b.t; }),dur:Math.max(this.end,min||0)}; };
+  Seq.prototype.hit=function(t,v,vol,len){ this.ev.push({t:t,v:v,vol:vol,len:len||0.3}); this.end=Math.max(this.end,t+(len||0.3)); return this; };
+Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return a.t-b.t; }),dur:Math.max(this.end,min||0)}; };
 
   var FACES={};
 
@@ -140,6 +167,32 @@
     quarter:function(){ var s=new Seq(); s.note(0,'soft','G5',2.4,0.24,'pos'); return s.done(); }
   };
 
+  // Rock & Roll: on the hour a drumstick count-in, a crunchy power-chord riff and a big ringing chord with a crash;
+  // on the half hour two power chords; on the quarters a cowbell. The picks light up with the riff.
+  FACES.rock={
+    hour:function(){ var s=new Seq(), b=0.4, t0=4*b, i;
+      for(i=0;i<4;i++) s.hit(i*b,'stick',0.5);
+      // [time in eighths, root, length in eighths]
+      var RIFF=[[0,'E2',1],[1,'E2',1],[2,'G2',1],[3,'A2',2],[5,'E2',1],[6,'E2',1],[7,'D3',1],[8,'C3',1],[9,'A2',2],[11,'B2',1]];
+      RIFF.forEach(function(x,k){ s.note(t0+x[0]*b/2,'gtr',x[1],x[2]*b/2*0.92,0.18,(k%11)+1); });
+      for(i=0;i<6;i++){ s.hit(t0+i*b,'kick',0.42); if(i%2) s.hit(t0+i*b,'snare',0.32); }
+      var tEnd=t0+12*b/2;
+      s.note(tEnd,'gtr','E2',3.2,0.20,'all'); s.hit(tEnd,'kick',0.51); s.hit(tEnd,'crash',0.3,3.2); s.cue(tEnd,'shake');
+      s.hit(tEnd+0.9,'snare',0.18); s.hit(tEnd+1.0,'snare',0.22); s.hit(tEnd+1.1,'snare',0.26); s.hit(tEnd+1.2,'kick',0.48); s.hit(tEnd+1.2,'crash',0.26,2.6);
+      s.note(tEnd+1.2,'gtr','E2',2.6,0.19,'all'); s.cue(tEnd+1.2,'shake');
+      return s.done();
+    },
+    half:function(){ var s=new Seq();
+      s.note(0,'gtr','A2',0.4,0.18,'all'); s.hit(0,'kick',0.45); s.hit(0,'snare',0.25); s.cue(0,'shake');
+      s.note(0.45,'gtr','E2',2.4,0.19,'all'); s.hit(0.45,'kick',0.48); s.hit(0.45,'crash',0.26,2.4); s.cue(0.45,'shake');
+      return s.done();
+    },
+    quarter:function(){ var s=new Seq();
+      s.hit(0,'cowbell',0.32); s.hit(0,'kick',0.36); s.cue(0,'pos'); s.hit(0.3,'cowbell',0.26); s.cue(0.3,'pos');
+      return s.done(1.2);
+    }
+  };
+
   function get(face,tier,info){
     var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
     info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3;
@@ -149,7 +202,7 @@
     if(!seq||!c) return;
     var t=c.currentTime+0.06, out=c.createGain(); out.gain.value=0.5; out.connect(c.destination);
     seq.ev.forEach(function(e){ if(!e.v) return; var x={t0:t+e.t,v:e.v,f:e.f,len:e.len,vol:e.vol};
-      if(e.v==='jingle') jingle(c,out,x); else tone(c,out,x); });
+      if(e.v==='jingle') jingle(c,out,x); else if(DRUMS[e.v]) DRUMS[e.v](c,out,x); else tone(c,out,x); });
   }
   window.NPChimes={faces:Object.keys(FACES),get:get,play:play};
 })();

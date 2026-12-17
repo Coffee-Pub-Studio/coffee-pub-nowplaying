@@ -106,7 +106,7 @@ function normalizeDisplay(d) {
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
     out.lite = !!d.lite;
     const t = parseInt(d.tiles, 10);
-    out.tiles = (t === 0 || t === 1 || t === 9 || t === 25) ? t : 9;
+    out.tiles = (t === 1 || t === 9 || t === 25) ? t : 9;   // 0 ("no album art") was dropped: Clock Fill > Frosted Glass is that
     out.overlayColor = /^#[0-9a-fA-F]{6}$/.test(d.overlayColor) ? d.overlayColor.toLowerCase() : '#000000';
     const o = parseFloat(d.overlayOpacity);
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
@@ -132,7 +132,7 @@ function normalizeDisplay(d) {
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'rock', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.
     const evOff = String(d.clockEvent) === 'off';
