@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Christmas clock face**: holly wreath around the edge, glass baubles for the
+  hours, a gold star at 12 and candy-cane hands.
+- **Clock Event** (Christmas face, shown only when that face is picked): On the
+  Hour (default), Half Hour, Quarter Hour or Off. The baubles swing, the star
+  flares and snow and gold sparkles drift across the clock for a few seconds.
+  Optional **Play a sound** (off by default): a tower-bell chime then sleigh
+  bells, synthesised in the browser. Browsers allow sound only after the page
+  has been tapped once. `?clockevent=1` fires one on load for testing.
+
+### Added
 - Clock & Stats: Stat Pages list in Settings (shown when the view includes stats).
   Tick the pages to show and use the arrows to set the rotation order.
 - "Top lists show" setting: Top 5, 8 or 10. Top 5 is a big #1 with four tiles beside it.

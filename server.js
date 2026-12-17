@@ -95,7 +95,7 @@ function normalizeEras(list) {
 }
 const NP_STYLES = ['lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone', 'random', 'cycle', 'decade'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, lite: false, tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', clockShape: 'square', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'tiles', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -128,7 +128,10 @@ function normalizeDisplay(d) {
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     out.clockFill = (d.clockFill === 'tiles' || d.clockFill === 'frosted') ? d.clockFill : (amBg === 'framed' ? 'tiles' : 'frosted');
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'xmas', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    // Clock event (faces that have one, e.g. Christmas): off, or every 60 / 30 / 15 minutes.
+    out.clockEvent = ['off', '15', '30', '60'].includes(String(d.clockEvent)) ? String(d.clockEvent) : '60';
+    out.clockEventSound = d.clockEventSound === true;
     out.clockShape = ['square', 'rounded', 'circle', 'arch', 'hex'].includes(d.clockShape) ? d.clockShape : 'square';
     out.clockArtMins = [0, 1, 5, 10, 15, 30, 45, 60].includes(Number(d.clockArtMins)) ? Number(d.clockArtMins) : 0;
     // Sliding tiles: own art source, refresh and speed for each screen (np = Now Playing, am = Clock & Stats).
