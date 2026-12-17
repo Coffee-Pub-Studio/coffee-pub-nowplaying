@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Fireplace** background (Scenes): a fieldstone fireplace filling the screen,
+  with a crackling fire on iron dogs, glowing coals, rising sparks, the room's
+  light flickering with the fire, and candles on the mantel. Not seasonal, so it
+  works all year.
+
 ### Fixed
 - Santa flyby (all scenes): the reindeer now fly level with the sleigh, and the
   reins run from the sleigh through each reindeer's harness instead of hanging
