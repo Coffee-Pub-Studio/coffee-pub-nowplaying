@@ -91,6 +91,15 @@
   .geo-results{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
   .geo-results button{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-weight:500;}
   .geo-results button:hover{border-color:var(--accent);}
+  .gdot{display:inline-block;width:1.4em;color:var(--dim);}
+  .gdot.ok{color:#4cc38a;}
+  .gdot.warn{color:#e5a54b;}
+  .gsteps{margin:4px 0 8px;padding-left:20px;line-height:1.6;}
+  .gsteps a,.lbCard a{color:var(--accent);}
+  .gdone{display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin-top:4px;}
+  .gperson{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);}
+  .gperson .nm{min-width:120px;font-weight:600;}
+  .gperson .st{flex:1;min-width:160px;}
   .urlbar{display:flex;gap:8px;align-items:center;margin-top:12px;background:var(--panel2);border:1px solid var(--line);
           border-radius:9px;padding:8px 10px;}
   .urlbar code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);overflow:hidden;
@@ -209,19 +218,41 @@
   <section class="sec page" id="spotifySec" data-page="spotify">
     <h2>Spotify</h2>
     <div class="card">
-      <div class="muted">Show what people play on Spotify too, next to their Plex players. This needs a free Spotify developer app; its owner needs Spotify Premium, and Spotify lets at most 5 Spotify accounts use it. Once the keys are saved, each person connects their own Spotify account under Person &amp; Plex &gt; Players.</div>
-      <div class="sh">1. Make the Spotify app</div>
-      <div class="dim">Sign in at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:var(--accent)">developer.spotify.com/dashboard</a> with the Premium account, press Create app, tick Web API, and add this exact Redirect URI:</div>
+      <div class="muted">Show what people play on Spotify next to their other players. Each server uses its own free Spotify developer app, which takes about five minutes to set up, once. Spotify's rules: the app's owner needs Spotify Premium, and at most 5 Spotify accounts can use one app. Not everyone on Spotify, or more than 5 people? Each profile can follow ListenBrainz instead, under Players.</div>
+      <div class="dim" id="spProg" style="margin-top:8px"></div>
+
+      <div class="sh"><span class="gdot" id="spDot1">○</span>1. Open Settings from your https address</div>
+      <div class="dim">Spotify only sends people back to an https address (or http://127.0.0.1). This is the address to give Spotify:</div>
       <div class="urlbar"><code id="spRedirect">—</code><button class="btn ghost" id="spRedirectCopy" type="button">Copy</button></div>
-      <div class="dim" id="spHttp" style="display:none;color:#e5a54b;margin-bottom:8px">Spotify only accepts https addresses here. Open these settings from the public https address (for example https://nowplaying.coffeepub.live/config) before copying it, and connect accounts from there too.</div>
-      <div class="dim">Then, under the app's User Management, add the name and Spotify email of everyone who will connect (up to 5, including you).</div>
-      <div class="sh">2. Paste its keys</div>
-      <div class="row" style="align-items:flex-end">
+      <div class="dim" id="spHttp" style="display:none;color:#e5a54b;margin-top:8px">You opened Settings over plain http, so Spotify won't accept this address. Open Settings from your server's https address (behind a reverse proxy such as Nginx Proxy Manager or Caddy), or set SPOTIFY_REDIRECT_URI on the server, then come back to this page.</div>
+
+      <div class="sh"><span class="gdot" id="spDot2">○</span>2. Create the Spotify app</div>
+      <ol class="gsteps dim">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and sign in with the Spotify account that has Premium. The first time, accept the developer terms.</li>
+        <li>Press <b>Create app</b>.</li>
+        <li><b>App name</b> and <b>App description</b>: anything, for example “Now Playing”.</li>
+        <li><b>Redirect URIs</b>: paste the address from step 1 exactly and press <b>Add</b>.</li>
+        <li>Under “Which API/SDKs are you planning to use?”, tick <b>Web API</b>.</li>
+        <li>Tick the terms box and press <b>Save</b>.</li>
+      </ol>
+      <label class="dim gdone"><input type="checkbox" id="spDone2"> I've made the app</label>
+
+      <div class="sh"><span class="gdot" id="spDot3">○</span>3. Paste its keys</div>
+      <div class="dim">In the new app, open <b>Settings</b>. Copy the <b>Client ID</b>, then press <b>View client secret</b> and copy that too.</div>
+      <div class="row" style="align-items:flex-end;margin-top:10px">
         <div class="f"><label class="lbl">Client ID</label><input type="text" id="spClientId" autocomplete="off" spellcheck="false"></div>
         <div class="f"><label class="lbl">Client secret</label><input type="password" id="spSecret" autocomplete="new-password" spellcheck="false"></div>
-        <div class="f" style="flex:0 0 auto"><button class="btn" id="spSave" type="button">Save keys</button></div>
+        <div class="f" style="flex:0 0 auto"><button class="btn" id="spSave" type="button">Save and test</button></div>
       </div>
       <div class="dim" id="spMsg" style="margin-top:8px"></div>
+
+      <div class="sh"><span class="gdot" id="spDot4">○</span>4. Let people in</div>
+      <div class="dim">Still in the app's Settings, open <b>User Management</b>. Add the full name and Spotify email of everyone who will connect, you included (up to 5). Skipping this is the usual reason Spotify says “refused”.</div>
+      <label class="dim gdone"><input type="checkbox" id="spDone4"> I've added everyone</label>
+
+      <div class="sh"><span class="gdot" id="spDot5">○</span>5. Connect each person</div>
+      <div class="dim">Each person signs in to their own Spotify. Spotify shows whose account it's about to use; press “Not you?” there to switch. People can also do this themselves under their own Players page.</div>
+      <div id="spPeople" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -366,14 +397,23 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="players">
     <h2><span class="grp">Person &amp; Plex</span>Players</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps (and Spotify devices, once Spotify is connected below) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up below) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
     </div>
     <div class="card spCard">
       <div class="muted"><b>Spotify</b></div>
       <div class="dim spState" style="margin-top:6px"></div>
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn spConnect" type="button">Connect Spotify</button><button class="btn danger spDisconnect" type="button">Disconnect</button></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn spConnect" type="button">Connect Spotify</button><button class="btn ghost spTest" type="button">Test</button><button class="btn danger spDisconnect" type="button">Disconnect</button></div>
+    </div>
+    <div class="card lbCard">
+      <div class="muted"><b>ListenBrainz</b></div>
+      <div class="dim" style="margin-top:6px">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz, such as Web Scrobbler in a browser. Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
+      <div class="row" style="align-items:flex-end;margin-top:10px">
+        <div class="f"><label class="lbl">ListenBrainz username</label><input type="text" class="lbName" autocomplete="off" spellcheck="false" placeholder="leave empty to not follow ListenBrainz"></div>
+        <div class="f" style="flex:0 0 auto"><button class="btn lbCheck" type="button">Check</button></div>
+      </div>
+      <div class="dim lbMsg" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -1015,7 +1055,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -1090,6 +1130,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   // ---- sections for the selected person ----
   function render(){
+    spGuide();
     var u=cur(); renderTopBar(); secEl.innerHTML='';
     if(!u) return;
     var node=tpl.content.firstElementChild.cloneNode(true);
@@ -1138,7 +1179,27 @@ adb install -r NowPlayingTV.apk</code></pre>
       cn.textContent=sp.connected?'Connect a different account':'Connect Spotify';
       st.textContent=sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+'. Spotify devices show up in the list above once something plays.'+(sp.error?' Problem: '+sp.error:''))
         :(sp.error?sp.error:'Not connected. Connecting opens Spotify to sign in; sign in as this person, not as yourself.');
+      var tb=$('.spTest',node); tb.style.display=sp.connected?'':'none';
+      tb.onclick=function(){ st.textContent='Testing…'; spTest(u.id).then(function(m){ st.textContent=m; }); };
       dc.onclick=function(){ if(!confirm('Disconnect Spotify from '+personName(u)+'?')) return; postJson('/api/spotify/disconnect',{user:u.id}).then(function(res){ if(res.ok){ adopt(res.config,u.id); render(); setStatus('Spotify disconnected','ok'); } else setStatus(res.error||'Could not disconnect','err'); }); };
+    })();
+
+    // ListenBrainz: follow a public username (saved with the profile)
+    (function(){
+      var inp=$('.lbName',node), msg=$('.lbMsg',node), lb=u.lb||{};
+      inp.value=u.listenbrainz||'';
+      function showState(){
+        if(!u.listenbrainz){ msg.textContent='Not following ListenBrainz.'; return; }
+        if(u.listenbrainz!==lb.name){ msg.textContent='Save to start following '+u.listenbrainz+'.'; return; }
+        msg.textContent=lb.error?('Problem: '+lb.error):lb.playing?('Following '+lb.name+'. Playing now: “'+lb.playing.title+'” by '+lb.playing.artist+(lb.playing.service?' ('+lb.playing.service+')':'')+'.'):('Following '+lb.name+'. It shows up in the player list above once something plays.');
+      }
+      inp.addEventListener('input',function(){ u.listenbrainz=inp.value.trim(); showState(); });
+      $('.lbCheck',node).onclick=function(){
+        var n=inp.value.trim(); if(!n){ msg.textContent='Type a ListenBrainz username first.'; return; }
+        msg.textContent='Checking…';
+        postJson('/api/listenbrainz/check',{name:n}).then(function(r){ msg.textContent=(r.message||r.error||'Could not check')+((r.ok&&n!==lb.name)?' Save to start following.':''); },function(){ msg.textContent='Could not check'; });
+      };
+      showState();
     })();
 
     // weather
@@ -1404,7 +1465,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   function addUser(){
-    state.users.push({id:null,label:'',plexUsername:'',playerName:'',players:[],accountId:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)});
+    state.users.push({id:null,label:'',plexUsername:'',playerName:'',listenbrainz:'',players:[],accountId:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)});
     state.sel=state.users.length-1; render();
   }
   function removeUser(){
@@ -1421,7 +1482,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     return {
       users: keep.map(function(u){
         return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow}; }), accountId:u.accountId||null,
-                 weather:u.weather||{enabled:false}, tz:u.tz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
+                 weather:u.weather||{enabled:false}, tz:u.tz||'', listenbrainz:u.listenbrainz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
       lyrics: { provider: $('#lyrProvider').value, keep: $('#lyrKeep').value },
@@ -1436,15 +1497,45 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#spClientId').value=SPOTIFY.clientId||'';
     $('#spSecret').value=''; $('#spSecret').placeholder=SPOTIFY.hasSecret?'Saved (paste a new one to replace it)':'';
     ['#spClientId','#spSecret','#spSave'].forEach(function(k){ $(k).disabled=!!SPOTIFY.fromEnv; });
-    $('#spMsg').textContent=SPOTIFY.fromEnv?'Set on the server with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.':(SPOTIFY.ready?'Keys saved. Each person can now connect under Players.':'');
+    $('#spMsg').textContent=SPOTIFY.fromEnv?'Set on the server with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.':(SPOTIFY.ready?'Keys saved.':'');
   }
+  // Setup guide: ticks for each step. Steps 2 and 4 happen on Spotify's site, so the admin ticks those here.
+  var SPG={}; try{ SPG=JSON.parse(localStorage.getItem('np-spguide')||'{}')||{}; }catch(e){ SPG={}; }
+  var spKeysOk=null; // result of the last key test this visit
+  function spTest(user){ return postJson('/api/spotify/test',user?{user:user}:{}).then(function(r){ if(!user) spKeysOk=!!r.ok; return r.message||r.error||'Could not test'; },function(){ return 'Could not test'; }); }
+  function spDot(n,on,warn){ var d=$('#spDot'+n); d.textContent=on?'✓':(warn?'!':'○'); d.className='gdot'+(on?' ok':(warn?' warn':'')); return on?1:0; }
+  function spGuide(){
+    if(ME.role!=='admin') return;
+    var httpBad=$('#spHttp').style.display!=='none', ppl=state.users.filter(function(u){ return u.id; });
+    var conn=ppl.filter(function(u){ return u.spotify&&u.spotify.connected; });
+    $('#spDone2').checked=!!SPG.app||SPOTIFY.ready; $('#spDone4').checked=!!SPG.users;
+    var done=spDot(1,!httpBad,httpBad)+spDot(2,$('#spDone2').checked)+spDot(3,SPOTIFY.ready&&spKeysOk!==false,spKeysOk===false)+spDot(4,$('#spDone4').checked)+spDot(5,conn.length>0);
+    $('#spProg').textContent=SPOTIFY.fromEnv?'Keys are set on the server, so steps 1 to 3 are done there.':(done===5?'All set. '+conn.length+' of '+ppl.length+' profile(s) connected.':done+' of 5 steps done.');
+    var box=$('#spPeople'); box.innerHTML='';
+    if(!ppl.length){ box.innerHTML='<div class="dim">Save a profile first.</div>'; return; }
+    ppl.forEach(function(u){
+      var sp=u.spotify||{}, row=document.createElement('div'); row.className='gperson';
+      var nm=document.createElement('span'); nm.className='nm'; nm.textContent=personName(u);
+      var st=document.createElement('span'); st.className='dim st'; st.textContent=sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+(sp.error?'. Problem: '+sp.error:'')):(sp.error||'Not connected');
+      var cn=document.createElement('button'); cn.type='button'; cn.className='btn ghost'; cn.textContent=sp.connected?'Reconnect':'Connect';
+      cn.disabled=!SPOTIFY.ready; cn.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id); };
+      row.appendChild(nm); row.appendChild(st); row.appendChild(cn);
+      if(sp.connected){ var tb=document.createElement('button'); tb.type='button'; tb.className='btn ghost'; tb.textContent='Test'; tb.onclick=function(){ st.textContent='Testing…'; spTest(u.id).then(function(m){ st.textContent=m; }); }; row.appendChild(tb); }
+      box.appendChild(row);
+    });
+  }
+  ['2','4'].forEach(function(n){ $('#spDone'+n).addEventListener('change',function(e){ SPG[n==='2'?'app':'users']=e.target.checked; try{ localStorage.setItem('np-spguide',JSON.stringify(SPG)); }catch(x){} spGuide(); }); });
   $('#spRedirectCopy').addEventListener('click',function(){ if(navigator.clipboard) navigator.clipboard.writeText($('#spRedirect').textContent); setStatus('Redirect URI copied','ok'); });
   $('#spSave').addEventListener('click',function(){
     var id=$('#spClientId').value.trim(), sec=$('#spSecret').value.trim();
     if(id&&!sec&&!SPOTIFY.hasSecret){ $('#spMsg').textContent='Paste the Client secret too (Spotify shows it under View client secret).'; return; }
     if(SPOTIFY.clientId&&id!==SPOTIFY.clientId&&!confirm('Changing the Client ID disconnects everyone\'s Spotify. Continue?')) return;
     postJson('/api/spotify/app',{clientId:id,clientSecret:sec}).then(function(res){
-      if(res.ok){ spAdopt(res.config); adopt(res.config,cur()&&cur().id); render(); $('#spMsg').textContent=id?'Keys saved. Each person can now connect under Players.':'Spotify keys removed.'; }
+      if(res.ok){ spAdopt(res.config); adopt(res.config,cur()&&cur().id); render();
+        if(!id){ spKeysOk=null; $('#spMsg').textContent='Spotify keys removed.'; spGuide(); return; }
+        $('#spMsg').textContent='Keys saved. Testing…';
+        spTest().then(function(m){ $('#spMsg').textContent=m+(spKeysOk?' Next: step 4.':''); spGuide(); });
+      }
       else $('#spMsg').textContent=res.error||'Could not save';
     });
   });
@@ -1463,6 +1554,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('#navAdmin').style.display=ME.role==='admin'?'':'none';
       if(ME.role==='admin'){ var ly=c.lyrics||{}; $('#lyrProvider').value=ly.provider||'off'; $('#lyrKeep').value=ly.keep==='memory'?'memory':'disk'; }
       spAdopt(c);
+      if(ME.role==='admin'&&SPOTIFY.ready&&!SPOTIFY.fromEnv) spTest().then(function(m){ if(!spKeysOk) $('#spMsg').textContent=m; spGuide(); });
       var spq=new URLSearchParams(location.search).get('spotify');
       if(spq){ history.replaceState(null,'',location.pathname+location.hash); }
       state.canPersist=c.canPersist!==false; $('#persistHint').style.display=state.canPersist?'none':'';

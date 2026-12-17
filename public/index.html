@@ -1701,6 +1701,7 @@
   }
   function renderNowStats(d){
     var parts=[];
+    if(d.source&&d.source!=='plex'){ el.nowstats.textContent=''; return; } // play counts come from Plex history only
     parts.push(d.playCount>0?('♫ '+d.playCount+(d.playCount===1?' play':' plays')):'♫ first listen');
     var last=relDate(d.lastViewedAt); if(last&&d.playCount>0)parts.push('last played '+last);
     el.nowstats.textContent=parts.join('   ·   ');
@@ -1880,7 +1881,7 @@
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
       }else{
         statsReady=false; setPages({});
-        el.topArtists.innerHTML='<div style="color:var(--dim);font-size:2.3vmin">'+((s&&s.message)?esc(s.message):'Gathering stats…')+'</div>'; el.topArtists._list=null;
+        el.topArtists.innerHTML=(s&&s.reason==='no-plex')?'':'<div style="color:var(--dim);font-size:2.3vmin">'+((s&&s.message)?esc(s.message):'Gathering stats…')+'</div>'; el.topArtists._list=null;
         el.topTracks.innerHTML=''; el.topAlbums.innerHTML=''; if(el.totals) el.totals.innerHTML=''; el.topArtists._sig=''; el.topTracks._sig=''; el.topAlbums._sig='';
       }
     }catch(e){/* keep last */}
@@ -1917,6 +1918,9 @@
       el.tDur.textContent=fmt(d.duration);
       buildWave((d.artist||'')+'|'+(d.title||''));
       renderDetail(d); renderNowStats(d);
+    } else if(current && (d.thumb||'')!==(current.thumb||'')){
+      // Art can arrive a moment after the track (ListenBrainz art is looked up once per album): swap it in place.
+      applyArtNow(d); setBackdrop(d.thumb,false,d.artist,d.album);
     }
     // Resync the local clock only on a track change or a real seek/large drift;
     // otherwise let it keep running so the seconds advance smoothly between polls.

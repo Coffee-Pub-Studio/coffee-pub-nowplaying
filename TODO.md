@@ -23,6 +23,14 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Spotify sign-in per profile, Spotify devices in the player list, display + play/pause/skip (Premium)
 - [ ] Verify against a real Spotify app (Thomas to create the app and paste keys)
 - [ ] Count Spotify plays in stats / tiles / mosaic (own play log; Spotify only returns the last 50 plays)
+- [x] Guided Spotify setup in Settings (steps, Save and test, per-profile Connect/Test)
+
+## ListenBrainz
+- [x] Follow a public ListenBrainz username per profile (playing-now), art via Spotify oEmbed / Cover Art Archive
+- [ ] Verify with a real ListenBrainz account linked to Spotify (how late does playing-now show?)
+- [ ] Count ListenBrainz plays in stats / tiles / mosaic (listens API now needs a user token)
+- [x] Plex optional (run on Spotify / ListenBrainz alone)
+- Last.fm ruled out (Dec 2026): reading needs the key owner's paid Pro, personal non-commercial only, 50k requests/month
 
 ## Lyrics
 - [x] Line-by-line timed lyrics beside the art (Plex / LRCLIB, admin-picked, off by default), per-display timing slider + remote nudges
@@ -100,7 +108,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Pick a better name for the app
 
 ## Future ideas
-- [ ] Support Spotify as a source
+- [x] Support Spotify as a source
 
 ## Done
 - [x] Better "no album art" experience

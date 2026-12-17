@@ -140,8 +140,8 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 
 | Env var | Required | Default | Meaning |
 |---|---|---|---|
-| `PLEX_BASE_URL` | yes | — | Plex server base URL reachable from the QNAP |
-| `PLEX_TOKEN` | yes | — | X-Plex-Token (kept server-side only) |
+| `PLEX_BASE_URL` | no | — | Plex server base URL reachable from the QNAP. Leave it and `PLEX_TOKEN` out to run on Spotify and ListenBrainz alone (no Plex players, stats, tiles or mosaic). |
+| `PLEX_TOKEN` | with Plex | — | X-Plex-Token (kept server-side only) |
 | `ADMIN_USERNAME` | no | `admin` | Username for the admin sign-in to `/config`. |
 | `ADMIN_PASSWORD` | recommended | random each start (printed in the log) | Password for the `admin` sign-in to `/config`. Each person also gets their own login (their profile id + a password the admin sets) to edit only their own settings. The display itself stays open. |
 | `PLEX_USERNAME` | recommended | — | Only show this Plex account's music |
@@ -159,3 +159,17 @@ app's User Management), add the Redirect URI shown in Settings > Spotify, paste 
 and secret there, then connect each person's account under Players. Their Spotify devices join
 the player list next to the Plex players. Play/pause/skip from a display needs Premium on that
 account. Stats, album tiles and the cover mosaic still come from Plex history only.
+Settings > Spotify walks through the setup step by step, with a Test button for the keys and
+for each connected person.
+
+### ListenBrainz
+
+A profile can also follow a public ListenBrainz username (Settings > Players). ListenBrainz is
+free and open: people link Spotify on listenbrainz.org, or send plays from Apple Music, YouTube
+Music and others with a scrobbler app. The server reads the user's "playing now" (8 s while
+playing, 20 s idle, within ListenBrainz's rate limit) and adds it to the player list as
+"ListenBrainz". It is read-only: no pause/skip, and the progress bar counts from when the song
+was first seen. Album art comes from Spotify's public oEmbed for Spotify plays, otherwise from
+the Cover Art Archive (via a MusicBrainz lookup, at most one a second, cached per album).
+Last.fm is not used: since 1 December 2026 its API needs a paid Pro account for reading and only
+allows small personal, non-commercial projects.
