@@ -81,6 +81,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Layered views: each mode has a Background (Blurred Album, Sliding Tiles, Solid Colour; Clock also Album Tiles in a Frame) under a Presentation layer
 - [x] Layout, pause grace, lite mode and weather moved to a General section (app-wide settings)
 - [x] Left navigation: Admin pages (Displays, Lyrics, Android TV app) on top, the picked profile's pages (Person & Plex, General, Now Playing, Clock & Stats) below, one page at a time
+- [x] Settings split into small pages (Account, Players, Remote Control; Display, Time Zone, Weather; Now Playing Background/Layout/Style; Idle Mode Background/Layout/Clock/Stats) and an admin Profiles & links page
 - [ ] Future backgrounds: band image, custom photo library; notifications layer now exists (`#notice`, used by the remote overlay); more notification types to come
 
 ## Platform / security
