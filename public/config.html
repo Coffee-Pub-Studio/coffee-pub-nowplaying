@@ -758,6 +758,10 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
+      <div class="npInfoLyrBox" style="margin-top:14px">
+        <label class="chk"><input type="checkbox" class="npInfoLyr"> Auto Switch to Lyrics When Available</label>
+        <div class="dim npInfoLyrNote" style="margin-top:6px"></div>
+      </div>
     </div>
   </section>
 
@@ -774,7 +778,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         </div>
       </div>
       <div class="row nsLyrFail">
-        <div class="f" style="flex:0 0 260px">
+        <div class="f nsLyrFailF" style="flex:0 0 260px">
           <label class="lbl">When There Are No Lyrics</label>
           <select class="npLyrFail"></select>
         </div>
@@ -1164,7 +1168,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1283,7 +1287,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
     if(p==='np-info') return np.indexOf('info')>=0||np.indexOf('lyrics')>=0;
-    if(p==='np-lyrics') return !lay||np.indexOf('lyrics')>=0;
+    if(p==='np-lyrics') return !lay||np.indexOf('lyrics')>=0||(d.npInfoLyr===true&&Array.isArray(d.npSlots)&&d.npSlots.slice(0,AM_N[d.npLayout]).indexOf('info')>=0);
     return true; }
   var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
   function updateIdleNav(){ WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
@@ -1541,7 +1545,13 @@ adb install -r NowPlayingTV.apk</code></pre>
         L[2].forEach(function(fr,i){ var c=document.createElement('i'); c.style.flex=fr+' 1 0'; c.textContent=String(i+1); th.appendChild(c); });
         var nm=document.createElement('span'); nm.textContent=L[1];
         b.appendChild(th); b.appendChild(nm);
-        b.addEventListener('click',function(){ d.amLayout=L[0]; renderLayout(); });
+        b.addEventListener('click',function(){
+          // Each shape remembers its own slots: keep this one's, bring back the new one's.
+          if(!d.amLayouts||typeof d.amLayouts!=='object') d.amLayouts={};
+          if(AM_N[d.amLayout]) d.amLayouts[d.amLayout]={slots:d.amSlots.slice(),rotate:d.amRotate.map(function(l){ return (l||[]).slice(); })};
+          d.amLayout=L[0]; var sv=d.amLayouts[L[0]];
+          if(sv&&Array.isArray(sv.slots)){ d.amSlots=sv.slots.slice(); d.amRotate=[0,1,2].map(function(i){ return (Array.isArray(sv.rotate)&&Array.isArray(sv.rotate[i]))?sv.rotate[i].slice():[]; }); }
+          renderLayout(); });
         lp.appendChild(b);
       });
       var ss=$('.slotSels',node); ss.innerHTML='';
@@ -1600,8 +1610,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     function nkey(w){ return w; }
     function npTaken(w,i,lay){ for(var j=0;j<AM_N[lay];j++){ if(j===i) continue; if(nkey(npSlots[j])===nkey(w)) return j; if(npSlots[j]==='rotate'&&npRot[j].some(function(x){ return nkey(x)===nkey(w); })) return j; } return -1; }
     // Saving a pick: from here on the profile uses its layout (and the old view/lyrics settings follow along for older displays).
+    function npKeep(lay){ if(!d.npLayouts||typeof d.npLayouts!=='object') d.npLayouts={}; d.npLayouts[lay]={slots:npSlots.slice(),rotate:npRot.map(function(l){ return l.slice(); })}; }
     function npCommit(lay){
-      d.npLayout=lay; d.npSlots=npSlots.slice(); d.npRotate=npRot.map(function(l){ return l.slice(); });
+      d.npLayout=lay; d.npSlots=npSlots.slice(); d.npRotate=npRot.map(function(l){ return l.slice(); }); npKeep(lay);
       var u=npUsed(d), inf=u.indexOf('info')>=0||u.indexOf('lyrics')>=0;
       d.npView=(u.indexOf('art')>=0&&!inf)?'art':(u.indexOf('art')<0&&inf)?'details':'both';
       d.npLyrics=u.indexOf('lyrics')>=0?'lines':'off';
@@ -1616,7 +1627,12 @@ adb install -r NowPlayingTV.apk</code></pre>
         L[2].forEach(function(fr,i){ var c=document.createElement('i'); c.style.flex=fr+' 1 0'; c.textContent=String(i+1); th.appendChild(c); });
         var nm=document.createElement('span'); nm.textContent=L[1];
         b.appendChild(th); b.appendChild(nm);
-        b.addEventListener('click',function(){ npLay=L[0]; npCommit(npLay); renderNpLayout(); });
+        b.addEventListener('click',function(){
+          // Each shape remembers its own slots: keep this one's, bring back the new one's.
+          if(npLay) npKeep(npLay);
+          var sv=d.npLayouts&&d.npLayouts[L[0]];
+          if(sv&&Array.isArray(sv.slots)) for(var c=0;c<3;c++){ npSlots[c]=sv.slots[c]||'none'; npRot[c]=(Array.isArray(sv.rotate)&&Array.isArray(sv.rotate[c]))?sv.rotate[c].slice():[]; }
+          npLay=L[0]; npCommit(npLay); renderNpLayout(); });
         lp.appendChild(b);
       });
       var ss=$('.nslotSels',node); ss.innerHTML='';
@@ -1661,7 +1677,13 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       // Lyrics failover: any widget not already on screen; the default is Song Info when it has no slot, else Empty.
       var lf=$('.npLyrFail',node); lf.innerHTML='';
-      [].slice.call(node.querySelectorAll('.nsLyrFail')).forEach(function(e){ e.style.display=(npLay&&on('lyrics'))?'':'none'; });
+      // Song Info's auto-switch: only when Song Info has a slot and Lyrics doesn't; its lyrics use the Lyrics panel and alignment.
+      var il=$('.npInfoLyr',node), ilOk=npLay&&!on('lyrics')&&npSlots.slice(0,AM_N[lay]).indexOf('info')>=0;
+      $('.npInfoLyrBox',node).style.display=npLay?'':'none'; il.disabled=!ilOk; il.parentNode.style.opacity=ilOk?'':'.5';
+      $('.npInfoLyrNote',node).textContent=on('lyrics')?'Lyrics has its own slot in this layout, so Song Info stays as it is.':!ilOk?'Song Info needs a slot of its own (not a rotation) for this.':'When a track has lyrics, Song Info shows them instead. The remote\u2019s Lyrics button switches back and forth.';
+      var lyrRow=npLay&&(on('lyrics')||(ilOk&&d.npInfoLyr===true));
+      [].slice.call(node.querySelectorAll('.nsLyrFail')).forEach(function(e){ e.style.display=lyrRow?'':'none'; });
+      $('.nsLyrFailF',node).style.display=on('lyrics')?'':'none';
       if(npLay&&on('lyrics')){
         var defF=on('info')?'none':'info', curF=d.npLyrFail;
         var opts=[['info','Song Info'],['facts','Fact Cards'],['clock','Clock'],['weather','Weather'],['events','Events'],['none','Empty']].filter(function(o){ return o[0]==='none'||!on(o[0]); });
@@ -1671,6 +1693,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       }
       updateIdleNav();
     }
+    (function(){ var il=$('.npInfoLyr',node); il.checked=d.npInfoLyr===true; il.addEventListener('change',function(){ d.npInfoLyr=il.checked; renderNpLayout(); }); })();
     sel('.npLyrPanel',['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none',function(v){ d.npLyrPanel=v; });
     sel('.npLyrAlign',['left','center'].indexOf(d.npLyrAlign)>=0?d.npLyrAlign:'auto',function(v){ d.npLyrAlign=v; });
     $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; updateIdleNav(); });

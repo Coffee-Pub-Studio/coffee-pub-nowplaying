@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sunday Funnies clock faces: Sunday Strip (newsprint dial, date caption box, weather in a speech bubble), Skating Pond (snowy pond scene with skaters) and Four Panels (a four-panel winter strip; the current quarter hour's panel is lit). Original hand-inked designs with an embedded OFL hand-lettering font (public/scenes/funnies.js). Their chime is an original swung cool-jazz piano trio: an 8-bar tune and a counted hour on the hour, a turnaround lick on the half hour and a blue-note figure on the quarters, with hopping numerals, a popping speech bubble, gliding skaters with snow, and flashing panels.
 
 ### Changed
+- Song Info can switch to lyrics again: Settings > Now Playing Mode > Song
+  Info has "Auto Switch to Lyrics When Available" (display.npInfoLyr). When the
+  layout has no Lyrics slot, Song Info shows the lyrics whenever a track has
+  them, and the remote's Lyrics button switches back and forth, as the classic
+  view did. Greyed out when Lyrics has its own slot. On for profiles that had
+  lyrics on before.
+- Every layout shape remembers its own slots and Rotate picks, on both screens
+  (display.npLayouts / amLayouts). Switching shapes in Settings or on the
+  remote brings back what that shape last had; shapes never seen before start
+  from the current picks plus defaults.
 
 - Christmas clock chimes: the hour now plays the whole of "Jingle Bells" (verse and chorus, public domain) with the ornaments swinging and snow falling throughout; the half hour now plays the old hour chime ("Jingle bells, jingle bells, jingle all the way").
 
