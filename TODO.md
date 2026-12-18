@@ -2,6 +2,13 @@
 
 Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = done, `[~]` = in progress.
 
+## Contributable themes (design: https://claude.ai/artifact/Kxhkk1TbebG4KTtjGDgw17)
+
+- [x] PR 1: theme registry + album art frames in their own files (public/frames/)
+- [ ] PR 2: clock face plug-in API (NPFace.register, public/faces/), move the nine drawn faces, chimes kit
+- [ ] PR 3: theme packs (theme.json), Settings > Themes (admin: upload, remove, on/off), checker
+- [ ] PR 4: THEMES.md, paste-in AI prompt, templates
+
 ## Now Playing designs
 - [x] Rotating LP view
 - [x] Picture-disc LP (image is the whole record)

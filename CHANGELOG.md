@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Themes, step 1: one theme registry (`/themes/registry.js`, built by the server from `public/themes/builtin.js` and the scene manifest) now feeds the clock face and album art frame lists in the server, Settings and the remote. Album art frames moved out of the display page into their own files (`public/frames/<id>.js`, registered with `NPFrame.register`, loaded on first use). Nothing looks different; saved settings keep their ids.
 - Clock chimes: a "Chime the Hour" checkbox (on by default) for every analogue face. After the hour tune the clock strikes once per hour in that face's own voice (Christmas bells, vibraphone, marimba, soft chime, electric piano, power chord); Westminster and the Sunday Funnies faces keep their own count. Untick it for just the tune. The Settings preview follows the box before you save.
 
 ### Fixed
