@@ -229,7 +229,7 @@
   .detail-hidden { display: none !important; }
 
   #progress-wrap { width: 100%; max-width: 70vmin; margin-top: 0.6vmin; }
-  #progress-wrap { --wh: 7vmin; }
+  #progress-wrap { --wh: 7vmin; --pgap: 2.4vmin; }
   #wave { display: flex; align-items: center; gap: 0.5%; height: var(--wh); width: 100%; }
   #wave .bar { flex: 1 1 auto; border-radius: 999px; background: rgba(255,255,255,0.20); transition: background-color 0.25s linear; min-width: 0; }
   #wave .bar.played { background: var(--accent); }
@@ -261,19 +261,23 @@
   .pg-ruler .strip i.m::before { content: attr(data-t); position: absolute; bottom: 110%; left: 0.4vmin; font-size: calc(var(--wh) * 0.2); font-style: normal; color: var(--muted); white-space: nowrap; }
   .pg-ruler .head { position: absolute; left: 50%; top: 0; bottom: 0; width: 0.3vmin; min-width: 2px; background: var(--accent); box-shadow: 0 0 1.2vmin var(--accent); }
   html.prog-ring #wave { height: auto; }
-  .pg-ring { display: flex; align-items: center; gap: calc(var(--wh) * 0.35); }
-  .pg-ring svg { width: calc(var(--wh) * 1.5); height: calc(var(--wh) * 1.5); flex: none; }
-  .pg-ring circle { fill: none; stroke-width: 7; }
+  /* Ring: centred under the details, the elapsed time inside the circle. */
+  .pg-ring { position: relative; width: calc(var(--wh) * 2.4); height: calc(var(--wh) * 2.4); margin: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  html.np-info .pg-ring, .aslot > #info .pg-ring { margin: 0 auto; }
+  .pg-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pg-ring circle { fill: none; stroke-width: 6; }
   .pg-ring .t { stroke: rgba(255,255,255,0.2); } .pg-ring .p { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
-  .pg-ring .big { font-size: calc(var(--wh) * 0.5); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .pg-ring .of { font-size: calc(var(--wh) * 0.24); color: var(--muted); }
+  .pg-ring .big { position: relative; font-size: calc(var(--wh) * 0.5); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .pg-ring .of { position: relative; font-size: calc(var(--wh) * 0.2); color: var(--muted); }
   .pg-sil { display: flex; align-items: center; gap: calc(var(--wh) * 0.2); width: 100%; font-size: calc(var(--wh) * 0.26); color: var(--muted); font-variant-numeric: tabular-nums; }
   .pg-sil svg { flex: 1 1 auto; height: var(--wh); display: block; min-width: 0; }
   .pg-sil .up { fill: rgba(255,255,255,0.16); } .pg-sil .pl { fill: var(--accent); } .pg-sil line { stroke: rgba(255,255,255,0.5); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  /* The bar sits as far below the details line as the details sit below the album line (#detail margin-top). */
+  #wave { margin-top: var(--pgap); }
   html.prog-line #wave, html.prog-pill #wave, html.prog-ruler #wave, html.prog-sil #wave { display: block; height: auto; }
   html.prog-line #wave { padding: calc(var(--wh) * 0.2) 0; }
   html.prog-pill #times, html.prog-ring #times, html.prog-sil #times { display: none; }
-  .aslot > #info .pg-ring { justify-content: center; }
   #times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 2vmin; color: var(--muted); margin-top: 0.8vmin; }
   /* ---- Lyrics (display.npLyrics = 'lines'; admin picks the provider in Settings > Lyrics) ----
      The lyrics take the details column: title and artist shrink to a header, the current line is large and in the
@@ -321,7 +325,7 @@
   html.np-info #detail { font-size: 3vmin; margin-top: 4vmin; gap: 2.4vmin; }
   html.np-info #stars { font-size: 3.2vmin; }
   html.np-info #progress-wrap { max-width: 90vmin; margin-top: 3vmin; }
-  html.np-info #progress-wrap { --wh: 12vmin; }
+  html.np-info #progress-wrap { --wh: 12vmin; --pgap: 1vmin; }
   html.np-info #times { font-size: 3vmin; }
   html.np-info #nowstats { font-size: 2.6vmin; text-align: center; }
   /* Clock only: a full-screen clock. */
@@ -2022,7 +2026,7 @@
     var D=fmt(PROG_DUR);
     if(PROG==='line') el.wave.innerHTML='<div class="pg-line"><b></b><u></u></div>';
     else if(PROG==='pill') el.wave.innerHTML='<div class="pg-pill"><b></b><span><em></em><em></em></span></div>';
-    else if(PROG==='ring') el.wave.innerHTML='<div class="pg-ring"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" pathLength="1000" stroke-dasharray="0 1000"/></svg><div><div class="big">0:00</div><div class="of">of '+D+'</div></div></div>';
+    else if(PROG==='ring') el.wave.innerHTML='<div class="pg-ring"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" pathLength="1000" stroke-dasharray="0 1000"/></svg><div class="big">0:00</div><div class="of">of '+D+'</div></div>';
     else if(PROG==='ruler'){
       var k, t='', ticks=Math.ceil(PROG_DUR/5000);
       for(k=0;k<=ticks;k++) t+=(k%6===0)?'<i class="m" data-t="'+fmt(k*5000)+'"></i>':'<i></i>';
