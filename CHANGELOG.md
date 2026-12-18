@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Now Playing widgets have their own settings, separate from Idle Mode.
+  Settings > Now Playing Mode now has Album Art, Song Info, Lyrics, Clock,
+  Fact Cards, Weather and Events pages, each shown only when the Now Playing
+  layout uses that widget; Layout only picks the shape and what goes in each
+  slot. Clock, Fact Cards and Weather start as a copy of each profile's Idle
+  Mode settings (display.npW); Now Playing Events settings default to "Same
+  as Idle Mode". Idle Mode's widget pages now follow only the Idle layout.
+- Settings page and card headings are in all caps.
 - Holiday album art frame: the plate behind the garland is now the shared
   frosted glass instead of a solid green.
 

@@ -2341,10 +2341,10 @@
     });
   }
   // Events widget: mounted only while a slot uses it (it polls /api/calendar itself and keeps its own look).
-  var EVW=null;
+  var EVW=null, EV_OVR=null;
   function eventsSync(){
     var on=usedNow().indexOf('events')>=0&&!!window.NPEvents;
-    if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken});
+    if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken,override:EV_OVR});
     else if(!on&&EVW){ EVW.unmount(); EVW=null; }
   }
   // Fit each widget to its slot: the clock scales as a whole; facts and weather size from --fu
@@ -2591,9 +2591,9 @@
   }
 
   // ---- screen switches ----
-  function showStage(){var was=el.stage.classList.contains('hidden-hard');el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');applyBg();
+  function showStage(){var was=el.stage.classList.contains('hidden-hard');el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');applyBg();if(was)applyWidgets(false);
     if(was&&NP.on){ applyNpLayout(); factsRestart(); eventsSync(); npSize(); }}
-  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();
+  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();if(was)applyWidgets(false);
     if(was&&SHARE.owner==='np'){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); }
     if(was){ factsRestart(); eventsSync(); }
     if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();if(was)amSize();}
@@ -4034,8 +4034,17 @@
     // Keep the centre lighter than the edge so the hands stay legible.
     el.clockscrim.style.background='radial-gradient(circle at 50% 46%, '+c(0.52)+' 0%, '+c(1.0)+' 60%, '+c(1.48)+' 100%)';
   }
-  function applyDisplay(d){
-    d=d||{};
+  // ---- Widget settings per screen: the clock, Fact Cards, Weather and Events have one set of settings for Idle Mode
+  // and their own copy for Now Playing (display.npW, started as a copy of Idle's). Whichever screen is up uses its own.
+  var WD={d:{},key:''};
+  function widgetsFor(d){
+    if(!(NP.on&&!el.stage.classList.contains('hidden-hard'))||!d.npW) return d;
+    var w=Object.assign({},d,d.npW); return w;
+  }
+  function applyWidgets(force){
+    var d=widgetsFor(WD.d||{});
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockFace,d.clockFill,d.showDigital,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
+    if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
     var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
@@ -4048,7 +4057,7 @@
       var lastSlot=slot();
       CLOCK_ART_TIMER=setInterval(function(){
         var s=slot(); if(s===lastSlot) return; lastSlot=s;
-        if(!el.ambient.classList.contains('hidden-hard')) reshuffleMosaic(true);
+        if($('aleft').offsetParent!==null) reshuffleMosaic(true);
       }, 1000);
     }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
@@ -4058,6 +4067,14 @@
     CLOCK_EVENT=['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';
     setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL);
     if(EV_FROM_URL){ var tq=EV_FROM_URL; EV_FROM_URL=''; setTimeout(function(){ window.NPChimePreview(tq,null,EV_SOUND); },800); }
+    CLOCK_FILL=d.clockFill==='holiday'?'holiday':'frosted'; document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday');
+    document.documentElement.classList.toggle('no-digital', d.showDigital===false);
+    applyFactSettings(d); applyWxSettings(d);
+    EV_OVR=(d!==WD.d&&d.ev)?d.ev:null; if(EVW&&EVW.setOverride) EVW.setOverride(EV_OVR);
+  }
+  function applyDisplay(d){
+    d=d||{};
+    npResolve(d); WD.d=d; applyWidgets(true);
     // Album-art placeholder style — re-render the placeholder if one is currently showing.
     ART_STYLE = ARTSTYLE_FROM_URL || (d.artStyle==='vinyl' ? 'vinyl' : 'monogram');
     if(el.artph && !el.artph.classList.contains('hidden-hard')) showArtPlaceholder(current.artist, current.album);
@@ -4079,7 +4096,7 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; applyFactSettings(d); applyWxSettings(d);
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; 
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
     applyAmLayout(d.amLayout, d.amSlots, d.ambientView, d.amRotate);
     applyNpLayout();
@@ -4089,7 +4106,6 @@
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
     // Clock Fill styles the dial of the other faces (Frosted Glass for now). The album tiles are the Album Covers face.
-    CLOCK_FILL=d.clockFill==='holiday'?'holiday':'frosted'; document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday');
     if(TILES===0&&!TILES_FROM_URL){ TILES=9; GRID=3; renderMosaic(lastMosaic); }   // old "None" tile count
     AM_BG=(amb==='framed')?'album':amb;
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
@@ -4108,7 +4124,6 @@
     setStatOrder(d.statPages);
     var stp=[5,8,10].indexOf(+d.statsTop)>=0?+d.statsTop:10; if(stp!==STAT_TOP){ STAT_TOP=stp; if(typeof pollStats==='function') pollStats(); }
     document.documentElement.classList.toggle('no-weather', d.showWeather===false);
-    document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
     // Performance mode — config-driven; toggle the classes and reset tick rates if it changed.
