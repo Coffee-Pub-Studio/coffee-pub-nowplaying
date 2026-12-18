@@ -21,6 +21,13 @@
     --glass-blur: blur(14px) saturate(1.1);
     --glass-sheen: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
     --glass-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14);
+    /* Holiday: ONE wrapped-present look shared by every widget that offers it (Clock Fill, Fact Cards, Weather,
+       Events): deep green paper, a gold edge and a red bow. */
+    --holiday-base: #123b2a;
+    --holiday-paper: repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 0.9vmin, rgba(255,255,255,0) 0.9vmin 1.8vmin), radial-gradient(120% 90% at 30% 0%, #1b5a3f 0%, #123b2a 60%, #0c2a1e 100%);
+    --holiday-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 0.35vmin rgba(232,196,104,0.6), inset 0 0 0 0.9vmin rgba(0,0,0,0.15);
+    --holiday-gold: #f1cf73;
+    --holiday-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 100'%3E%3Cpath d='M70 52 C48 20 14 14 12 34 C10 52 42 58 70 52Z' fill='%23c62b33'/%3E%3Cpath d='M70 52 C92 20 126 14 128 34 C130 52 98 58 70 52Z' fill='%23c62b33'/%3E%3Cpath d='M70 52 C52 30 26 26 24 36 C24 46 46 52 70 52Z' fill='%238f1d24' opacity='0.55'/%3E%3Cpath d='M70 52 C88 30 114 26 116 36 C116 46 94 52 70 52Z' fill='%238f1d24' opacity='0.55'/%3E%3Cpath d='M64 54 L48 94 L58 88 L64 96 L68 56Z' fill='%23b3242c'/%3E%3Cpath d='M76 54 L92 94 L82 88 L76 96 L72 56Z' fill='%23b3242c'/%3E%3Cellipse cx='70' cy='52' rx='11' ry='9' fill='%23e04048'/%3E%3Cellipse cx='67' cy='49' rx='4' ry='2.6' fill='%23fff' opacity='0.3'/%3E%3C/svg%3E");
     /* Shared layout: symmetric outer padding (top=bottom, left=right) and a
        square art that fits whatever zone it's in — narrow or wide. */
     --art: min(42vw, 80vh);
@@ -98,6 +105,10 @@
     background-image: var(--glass-sheen);
     box-shadow: var(--glass-shadow);
   }
+  /* Track Details = Holiday: the same panel, wrapped as the shared present with a bow. */
+  html:root.info-holiday #info { position: relative; background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
+  html.info-holiday #info::after { content: ''; position: absolute; left: 50%; top: 0; width: 13vmin; height: 9vmin; transform: translate(-50%, -58%);
+    background: var(--holiday-bow) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
   .lite.info-glass #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
   html.info-glass.np-info #info { width: auto; max-width: 90vw; }
   html.np-std #album { color: rgba(255,255,255,0.72); }
@@ -677,7 +688,7 @@
   #afacts .fheat { display: grid; grid-template-columns: calc(var(--fu) * 3) repeat(24, minmax(0, 1fr)); gap: calc(var(--fu) * 0.45); align-items: center; }
   #afacts .fheat b { font-size: calc(var(--fu) * 1.8); font-weight: 700; color: rgba(239,231,214,0.5); }
   #afacts .fheat i { height: calc(var(--fu) * 2.1); border-radius: calc(var(--fu) * 0.4); background: var(--accent); }
-  #afacts.fholiday .fheat i { background: #f1cf73; }
+  #afacts.fholiday .fheat i { background: var(--holiday-gold); }
   #afacts .fhl { padding-left: calc(var(--fu) * 3.45); }
   #afacts .fsq { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: calc(var(--fu) * 1); }
   #afacts .fsq i { height: calc(var(--fu) * 3.6); border-radius: calc(var(--fu) * 0.7); background: var(--accent); opacity: 0.4; }
@@ -712,7 +723,7 @@
   html.bg-busy #afacts:not(.fglass):not(.fholiday) { text-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
   /* Holiday: the card is a wrapped present: deep green paper, a red ribbon round it and a bow on top. */
   #afacts.fholiday .fcard:not(.fc-caption) { padding: calc(var(--fu) * 8.4) calc(var(--fu) * 7.6) calc(var(--fu) * 7) calc(var(--fu) * 12.6); border-radius: 2vmin; }
-  #afacts.fholiday .fcard { background-color: #123b2a;
+  #afacts.fholiday .fcard { background-color: var(--holiday-base);
     background-image: linear-gradient(90deg, transparent calc(var(--fu) * 3.4), #b3242c calc(var(--fu) * 3.4), #d23a3f calc(var(--fu) * 5.2), #b3242c calc(var(--fu) * 7), transparent calc(var(--fu) * 7)),
       repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 calc(var(--fu) * 1.6), rgba(255,255,255,0) calc(var(--fu) * 1.6) calc(var(--fu) * 3.2)),
       radial-gradient(120% 90% at 30% 0%, #1b5a3f 0%, #123b2a 60%, #0c2a1e 100%);
@@ -721,8 +732,28 @@
   #afacts.fholiday .fbow { position: absolute; left: calc(var(--fu) * -1.6); top: calc(var(--fu) * -4.6); width: calc(var(--fu) * 14); height: calc(var(--fu) * 10); pointer-events: none; filter: drop-shadow(0 calc(var(--fu) * 0.6) calc(var(--fu) * 1.2) rgba(0,0,0,0.45)); }
   #afacts.fholiday .fc-caption .fbow { left: auto; right: calc(var(--fu) * 4); top: calc(var(--fu) * -6.4); width: calc(var(--fu) * 13); height: calc(var(--fu) * 9.4); }
   #afacts:not(.fholiday) .fbow { display: none; }
-  #afacts.fholiday .fnum, #afacts.fholiday .fsen i, #afacts.fholiday .fhit, #afacts.fholiday .fcap b { color: #f1cf73; }
-  #afacts.fholiday .fbars i, #afacts.fholiday .fsq i, #afacts.fholiday .fprog i { background: #f1cf73; }
+  #afacts.fholiday .fnum, #afacts.fholiday .fsen i, #afacts.fholiday .fhit, #afacts.fholiday .fcap b { color: var(--holiday-gold); }
+  #afacts.fholiday .fbars i, #afacts.fholiday .fsq i, #afacts.fholiday .fprog i { background: var(--holiday-gold); }
+  /* Clock Fill = Holiday: the clock's plate becomes the present, with the bow on top (outside the clipped face). */
+  html:root.cfill-holiday #clockface { background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
+  html.cfill-holiday #aleft { position: relative; }
+  html.cfill-holiday #aleft::after { content: ''; position: absolute; left: 50%; top: calc(50% - var(--art) / 2); width: calc(var(--art) * 0.24); height: calc(var(--art) * 0.17);
+    transform: translate(-50%, -58%); background: var(--holiday-bow) center / contain no-repeat; z-index: 6; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
+  html.cfill-holiday.shape-rect #aleft::after { top: calc(50% - var(--art) * 0.25); }
+  html.cfill-holiday.shape-rect.has-wx #aleft::after { top: calc(50% - var(--art) * 0.3); }
+  html.am-none.cfill-holiday #aleft::after { display: none; }
+  /* Weather widget: its own style (display.wxStyle) and background (display.wxBg: none | glass | holiday). */
+  #awx.wx-temp .wi, #awx.wx-temp .whl { display: none; }
+  #awx.wx-temp .wtp { font-size: calc(var(--fu, 6px) * 22); margin-top: 0; }
+  #awx.wbox { padding: calc(var(--fu, 6px) * 6) calc(var(--fu, 6px) * 8.5); border-radius: 2.6vmin; text-shadow: none; }
+  #awx.wglass { background-color: var(--glass-bg); background-image: var(--glass-sheen); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+  .lite #awx.wglass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
+  #awx.wholiday { position: relative; background-color: var(--holiday-base); background-image: var(--holiday-paper); box-shadow: var(--holiday-shadow); }
+  #awx.wholiday .wtp { color: var(--holiday-gold); }
+  #awx.wholiday::after { content: ''; position: absolute; left: 50%; top: 0; width: calc(var(--fu, 6px) * 17); height: calc(var(--fu, 6px) * 12); transform: translate(-50%, -58%);
+    background: var(--holiday-bow) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
+  #awx:empty { padding: 0; background: none; box-shadow: none; }
+  #awx:empty::after { display: none; }
 
   /* Portrait / narrow: stack the two zones vertically, centered. */
   /* Vertical (stacked) layout: chosen in /config (display.layout) or, on auto, when the screen is portrait. */
@@ -917,7 +948,7 @@
   var NP_PIC = (NP_FROM_URL === 'picture');
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
-  var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass')?s:''; })();
+  var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass'||s==='holiday')?s:''; })();
   var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','shadow','polaroid','holiday'].indexOf(s)>=0)?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
@@ -2295,7 +2326,7 @@
         }else{
           var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
           c.style.setProperty('--fu',fu.toFixed(2)+'px');
-          if(c.id==='awx') c.classList.toggle('row', w>hh*2.2);
+          if(c.id==='awx') c.classList.toggle('row', WX.style==='row'||(WX.style==='stacked'&&w>hh*2.2));
         }
       });
     });
@@ -2305,6 +2336,15 @@
   if(window.ResizeObserver){ try{ new ResizeObserver(function(){ if(NP.on&&$('info').parentNode.classList.contains('aslot')) requestAnimationFrame(npSize); }).observe($('info')); }catch(e){} }
 
   // ---- Weather widget (its own slot widget; the line on the clock face is separate) ----
+  var WX={style:'stacked',bg:'none'};
+  function applyWxSettings(d){
+    WX.style=['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked';
+    WX.bg=['none','glass','holiday'].indexOf(d.wxBg)>=0?d.wxBg:'none';
+    var b=$('awx'); if(!b) return;
+    b.classList.toggle('wx-temp',WX.style==='temp'); b.classList.toggle('wbox',WX.bg!=='none');
+    b.classList.toggle('wglass',WX.bg==='glass'); b.classList.toggle('wholiday',WX.bg==='holiday');
+    amSize();
+  }
   function renderWeatherWidget(w){
     var box=$('awx'); if(!box) return;
     if(!w||!w.enabled||w.temp==null){ box.innerHTML=''; return; }
@@ -3959,7 +3999,7 @@
     var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='bronze'||d.npLpBase==='wood')?d.npLpBase:'classic');
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
-    document.documentElement.classList.toggle('info-glass',(INFOPANEL_FROM_URL||d.npInfoPanel)==='glass');
+    var IP=INFOPANEL_FROM_URL||d.npInfoPanel; document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
     ['glass','wood','shadow','polaroid','holiday'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
     if(AF==='holiday') holidayFrame();
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
@@ -3971,7 +4011,7 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; applyFactSettings(d);
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; applyFactSettings(d); applyWxSettings(d);
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
     applyAmLayout(d.amLayout, d.amSlots, d.ambientView, d.amRotate);
     applyNpLayout();
@@ -3981,7 +4021,7 @@
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
     // Clock Fill styles the dial of the other faces (Frosted Glass for now). The album tiles are the Album Covers face.
-    CLOCK_FILL='frosted';
+    CLOCK_FILL=d.clockFill==='holiday'?'holiday':'frosted'; document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday');
     if(TILES===0&&!TILES_FROM_URL){ TILES=9; GRID=3; renderMosaic(lastMosaic); }   // old "None" tile count
     AM_BG=(amb==='framed')?'album':amb;
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
@@ -4160,7 +4200,7 @@
       {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center']],slots:true},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
-      {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
+      {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],

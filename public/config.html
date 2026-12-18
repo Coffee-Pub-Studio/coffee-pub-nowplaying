@@ -183,6 +183,7 @@
       <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
       <a class="navlink" href="#idle-clock" data-page="idle-clock">Clock</a>
       <a class="navlink" href="#idle-facts" data-page="idle-facts">Fact Cards</a>
+      <a class="navlink" href="#idle-weather" data-page="idle-weather">Weather</a>
       <a class="navlink" href="#idle-events" data-page="idle-events">Events</a>
     </div>
   </div>
@@ -718,6 +719,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           <select class="npInfoPanel">
             <option value="none">No Panel</option>
             <option value="glass">Frosted Glass</option>
+            <option value="holiday">Holiday</option>
           </select>
         </div>
       </div>
@@ -933,6 +935,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">Clock Fill</label>
           <select class="clockFill">
             <option value="frosted">Frosted Glass</option>
+            <option value="holiday">Holiday</option>
           </select>
         </div>
       </div>
@@ -986,6 +989,31 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
+
+  <section class="sec page" data-page="idle-weather">
+    <h2><span class="grp">Idle Mode</span>Weather</h2>
+    <div class="card">
+      <div class="row">
+        <div class="f" style="flex:0 1 240px">
+          <label class="lbl">Weather Style</label>
+          <select class="wxStyle">
+            <option value="stacked">Stacked (icon, temperature, details)</option>
+            <option value="row">Side by Side</option>
+            <option value="temp">Temperature Only</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 1 240px">
+          <label class="lbl">Background</label>
+          <select class="wxBg">
+            <option value="none">None</option>
+            <option value="glass">Frosted Glass</option>
+            <option value="holiday">Holiday</option>
+          </select>
+        </div>
+      </div>
+      <div class="dim" style="margin-top:10px">How the Weather widget looks in its slot. The location and units are set under General &gt; Weather.</div>
+    </div>
+  </section>
 
   <section class="sec page" data-page="idle-facts">
     <h2><span class="grp">Idle Mode</span>Fact Cards</h2>
@@ -1149,7 +1177,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
   var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};
@@ -1171,8 +1199,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     return out; }
   // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
-  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display).concat(npUsed(u&&u.display)); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
-  function updateIdleNav(){ ['idle-clock','idle-facts','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
+  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display).concat(npUsed(u&&u.display)); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-weather') return used.indexOf('weather')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
+  function updateIdleNav(){ ['idle-clock','idle-facts','idle-weather','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
   var PAGE=null;
   function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
@@ -1323,9 +1351,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     if(d.ambientBackground==='framed') d.ambientBackground='album';
     if(d.clockFill==='tiles'&&(!d.clockFace||d.clockFace==='classic')) d.clockFace='covers';   // old Album Tiles fill = the Album Covers face
-    d.clockFill='frosted';
+    d.clockFill=d.clockFill==='holiday'?'holiday':'frosted';
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'album',function(v){ d.ambientBackground=v; showBg(); });
-    sel('.clockFill',d.clockFill,function(v){ d.clockFill='frosted'; showBg(); });
+    sel('.clockFill',d.clockFill,function(v){ d.clockFill=v==='holiday'?'holiday':'frosted'; showBg(); });
     // Random / Cycle list (grouped checkboxes) and interval, per screen.
     ['np','am'].forEach(function(k){
       if(!Array.isArray(d[k+'BgPool'])||!d[k+'BgPool'].length) d[k+'BgPool']=BG_ALL.slice();
@@ -1364,7 +1392,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     sel('.layout',(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto',function(v){ d.layout=(v==='horizontal'||v==='vertical')?v:'auto'; });
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
-    sel('.npInfoPanel',d.npInfoPanel==='glass'?'glass':'none',function(v){ d.npInfoPanel=v; });
+    sel('.npInfoPanel',['glass','holiday'].indexOf(d.npInfoPanel)>=0?d.npInfoPanel:'none',function(v){ d.npInfoPanel=v; });
     sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; renderNpLayout(); });
     sel('.npArtFrame',(['glass','wood','shadow','polaroid','holiday'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
     sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
@@ -1472,6 +1500,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Fact Cards: the widget's own settings.
     var FGROUPS=[['tops','Top picks (album of the week, artist of the month, all-time #1s)'],['plays','Play counts (this year, all time, hours, last 30 days)'],['streaks','Streaks and milestones'],['when','When you listen'],['discover','Discoveries (new artists, variety)']];
     sel('.factStyle',['mix','big','spot','sentence','caption'].indexOf(d.factStyle)>=0?d.factStyle:'mix',function(v){ d.factStyle=v; });
+    sel('.wxStyle',['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked',function(v){ d.wxStyle=v; });
+    sel('.wxBg',['none','glass','holiday'].indexOf(d.wxBg)>=0?d.wxBg:'none',function(v){ d.wxBg=v; });
     sel('.factBg',['glass','none','holiday'].indexOf(d.factBg)>=0?d.factBg:'glass',function(v){ d.factBg=v; });
     sel('.factRotateSec',[8,12,20,30,60].indexOf(+d.factRotateSec)>=0?+d.factRotateSec:12,function(v){ d.factRotateSec=+v||12; });
     if(!Array.isArray(d.factGroups)) d.factGroups=FGROUPS.map(function(g){ return g[0]; });

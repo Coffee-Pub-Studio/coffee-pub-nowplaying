@@ -145,7 +145,7 @@ function normalizeDisplay(d) {
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
-    out.npInfoPanel = ['none', 'glass'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
+    out.npInfoPanel = ['none', 'glass', 'holiday'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
     out.npArtFrame = ['clean', 'glass', 'wood', 'shadow', 'polaroid', 'holiday'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
@@ -165,7 +165,7 @@ function normalizeDisplay(d) {
     // Clock Fill styles the other faces' dials (Frosted Glass for now; more styles later). The album tiles became the
     // Album Covers face: an old Album Tiles fill on the Classic face (the old default) moves to Album Covers.
     const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
-    out.clockFill = 'frosted';
+    out.clockFill = d.clockFill === 'holiday' ? 'holiday' : 'frosted';
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
     out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'covers', 'xmas', 'rock', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
     if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
@@ -236,6 +236,8 @@ function normalizeDisplay(d) {
       seen.add(w); return w;
     });
     out.amRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.amRotateSec)) ? Number(d.amRotateSec) : 30;
+    out.wxStyle = ['stacked', 'row', 'temp'].includes(d.wxStyle) ? d.wxStyle : 'stacked';
+    out.wxBg = ['none', 'glass', 'holiday'].includes(d.wxBg) ? d.wxBg : 'none';
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
     out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
     const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
