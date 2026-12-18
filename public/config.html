@@ -34,6 +34,14 @@
   .navgroup .navlink{padding:6px 10px 6px 18px;font-size:13.5px;}
   .navgroup#navAdmin .navlink{padding:8px 10px;font-size:14px;}
   .navlink.hide{display:none;}
+  .thp{position:relative}
+  .thp.inuse{border-color:var(--accent)}
+  .thp .tht{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .thp .tht b{font-size:16px}
+  .thp .badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:#000;border-radius:999px;padding:2px 9px}
+  .thp .thi{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .thp .thi select{max-width:260px}
+  .thp .tha{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .page > h2:first-child .grp{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:700;margin-bottom:2px;}
   .profpick{padding:0 4px 8px;}
   .profpick select{padding:8px 10px;font-size:14px;}
@@ -202,6 +210,7 @@
       <div class="navsub">Profile</div>
       <a class="navlink" href="#account" data-page="account">Account</a>
       <a class="navlink" href="#display" data-page="display">Display</a>
+      <a class="navlink" href="#theme" data-page="theme">Theme</a>
       <div class="navsub">Sources</div>
       <a class="navlink" href="#players" data-page="players">Players</a>
       <a class="navlink" href="#src-plex" data-page="src-plex">Plex</a>
@@ -483,6 +492,15 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="dim pwmsg" style="margin-top:4px"></div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="theme">
+    <h2><span class="grp">Profile</span>Theme</h2>
+    <div class="card">
+      <div class="dim">A theme sets this profile's clock face, album art frame and backgrounds in one go, on both screens (Idle Mode and Now Playing). Apply one, then change any part on its own page if you like.</div>
+      <div class="dim thCur" style="margin-top:10px"></div>
+    </div>
+    <div class="thPick"></div>
   </section>
 
   <section class="sec page" data-page="players">
@@ -1360,7 +1378,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','themes','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3};
@@ -1866,6 +1884,64 @@ adb install -r NowPlayingTV.apk</code></pre>
       pick('weather','.wxBg',['none','glass','holiday'].indexOf(o.wxBg)>=0?o.wxBg:'none',function(v){ o.wxBg=v; });
     }
     bindW(d,'idle-'); bindW(d.npW,'np-');
+    // Profile > Theme: pick a whole theme (built-in bundle or pack) and apply its face, frame and backgrounds here.
+    (function(){
+      var SETS=window.NP_THEME_SETS||[], box=$('.thPick',node), curEl=$('.thCur',node);
+      var KN={background:'Background',face:'Clock face',frame:'Album art frame'};
+      function item(k){ var i=k.indexOf(':'), kind=k.slice(0,i), id=k.slice(i+1); return THEMES.find(function(x){ return x.kind===kind&&x.id===id; })||{kind:kind,id:id,label:id}; }
+      function picks(){ return {face:d.clockFace,frame:d.npArtFrame,bg:[d.npBackground,d.ambientBackground]}; }
+      function inUse(t){ var p=picks(), has=function(kind,v){ return t.items.indexOf(kind+':'+v)>=0; }, ks=function(kind){ return t.items.some(function(k){ return k.indexOf(kind+':')===0; }); };
+        return (!ks('face')||has('face',p.face))&&(!ks('frame')||has('frame',p.frame))&&(!ks('background')||(has('background',p.bg[0])&&has('background',p.bg[1]))); }
+      function draw(){
+        box.innerHTML='';
+        var using=SETS.filter(inUse);
+        curEl.textContent=using.length?'Now using: '+using.map(function(t){ return t.label; }).join(', ')+'.':'Now using: your own mix (no single theme).';
+        if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }
+        SETS.forEach(function(t){
+          var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'');
+          var hd=document.createElement('div'); hd.className='tht';
+          var b=document.createElement('b'); b.textContent=t.label; hd.appendChild(b);
+          var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'Built-in':'Theme pack'+(t.author?' by '+t.author:''); hd.appendChild(by);
+          if(inUse(t)){ var bd=document.createElement('span'); bd.className='badge'; bd.textContent='In use'; hd.appendChild(bd); }
+          c.appendChild(hd);
+          if(t.description){ var ds=document.createElement('div'); ds.className='dim'; ds.style.marginTop='6px'; ds.textContent=t.description; c.appendChild(ds); }
+          var li=document.createElement('div'), ch={}; li.className='thi';
+          ['background','face','frame'].forEach(function(kind){
+            var its=t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(item); if(!its.length) return;
+            var r=document.createElement('div'), lb=document.createElement('span'); lb.className='dim'; lb.textContent=KN[kind]+': '; r.appendChild(lb);
+            var cur=kind==='face'?d.clockFace:kind==='frame'?d.npArtFrame:d.ambientBackground;
+            ch[kind]=(its.find(function(x){ return x.id===cur; })||its[0]).id;
+            if(its.length>1){ var se=document.createElement('select');
+              its.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); });
+              se.value=ch[kind]; se.addEventListener('change',function(){ ch[kind]=se.value; }); r.appendChild(se); }
+            else r.appendChild(document.createTextNode(its[0].label));
+            li.appendChild(r);
+          });
+          c.appendChild(li);
+          var ac=document.createElement('div'); ac.className='tha';
+          var ap=document.createElement('button'); ap.type='button'; ap.className='btn primary'; ap.textContent=inUse(t)?'Apply again':'Apply';
+          ap.addEventListener('click',function(){
+            if(ch.face){ d.clockFace=ch.face; d.npW.clockFace=ch.face; }
+            if(ch.frame) d.npArtFrame=ch.frame;
+            if(ch.background){ d.npBackground=ch.background; d.ambientBackground=ch.background; }
+            save(t.label+' applied and saved. Change any part on its own page if you like.');
+          });
+          ac.appendChild(ap);
+          var pv=document.createElement('button'); pv.type='button'; pv.className='btn ghost'; pv.textContent=ch.face?'Preview clock':'Preview';
+          pv.addEventListener('click',function(){
+            var fc=THEMES.find(function(x){ return x.kind==='face'&&x.id===ch.face; });
+            if(ch.face||ch.background) NPOpenPreview('/?preview=chime&amview=clock'+(ch.face?'&face='+encodeURIComponent(ch.face):'')+(ch.background?'&ambg='+encodeURIComponent(ch.background):''),t.label,!!(fc&&fc.chimes),fc&&fc.chimes?'Idle Mode clock and background. Press a chime to hear it.':'Idle Mode clock and background.');
+            else NPOpenPreview('/?preview=chime&pvscreen=np&np=standard&npbg=album&artframe='+encodeURIComponent(ch.frame),t.label,false,'Album Cover style with a made-up song and a sample cover.');
+          });
+          if(ch.face||ch.background||ch.frame) ac.appendChild(pv);
+          if(ch.frame&&(ch.face||ch.background)){ var pf=document.createElement('button'); pf.type='button'; pf.className='btn ghost'; pf.textContent='Preview album art';
+            pf.addEventListener('click',function(){ NPOpenPreview('/?preview=chime&pvscreen=np&np=standard&npbg='+encodeURIComponent(ch.background||'album')+'&artframe='+encodeURIComponent(ch.frame),t.label,false,'Now Playing with a made-up song and a sample cover.'); });
+            ac.appendChild(pf); }
+          c.appendChild(ac); box.appendChild(c);
+        });
+      }
+      draw();
+    })();
     // Now Playing > Events: its own look; "Same as Idle Mode" follows the profile's Events settings.
     (function(){ var ev=d.npW.ev, box=$('.npEvCard',node), OO=[['true','On'],['false','Off']];
       var F=[['style','Style',[['both','Next up + Agenda'],['next','Next up'],['agenda','Agenda'],['ticker','One line']]],['range','Show',[['today','Today'],['2d','Today and tomorrow'],['7d','Next 7 days']]],
@@ -2086,14 +2162,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Could not load settings','err'); });
   }
 
-  function save(){
+  function save(okMsg){
     var payload=gather();
     if(!payload.users.length){ setStatus('Add at least one person (with a Plex username)','err'); return; }
     var keepId=cur()&&cur().id;
     setStatus('Saving…','');
     fetch('/api/admin/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(res){
-        if(res.ok){ adopt(res.config,keepId); render(); setStatus('Saved ✓','ok'); }
+        if(res.ok){ adopt(res.config,keepId); render(); setStatus(typeof okMsg==='string'?okMsg:'Saved ✓','ok'); }
         else setStatus('Save failed: '+(res.error||'?'),'err');
       }).catch(function(e){ if(!e||e.message!=='auth') setStatus('Save failed (network)','err'); });
   }

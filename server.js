@@ -118,7 +118,16 @@ function rebuildThemes() {
   const offList = BUILTIN_THEMES.filter(isOff).map((x) => ({ kind: x.kind, id: x.id, label: x.label, group: x.group || '' }));
   const scenes = THEMES.filter((x) => x.kind === 'background' && !x.core).map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
   THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') +
-    ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') + ';\n';
+    ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') +
+    ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\n';
+}
+// Whole themes a profile can pick in Settings > Theme: built-in bundles and switched-on packs, each with the items that
+// are switched on now (a theme with none left is not offered).
+function themeSets() {
+  const live = (k) => THEMES.some((x) => themeKey(x) === k);
+  const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, description: b.description || '', builtin: true, items: b.items.filter(live) }));
+  const packs = PACKS.filter((x) => x.enabled).map((x) => ({ id: 'pack:' + x.id, label: x.name, description: x.description, author: x.author, items: x.items.map(themeKey) }));
+  return bundles.concat(packs).filter((t) => t.items.length);
 }
 loadPacks();
 rebuildThemes();

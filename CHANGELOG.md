@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Settings > Profile > Theme: every profile can pick a whole theme (built-in themes and switched-on packs) and apply it in one click. Apply sets that profile's clock face (Idle Mode and Now Playing), album art frame and background on both screens, then saves. Each theme shows what it holds, a Preview of the clock (with chimes) and of the album art, and an "In use" badge when the profile is using it. A theme with two of one kind (Sunday Funnies' two faces) lets you pick which. Profiles can sign in and do this themselves; anything can still be changed on its own page afterwards.
+
 - Three more built-in themes. Sunday Funnies: a new Sunday comics page background, the Sunday Strip and Four Panels clock faces, and a new comic-panel album art frame with a caption box. Halloween: the Halloween background, a new carved jack-o'-lantern clock face with an original spooky waltz on the hour, and a new cobweb frame with a spider. Winter Wonderland: a new snowy night background (pines, frozen pond, falling snow, no holiday decorations), the Skating Pond clock face, and a new frosted ice-blue frame with snow and icicles.
 - Every item in a built-in theme now carries the theme's name (Christmas Village, Rock & Roll, ...). Sunday Funnies has two clock faces, so the second is "Sunday Funnies Panels".
 - Settings > Themes: the "On" tick boxes are now switches. Packs and built-in themes have an "Enabled" switch that turns the whole theme on or off; each item has its own switch.
