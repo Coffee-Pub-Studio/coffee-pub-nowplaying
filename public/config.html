@@ -1755,7 +1755,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; updateIdleNav(); });
     renderNpLayout();
     // Clock, Fact Cards and Weather: Idle Mode and Now Playing each have their own copy (d / d.npW), on their own pages.
-    var CF=themeIds('face'), EVF=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels'];
+    var CF=themeIds('face'), EVF=THEMES.filter(function(x){ return x.kind==='face'&&x.chimes; }).map(function(x){ return x.id; });
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"
     if(!d.npW||typeof d.npW!=='object') d.npW={};
     NPW_KEYS.forEach(function(k){ if(d.npW[k]===undefined) d.npW[k]=Array.isArray(d[k])?d[k].slice():d[k]; });
