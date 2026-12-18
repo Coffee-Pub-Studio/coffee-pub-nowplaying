@@ -745,7 +745,6 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim nsInfoLyr" style="margin-top:10px">Lyrics sit on the same panel as Song Info.</div>
     </div>
     <div class="card nsLyr">
       <div class="cardhead"><span class="nm">Lyrics</span></div>
@@ -763,7 +762,15 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">When There Are No Lyrics</label>
           <select class="npLyrFail"></select>
         </div>
-        <div class="f" style="flex:0 0 220px">
+        <div class="f" style="flex:0 0 200px">
+          <label class="lbl">Panel</label>
+          <select class="npLyrPanel">
+            <option value="none">No Panel</option>
+            <option value="glass">Frosted Glass</option>
+            <option value="holiday">Holiday</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 0 200px">
           <label class="lbl">Alignment</label>
           <select class="npLyrAlign">
             <option value="auto">Auto</option>
@@ -1636,7 +1643,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       function on(w){ return used.indexOf(w)>=0; }
       $('.nsArt',node).style.display=on('art')?'':'none';
       $('.nsInfo',node).style.display=(on('info')||on('lyrics'))?'':'none';
-      $('.nsInfoLyr',node).style.display=(on('lyrics')&&!on('info'))?'':'none';
       $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       // Lyrics failover: any widget not already on screen; the default is Song Info when it has no slot, else Empty.
@@ -1661,6 +1667,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsOther',node).style.display=ol.children.length?'':'none';
       updateIdleNav();
     }
+    sel('.npLyrPanel',['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none',function(v){ d.npLyrPanel=v; });
     sel('.npLyrAlign',['left','center'].indexOf(d.npLyrAlign)>=0?d.npLyrAlign:'auto',function(v){ d.npLyrAlign=v; });
     $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; });
     renderNpLayout();

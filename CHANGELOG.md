@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   all match.
 
 ### Added
+- Lyrics Panel (No Panel, Frosted Glass, Holiday) in the Now Playing Lyrics
+  settings, from the shared Frosted Glass and Holiday definitions.
 - Triple layout (three equal slots, a third each) for Idle Mode and Now Playing.
 - Lyrics Alignment (Auto, Left, Center) in the Now Playing Lyrics settings. Auto
   is left when the Lyrics slot has another slot to its left (beside the album
