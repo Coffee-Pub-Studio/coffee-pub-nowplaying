@@ -17,6 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   all match.
 
 ### Added
+- Now Playing layouts: the same five shapes as Idle Mode (Single, Dual, Big
+  Right, Big Left, Hero Center) with fixed slot sizes. Album Art, Song Info and
+  Lyrics go only here; the Clock, Fact Cards, Weather and Events can go here
+  too (they move over from Idle Mode while a track plays and look the way their
+  own settings say). Each widget is centred in its slot. Lyrics shows Song Info
+  when a track has no lyrics and is never part of a rotation; Rotate works as
+  in Idle Mode for everything else. A profile keeps its classic Now Playing
+  view until a layout is picked or a slot is changed.
+- Settings > Now Playing > Layout is one page: the layout at the top, then a
+  section for each widget it uses (Album Art style and frame, Song Info panel,
+  Lyrics, links to the Clock / Fact Cards / Weather / Events settings). The
+  separate Style page is folded in, and Track Details (now Song Info) no longer
+  sits beside the old view picker. The remote's View button becomes Layout for
+  profiles with a layout.
 - Rotate in the Idle Mode slot menu: tick which widgets take turns in that
   slot (Clock, Fact Cards, Weather, Events), with a Rotate Every setting. Each
   widget appears once, in one slot or one rotation.

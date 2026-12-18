@@ -76,7 +76,7 @@
   /* Plain album-art style (no turntable/tape/CD): a slightly smaller cover set beside the text as one centred
      group, a thin light rim + soft top sheen so it reads as a physical sleeve, and a faint glow in the cover's
      own average colour (--artglow, sampled in JS) instead of a flat black drop shadow. */
-  html.np-std:not(.vert):not(.np-art):not(.np-info) #stage {
+  html.np-std:not(.vert):not(.np-art):not(.np-info):not(.np-slots) #stage {
     --art: min(36vw, 68vh);
     grid-template-columns: var(--art) minmax(0, min(44vw, 90vmin)); justify-content: center; gap: 7vmin;
   }
@@ -272,12 +272,12 @@
   /* Clock only: a full-screen clock. */
   html.am-clock #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
   html.am-clock #aright { display: none; }
-  html.am-clock.face-analog #digital { font-size: 3.4vmin; } html.am-clock.face-analog #aweather { font-size: 2.3vmin; }
+  html.am-clock.face-analog #ambient #digital { font-size: 3.4vmin; } html.am-clock.face-analog #ambient #aweather { font-size: 2.3vmin; }
   /* None: just the background. With the album-tile clock fill the tile frame stays up on its own, without the clock. */
   html.am-none #ambient { grid-template-columns: 1fr; --art: min(calc(100vh - 2 * var(--pad-v)), calc(100vw - 2 * var(--pad-h))); }
-  html.am-none #aright, html.am-none #dial, html.am-none #analog, html.am-none #timeface, html.am-none #glass, html.am-none #aweather, html.am-none #digital { display: none !important; }
-  html.am-none:not(.clock-tiles) #clockface { visibility: hidden; }
-  html.am-none #clockscrim { opacity: 0.35; }
+  html.am-none #aright, html.am-none #ambient #dial, html.am-none #ambient #analog, html.am-none #ambient #timeface, html.am-none #ambient #glass, html.am-none #ambient #aweather, html.am-none #ambient #digital { display: none !important; }
+  html.am-none:not(.clock-tiles) #ambient #clockface { visibility: hidden; }
+  html.am-none #ambient #clockscrim { opacity: 0.35; }
   /* Stats only: the rotating stats pages use the whole screen. */
   html.am-stats #ambient { grid-template-columns: 1fr; }
   html.am-stats #aleft { display: none; }
@@ -631,9 +631,23 @@
   html.vert.am-slots #ambient { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--amrows, auto auto); align-content: stretch; }
   /* The clock and the top lists keep their usual size and proportions and are scaled as a whole to fit their slot
      (amSize), so every face, frame and page looks exactly as it does on the full screen. */
-  html.am-slots .aslot > #aleft { height: auto; flex: 0 0 auto; transform-origin: 50% 50%; }
+  .aslot > #aleft { height: auto; flex: 0 0 auto; transform-origin: 50% 50%; }
   html.am-slots .aslot > #aright { width: min(76vmin, 46vw); height: var(--art); flex: 0 0 auto; transform-origin: 50% 50%; }
   html.vert.am-slots .aslot > #aright { width: min(76vmin, 86vw); height: min(76vmin, 60vh); }
+  /* ---- Now Playing layout (display.npLayout / npSlots): the same five shapes and fixed slots as Idle Mode. Album Art,
+     Song Info and Lyrics live only here; the clock, Fact Cards, Weather and Events move in from Idle Mode while this
+     screen is up. The cover is sized to its slot (--art); Song Info / Lyrics keep their type and are scaled as a whole. ---- */
+  html.np-slots #stage { grid-template-columns: var(--npcols, 1fr 1fr); align-items: stretch; justify-items: stretch; }
+  html.vert.np-slots #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--nprows, auto auto); align-content: stretch; }
+  #npark { display: none; }
+  .aslot > #art-wrap { flex: 0 0 auto; }
+  .aslot > #info { height: auto; flex: 0 0 auto; align-items: center; text-align: center; transform-origin: 50% 50%; }
+  .aslot > #info #detail { justify-content: center; }
+  .aslot > #info #nowstats { text-align: center; }
+  .aslot > #info #progress-wrap { margin-left: auto; margin-right: auto; }
+  .aslot > #info #lyrics { text-align: center; margin-left: auto; margin-right: auto; }
+  .aslot > #info #lyr-lines { padding: 0 7%; }
+  .aslot > #info #lyr-lines div { transform-origin: 50% 50%; }
   /* Weather (its own small widget, not the line on the clock face). */
   #awx { display: flex; flex-direction: column; align-items: center; text-align: center; color: #efe7d6; text-shadow: 0 0.3vmin 1vmin rgba(0,0,0,0.6); }
   #awx .wi { font-size: calc(var(--fu, 6px) * 16); line-height: 1; }
@@ -809,6 +823,7 @@
         <div id="nowstats"></div>
       </div>
     </div>
+    <div id="npark"></div>
   </main>
 
   <!-- AMBIENT -->
@@ -2096,8 +2111,12 @@
       use.push(w); lists.push(list);
     }
     var key=layout+':'+use.join(',')+':'+lists.map(function(l){ return l.join('+'); }).join('|')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
-    if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use; AM.rot=lists;
     AM.used=Object.keys(seen);
+    // The clock, Fact Cards, Weather and Events are lent to the Now Playing layout while that screen is up: rebuild
+    // this one only when it is on screen again (showAmbient).
+    if(SHARE.owner==='np'){ if(!onAmbientScreen()){ AM.key=''; return; } AM.key=''; }
+    if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use; AM.rot=lists;
+    SHARE.owner='am'; if(npShared()) NP.key='';
     // A single clock (or nothing) keeps exactly its old full-screen look.
     var legacy=(fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
@@ -2124,6 +2143,98 @@
     rotRestart();
     amSize();
   }
+
+  // ---- Now Playing layout: the same shapes and fixed slots (display.npLayout / npSlots / npRotate) ----
+  // Album Art (#art-wrap), Song Info (#info) and Lyrics (#info showing the lyrics) belong to this screen only. The
+  // clock, Fact Cards, Weather and Events are the Idle Mode widgets themselves, moved into these slots while this
+  // screen is up and handed back when Idle Mode comes on (SHARE.owner). Lyrics is Song Info with the lyrics on, so
+  // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
+  // No npLayout (older profiles) = the classic view (npView), exactly as before.
+  // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'info',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
+  var NP_ROTW=['art','info','clock','facts','weather','events'];
+  var SHARED_W=['aleft','afacts','awx','aevents'];
+  var SHARE={owner:'am'};
+  var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
+  var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
+  var NPROT_FROM_URL=(function(){ var s=_qp.get('nprot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
+  var NP={key:'',on:false,layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
+  // Work out what the Now Playing slots hold (no DOM changes): sets NP.on / layout / slots / rot / used / lyrics.
+  function npResolve(d){
+    d=d||{}; NP.cfg=d;
+    var layout=NPLAYOUT_FROM_URL||d.npLayout;
+    if(layout==='classic'||!AM_FR[layout]){ NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
+    var slots=NPSLOTS_FROM_URL||(Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
+    var rot=NPROT_FROM_URL||(Array.isArray(d.npRotate)?d.npRotate:[]);
+    var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], i;
+    function take(w){ var id=NP_WIDGET[w]; if(!id||seenEl[id]) return false; seenEl[id]=1; used.push(w); return true; }
+    for(i=0;i<fr.length;i++){
+      var w=(slots&&slots[i])||'none', list=[];
+      if(w==='rotate'){
+        (Array.isArray(rot[i])?rot[i]:[]).forEach(function(x){ if(NP_ROTW.indexOf(x)>=0&&take(x)) list.push(x); });
+        w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
+      }else if(!NP_WIDGET[w]||!take(w)) w='none';
+      use.push(w); lists.push(list);
+    }
+    NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
+    var rs=[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30; if(rs!==NP.rotSec){ NP.rotSec=rs; NP.key=''; }
+  }
+  // Hand the shared widgets back to Idle Mode (when this layout stops using them, or goes back to classic).
+  function npRelease(){
+    var ap=$('apark');
+    SHARED_W.forEach(function(id){ var e=$(id); if(el.stage.contains(e)){ ap.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); } });
+    if(SHARE.owner==='np'){ SHARE.owner='am'; AM.key=''; applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); }
+  }
+  function npShared(){ return NP.on&&NP.used.some(function(w){ return SHARED_W.indexOf(NP_WIDGET[w])>=0; }); }
+  // Put the Now Playing slots on screen (or the classic view back). Shared widgets only move while this screen is up.
+  function applyNpLayout(){
+    var h=document.documentElement.classList, st=el.stage, park=$('npark');
+    var art=$('art-wrap'), info=$('info');
+    if(!NP.on){
+      if(!h.contains('np-slots')&&NP.key==='') return;
+      NP.key=''; h.remove('np-slots'); npRelease();
+      [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
+      [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
+      st.insertBefore(art,park); st.insertBefore(info,park);
+      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows');
+      npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
+      return;
+    }
+    var stageUp=!st.classList.contains('hidden-hard');
+    // While Idle Mode is up its widgets stay there; build the slots when this screen comes back (showStage).
+    if(!stageUp&&npShared()){ NP.key=''; return; }
+    var key=NP.layout+':'+NP.slots.join(',')+':'+NP.rot.map(function(l){ return l.join('+'); }).join('|')+':'+(h.contains('vert')?'v':'h');
+    if(npShared()&&SHARE.owner!=='np') NP.key='';
+    if(key===NP.key) return;
+    if(!npShared()) npRelease();
+    NP.key=key;
+    h.add('np-slots'); h.remove('np-art'); h.remove('np-info');
+    if(npShared()){
+      // Borrow the shared widgets from Idle Mode (it rebuilds when it comes back).
+      var ap=$('apark'); SHARED_W.forEach(function(id){ var e=$(id); ap.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+      [].slice.call(el.ambient.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
+      SHARE.owner='np'; AM.key='';
+    }
+    [art,info].forEach(function(e){ park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
+    var t=AM_FR[NP.layout].map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
+    st.style.setProperty('--npcols',t); st.style.setProperty('--nprows',t);
+    NP.slots.forEach(function(w,i){
+      var s=document.createElement('div'); s.className='aslot';
+      if(w==='rotate'){
+        s.setAttribute('data-rot','0');
+        NP.rot[i].forEach(function(x,j){ var e=$(NP_WIDGET[x]); if(j) e.classList.add('aoff'); s.appendChild(e); });
+      }else if(w!=='none') s.appendChild($(NP_WIDGET[w]));
+      st.insertBefore(s,park);
+    });
+    factsRestart(); eventsSync(); npRotRestart();
+    npSize();
+  }
+  function npRotRestart(){
+    if(NP.rotTimer){ clearInterval(NP.rotTimer); NP.rotTimer=0; }
+    if(!NP.on||NP.slots.indexOf('rotate')<0) return;
+    NP.rotTimer=setInterval(function(){ if(!el.stage.classList.contains('hidden-hard')) rotSlots(el.stage); }, NP.rotSec*1000);
+  }
   // Rotate: a slot takes turns between the widgets ticked for it, every display.amRotateSec seconds, with a fade.
   function rotRestart(){
     if(AM.rotTimer){ clearInterval(AM.rotTimer); AM.rotTimer=0; }
@@ -2132,17 +2243,20 @@
   }
   function rotStep(){
     if(el.ambient.classList.contains('hidden-hard')) return;
-    [].slice.call(el.ambient.querySelectorAll('.aslot[data-rot]')).forEach(function(s){
+    rotSlots(el.ambient);
+  }
+  function rotSlots(box){
+    [].slice.call(box.querySelectorAll('.aslot[data-rot]')).forEach(function(s){
       var kids=s.children, n=kids.length; if(n<2) return;
       var cur=+s.getAttribute('data-rot')||0, nx=(cur+1)%n;
-      function swap(){ kids[cur].classList.add('aoff'); kids[nx].classList.remove('aoff'); s.setAttribute('data-rot',String(nx)); amSize(); s.classList.remove('rfade'); }
+      function swap(){ kids[cur].classList.add('aoff'); kids[nx].classList.remove('aoff'); s.setAttribute('data-rot',String(nx)); slotSize(box); s.classList.remove('rfade'); }
       if(LIGHT) swap(); else { s.classList.add('rfade'); setTimeout(swap,650); }
     });
   }
   // Events widget: mounted only while a slot uses it (it polls /api/calendar itself and keeps its own look).
   var EVW=null;
   function eventsSync(){
-    var on=AM.used.indexOf('events')>=0&&!!window.NPEvents;
+    var on=usedNow().indexOf('events')>=0&&!!window.NPEvents;
     if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken});
     else if(!on&&EVW){ EVW.unmount(); EVW=null; }
   }
@@ -2150,12 +2264,30 @@
   // (1/100 of the slot's short side).
   function amSize(){
     if(!document.documentElement.classList.contains('am-slots')||el.ambient.classList.contains('hidden-hard')) return;
-    var vmin=Math.min(window.innerWidth,window.innerHeight)/100;
-    [].slice.call(el.ambient.querySelectorAll('.aslot')).forEach(function(s){
+    slotSize(el.ambient);
+  }
+  function npSize(){
+    if(!NP.on||el.stage.classList.contains('hidden-hard')) return;
+    slotSize(el.stage);
+  }
+  function slotSize(box){
+    var vmin=Math.min(window.innerWidth,window.innerHeight)/100, vw=window.innerWidth/100, vert=document.documentElement.classList.contains('vert');
+    [].slice.call(box.querySelectorAll('.aslot')).forEach(function(s){
       var w=s.clientWidth, hh=s.clientHeight; if(!w||!hh) return;
       [].slice.call(s.children).forEach(function(c){
         if(c.classList.contains('aoff')) return;
-        if(c.id==='aleft'){
+        if(c.id==='art-wrap'){
+          // The cover (and every Now Playing style and frame drawn from it) is sized to the slot's short side.
+          c.style.setProperty('--art',Math.floor(Math.min(w*0.9,hh*0.9))+'px');
+        }else if(c.id==='info'){
+          // Song Info / Lyrics keep their usual type: a column of a natural width, scaled as a whole to fit the slot.
+          c.style.transform='';
+          var nw=vert?Math.min(86*vw,Math.max(w*0.92,55*vw)):Math.min(44*vw,Math.max(w*0.92,28*vw));
+          c.style.width=Math.round(nw)+'px';
+          var nh=c.offsetHeight; if(!nh) return;
+          var k=Math.min(w*0.94/nw, hh*0.92/nh, 1.5);
+          c.style.transform=Math.abs(k-1)<0.01?'':'scale('+k.toFixed(3)+')';
+        }else if(c.id==='aleft'){
           c.style.transform='';
           var nw=c.offsetWidth, nh=c.offsetHeight; if(!nw||!nh) return;
           var k=Math.min(w*0.96/nw, hh*0.94/nh, 1.15);
@@ -2168,7 +2300,9 @@
       });
     });
   }
-  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); setTimeout(amSize,60); });
+  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); applyNpLayout(); setTimeout(function(){ amSize(); npSize(); },60); });
+  // Song Info changes height with the track (and with lyrics on or off): fit it to its slot again.
+  if(window.ResizeObserver){ try{ new ResizeObserver(function(){ if(NP.on&&$('info').parentNode.classList.contains('aslot')) requestAnimationFrame(npSize); }).observe($('info')); }catch(e){} }
 
   // ---- Weather widget (its own slot widget; the line on the clock face is separate) ----
   function renderWeatherWidget(w){
@@ -2327,7 +2461,9 @@
     function put(){ card.className=r.cls; card.innerHTML=r.html; }
     if(fade&&!LIGHT){ card.classList.add('out'); setTimeout(put,560); } else put();
   }
-  function factsOn(){ return AM.used.indexOf('facts')>=0; }
+  // What the screen that is up shows (Now Playing slots or Idle Mode).
+  function usedNow(){ return (NP.on&&!el.stage.classList.contains('hidden-hard'))?NP.used:AM.used; }
+  function factsOn(){ return usedNow().indexOf('facts')>=0; }
   // For testing: step through every fact (window.NPFacts.show(i)).
   window.NPFacts={count:function(){ return FACTS.list.length; }, show:function(i){ FACTS.i=i; factShow(false); }};
   function factsRestart(){
@@ -2336,7 +2472,7 @@
     if(!factsOn()) return;
     factShow(false);
     FACTS.timer=setInterval(function(){
-      if(el.ambient.classList.contains('hidden-hard')||FACTS.list.length<2) return;
+      if($('afacts').offsetParent===null||FACTS.list.length<2) return;
       FACTS.i=(FACTS.i+1)%FACTS.list.length; factShow(true);
     }, FACTS.sec*1000);
   }
@@ -2359,8 +2495,12 @@
   }
 
   // ---- screen switches ----
-  function showStage(){el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');applyBg();}
-  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();if(was)amSize();}
+  function showStage(){var was=el.stage.classList.contains('hidden-hard');el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');applyBg();
+    if(was&&NP.on){ applyNpLayout(); factsRestart(); eventsSync(); npSize(); }}
+  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();
+    if(was&&SHARE.owner==='np'){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); }
+    if(was){ factsRestart(); eventsSync(); }
+    if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();if(was)amSize();}
   function setStatus(text){ var t=el.pausetag; if(text){ t.textContent=text; t.classList.add('show'); } else { t.classList.remove('show'); } }
   function showPauseTag(on){ setStatus(on?'Paused':''); }
 
@@ -3830,11 +3970,13 @@
     if(((NP_T8!==wasT8)||(NP_CD!==wasCD)||(NP_ZN!==wasZN)||(NP_PH!==wasPH)||(NP_CDART!==wasCA)||(NP_LP&&LP_BASE!==wasBASE)||(NP_LP!==wasLP||NP_PIC!==wasPIC||NP_TAPE!==wasTAPE||NP_TAPE_ART!==wasTART)) && current && current.title && !el.stage.classList.contains('hidden-hard')) applyArt(current);
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
-    applyViews(d.npView, d.ambientView);
+    npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
     AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; applyFactSettings(d);
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
     applyAmLayout(d.amLayout, d.amSlots, d.ambientView, d.amRotate);
-    LYR.want=LYRICS_ON&&(LYR_FROM_URL||d.npLyrics)==='lines'; if(current&&current.title) lyrUpdate(current); else lyrApply();
+    applyNpLayout();
+    // Lyrics: with a Now Playing layout, on when a slot holds Lyrics; the classic view uses display.npLyrics.
+    LYR.want=LYRICS_ON&&(LYR_FROM_URL?LYR_FROM_URL==='lines':(NP.on?NP.lyrics:d.npLyrics==='lines')); if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
@@ -4014,11 +4156,12 @@
   var NP_STYLE_OPTS=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']];
   var SETTINGS={
     np:[
-      {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
+      {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']],classic:true},
+      {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center']],slots:true},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
-      {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']]},
+      {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
@@ -4062,6 +4205,8 @@
     var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
     SETTINGS[screen].forEach(function(st){
       if(st.k==='npLyrics'&&!LYRICS_ON) return;
+      // Classic Now Playing has View and Lyrics; a profile with a Now Playing layout has Layout instead.
+      if((st.classic&&NP.on)||(st.slots&&!NP.on)) return;
       var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
       var b=document.createElement('button'); b.className='sb';
       b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
