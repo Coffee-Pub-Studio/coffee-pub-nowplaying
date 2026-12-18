@@ -1256,20 +1256,22 @@ adb install -r NowPlayingTV.apk</code></pre>
   // display), with buttons that fire each chime. The sound plays through this page's AudioContext, because the click
   // happens here and browsers only allow sound after a click on the page that makes it.
   var CHIME_CTX=null;
-  function openChimePreview(u,d){
+  // o (optional, Settings > Themes): {src (frame URL), title, chimes (show the chime buttons)}.
+  function openChimePreview(u,d,o){
+    o=o||{}; var chimes=o.chimes!==false;
     var old=document.getElementById('chimeModal'); if(old) old.remove();
     var id=u&&(u.id||slug(u.login||u.label)), m=document.createElement('div'); m.id='chimeModal';
     m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     m.innerHTML='<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(920px,100%);max-height:100%;overflow:auto">'+
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Chime Preview</b><button class="btn ghost" type="button" data-x="close">Close</button></div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>'+esc(o.title||'Chime Preview')+'</b><button class="btn ghost" type="button" data-x="close">Close</button></div>'+
       '<iframe title="Clock preview" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;display:block"></iframe>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">'+
+      (chimes?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">'+
         '<button class="btn" type="button" data-t="hour">On the Hour</button><button class="btn" type="button" data-t="half">Half Hour</button>'+
         '<button class="btn" type="button" data-t="quarter">Quarter Past</button><button class="btn" type="button" data-t="quarter-to">Quarter To</button>'+
-        '<label class="chk" style="margin-left:auto"><input type="checkbox" checked data-x="snd"> Sound</label></div>'+
-      '<div class="dim" style="margin-top:8px">Shows the face picked above, even before you save.</div></div>';
+        '<label class="chk" style="margin-left:auto"><input type="checkbox" checked data-x="snd"> Sound</label></div>':'')+
+      '<div class="dim" style="margin-top:8px">'+esc(o.note||'Shows the face picked above, even before you save.')+'</div></div>';
     var fr=m.querySelector('iframe');
-    fr.src='/?preview=chime&amview=clock&face='+encodeURIComponent(d.clockFace||'classic')+(id?'&user='+encodeURIComponent(id):'');
+    fr.src=o.src||('/?preview=chime&amview=clock&face='+encodeURIComponent(d.clockFace||'classic')+(id?'&user='+encodeURIComponent(id):''));
     m.addEventListener('click',function(e){
       var b=e.target.closest('button');
       if(e.target===m||(b&&b.getAttribute('data-x')==='close')){ m.remove(); if(CHIME_CTX){ try{ CHIME_CTX.close(); }catch(err){} CHIME_CTX=null; } return; }
@@ -1281,6 +1283,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     document.body.appendChild(m);
   }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  window.NPOpenPreview=function(src,title,chimes,note){ openChimePreview(null,{clockHourCount:true},{src:src,title:title,chimes:chimes,note:note}); };
   function slug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'user'; }
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
@@ -2177,10 +2181,50 @@ adb install -r NowPlayingTV.apk</code></pre>
     errBox.style.display='';
   }
   function post(url,body){ return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}).then(function(r){ return r.json(); }); }
+  // Preview: the same frame as Settings > Clock > Preview (faces with chimes get the chime buttons and sound).
   function preview(it){
-    if(it.kind==='face') return '/?preview=chime&amview=clock&face='+encodeURIComponent(it.id);
-    if(it.kind==='frame') return '/?artframe='+encodeURIComponent(it.id);
-    return '/?ambg='+encodeURIComponent(it.id)+'&npbg='+encodeURIComponent(it.id);
+    var e=encodeURIComponent(it.id);
+    if(it.kind==='face') NPOpenPreview('/?preview=chime&amview=clock&face='+e,it.label,!!it.chimes,it.chimes?'Press a chime to hear it.':'This face has no chimes.');
+    else if(it.kind==='frame') NPOpenPreview('/?preview=chime&pvscreen=np&np=standard&npbg=album&artframe='+e,it.label,false,'Album Cover style with a made-up song and a sample cover.');
+    else NPOpenPreview('/?preview=chime&amview=clock&ambg='+e,it.label,false,'Shown behind the Idle Mode clock.');
+  }
+  function pvLink(it){ var a=document.createElement('a'); a.href='#'; a.style.color='var(--accent)'; a.textContent='Preview';
+    a.addEventListener('click',function(e){ e.preventDefault(); preview(it); }); return a; }
+  // Apply: set a pack's face / frame / background on one or all profiles (both screens). People can change them after.
+  var PROFILES=null;
+  function profiles(){ if(PROFILES) return Promise.resolve(PROFILES);
+    return fetch('/api/config',{cache:'no-store',credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(c){ PROFILES=(c.users||[]).map(function(u){ return {id:u.id,label:u.label||u.id}; }); return PROFILES; }); }
+  function applyPanel(pk,host){
+    if(host.firstChild){ host.innerHTML=''; return; }
+    var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
+    var row=document.createElement('div'); row.className='row'; row.style.cssText='gap:12px;flex-wrap:wrap;align-items:flex-end';
+    var sels={};
+    [['face','Clock face'],['frame','Album art frame'],['background','Background']].forEach(function(k){
+      var its=pk.items.filter(function(x){ return x.kind===k[0]; }); if(!its.length) return;
+      var f=document.createElement('div'); f.className='f'; f.style.flex='1 1 180px';
+      var l=document.createElement('label'); l.className='lbl'; l.textContent=k[1]; f.appendChild(l);
+      var se=document.createElement('select'); its.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); });
+      var no=document.createElement('option'); no.value=''; no.textContent="Don't change"; se.appendChild(no);
+      f.appendChild(se); row.appendChild(f); sels[k[0]]=se;
+    });
+    var pf=document.createElement('div'); pf.className='f'; pf.style.flex='1 1 180px';
+    var pl=document.createElement('label'); pl.className='lbl'; pl.textContent='Profiles'; pf.appendChild(pl);
+    var ps=document.createElement('select'); var all=document.createElement('option'); all.value='all'; all.textContent='All profiles'; ps.appendChild(all);
+    pf.appendChild(ps); row.appendChild(pf); box.appendChild(row);
+    profiles().then(function(L){ L.forEach(function(u){ var o=document.createElement('option'); o.value=u.id; o.textContent=u.label; ps.appendChild(o); }); }).catch(function(){});
+    var note=document.createElement('div'); note.className='dim'; note.style.marginTop='8px';
+    note.textContent='The face goes on the clock in Idle Mode and Now Playing, the background on both screens. Each profile can still change them afterwards.';
+    box.appendChild(note);
+    var act=document.createElement('div'); act.style.cssText='display:flex;gap:10px;align-items:center;margin-top:10px';
+    var go=document.createElement('button'); go.className='btn primary'; go.type='button'; go.textContent='Apply';
+    var out=document.createElement('span'); out.className='dim';
+    go.addEventListener('click',function(){
+      var body={users:ps.value==='all'?'all':[ps.value]};
+      ['face','frame','background'].forEach(function(k){ if(sels[k]&&sels[k].value) body[k]=sels[k].value; });
+      out.textContent='Applying\u2026';
+      post('/api/themes/apply',body).then(function(r){ out.textContent=r.ok?'Applied to '+r.users.join(', ')+'. Displays switch within a few seconds.':(r.error||'Could not apply.'); });
+    });
+    act.appendChild(go); act.appendChild(out); box.appendChild(act); host.appendChild(box);
   }
   function card(pk){
     var c=document.createElement('div'); c.className='card';
@@ -2195,6 +2239,9 @@ adb install -r NowPlayingTV.apk</code></pre>
       cb.addEventListener('change',function(){ say('Saving\u2026'); post('/api/themes/state',{id:pk.id,enabled:cb.checked}).then(function(r){ say(r.ok?(cb.checked?pk.name+' is on.':pk.name+' is off. Displays using it show the defaults until it is on again.'):(r.error||'Could not save.')); load(); }); });
       acts.appendChild(tg);
     }
+    var apHost=document.createElement('div');
+    if(pk.enabled){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
+      ap.addEventListener('click',function(){ applyPanel(pk,apHost); }); acts.appendChild(ap); }
     var rm=document.createElement('button'); rm.className='btn'; rm.type='button'; rm.textContent='Remove';
     rm.addEventListener('click',function(){
       var q='Remove '+pk.name+'?'+(pk.usedBy&&pk.usedBy.length?'\n\nUsed by: '+pk.usedBy.join(', ')+'. Those settings go back to the defaults (Classic face, Clean frame, Blurred Album background).':'');
@@ -2208,10 +2255,11 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ul=document.createElement('div'); ul.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:4px';
       pk.items.forEach(function(it){ var r=document.createElement('div'); r.className='muted';
         r.appendChild(document.createTextNode((KIND[it.kind]||it.kind)+': '+it.label+' '));
-        if(pk.enabled){ var a=document.createElement('a'); a.href=preview(it); a.target='_blank'; a.rel='noopener'; a.style.color='var(--accent)'; a.textContent='Preview'; r.appendChild(a); }
+        if(pk.enabled) r.appendChild(pvLink(it));
         ul.appendChild(r); });
       c.appendChild(ul);
     }
+    c.appendChild(apHost);
     if(pk.usedBy&&pk.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.marginTop='8px'; u.textContent='In use by '+pk.usedBy.join(', '); c.appendChild(u); }
     return c;
   }
@@ -2269,6 +2317,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         var t=document.createElement('span'); t.textContent=x.label;
         if(x.group){ var g=document.createElement('span'); g.className='dim'; g.textContent=' \u00b7 '+x.group; t.appendChild(g); }
         if(x.locked){ var d=document.createElement('span'); d.className='dim'; d.textContent=' (default)'; t.appendChild(d); }
+        if(x.on&&!(x.kind==='frame'&&x.id==='clean')){ var pv=pvLink(x); pv.style.marginLeft='6px'; pv.style.fontSize='12px'; t.appendChild(pv); }
         if(x.usedBy&&x.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.fontSize='12px'; u.textContent='Picked by '+x.usedBy.join(', '); t.appendChild(u); }
         lb.appendChild(cb); lb.appendChild(t); grid.appendChild(lb);
       });

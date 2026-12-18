@@ -974,7 +974,7 @@
     var v=Math.min(window.innerWidth,window.innerHeight)*(LIGHT?1:Math.min(2,window.devicePixelRatio||1))*(LIGHT?0.7:0.9);
     return Math.max(400,Math.min(1600,Math.round(v/200)*200));
   }
-  function artUrl(t,size) { return '/art?path=' + encodeURIComponent(t) + '&w=' + artPx(size); }
+  function artUrl(t,size) { if(/^data:image\//.test(t||'')) return t; /* the Settings preview's sample cover */ return '/art?path=' + encodeURIComponent(t) + '&w=' + artPx(size); }
 
   // ---- generated "no album art" placeholder (monogram | vinyl) ----
   function monoInitials(name){
@@ -4321,6 +4321,19 @@
 
   if(PREVIEW){
     setFace(FACE_FROM_URL||'classic'); setShape(SHAPE_FROM_URL); renderMosaic([]); loadDisplayConfig();
+    // ?pvscreen=np: the Now Playing screen with a made-up song and an original sample cover (Settings > Themes previews
+    // of album art frames and backgrounds).
+    if(_qp.get('pvscreen')==='np'){
+      var cover='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">'+
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3a65a"/><stop offset=".55" stop-color="#c6457a"/><stop offset="1" stop-color="#2d2a6e"/></linearGradient></defs>'+
+        '<rect width="600" height="600" fill="url(#g)"/><circle cx="420" cy="190" r="90" fill="#ffe3a8" opacity=".9"/>'+
+        '<path d="M0 470 Q150 380 300 450 T600 420 V600 H0Z" fill="#1d1b48" opacity=".85"/>'+
+        '<text x="40" y="560" font-family="Georgia,serif" font-size="44" fill="#fff" opacity=".9">Sample Album</text></svg>');
+      var SAMPLE={state:'playing',title:'Sample Song',artist:'Sample Artist',album:'Sample Album',year:1979,thumb:cover,duration:215000,viewOffset:64000};
+      showTrack(SAMPLE); setInterval(function(){ SAMPLE.viewOffset+=1000; },1000);
+      tickClock(); setupTickTimers();
+      return;
+    }
     showAmbient(); tickClock(); pollStats(); setupTickTimers();
     return;
   }
