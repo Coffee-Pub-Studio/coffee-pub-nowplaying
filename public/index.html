@@ -438,6 +438,46 @@
   html.face-rock #analog.rkhit { animation: rkshake 0.45s ease-out 1; }
   @keyframes rkshake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-0.6%,0.4%) rotate(-0.6deg); } 35% { transform: translate(0.5%,-0.3%) rotate(0.5deg); } 55% { transform: translate(-0.3%,0.2%); } 75% { transform: translate(0.2%,0); } }
   html.face-rock #aweather, html.face-rock #digital { color: #fbe9c0; }
+  /* Sunday Funnies faces (public/scenes/funnies.js): newsprint paper drawn in #dial (same 0-100 box as #analog), hand
+     lettering + brush-ink hands in #analog. The weather and the digital time are lettered in ink: a speech bubble and a
+     line under the date caption on the Sunday Strip, the sky on the Skating Pond, caption tags in the gutters on Four Panels. */
+  html.face-funnies #dial, html.face-pond #dial, html.face-panels #dial { inset: 6%; overflow: visible; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.lite #dial .fnink, html.lite #dial .fnlit { filter: none; }
+  html.face-funnies #analog .hlow, html.face-funnies #analog .hhigh, html.face-pond #analog .hlow, html.face-pond #analog .hhigh,
+  html.face-panels #analog .hlow, html.face-panels #analog .hhigh { filter: none; }
+  html.face-funnies #aweather, html.face-funnies #digital, html.face-pond #aweather, html.face-pond #digital, html.face-panels #aweather, html.face-panels #digital {
+    font-family: 'NP Hand', 'Segoe Print', 'Comic Sans MS', cursive; font-weight: 400; color: #1f1a17; text-shadow: none; }
+  html.face-funnies #aweather .wt, html.face-pond #aweather .wt, html.face-panels #aweather .wt { font-weight: 400; }
+  html.face-funnies.face-analog #digital { top: 35.5%; font-size: 2.3vmin; }
+  html.face-funnies.face-analog #aweather { top: 61%; max-width: 30%; font-size: 1.75vmin; line-height: 1.15; padding: 0.5vmin 1.4vmin; background: #fffaf0; border: 0.22vmin solid #1f1a17; border-radius: 50%/45%; }
+  html.face-funnies.face-analog #aweather::after { content: ''; position: absolute; left: 44%; bottom: -1.1vmin; width: 1.2vmin; height: 1.2vmin; background: #fffaf0; border-right: 0.22vmin solid #1f1a17; border-bottom: 0.22vmin solid #1f1a17; transform: skewX(-25deg) rotate(45deg); }
+  html.face-funnies #aweather.evp { animation: fnpop 0.7s cubic-bezier(.3,1.6,.5,1) 1; }
+  @keyframes fnpop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22) rotate(-3deg); } 100% { transform: translateX(-50%) scale(1); } }
+  html.face-pond.face-analog #aweather { top: 21.5%; max-width: 46%; font-size: 1.7vmin; color: #26384a; }
+  html.face-pond.face-analog #digital { top: 27.5%; font-size: 2.3vmin; color: #26384a; }
+  html.face-panels.face-analog #aweather { top: 23.5%; max-width: 25%; font-size: 1.3vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; padding: 0.35vmin 0.8vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
+  html.face-panels.face-analog #digital { top: 68%; font-size: 1.9vmin; padding: 0.2vmin 0.9vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
+  /* Chime cues: lettering hops, dots swell, the skaters glide round the pond, the panels flash in turn. */
+  #analog .fnn, #analog .fnd { transform-box: fill-box; transform-origin: 50% 50%; }
+  #analog .fnn.evp { animation: fnhop 0.8s ease-out 1; }
+  @keyframes fnhop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14%) scale(1.35); fill: #c8322b; } 100% { transform: translateY(0) scale(1); } }
+  #analog .fnd.evp { animation: fndot 0.7s ease-out 1; }
+  @keyframes fndot { 0% { transform: scale(1); } 30% { transform: scale(2.2); fill: #c8322b; } 100% { transform: scale(1); } }
+  #dial .fnsk { transform-box: fill-box; transform-origin: 50% 100%; }
+  html.clock-ev.face-pond #fnsk1 { animation: fnglide 3.2s ease-in-out infinite alternate; }
+  html.clock-ev.face-pond #fnsk2 { animation: fnglide2 2.8s ease-in-out infinite alternate; }
+  html.clock-ev.face-pond #fnsk3 { animation: fnglide 3.6s ease-in-out -1.4s infinite alternate; }
+  @keyframes fnglide { 0% { transform: translate(-9px,0) rotate(-4deg); } 50% { transform: translate(0,-1.5px) rotate(5deg); } 100% { transform: translate(9px,0) rotate(-3deg); } }
+  @keyframes fnglide2 { 0% { transform: translate(8px,1px) rotate(4deg); } 100% { transform: translate(-10px,0) rotate(-5deg); } }
+  html.lite.clock-ev.face-pond .fnsk { animation: none; }
+  #dial .fnpanel { opacity: 0.62; transition: opacity 1.2s; }
+  #dial .fnpanel.on { opacity: 1; }
+  #dial .fnlit { opacity: 0; transition: opacity 1.2s; }
+  #dial .fnlit.on { opacity: 1; }
+  #dial .fnpanel.evp { animation: fnflash 0.9s ease-out 1; }
+  @keyframes fnflash { 0% { opacity: 0.62; filter: brightness(1); } 25% { opacity: 1; filter: brightness(1.25); } 100% { opacity: 0.62; filter: brightness(1); } }
+  #dial .fnpanel.on.evp { animation-name: fnflashon; }
+  @keyframes fnflashon { 0% { filter: brightness(1); } 25% { filter: brightness(1.3); } 100% { filter: brightness(1); } }
   /* Album Covers face: the album-tile grid is the dial; white markers and hands with a shadow sit on the covers. */
   html.face-covers #dial { display: none; }
   html.face-covers #analog { filter: drop-shadow(0 0.25vmin 0.5vmin rgba(0,0,0,0.75)); }
@@ -925,6 +965,7 @@
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script src="/scenes/chimes.js?v=__BUILD__"></script>
+<script src="/scenes/funnies.js?v=__BUILD__"></script>
 <script>
 (function () {
   'use strict';
@@ -2739,7 +2780,9 @@
   // ---- Clock faces ---------------------------------------------------------------------------------------------
   // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
   // The backing shape follows the face (setShape). ?face= / ?shape= (square | circle | rect) override for testing.
-  var FACES=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'];
+  var FACES=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels','flip','digital','led'];
+  // Sunday Funnies faces (The Sunday Strip, The Skating Pond, Four Panels) are drawn by public/scenes/funnies.js.
+  var FUN_FACES=['funnies','pond','panels'];
   var SHAPES=['square','circle','rect'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return FACES.indexOf(s)>=0?s:''; })();
   var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
@@ -2799,6 +2842,7 @@
   }
   function buildAnalog(f){
     var s=svgDefs();
+    if(FUN_FACES.indexOf(f)>=0) return s+(window.NPFunnies?NPFunnies.analog(f):handsSteel());
     if(f==='classic'){
       s+='<circle cx="50" cy="50" r="47.3" fill="none" stroke="url(#gBrass)" stroke-width="1.7"/><circle cx="50" cy="50" r="46.1" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="0.5"/>'+
          minuteTicks(43.6,45.4,'#efe7d6',0.6,0.38)+hourBars(4.4,7.6,5.2,1.7,'#f6eedd','rgba(0,0,0,0.5)')+handsSteel();
@@ -3912,12 +3956,12 @@
     if(FACES.indexOf(f)<0) f='classic';
     if(f===FACE) return;
     FACE=f;
-    var cl=document.documentElement.classList, analog=(f==='classic'||f==='sunburst'||f==='ball'||f==='modern'||f==='covers'||f==='xmas'||f==='rock');
+    var cl=document.documentElement.classList, analog=!(f==='flip'||f==='digital'||f==='led');
     FACES.forEach(function(x){ cl.toggle('face-'+x, x===f); });
     cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('clock-tiles', f==='covers');
     if(analog){
       el.analog.innerHTML=buildAnalog(f); el.timeface.innerHTML='';
-      var dl=$('dial'); if(dl) dl.innerHTML=f==='rock'?rockRecord():'';
+      var dl=$('dial'); if(dl) dl.innerHTML=f==='rock'?rockRecord():(FUN_FACES.indexOf(f)>=0&&window.NPFunnies)?NPFunnies.dial(f):'';
       el.hHour=$('hhour'); el.hMin=$('hmin'); el.hSec=$('hsec');
     } else {
       el.analog.innerHTML=''; el.hHour=el.hMin=el.hSec=null; buildTimeFace(f); var dl2=$('dial'); if(dl2) dl2.innerHTML='';
@@ -3947,6 +3991,7 @@
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
     if(FACE==='flip'||FACE==='digital'||FACE==='led') tickTimeFace(d);
+    if(FUN_FACES.indexOf(FACE)>=0&&window.NPFunnies) NPFunnies.tick(FACE,d);
     clockEventCheck(d);
   }
   // ---- Clock chimes: on the analogue faces, a sound and an animation on the hour, the half hour and the quarters ----
@@ -3956,7 +4001,7 @@
   var EV_SOUND=false, EV_ANIM=true, ACTX=null;
   function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
-  var EV_FACES=['classic','sunburst','ball','modern','covers','xmas','rock'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
+  var EV_IDS=[], EV_FACES=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
   function clockEventCheck(d){
@@ -3975,7 +4020,7 @@
     if(o.sound){ var c=o.ctx||audioCtx(); if(c) NPChimes.play(seq,c); }
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
-    clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[];
+    clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
     cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); void document.documentElement.offsetWidth; cl.add('clock-ev','ev-'+tier);
     var items=el.analog?el.analog.querySelectorAll('[data-h]'):[], byH={};
     for(var i=0;i<items.length;i++) byH[items[i].getAttribute('data-h')]=items[i];
@@ -3983,17 +4028,18 @@
     seq.ev.forEach(function(e){ if(e.p==null) return;
       if(e.p==='tiles'){ EV_PULSES.push(setTimeout(function(){ if(!el.mosaic) return; el.mosaic.classList.remove('tglow'); void el.mosaic.offsetWidth; el.mosaic.classList.add('tglow'); },Math.round(e.t*1000+60))); return; }
       if(e.p==='reshuffle'){ EV_PULSES.push(setTimeout(function(){ reshuffleMosaic(true); },Math.round(e.t*1000+60))); return; }
+      if(e.p.charAt&&e.p.charAt(0)==='#'){ EV_PULSES.push(setTimeout(function(){ var x=document.getElementById(e.p.slice(1)); if(x){ pulse(x); EV_IDS.push(x); } },Math.round(e.t*1000+60))); return; }
       if(e.p==='shake'){ EV_PULSES.push(setTimeout(function(){ if(!el.analog) return; el.analog.classList.remove('rkhit'); void el.analog.getBoundingClientRect(); el.analog.classList.add('rkhit'); },Math.round(e.t*1000+60))); return; }
       var who=e.p==='all'?Object.keys(byH):[e.p==='hour'?(o.hour||12)%12:e.p==='pos'?(o.pos===9?9:3):e.p];
       EV_PULSES.push(setTimeout(function(){ who.forEach(function(h){ pulse(byH[h]); }); },Math.round(e.t*1000+60))); });
     // Christmas: snow and gold stars drift across the face (a flurry on the hour, a light dusting on the half hour).
-    var flakes=FACE==='xmas'?(tier==='hour'?70:tier==='half'?24:0):0;
+    var flakes=FACE==='xmas'?(tier==='hour'?70:tier==='half'?24:0):FACE==='pond'?(tier==='hour'?50:tier==='half'?18:0):0;
     if(host&&!LITE&&flakes){ var h='', spread=tier==='hour'?Math.max(2.5,seq.dur-6):2.5; for(var k=0;k<flakes;k++){ var g=(k%5===0), sz=(g?1.6:1.2+Math.random()*1.8).toFixed(2);
-        h+='<i class="'+(g?'g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz+'vmin;--dx:'+((Math.random()-0.5)*12).toFixed(1)+'vmin;animation-duration:'+(3.5+Math.random()*3).toFixed(2)+'s;animation-delay:'+(Math.random()*spread).toFixed(2)+'s">'+(g?'\u2726':'\u2744')+'</i>'; }
+        g=g&&FACE==='xmas'; h+='<i class="'+(g?'g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz+'vmin;--dx:'+((Math.random()-0.5)*12).toFixed(1)+'vmin;animation-duration:'+(3.5+Math.random()*3).toFixed(2)+'s;animation-delay:'+(Math.random()*spread).toFixed(2)+'s">'+(g?'\u2726':'\u2744')+'</i>'; }
       host.innerHTML=h; }
-    var dur=Math.max(seq.dur,tier==='hour'&&FACE==='xmas'?9:0);
+    var dur=Math.max(seq.dur,tier==='hour'&&(FACE==='xmas'||FACE==='pond')?9:0);
     EV_TIMER=setTimeout(function(){ cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); if(host) host.innerHTML='';
-      for(var x in byH) byH[x].classList.remove('evp'); if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
+      for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
   window.NPChimePreview=function(tier,ctx,sound){
@@ -4301,7 +4347,7 @@
     ],
     am:[
       {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
-      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
+      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['funnies','Sunday Strip'],['pond','Skating Pond'],['panels','Four Panels'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
   };

@@ -20,7 +20,9 @@
     vib:    {p:[[1,1],[3.98,0.14],[10.2,0.03]], a:0.006, trem:5.6},
     marimba:{p:[[1,1],[3.9,0.22],[9.2,0.04]], a:0.004},
     soft:   {p:[[1,1],[2,0.16],[3,0.05]], a:0.035},
-    epiano: {p:[[1,1],[2,0.3],[3,0.07],[7.1,0.025]], a:0.004, trem:4.2}
+    epiano: {p:[[1,1],[2,0.3],[3,0.07],[7.1,0.025]], a:0.004, trem:4.2},
+    piano:  {p:[[1,1],[2,0.42],[3,0.16],[4,0.09],[5,0.04],[6.02,0.02]], a:0.004},
+    bass:   {p:[[1,1],[2,0.38],[3,0.1]], a:0.012}
   };
   function tone(c,out,e){
     var V=VOICES[e.v]; if(!V) return;
@@ -62,6 +64,8 @@
       noise(c,out,t,0.22,2,'highpass',1600,0.7,e.vol); },
     crash:function(c,out,e){ noise(c,out,e.t0,e.len,1.6,'highpass',5200,0.5,e.vol); noise(c,out,e.t0,e.len*0.6,2.5,'bandpass',3400,0.8,e.vol*0.5); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
+    // Jazz brushes: a soft swish of filtered noise.
+    brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },
     cowbell:function(c,out,e){ var t=e.t0, bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.frequency.value=1100; bp.Q.value=1.2;
       g.gain.setValueAtTime(e.vol,t); g.gain.exponentialRampToValueAtTime(e.vol*0.35,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.45);
       [562,835].forEach(function(f){ var o=c.createOscillator(); o.type='square'; o.frequency.value=f; o.connect(bp); o.start(t); o.stop(t+0.5); }); bp.connect(g); g.connect(out); }
@@ -235,6 +239,75 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
       s.hit(0,'cowbell',0.32); s.hit(0,'kick',0.36); s.cue(0,'pos'); s.hit(0.3,'cowbell',0.26); s.cue(0.3,'pos');
       return s.done(1.2);
     }
+  };
+
+  // Sunday Funnies (Sunday Strip, Skating Pond, Four Panels): an original, mellow cool-jazz piano trio (soft piano, upright
+  // bass, brushes) in F, swung. On the hour an 8-bar tune then soft low chords count the hour; on the half hour a
+  // 2-bar turnaround lick; on the quarters a little blue-note figure. Each face maps the music to its own cues.
+  var SW=2/3;   // swung offbeat
+  var JZ_V={F:['A3','E4','G4'],D7:['F#3','C4','E4'],Gm:['Bb3','F4','A4'],C7:['E3','Bb3','D4'],Am:['C4','G4','B4'],Bb7:['Ab3','D4','G4'],F69:['A3','D4','G4','C5']};
+  var JZ_R={F:'F2',D7:'D2',Gm:'G2',C7:'C2',Am:'A2',Bb7:'Bb2',F69:'F2'};
+  // Walking bass, four quarter notes per bar (or two per chord in split bars).
+  var JZ_WALK={F:['F2','A2','C3','C#3'],D7:['D2','F#2','A2','Ab2'],Gm:['G2','Bb2','D3','Db3'],C7:['C2','E2','G2','E2'],
+    'Am|D7':['A2','E2','D2','F#2'],'Gm|C7':['G2','D2','C2','E2'],'F|Bb7':['F2','C3','Bb2','Ab2']};
+  var JZ_BARS=['F','D7','Gm','C7','Am|D7','Gm|C7','F|Bb7','F69'];
+  // The tune: [note, beat in bar, length in beats] per bar.
+  var JZ_MEL=[
+    [['E5',0,1.5],['D5',1+SW,0.4],['C5',2,1],['A4',3,1]],
+    [['C5',0,1],['A4',1,SW],['F#4',1+SW,0.4],['A4',2,2]],
+    [['Bb4',0,1],['D5',1,SW],['F5',1+SW,1.3],['E5',3,1]],
+    [['D5',0,SW],['Bb4',SW,0.4],['G4',1,1],['E4',2,2]],
+    [['C5',0,1],['E5',1,SW],['D5',1+SW,0.4],['C5',2,SW],['A4',2+SW,1.3]],
+    [['Bb4',0,SW],['A4',SW,0.4],['G4',1,1],['Bb4',2,SW],['Db5',2+SW,0.4],['C5',3,1]],
+    [['A4',0,1],['C5',1,SW],['F5',1+SW,1.3],['D5',3,1]],
+    [['F5',0,4]]
+  ];
+  function comp(s,t,ch,b,vol){ JZ_V[ch].forEach(function(nt,i){ s.note(t+i*0.012,'piano',nt,b*1.1,vol); }); }
+  // cue(bar, index of the note in the bar) -> a cue for the face, or null.
+  function jazzTune(s,b,t0,cue){
+    JZ_BARS.forEach(function(bar,i){ var t=t0+i*4*b, ch=bar.split('|'), walk=JZ_WALK[bar]||[JZ_R[ch[0]]];
+      if(bar==='F69'){ JZ_V.F69.forEach(function(nt,k){ s.note(t+k*0.07,'piano',nt,4.5,0.13); }); s.note(t,'bass','F2',3.4,0.3); s.hit(t,'brush',0.1,0.9); return; }
+      walk.forEach(function(nt,k){ s.note(t+k*b,'bass',nt,b*1.6,0.28); });
+      // Charleston comping: on 1 and the swung "and" of 2 (second chord of a split bar on 3).
+      comp(s,t,ch[0],b,0.075); if(ch[1]) comp(s,t+2*b,ch[1],b,0.075); else comp(s,t+(1+SW)*b,ch[0],b*0.7,0.06);
+      for(var k=0;k<4;k++){ s.hit(t+k*b,'brush',k%2?0.12:0.07,0.22); s.hit(t+(k+SW)*b,'brush',0.04,0.12); }
+    });
+    JZ_MEL.forEach(function(bar,i){ bar.forEach(function(x,k){ s.note(t0+(i*4+x[1])*b,'piano',x[0],Math.max(0.5,x[2]*b*1.4),0.2,cue?cue(i,k):null); }); });
+    return t0+JZ_BARS.length*4*b;
+  }
+  function jazzHour(cue,info,hourCue,endCue){ var s=new Seq(), b=0.46, t=jazzTune(s,b,0,cue)+0.5;
+    if(endCue) s.cue(t-0.5-4*b,endCue);
+    for(var i=0;i<info.hour;i++){ var tt=t+i*1.2; s.note(tt,'bass','F2',1.6,0.24); s.note(tt+0.02,'piano','A3',1.6,0.09,hourCue); s.note(tt+0.03,'piano','D4',1.6,0.08); s.note(tt+0.04,'piano','G4',1.6,0.07); s.hit(tt,'brush',0.05,0.4); }
+    return s.done();
+  }
+  // Half hour: Gm7 - C7 turnaround, then a rolled F6/9 with a blue-note grace.
+  function jazzHalf(cue,endCue){ var s=new Seq(), b=0.46, mel=[['D5',0,SW],['F5',SW,0.4],['E5',1,SW],['D5',1+SW,0.4],['Db5',2,SW],['C5',2+SW,0.4],['Bb4',3,SW],['G4',3+SW,0.5]];
+    comp(s,0,'Gm',b,0.075); comp(s,2*b,'C7',b,0.075); s.note(0,'bass','G2',b*1.6,0.28); s.note(b,'bass','D2',b*1.6,0.26); s.note(2*b,'bass','C2',b*1.6,0.28); s.note(3*b,'bass','E2',b*1.6,0.26);
+    for(var k=0;k<4;k++) s.hit(k*b,'brush',k%2?0.12:0.07,0.22);
+    mel.forEach(function(x,i){ s.note(x[1]*b,'piano',x[0],0.8,0.2,cue?cue(i):null); });
+    var t=4*b; JZ_V.F69.forEach(function(nt,k){ s.note(t+k*0.07,'piano',nt,3.6,0.13); }); s.note(t-0.06,'piano','G#4',0.2,0.1); s.note(t+0.3,'piano','A4',3,0.14);
+    s.note(t,'bass','F2',3,0.3); s.hit(t,'brush',0.1,0.8); if(endCue) s.cue(t,endCue);
+    return s.done();
+  }
+  function jazzQuarter(cue){ var s=new Seq(); s.note(0,'piano','Ab4',0.25,0.14); s.note(0.12,'piano','A4',1.2,0.2,cue); s.note(0.36,'piano','C5',1.4,0.18,cue); s.note(0.36,'bass','F2',1.6,0.22); s.note(0.36,'piano','E4',1.4,0.07); return s.done(1.8); }
+  // Sunday Strip: the lettered hours hop along with the tune; the speech bubble pops at the end.
+  FACES.funnies={
+    hour:function(info){ var n=0; return jazzHour(function(){ return (n++%12+1)%12; },info,'hour','#aweather'); },
+    half:function(){ return jazzHalf(function(i){ return (i+1)%12; },'#aweather'); },
+    quarter:function(){ return jazzQuarter('pos'); }
+  };
+  // Skating Pond: the dots and numbers twinkle round the dial while snow falls and the skaters glide (index.html).
+  FACES.pond={
+    hour:function(info){ var n=0; return jazzHour(function(){ return (n++)%12; },info,'hour','all'); },
+    half:function(){ return jazzHalf(function(i){ return i%12; },'all'); },
+    quarter:function(){ return jazzQuarter('pos'); }
+  };
+  // Four Panels: the panels flash in turn, one per bar, all four on the last chord.
+  FACES.panels={
+    hour:function(info){ var s=jazzHour(function(bar,k){ return k===0?'#fp'+(bar%4):null; },info,'hour');
+      ['#fp0','#fp1','#fp2','#fp3'].forEach(function(id){ s.ev.push({t:7*4*0.46,p:id}); }); s.ev.sort(function(a,b){ return a.t-b.t; }); return s; },
+    half:function(){ var s=jazzHalf(function(i){ return i%2?null:'#fp'+(i/2); }); ['#fp0','#fp1','#fp2','#fp3'].forEach(function(id){ s.ev.push({t:4*0.46,p:id}); }); s.ev.sort(function(a,b){ return a.t-b.t; }); return s; },
+    quarter:function(){ return jazzQuarter('pos'); }
   };
 
   function get(face,tier,info){
