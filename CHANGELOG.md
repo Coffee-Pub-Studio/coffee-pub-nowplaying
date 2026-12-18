@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Holiday album art frame: the plate behind the garland is now the shared
+  frosted glass instead of a solid green.
+
 ### Added
 - Holiday is now an option wherever Frosted Glass is: Clock Fill, Track
   Details, Fact Cards, Events and the new Weather background. They all share
