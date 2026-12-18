@@ -229,10 +229,51 @@
   .detail-hidden { display: none !important; }
 
   #progress-wrap { width: 100%; max-width: 70vmin; margin-top: 0.6vmin; }
-  #wave { display: flex; align-items: center; gap: 0.5%; height: 7vmin; width: 100%; }
+  #progress-wrap { --wh: 7vmin; }
+  #wave { display: flex; align-items: center; gap: 0.5%; height: var(--wh); width: 100%; }
   #wave .bar { flex: 1 1 auto; border-radius: 999px; background: rgba(255,255,255,0.20); transition: background-color 0.25s linear; min-width: 0; }
   #wave .bar.played { background: var(--accent); }
   html.bg-busy #wave .bar:not(.played) { background: #5d5a60; box-shadow: 0 0 0.6vmin rgba(0,0,0,0.6); }
+  /* ---- Progress styles (display.npProgress; html.prog-<id>). wave = the segmented waveform above. ---- */
+  html.prog-dots #wave { display: grid; grid-template-columns: repeat(32, 1fr); gap: calc(var(--wh) * 0.12); height: auto; }
+  html.prog-dots #wave .bar { aspect-ratio: 1; border-radius: 50%; transition: background-color 0.35s, box-shadow 0.35s; }
+  html.prog-dots #wave .bar.cur { background: #fff; box-shadow: 0 0 calc(var(--wh) * 0.2) var(--accent); }
+  html.prog-reflect #wave { align-items: flex-end; height: calc(var(--wh) * 0.62); gap: 0.25%; margin-bottom: calc(var(--wh) * 0.5);
+    -webkit-box-reflect: below 0.3vmin linear-gradient(transparent 30%, rgba(0,0,0,0.45)); }
+  html.prog-reflect #wave .bar { border-radius: 0.2vmin 0.2vmin 0 0; }
+  html.prog-led #wave { gap: 0.4%; height: calc(var(--wh) * 0.45); padding: 0.5vmin; background: #000; border-radius: 0.8vmin; }
+  html.prog-led #wave .bar { height: 100%; border-radius: 0.25vmin; background: #2a1d10; transition: background-color 0.2s, box-shadow 0.2s; }
+  html.prog-led #wave .bar.played { background: var(--accent); box-shadow: 0 0 0.8vmin var(--accent); }
+  html.prog-led #wave .bar.played.hot { background: #ff6a3d; box-shadow: 0 0 0.8vmin #ff6a3d; }
+  html.prog-led.bg-busy #wave .bar:not(.played) { background: #2a1d10; box-shadow: none; }
+  .pg-line { position: relative; width: 100%; height: calc(var(--wh) * 0.08); min-height: 3px; border-radius: 9px; background: rgba(255,255,255,0.2); }
+  .pg-line b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 9px; }
+  .pg-line u { position: absolute; top: 50%; width: calc(var(--wh) * 0.3); height: calc(var(--wh) * 0.3); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 0 1.4vmin var(--accent); }
+  .pg-pill { position: relative; width: 100%; height: calc(var(--wh) * 0.55); border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  .pg-pill b { position: absolute; left: 0; top: 0; bottom: 0; min-width: calc(var(--wh) * 1.6); border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #000), var(--accent)); }
+  .pg-pill em { font-style: normal; }
+  .pg-pill span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--wh) * 0.3);
+    font-size: calc(var(--wh) * 0.26); font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  .pg-ruler { position: relative; width: 100%; height: calc(var(--wh) * 0.8); overflow: hidden; border-radius: 0.8vmin; background: rgba(0,0,0,0.35); }
+  .pg-ruler .strip { position: absolute; top: 0; bottom: 0; left: 50%; display: flex; align-items: flex-end; will-change: transform; }
+  .pg-ruler .strip i { flex: none; width: calc(var(--wh) * 0.22); height: 28%; border-left: 1px solid rgba(255,255,255,0.35); position: relative; }
+  .pg-ruler .strip i.m { height: 55%; border-color: rgba(255,255,255,0.75); }
+  .pg-ruler .strip i.m::before { content: attr(data-t); position: absolute; bottom: 110%; left: 0.4vmin; font-size: calc(var(--wh) * 0.2); font-style: normal; color: var(--muted); white-space: nowrap; }
+  .pg-ruler .head { position: absolute; left: 50%; top: 0; bottom: 0; width: 0.3vmin; min-width: 2px; background: var(--accent); box-shadow: 0 0 1.2vmin var(--accent); }
+  html.prog-ring #wave { height: auto; }
+  .pg-ring { display: flex; align-items: center; gap: calc(var(--wh) * 0.35); }
+  .pg-ring svg { width: calc(var(--wh) * 1.5); height: calc(var(--wh) * 1.5); flex: none; }
+  .pg-ring circle { fill: none; stroke-width: 7; }
+  .pg-ring .t { stroke: rgba(255,255,255,0.2); } .pg-ring .p { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .pg-ring .big { font-size: calc(var(--wh) * 0.5); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .pg-ring .of { font-size: calc(var(--wh) * 0.24); color: var(--muted); }
+  .pg-sil { display: flex; align-items: center; gap: calc(var(--wh) * 0.2); width: 100%; font-size: calc(var(--wh) * 0.26); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pg-sil svg { flex: 1 1 auto; height: var(--wh); display: block; min-width: 0; }
+  .pg-sil .up { fill: rgba(255,255,255,0.16); } .pg-sil .pl { fill: var(--accent); } .pg-sil line { stroke: rgba(255,255,255,0.5); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  html.prog-line #wave, html.prog-pill #wave, html.prog-ruler #wave, html.prog-sil #wave { display: block; height: auto; }
+  html.prog-line #wave { padding: calc(var(--wh) * 0.2) 0; }
+  html.prog-pill #times, html.prog-ring #times, html.prog-sil #times { display: none; }
+  .aslot > #info .pg-ring { justify-content: center; }
   #times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 2vmin; color: var(--muted); margin-top: 0.8vmin; }
   /* ---- Lyrics (display.npLyrics = 'lines'; admin picks the provider in Settings > Lyrics) ----
      The lyrics take the details column: title and artist shrink to a header, the current line is large and in the
@@ -280,7 +321,7 @@
   html.np-info #detail { font-size: 3vmin; margin-top: 4vmin; gap: 2.4vmin; }
   html.np-info #stars { font-size: 3.2vmin; }
   html.np-info #progress-wrap { max-width: 90vmin; margin-top: 3vmin; }
-  html.np-info #wave { height: 12vmin; }
+  html.np-info #progress-wrap { --wh: 12vmin; }
   html.np-info #times { font-size: 3vmin; }
   html.np-info #nowstats { font-size: 2.6vmin; text-align: center; }
   /* Clock only: a full-screen clock. */
@@ -1946,16 +1987,63 @@
   // ---- waveform ----
   function seedFrom(str){var h=2166136261>>>0;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
   function mulberry32(a){return function(){a|=0;a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
-  function buildWave(seed){
-    el.wave.innerHTML=''; bars=[]; curBar=-1; progSnap=true;
-    var rnd=mulberry32(seedFrom(seed||'x'));
-    for(var i=0;i<WAVE_BARS;i++){
-      var b=document.createElement('div'); b.className='bar';
-      var base=0.28+0.72*Math.pow(rnd(),1.4);
-      var env=0.55+0.45*Math.sin((i/WAVE_BARS)*Math.PI);
-      b.style.height=Math.max(8,Math.round(base*env*100))+'%';
-      el.wave.appendChild(b); bars.push(b);
+  // Progress styles (display.npProgress). Segmented ones (wave/dots/reflect/led) are rows of .bar lit whole by
+  // tickProgress; the rest are drawn by progDraw from the playback fraction.
+  var PROG_STYLES=['wave','line','dots','reflect','led','pill','ruler','ring','sil'];
+  var PROG_FROM_URL=(function(){ var s=_qp.get('progress'); return PROG_STYLES.indexOf(s)>=0?s:''; })();
+  var PROG='wave', PROG_SEED='x', PROG_DUR=0, PG={};
+  var PROG_N={wave:WAVE_BARS,reflect:72,dots:32,led:40};
+  function setProgStyle(v){
+    v=PROG_STYLES.indexOf(v)>=0?v:'wave'; if(v===PROG) return;
+    var h=document.documentElement.classList; h.remove('prog-'+PROG); PROG=v; h.add('prog-'+v);
+    buildWave(PROG_SEED,PROG_DUR); tickProgress();
+  }
+  function buildWave(seed,dur){
+    PROG_SEED=seed||'x'; PROG_DUR=dur||0;
+    el.wave.innerHTML=''; bars=[]; curBar=-1; progSnap=true; PG={};
+    var rnd=mulberry32(seedFrom(PROG_SEED)), n=PROG_N[PROG], i;
+    if(n){
+      for(i=0;i<n;i++){
+        var b=document.createElement('div'); b.className='bar';
+        if(PROG==='wave'||PROG==='reflect'){
+          var base=0.28+0.72*Math.pow(rnd(),1.4), env=0.55+0.45*Math.sin((i/n)*Math.PI);
+          b.style.height=Math.max(8,Math.round(base*env*100))+'%';
+        }
+        if(PROG==='led'&&i>=n*0.85) b.classList.add('hot');
+        el.wave.appendChild(b); bars.push(b);
+      }
+      return;
     }
+    var D=fmt(PROG_DUR);
+    if(PROG==='line') el.wave.innerHTML='<div class="pg-line"><b></b><u></u></div>';
+    else if(PROG==='pill') el.wave.innerHTML='<div class="pg-pill"><b></b><span><em></em><em></em></span></div>';
+    else if(PROG==='ring') el.wave.innerHTML='<div class="pg-ring"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" pathLength="1000" stroke-dasharray="0 1000"/></svg><div><div class="big">0:00</div><div class="of">of '+D+'</div></div></div>';
+    else if(PROG==='ruler'){
+      var k, t='', ticks=Math.ceil(PROG_DUR/5000);
+      for(k=0;k<=ticks;k++) t+=(k%6===0)?'<i class="m" data-t="'+fmt(k*5000)+'"></i>':'<i></i>';
+      el.wave.innerHTML='<div class="pg-ruler"><div class="strip">'+t+'</div><div class="head"></div></div>';
+    }
+    else if(PROG==='sil'){
+      // One continuous, jagged waveform silhouette, mirrored about a thin centre line.
+      var K=180, v=0.6, a=[], top='', bot='';
+      for(i=0;i<=K;i++){ v+=(rnd()-0.5)*0.22; v=Math.max(0.62,Math.min(1,v)); var e=Math.min(1,i/3,(K-i)/8); a.push(Math.max(0.08,v*(0.86+0.14*rnd())*e)*27); }
+      for(i=0;i<=K;i++) top+='L'+(i/K*1000).toFixed(1)+' '+(30-a[i]).toFixed(1)+' ';
+      for(i=K;i>=0;i--) bot+='L'+(i/K*1000).toFixed(1)+' '+(30+a[i]).toFixed(1)+' ';
+      var d='M0 30 '+top+bot+'Z', id='pgc'+Math.floor(rnd()*1e9);
+      el.wave.innerHTML='<div class="pg-sil"><span class="c">0:00</span><svg viewBox="0 0 1000 60" preserveAspectRatio="none"><defs><clipPath id="'+id+'"><rect x="0" y="0" width="0" height="60"/></clipPath></defs><path class="up" d="'+d+'"/><path class="pl" d="'+d+'" clip-path="url(#'+id+')"/><line x1="0" y1="30" x2="1000" y2="30"/></svg><span>'+D+'</span></div>';
+    }
+    var q=function(s){ return el.wave.querySelector(s); };
+    PG={b:q('b'),u:q('u'),e:el.wave.querySelectorAll('em'),p:q('.p'),big:q('.big'),strip:q('.strip'),rect:q('rect'),c:q('.c')};
+  }
+  function progDraw(pct,ms,dur){
+    if(PROG==='dots'){ for(var i=0;i<bars.length;i++){ var c=(i===curBar); if(bars[i]._cur!==c){ bars[i].classList.toggle('cur',c); bars[i]._cur=c; } } return; }
+    if(PROG_N[PROG]) return;
+    var w=(pct*100).toFixed(2)+'%';
+    if(PROG==='line'){ PG.b.style.width=w; PG.u.style.left=w; }
+    else if(PROG==='pill'){ PG.b.style.width=w; PG.e[0].textContent=fmt(ms); PG.e[1].textContent='-'+fmt(Math.max(0,dur-ms)); }
+    else if(PROG==='ring'){ PG.p.setAttribute('stroke-dasharray',(pct*1000).toFixed(1)+' 1000'); PG.big.textContent=fmt(ms); }
+    else if(PROG==='ruler'){ PG.strip.style.transform='translateX(calc(var(--wh) * '+(-ms/5000*0.22).toFixed(4)+'))'; }
+    else if(PROG==='sil'){ PG.rect.setAttribute('width',(pct*1000).toFixed(1)); PG.c.textContent=fmt(ms); }
   }
 
   function renderStars(rating){
@@ -2666,7 +2754,7 @@
       applyArt(d);
       setBackdrop(d.thumb,false,d.artist,d.album);
       el.tDur.textContent=fmt(d.duration);
-      buildWave((d.artist||'')+'|'+(d.title||''));
+      buildWave((d.artist||'')+'|'+(d.title||''),d.duration);
       renderDetail(d); renderNowStats(d);
     } else if(current && (d.thumb||'')!==(current.thumb||'')){
       // Art can arrive a moment after the track (ListenBrainz art is looked up once per album): swap it in place.
@@ -2707,7 +2795,7 @@
   function tickProgress(){
     if(playing&&current&&current.duration){var now=performance.now();localOffset+=(now-lastTickTs)*tickRate;lastTickTs=now;if(localOffset>current.duration)localOffset=current.duration;}
     else{lastTickTs=performance.now();}
-    if(current&&current.duration&&bars.length){
+    if(current&&current.duration&&(bars.length||!PROG_N[PROG])){
       var pct=Math.max(0,Math.min(1,localOffset/current.duration));
       el.tCur.textContent=fmt(localOffset);
       // Whole segments light up one at a time (each fades in via the .bar transition). The count only goes down on a
@@ -2715,6 +2803,7 @@
       var filled=Math.min(bars.length,Math.floor(pct*bars.length));
       if(progSnap||filled>curBar){ curBar=filled; progSnap=false; }
       for(var i=0;i<bars.length;i++){var on=i<curBar;if(bars[i]._on!==on){bars[i].classList.toggle('played',on);bars[i]._on=on;}}
+      progDraw(pct,localOffset,current.duration);
       if(NP_LP) updateTonearm(pct);
       if(NP_TAPE) updateTape(pct);
       if(NP_ZN) updateZune(pct,localOffset,current.duration);
@@ -4149,6 +4238,7 @@
     var wasBASE=LP_BASE; LP_BASE=LP_BASE_FROM_URL||((d.npLpBase==='glass'||d.npLpBase==='bronze'||d.npLpBase==='wood')?d.npLpBase:'classic');
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
+    setProgStyle(PROG_FROM_URL||d.npProgress);
     var IP=INFOPANEL_FROM_URL||d.npInfoPanel; document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
     var LP_=['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none'; document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
     ['glass','wood','shadow','polaroid','holiday'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
@@ -4352,6 +4442,7 @@
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
+      {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}

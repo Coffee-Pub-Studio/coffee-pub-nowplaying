@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Progress bar styles: Settings > Now Playing Mode > Song Info > Progress Bar picks Waveform (default), Hairline, Dots, Reflected Wave, LED Meter, Pill, Tape Ruler, Ring or Silhouette (display.npProgress, test with ?progress=). All use the accent colour; Pill, Ring and Silhouette carry their own times.
 - Sunday Funnies clock faces: Sunday Strip (newsprint dial, date caption box, weather in a speech bubble), Skating Pond (snowy pond scene with skaters) and Four Panels (a four-panel winter strip; the current quarter hour's panel is lit). Original hand-inked designs with an embedded OFL hand-lettering font (public/scenes/funnies.js). Their chime is an original swung cool-jazz piano trio: an 8-bar tune and a counted hour on the hour, a turnaround lick on the half hour and a blue-note figure on the quarters, with hopping numerals, a popping speech bubble, gliding skaters with snow, and flashing panels.
 
 ### Changed
