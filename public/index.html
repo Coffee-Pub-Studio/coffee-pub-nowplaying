@@ -673,6 +673,21 @@
   .aslot.lyl > #info #detail { justify-content: flex-start; }
   .aslot.lyl > #info #nowstats { text-align: left; }
   .aslot.lyl > #info #progress-wrap, .aslot.lyl #lyrics { margin-left: 0; }
+  /* Lyrics Panel (display.npLyrPanel: none | glass | holiday): the Lyrics slot's own panel, from the shared Frosted
+     Glass and Holiday definitions. With Lyrics alone in a layout it is Song Info showing the lyrics, so the Lyrics
+     panel takes over from Song Info's while the lyrics are up. */
+  #lyrw { box-sizing: border-box; position: relative; }
+  html.np-slots.np-lyr.info-glass:not(.lyr-glass) .aslot > #info { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; padding: 0; }
+  html.np-slots.np-lyr.info-holiday:not(.lyr-holiday) .aslot > #info::after { display: none; }
+  html.lyr-glass #lyrw, html.np-slots.np-lyr.lyr-glass .aslot > #info {
+    padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none;
+    background-color: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    background-image: var(--glass-sheen); box-shadow: var(--glass-shadow); }
+  .lite.lyr-glass #lyrw, html.lite.np-slots.np-lyr.lyr-glass .aslot > #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
+  html:root.lyr-holiday #lyrw, html:root.np-slots.np-lyr.lyr-holiday .aslot > #info { position: relative; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none; background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
+  html.lyr-holiday #lyrw::after, html.np-slots.np-lyr.lyr-holiday .aslot > #info::after { content: ''; display: block; position: absolute; left: 50%; top: 0; width: 13vmin; height: 9vmin; transform: translate(-50%, -58%);
+    background: var(--holiday-bow) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
+  html.lyr-holiday #lyrw #lyr-lines div.on, html.np-slots.np-lyr.lyr-holiday .aslot > #info #lyr-lines div.on { color: var(--holiday-gold); }
   .aslot > #lyrw { flex: 0 0 auto; transform-origin: 50% 50%; }
   #lyrw #lyrics { display: block; visibility: hidden; margin: 0 auto; }
   html.np-lyrs #lyrw #lyrics { visibility: visible; }
@@ -4052,6 +4067,7 @@
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
     var IP=INFOPANEL_FROM_URL||d.npInfoPanel; document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
+    var LP_=['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none'; document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
     ['glass','wood','shadow','polaroid','holiday'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
     if(AF==='holiday') holidayFrame();
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
