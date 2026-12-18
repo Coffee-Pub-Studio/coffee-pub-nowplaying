@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
 <link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
@@ -49,18 +49,34 @@
   .profhead .pname{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin-bottom:8px;}
   .profnote{display:none;}
   .profnote.on{display:block;}
+  /* Phones and narrow tablets: a top bar with a Menu button; the left nav slides in as a drawer. */
+  .mtop,.navscrim{display:none;}
   @media (max-width:860px){
     .shell{display:block;}
-    .side{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px 12px 10px;}
-    .navgroup{margin-top:12px;}
-    .navgroup .links{display:flex;flex-wrap:wrap;gap:6px;}
-    .navlink{border-left:0;border:1px solid var(--line);padding:6px 11px;font-size:13px;}
-    .navlink.on{border-color:var(--accent);}
-    .navsub{flex:0 0 100%;padding:6px 2px 0;}
-    .navgroup .navlink,.navgroup#navAdmin .navlink{padding:6px 11px;font-size:13px;}
-    .profpick{display:flex;gap:6px;align-items:center;}
-    .profpick .pbtns{margin-top:0;}
-    .main{padding:18px 14px 120px;}
+    .mtop{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;background:rgba(23,23,28,.96);
+          backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));}
+    .mtop .menubtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;background:var(--panel2);color:var(--fg);
+          border:1px solid var(--line);padding:9px 12px;font-size:14px;}
+    .mtop .menubtn svg{width:18px;height:18px;}
+    .mtop .where{min-width:0;flex:1;line-height:1.2;}
+    .mtop .where .g{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:700;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .mtop .where .t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .side{position:fixed;top:0;left:0;bottom:0;z-index:50;width:min(300px,86vw);height:100%;flex:none;
+          transform:translateX(-102%);transition:transform .22s ease;box-shadow:none;padding:16px 12px 40px;
+          padding-top:max(16px,env(safe-area-inset-top));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+    body.navopen .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6);}
+    .navscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;}
+    body.navopen .navscrim{opacity:1;pointer-events:auto;}
+    body.navopen{overflow:hidden;}
+    .navlink{padding:10px 12px;}
+    .navgroup .navlink{padding:9px 10px 9px 18px;font-size:14.5px;}
+    .navgroup#navAdmin .navlink{padding:10px 12px;font-size:14.5px;}
+    .main{padding:16px 12px 120px;}
+    /* 16px inputs stop iOS Safari from zooming the page when a field is tapped. */
+    input[type=text],input[type=number],input[type=password],input[type=email],input[type=url],input[type=search],input[type=time],input[type=date],select,textarea{font-size:16px;}
+    .card{padding:14px;}
+    .page > h2:first-child{font-size:19px;}
   }
   h1{font-size:24px;font-weight:700;letter-spacing:-.01em;}
   h1 .dot{color:var(--accent);}
@@ -109,12 +125,13 @@
   .gperson{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);}
   .gperson .nm{min-width:120px;font-weight:600;}
   .gperson .st{flex:1;min-width:160px;}
-  .urlbar{display:flex;gap:8px;align-items:center;margin-top:12px;background:var(--panel2);border:1px solid var(--line);
+  .urlbar{display:flex;min-width:0;max-width:100%;gap:8px;align-items:center;margin-top:12px;background:var(--panel2);border:1px solid var(--line);
           border-radius:9px;padding:8px 10px;}
   .urlbar code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);overflow:hidden;
-          text-overflow:ellipsis;white-space:nowrap;flex:1;}
+          text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
+  .urlbar .btn{flex:0 0 auto;white-space:nowrap;}
   .bar{position:fixed;left:264px;right:0;bottom:0;background:rgba(12,12,15,.92);backdrop-filter:blur(8px);
-       border-top:1px solid var(--line);padding:14px 16px;display:flex;justify-content:center;}
+       border-top:1px solid var(--line);padding:14px 16px;padding-bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;}
   @media (max-width:860px){ .bar{left:0;} }
   .bar .inner{max-width:780px;width:100%;display:flex;align-items:center;gap:14px;justify-content:space-between;}
   #status{font-size:14px;color:var(--muted);}
@@ -139,6 +156,11 @@
 </head>
 <body>
 <div class="shell">
+<div class="mtop" id="mtop">
+  <button class="menubtn" id="menuBtn" type="button" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  <div class="where"><div class="g" id="mtopGroup"></div><div class="t" id="mtopTitle">Settings</div></div>
+</div>
+<div class="navscrim" id="navScrim"></div>
 <nav class="side" id="side">
   <div class="brand"><img src="/brand/mark-dark.svg" alt="">Now Playing</div>
   <div id="who" class="dim" style="display:none"><span id="whoTxt"></span> · <a href="#" id="signout" style="color:var(--accent)">Sign out</a></div>
@@ -1318,10 +1340,27 @@ adb install -r NowPlayingTV.apk</code></pre>
     document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',e.getAttribute('data-page')===p); });
     $('#profHead').classList.toggle('on',isProf); $('#profNote').classList.toggle('on',isProf);
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
+    mtopWhere(p);
     if(scroll) window.scrollTo(0,0);
   }
+  // Phone top bar: shows where you are; the Menu button slides the left nav in as a drawer.
+  function mtopWhere(p){
+    var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(!a) return;
+    var g='', el=a.previousElementSibling;
+    while(el){ if(el.classList.contains('navsub')){ g=el.textContent; break; } el=el.previousElementSibling; }
+    if(!g){ var h=a.closest('.navgroup'); h=h&&h.querySelector('.navh'); g=h?h.textContent:''; }
+    $('#mtopGroup').textContent=g; $('#mtopTitle').textContent=a.textContent;
+  }
+  function setNav(open){
+    document.body.classList.toggle('navopen',!!open);
+    $('#menuBtn').setAttribute('aria-expanded',open?'true':'false');
+    if(open){ var on=document.querySelector('.side .navlink.on'); var sd=$('#side'); if(on) sd.scrollTop=Math.max(0,on.offsetTop-sd.clientHeight/3); }
+  }
+  $('#menuBtn').addEventListener('click',function(){ setNav(!document.body.classList.contains('navopen')); });
+  $('#navScrim').addEventListener('click',function(){ setNav(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') setNav(false); });
   document.querySelectorAll('.navlink').forEach(function(a){
-    a.addEventListener('click',function(ev){ ev.preventDefault(); var p=a.getAttribute('data-page'); if(location.hash!=='#'+p) history.replaceState(null,'','#'+p); showPage(p,true); });
+    a.addEventListener('click',function(ev){ ev.preventDefault(); var p=a.getAttribute('data-page'); if(location.hash!=='#'+p) history.replaceState(null,'','#'+p); showPage(p,true); setNav(false); });
   });
   window.addEventListener('hashchange',function(){ showPage(location.hash.slice(1),true); });
 
