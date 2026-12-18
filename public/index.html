@@ -508,13 +508,42 @@
   @keyframes fnhop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14%) scale(1.35); fill: #c8322b; } 100% { transform: translateY(0) scale(1); } }
   #analog .fnd.evp { animation: fndot 0.7s ease-out 1; }
   @keyframes fndot { 0% { transform: scale(1); } 30% { transform: scale(2.2); fill: #c8322b; } 100% { transform: scale(1); } }
-  #dial .fnsk { transform-box: fill-box; transform-origin: 50% 100%; }
-  html.clock-ev.face-pond #fnsk1 { animation: fnglide 3.2s ease-in-out infinite alternate; }
-  html.clock-ev.face-pond #fnsk2 { animation: fnglide2 2.8s ease-in-out infinite alternate; }
-  html.clock-ev.face-pond #fnsk3 { animation: fnglide 3.6s ease-in-out -1.4s infinite alternate; }
-  @keyframes fnglide { 0% { transform: translate(-9px,0) rotate(-4deg); } 50% { transform: translate(0,-1.5px) rotate(5deg); } 100% { transform: translate(9px,0) rotate(-3deg); } }
-  @keyframes fnglide2 { 0% { transform: translate(8px,1px) rotate(4deg); } 100% { transform: translate(-10px,0) rotate(-5deg); } }
-  html.lite.clock-ev.face-pond .fnsk { animation: none; }
+  /* Sunday Strip: the page bounces to the stride beat, the caption box wiggles, a DING! burst pops on the last chord and on each hour strike. */
+  html.clock-ev.face-funnies #dial, html.clock-ev.face-funnies #analog { animation: fnbob 0.64s ease-in-out infinite; }
+  @keyframes fnbob { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-0.9%) rotate(-0.6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-0.9%) rotate(0.6deg); } }
+  #fnburst { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  #fnburst.evp { animation: fnburst 1.3s cubic-bezier(.3,1.7,.5,1) 1; }
+  @keyframes fnburst { 0% { opacity: 0; transform: scale(0.2) rotate(-25deg); } 18% { opacity: 1; transform: scale(1.15) rotate(6deg); } 30% { transform: scale(1) rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+  #fncapg { transform-box: fill-box; transform-origin: 50% 50%; }
+  #fncapg.evp { animation: fnwiggle 0.9s ease-in-out 1; }
+  @keyframes fnwiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-5deg) scale(1.08); } 45% { transform: rotate(4deg) scale(1.05); } 70% { transform: rotate(-2deg); } }
+  /* Skating Pond: the skaters skate loops round the pond, the pines shiver off snow, the chimney puffs; snow falls (script). */
+  #dial .fnsk, #dial .fnpine { transform-box: fill-box; transform-origin: 50% 100%; }
+  html.clock-ev.face-pond #fnsk1 { animation: fnloop 4.8s linear infinite; }
+  html.clock-ev.face-pond #fnsk2 { animation: fnloop2 4.2s linear infinite; }
+  html.clock-ev.face-pond #fnsk3 { animation: fnloop 5.4s linear -2.6s infinite reverse; }
+  @keyframes fnloop { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(12px,-3px) rotate(8deg); } 50% { transform: translate(18px,1px) scaleX(-1) rotate(-6deg); } 75% { transform: translate(6px,4px) scaleX(-1) rotate(4deg); } 100% { transform: translate(0,0) rotate(0); } }
+  @keyframes fnloop2 { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-12px,4px) rotate(-8deg); } 50% { transform: translate(-20px,0) scaleX(-1) rotate(6deg); } 75% { transform: translate(-8px,-3px) scaleX(-1) rotate(-4deg); } 100% { transform: translate(0,0) rotate(0); } }
+  html.clock-ev.face-pond .fnpine { animation: fnshiver 1.2s ease-in-out infinite; }
+  html.clock-ev.face-pond .fnpine:nth-of-type(2n) { animation-delay: -0.6s; }
+  @keyframes fnshiver { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+  #fnsmoke { transform-box: fill-box; transform-origin: 50% 100%; }
+  html.clock-ev.face-pond #fnsmoke { animation: fnsmoke 1.6s ease-out infinite; }
+  @keyframes fnsmoke { 0% { transform: translateY(0) scale(1); opacity: 0.8; } 100% { transform: translateY(-6px) scale(1.5,1.3); opacity: 0; } }
+  /* Four Panels: each panel's picture comes to life with its bar: the mug steams and jiggles, the sled zooms across,
+     the snowman hops, the bobble hat bounces. */
+  #dial .fni { transform-box: fill-box; transform-origin: 50% 100%; }
+  #fi0.evp { animation: fnmug 1.1s ease-in-out 1; }
+  @keyframes fnmug { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg) translateY(-3%); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-3deg); } }
+  #fi1.evp { animation: fnsled 1.3s cubic-bezier(.5,0,.3,1) 1; }
+  @keyframes fnsled { 0% { transform: translate(0,0); } 35% { transform: translate(-7px,2px); } 60% { transform: translate(5px,-1.5px); } 100% { transform: translate(0,0); } }
+  #fi2.evp { animation: fnhopper 1.1s ease-out 1; }
+  @keyframes fnhopper { 0%,100% { transform: translateY(0) scale(1,1); } 15% { transform: translateY(0) scale(1.08,0.9); } 40% { transform: translateY(-22%) scale(0.95,1.06); } 65% { transform: translateY(0) scale(1.06,0.94); } 80% { transform: translateY(-6%); } }
+  #fi3.evp { animation: fnhat 1.2s ease-in-out 1; }
+  @keyframes fnhat { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-14%) rotate(-10deg); } 50% { transform: translateY(0) rotate(8deg); } 75% { transform: translateY(-6%) rotate(-4deg); } }
+  #fnsteam { animation: fnsteam 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes fnsteam { from { transform: translateY(0) skewX(-6deg); opacity: 0.55; } to { transform: translateY(-8%) skewX(6deg); opacity: 1; } }
+  html.lite #fnsteam, html.lite.clock-ev .fnsk, html.lite.clock-ev .fnpine, html.lite.clock-ev.face-funnies #dial, html.lite.clock-ev.face-funnies #analog { animation: none; }
   #dial .fnpanel { opacity: 0.62; transition: opacity 1.2s; }
   #dial .fnpanel.on { opacity: 1; }
   #dial .fnlit { opacity: 0; transition: opacity 1.2s; }

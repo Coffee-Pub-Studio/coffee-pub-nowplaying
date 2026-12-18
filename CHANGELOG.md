@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Sunday Funnies faces: a clean outer ring with smoother hand-inked lines inside; each face has its own shorter tune (Sunday Strip: stride piano with a DING! burst; Skating Pond: a waltz; Four Panels: a four-bar jazz phrase, one bar per panel) and livelier chime animations (bouncing page and wiggling caption, skaters skating loops with shivering pines and chimney puffs, panel pictures that come to life).
+
 ### Added
 
 - Progress bar styles: Settings > Now Playing Mode > Song Info > Progress Bar picks Waveform (default), Hairline, Dots, Reflected Wave, LED Meter, Pill, Tape Ruler, Ring or Silhouette (display.npProgress, test with ?progress=). All use the accent colour; Pill, Ring and Silhouette carry their own times.

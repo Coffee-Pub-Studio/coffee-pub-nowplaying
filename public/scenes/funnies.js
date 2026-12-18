@@ -22,14 +22,16 @@
   var seed=7; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
   function dots(id,bg,dot,r,size,rot){ return '<pattern id="'+id+'" width="'+size+'" height="'+size+'" patternUnits="userSpaceOnUse" patternTransform="rotate('+rot+')"><rect width="'+size+'" height="'+size+'" fill="'+bg+'"/><circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="'+dot+'"/></pattern>'; }
   function defs(){
-    return '<defs><filter id="fnwob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="0.9"/></filter>'+
+    return '<defs><filter id="fnwob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="0.55"/></filter>'+
       dots('fnR','#f3d9c6','#e0675a',0.62,2.1,45)+dots('fnP',CREAM,'#e8c9a8',0.32,1.8,15)+dots('fnB','#dfe6e6','#9fb6c4',0.5,1.9,45)+
       dots('fnY','#f7e7b4','#e9be55',0.55,1.9,45)+dots('fnG','#dfe8cf','#7fa36a',0.52,1.9,45)+dots('fnRp','#f6dcd6','#e47f74',0.52,1.9,45)+
       '<clipPath id="fnin"><circle cx="50" cy="50" r="41.2"/></clipPath></defs>';
   }
   function svg(inner){ return '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true">'+inner+'</svg>'; }
   // Cream paper with a double inked rim.
-  function rim(){ return '<circle cx="50" cy="50" r="47.5" fill="'+PAPER+'"/><g class="fnink" filter="url(#fnwob)" fill="none" stroke="'+INK+'"><circle cx="50" cy="50" r="47" stroke-width="1.5"/><circle cx="50" cy="50" r="44.6" stroke-width="0.6"/></g>'; }
+  // A clean, crisp ring is the outside of the clock; the hand-drawn line just inside it starts the drawing.
+  function rim(){ return '<circle cx="50" cy="50" r="47.6" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="1.3"/><circle cx="50" cy="50" r="46.2" fill="none" stroke="'+RED+'" stroke-width="0.35"/>'+
+    '<g class="fnink" filter="url(#fnwob)" fill="none" stroke="'+INK+'"><circle cx="50" cy="50" r="44.6" stroke-width="0.6"/></g>'; }
   function wob(inner){ return '<g class="fnink" filter="url(#fnwob)">'+inner+'</g>'; }
 
   // ---- The Sunday Strip: newsprint dial, red dot band, a caption box for the date ----
@@ -40,8 +42,12 @@
       t+='<line x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'" stroke-width="0.45"/>'; }
     s+=wob('<g stroke="'+INK+'" stroke-linecap="round">'+t+'</g>');
     for(i=1;i<=12;i++){ p=pol(39.8,i*30); s+=wob('<circle cx="'+f(p[0])+'" cy="'+f(p[1])+'" r="4.1" fill="'+CREAM+'" stroke="'+INK+'" stroke-width="0.55"/>'); }
-    s+='<g transform="rotate(-3 50 28)">'+wob('<rect x="35" y="23.5" width="30" height="8" fill="#f7e7a6" stroke="'+INK+'" stroke-width="0.55"/>')+
-       '<text id="fncap" x="50" y="29.4" text-anchor="middle" font-family="'+HAND+'" font-size="5" fill="'+INK+'"></text></g>';
+    s+='<g id="fncapg"><g transform="rotate(-3 50 28)">'+wob('<rect x="35" y="23.5" width="30" height="8" fill="#f7e7a6" stroke="'+INK+'" stroke-width="0.55"/>')+
+       '<text id="fncap" x="50" y="29.4" text-anchor="middle" font-family="'+HAND+'" font-size="5" fill="'+INK+'"></text></g></g>';
+    // "DING!" burst, hidden until the chime pops it.
+    var bp=[], k; for(k=0;k<16;k++){ var r=k%2?6.2:9.6, a=k*22.5*Math.PI/180; bp.push(f(70+r*Math.sin(a))+' '+f(42-r*Math.cos(a)*0.8)); }
+    s+='<g id="fnburst"><path d="M'+bp.join(' L')+'Z" fill="#ffe066" stroke="'+INK+'" stroke-width="0.6" stroke-linejoin="round"/>'+
+       '<text x="70" y="43.9" text-anchor="middle" font-family="'+HAND+'" font-size="5.2" fill="'+RED+'" transform="rotate(-8 70 42)">DING!</text></g>';
     return svg(s);
   }
   function stripAnalog(){ seed=19; var s='', i, p;
@@ -70,7 +76,7 @@
         '<rect x="66" y="52.5" width="8" height="5.6" fill="'+RED+'" stroke="'+INK+'" stroke-width="0.45"/><path d="M65 53 L70 48.6 L75 53Z" fill="#fbfaf5" stroke="'+INK+'" stroke-width="0.45"/>'+
         '<rect x="69" y="54.6" width="2" height="3.5" fill="#f2cc6b" stroke="'+INK+'" stroke-width="0.3"/>')+
       '<path id="fnsmoke" d="M72.5 49.8 q1.5-2 0-3.5 q-1.5-1.6 0.5-3.4" fill="none" stroke="#8c8f94" stroke-width="0.45" opacity="0.8"/>';
-    s+=pine(19,61,12)+pine(26,60,9)+pine(84,58,10);
+    s+='<g class="fnpine">'+pine(19,61,12)+'</g><g class="fnpine">'+pine(26,60,9)+'</g><g class="fnpine">'+pine(84,58,10)+'</g>';
     s+='<path d="M0 70 Q30 64 50 66 Q74 68 100 64 L100 100 L0 100Z" fill="#fbfaf5"/>'+
       wob('<path d="M0 70 Q30 64 50 66 Q74 68 100 64" fill="none" stroke="'+INK+'" stroke-width="0.55"/><ellipse cx="50" cy="79" rx="30" ry="9" fill="#cfe1ea" stroke="'+INK+'" stroke-width="0.6"/>')+
       '<g stroke="#fff" stroke-width="0.5" fill="none" opacity="0.9"><path d="M30 79 q10 -4 20 0 t18 -1"/><path d="M36 83 q8 2 16 0"/><path d="M58 76 q6 -1.5 10 1"/></g>';
@@ -100,24 +106,24 @@
     for(k=0;k<4;k++) s+='<path class="fnlit" id="fpl'+k+'" d="'+panelPath(k)+'" fill="none" stroke="'+RED+'" stroke-width="1.3" filter="url(#fnwob)"/>';
     var ic='<g stroke="'+INK+'" stroke-width="0.5" stroke-linejoin="round">';
     // 12-3: a mug of cocoa with marshmallows
-    ic+='<g transform="translate(70 31) scale(0.9)"><path d="M-6 -3 L6 -3 L5 6 Q5 7.5 3.5 7.5 L-3.5 7.5 Q-5 7.5 -5 6Z" fill="'+RED+'"/><path d="M6 -1 Q10 -1 9.5 2.5 Q9 5 5.4 4.5" fill="none" stroke-width="0.9"/>'+
+    ic+='<g id="fi0" class="fni"><g transform="translate(70 31) scale(0.9)"><path d="M-6 -3 L6 -3 L5 6 Q5 7.5 3.5 7.5 L-3.5 7.5 Q-5 7.5 -5 6Z" fill="'+RED+'"/><path d="M6 -1 Q10 -1 9.5 2.5 Q9 5 5.4 4.5" fill="none" stroke-width="0.9"/>'+
       '<ellipse cx="0" cy="-3" rx="6" ry="1.3" fill="#6b3f26"/><circle cx="-2" cy="-3.6" r="1.1" fill="#fff"/><circle cx="1" cy="-3.9" r="1" fill="#fff"/>'+
-      '<path id="fnsteam" d="M-2 -6 q-1.5-2 0-4 q1.5-2 0-4 M2 -6 q-1.5-2 0-4 q1.5-2 0-4" fill="none" stroke="#8a7f74" stroke-width="0.5"/><path d="M-3 2 h6 M-3 4 h6" stroke="#fff" stroke-width="0.6"/></g>';
+      '<path id="fnsteam" d="M-2 -6 q-1.5-2 0-4 q1.5-2 0-4 M2 -6 q-1.5-2 0-4 q1.5-2 0-4" fill="none" stroke="#8a7f74" stroke-width="0.5"/><path d="M-3 2 h6 M-3 4 h6" stroke="#fff" stroke-width="0.6"/></g></g>';
     // 3-6: a wooden sled
-    ic+='<g transform="translate(70 70) rotate(-14) scale(0.9)"><rect x="-8" y="-2.5" width="16" height="3" rx="0.6" fill="#b5653a"/><path d="M-6 0.5 v2.5 M0 0.5 v2.5 M6 0.5 v2.5" stroke-width="0.7"/>'+
+    ic+='<g id="fi1" class="fni"><g transform="translate(70 70) rotate(-14) scale(0.9)"><rect x="-8" y="-2.5" width="16" height="3" rx="0.6" fill="#b5653a"/><path d="M-6 0.5 v2.5 M0 0.5 v2.5 M6 0.5 v2.5" stroke-width="0.7"/>'+
       '<path d="M-9 3.2 L8 3.2 Q11 3.2 11 0.2" fill="none" stroke="'+RED+'" stroke-width="1"/><path d="M-8 -1 h16" stroke="#e7a874" stroke-width="0.4"/>'+
-      '<path d="M8 -1 Q12 -4 14 -8" fill="none" stroke="#6a5a4a" stroke-width="0.45"/></g>';
+      '<path d="M8 -1 Q12 -4 14 -8" fill="none" stroke="#6a5a4a" stroke-width="0.45"/></g></g>';
     // 6-9: a snowman in a top hat
-    ic+='<g transform="translate(30 69) scale(0.9)"><circle cx="0" cy="4" r="5.2" fill="#fbfaf5"/><circle cx="0" cy="-3.2" r="3.6" fill="#fbfaf5"/>'+
+    ic+='<g id="fi2" class="fni"><g transform="translate(30 69) scale(0.9)"><circle cx="0" cy="4" r="5.2" fill="#fbfaf5"/><circle cx="0" cy="-3.2" r="3.6" fill="#fbfaf5"/>'+
       '<path d="M-3.6 -1.6 Q0 0 3.6 -1.6 L3.9 -0.6 Q0 1 -3.9 -0.6Z" fill="'+RED+'" stroke-width="0.35"/><path d="M2.6 -1 l1.2 3.5 l-1.2 0.2" fill="'+RED+'" stroke-width="0.3"/>'+
       '<circle cx="-1.2" cy="-4" r="0.42" fill="'+INK+'"/><circle cx="1.2" cy="-4" r="0.42" fill="'+INK+'"/><path d="M0 -3.2 l2.4 0.6 l-2.4 0.3Z" fill="#e8892e" stroke-width="0.25"/>'+
       '<circle cx="0" cy="2.6" r="0.45" fill="'+INK+'"/><circle cx="0" cy="5" r="0.45" fill="'+INK+'"/>'+
-      '<path d="M-5 1 L-9 -2 M-8 -1.2 l-0.6 -1.8 M5 1 L9 -2.4" fill="none" stroke="#6a4a2e" stroke-width="0.6"/><path d="M-3 -6.2 h6 l-0.8 -3.6 h-4.4Z" fill="'+INK+'"/></g>';
+      '<path d="M-5 1 L-9 -2 M-8 -1.2 l-0.6 -1.8 M5 1 L9 -2.4" fill="none" stroke="#6a4a2e" stroke-width="0.6"/><path d="M-3 -6.2 h6 l-0.8 -3.6 h-4.4Z" fill="'+INK+'"/></g></g>';
     // 9-12: a bobble hat and a scarf
-    ic+='<g transform="translate(30 31) scale(0.9)"><path d="M-6.5 1.5 Q-6.5 -7 0 -7 Q6.5 -7 6.5 1.5Z" fill="#2f5d8a"/><rect x="-7.2" y="0.5" width="14.4" height="3.2" rx="1" fill="'+CREAM+'"/>'+
+    ic+='<g id="fi3" class="fni"><g transform="translate(30 31) scale(0.9)"><path d="M-6.5 1.5 Q-6.5 -7 0 -7 Q6.5 -7 6.5 1.5Z" fill="#2f5d8a"/><rect x="-7.2" y="0.5" width="14.4" height="3.2" rx="1" fill="'+CREAM+'"/>'+
       '<path d="M-6 3 v-1 M-3 3 v-1 M0 3 v-1 M3 3 v-1 M6 3 v-1" stroke-width="0.35"/><circle cx="0" cy="-8.4" r="2.2" fill="'+CREAM+'"/>'+
       '<path d="M-4.5 -4 h9 M-5.6 -1.6 h11.2" stroke="'+RED+'" stroke-width="0.9"/>'+
-      '<path d="M-9 7 Q0 4 9 7 L9 9.6 Q0 7 -9 9.6Z" fill="'+RED+'"/><path d="M4 8 l1.5 6 l2.5 -0.4 l-1.2 -5.8" fill="'+RED+'"/><path d="M5.5 14 l-0.3 1.2 M6.8 13.8 l0 1.3 M8 13.6 l0.3 1.2" stroke-width="0.35"/></g>';
+      '<path d="M-9 7 Q0 4 9 7 L9 9.6 Q0 7 -9 9.6Z" fill="'+RED+'"/><path d="M4 8 l1.5 6 l2.5 -0.4 l-1.2 -5.8" fill="'+RED+'"/><path d="M5.5 14 l-0.3 1.2 M6.8 13.8 l0 1.3 M8 13.6 l0.3 1.2" stroke-width="0.35"/></g></g>';
     s+=wob(ic+'</g>');
     s+=wob('<circle cx="50" cy="50" r="6.5" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="0.5"/>');
     return svg(s);
