@@ -2414,6 +2414,14 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
+  // The paste-in prompt for making a theme pack with an AI assistant (Settings > Themes > Copy the AI prompt).
+  if (p === '/themes/ai-prompt.md') {
+    try {
+      const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'themes', 'ai-prompt.md'));
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(buf);
+    } catch (e) { res.writeHead(404); return res.end('Not found'); }
+  }
   // The theme registry (see THEMES above).
   if (p === '/themes/registry.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });

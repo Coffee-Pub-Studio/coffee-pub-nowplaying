@@ -350,6 +350,17 @@
       <pre id="thErr" style="display:none;white-space:pre-wrap;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--danger);color:var(--fg);font-size:12.5px;user-select:text"></pre>
     </div>
     <div id="thList"></div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own</div>
+      <div class="muted">Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
+        want (for example, "a pumpkin clock face that plays a spooky tune on the hour"). It writes the files; zip the folder and add it
+        here. The prompt holds every rule a theme follows, so the pack passes the checks.</div>
+      <div class="row" style="margin-top:12px;align-items:center;gap:10px">
+        <button class="btn" type="button" id="thPrompt">Copy the AI prompt</button>
+        <a href="/themes/ai-prompt.md" target="_blank" rel="noopener" style="color:var(--accent)">Open it</a>
+        <span class="dim" id="thPromptMsg"></span>
+      </div>
+    </div>
   </section>
 
   <section class="sec page" id="displaysSec" data-page="displays">
@@ -2205,6 +2216,17 @@ adb install -r NowPlayingTV.apk</code></pre>
         if(r.ok){ say(r.pack.name+' '+(r.updated?'updated':'installed')+'. Its items are in the dropdowns now (reload this page to see them there).'); load(); }
         else { say(''); showErrors(r.errors||[r.error||'Could not install.']); }
       }).catch(function(){ say('Upload failed. Check the connection and try again.'); });
+  });
+  // Make your own: copy the paste-in prompt (the part after the --- line) for an AI assistant.
+  var pb=document.getElementById('thPrompt'), pm=document.getElementById('thPromptMsg');
+  if(pb) pb.addEventListener('click',function(){
+    fetch('/themes/ai-prompt.md',{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+      var i=t.indexOf('\n---\n'); if(i>=0) t=t.slice(i+5).replace(/^\s+/,'');
+      function done(){ pm.textContent='Copied. Paste it into your AI assistant.'; }
+      if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t).then(done);
+      var ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){ pm.textContent='Could not copy; use Open it instead.'; } document.body.removeChild(ta);
+    }).catch(function(){ pm.textContent='Could not load the prompt.'; });
   });
   window.NPThemesPage={load:load};
 })();
