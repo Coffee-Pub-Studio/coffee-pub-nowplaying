@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Idle Mode layouts: pick a shape (Single, Dual, Big Right, Big Left, Hero
+  Center) from little thumbnails in Settings > Idle Mode > Layout, then what
+  goes in each slot (Clock, Fact Cards, Stats, Weather or Empty). A slot is only
+  a place: each thing is centred in it and keeps its own look from its own
+  settings. Old "Clock and Stats / Clock Only / Stats Only / None" settings
+  carry over and look exactly as before. The remote overlay's View option is
+  now Layout.
+- Fact Cards: one fact from your play history at a time (top album this week,
+  artist of the month, plays this year vs last year, listening streak, next
+  milestone, song on repeat, when you listen, night owl / early bird, new
+  artists this month, and more), rotating with a fade. New Settings > Idle Mode
+  > Fact Cards page: Card Style (Mix, Big Number, Spotlight, Sentence,
+  Caption), Card Background (Frosted Glass, None, Holiday: a wrapped present
+  with a bow), Next Fact Every, and which kinds of facts to show. The server now
+  counts plays by week, month and year in the profile's time zone.
+- Weather can sit in a slot of its own as a big icon and temperature.
 - Calendar events for Idle Mode (Events widget). Each profile connects its
   Google Calendar once from Settings > Idle Mode > Events (read-only Google
   sign-in; the refresh token stays in `DATA_DIR/calendar.json`) and/or pastes
@@ -17,8 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Privacy: events only reach signed-in browsers, paired displays and displays
   given the profile in Displays; each profile picks titles / "Busy" / nothing,
   with a per-display override. Admin > Google Calendar has the one-time
-  Google Cloud setup guide. The widget (`public/widgets/events.js`) is ready
-  for the Idle Mode slot layouts; placing it in a slot comes with those.
+  Google Cloud setup guide. The widget (`public/widgets/events.js`) is a
+  slot choice in Idle Mode > Layout; its Settings page shows when a slot uses it.
 - Holiday album art frame: the cover set in an evergreen garland with red
   berries, gold baubles, twinkling warm lights and a red bow on top.
 

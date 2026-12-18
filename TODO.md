@@ -101,6 +101,10 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Layout, pause grace, lite mode and weather moved to a General section (app-wide settings)
 - [x] Left navigation: Admin pages (Displays, Lyrics, Android TV app) on top, the picked profile's pages (Person & Plex, General, Now Playing, Clock & Stats) below, one page at a time
 - [x] Settings split into small pages (Account, Players, Remote Control; Display, Time Zone, Weather; Now Playing Background/Layout/Style; Idle Mode Background/Layout/Clock/Stats) and an admin Profiles & links page
+- [x] Idle Mode slot layouts (Single, Dual, Big Right, Big Left, Hero Center) with a widget per slot; slots carry no styling
+- [x] Fact Cards widget (4 styles + Mix; Frosted Glass / None / Holiday), its own Settings page
+- [ ] Fact Cards: verify on the Shield and the Pi (fade + glass cost), and with real Plex history
+- [ ] Google Calendar events as a slot widget (approved, next)
 - [ ] Future backgrounds: band image, custom photo library; notifications layer now exists (`#notice`, used by the remote overlay); more notification types to come
 
 ## Platform / security

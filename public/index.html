@@ -608,6 +608,91 @@
   .sub { font-size: 1.7vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 1vmin; }
   .cap b { color: var(--fg); font-weight: 700; }
 
+  /* ---- Clock & Stats layout (display.amLayout / amSlots). A slot is only a place on the screen: no panel, border,
+     label or background of its own. Each thing in it is centred and keeps its own look from its own settings. ---- */
+  #ambient { grid-template-columns: var(--amcols, 1fr 1fr); }
+  .aslot { min-width: 0; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+  #apark { display: none; }
+  /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
+  #aevents { position: relative; width: 100%; height: 100%; }
+  html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
+  html.vert.am-slots #ambient { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--amrows, auto auto); align-content: stretch; }
+  /* The clock and the top lists keep their usual size and proportions and are scaled as a whole to fit their slot
+     (amSize), so every face, frame and page looks exactly as it does on the full screen. */
+  html.am-slots .aslot > #aleft { height: auto; flex: 0 0 auto; transform-origin: 50% 50%; }
+  html.am-slots .aslot > #aright { width: min(76vmin, 46vw); height: var(--art); flex: 0 0 auto; transform-origin: 50% 50%; }
+  html.vert.am-slots .aslot > #aright { width: min(76vmin, 86vw); height: min(76vmin, 60vh); }
+  /* Weather (its own small widget, not the line on the clock face). */
+  #awx { display: flex; flex-direction: column; align-items: center; text-align: center; color: #efe7d6; text-shadow: 0 0.3vmin 1vmin rgba(0,0,0,0.6); }
+  #awx .wi { font-size: calc(var(--fu, 6px) * 16); line-height: 1; }
+  #awx .wtp { font-size: calc(var(--fu, 6px) * 15); font-weight: 800; line-height: 1; margin-top: calc(var(--fu, 6px) * 2); }
+  #awx .wtx { font-size: calc(var(--fu, 6px) * 4.4); margin-top: calc(var(--fu, 6px) * 1.6); color: rgba(239,231,214,0.82); }
+  #awx .whl { font-size: calc(var(--fu, 6px) * 3.8); margin-top: calc(var(--fu, 6px) * 0.8); color: rgba(239,231,214,0.62); }
+  #awx.row { flex-direction: row; gap: calc(var(--fu, 6px) * 3); }
+  #awx.row .wi, #awx.row .wtp { font-size: calc(var(--fu, 6px) * 11); margin: 0; }
+  #awx.row .wtx, #awx.row .whl { margin: 0; }
+  /* ---- Fact Cards: one fact at a time. Its background is its own setting (display.factBg: glass | none | holiday). ---- */
+  #afacts { --fu: 6px; display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
+  #afacts .fcard { position: relative; box-sizing: border-box; max-width: 100%; color: #efe7d6; transition: opacity 0.55s ease; }
+  #afacts .fcard.out { opacity: 0; }
+  .lite #afacts .fcard { transition: none; }
+  #afacts .fk { font-size: calc(var(--fu) * 2.5); font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(239,231,214,0.62); }
+  #afacts .fnum { font-size: calc(var(--fu) * 26); line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; color: var(--accent); margin-top: calc(var(--fu) * 3); font-variant-numeric: tabular-nums; }
+  #afacts .funit { font-size: calc(var(--fu) * 5.8); font-weight: 600; margin-top: calc(var(--fu) * 1.6); line-height: 1.15; }
+  #afacts .fctx { font-size: calc(var(--fu) * 3.4); line-height: 1.45; color: rgba(239,231,214,0.74); margin-top: calc(var(--fu) * 1.8); }
+  #afacts .fctx b, #afacts .fsen b { color: #efe7d6; }
+  #afacts .fviz { margin-top: calc(var(--fu) * 5); }
+  #afacts .fbars { display: flex; align-items: flex-end; gap: calc(var(--fu) * 1.1); height: calc(var(--fu) * 13); }
+  #afacts .fbars i { flex: 1 1 0; min-height: calc(var(--fu) * 0.6); border-radius: calc(var(--fu) * 0.6); background: var(--accent); opacity: 0.38; }
+  #afacts .fbars i.on { opacity: 1; }
+  #afacts .flab { display: flex; justify-content: space-between; margin-top: calc(var(--fu) * 1.2); font-size: calc(var(--fu) * 2); font-weight: 600; letter-spacing: 0.12em; color: rgba(239,231,214,0.55); }
+  #afacts .flab.each span { flex: 1 1 0; text-align: center; }
+  #afacts .flab span.on { color: var(--accent); }
+  #afacts .fsq { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: calc(var(--fu) * 1); }
+  #afacts .fsq i { height: calc(var(--fu) * 3.6); border-radius: calc(var(--fu) * 0.7); background: var(--accent); opacity: 0.4; }
+  #afacts .fsq i.off { opacity: 0.1; } #afacts .fsq i.on { opacity: 1; }
+  #afacts .fprog { height: calc(var(--fu) * 1.4); border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #afacts .fprog i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  #afacts .fcov { position: relative; flex: 0 0 auto; width: calc(var(--fu) * 40); height: calc(var(--fu) * 40); border-radius: calc(var(--fu) * 1.8); overflow: hidden; box-shadow: 0 calc(var(--fu) * 3) calc(var(--fu) * 7) rgba(0,0,0,0.55); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fu) * 13); font-weight: 800; color: rgba(239,231,214,0.92); }
+  #afacts .fdisc { position: absolute; left: calc(var(--fu) * 19); top: calc(var(--fu) * 1.5); width: calc(var(--fu) * 37); height: calc(var(--fu) * 37); border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 15%, #111 15.5% 17%, #1b1b1f 17.5% 100%); box-shadow: 0 calc(var(--fu) * 1.6) calc(var(--fu) * 5) rgba(0,0,0,0.5); }
+  #afacts .fart { position: relative; width: calc(var(--fu) * 58); height: calc(var(--fu) * 40); margin-top: calc(var(--fu) * 3.6); }
+  #afacts .fart .fcov { position: absolute; left: 0; top: 0; }
+  #afacts .ftitle { font-size: calc(var(--fu) * 7.6); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; margin-top: calc(var(--fu) * 4); overflow-wrap: anywhere; }
+  #afacts .fsub { font-size: calc(var(--fu) * 3.6); color: rgba(239,231,214,0.74); margin-top: calc(var(--fu) * 1); }
+  #afacts .fhit { font-size: calc(var(--fu) * 4); font-weight: 700; color: var(--accent); margin-top: calc(var(--fu) * 2.4); }
+  #afacts .fsen { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: calc(var(--fu) * 10.4); line-height: 1.08; font-weight: 500; margin-top: calc(var(--fu) * 3); }
+  #afacts .fsen i { color: var(--accent); }
+  /* Cards hug their content (no empty filler), within a sensible width. */
+  #afacts .fc-big, #afacts .fc-spot, #afacts .fc-sentence { width: -webkit-fit-content; width: fit-content; min-width: calc(var(--fu) * 50); max-width: min(100%, calc(var(--fu) * 86)); }
+  #afacts .fviz { width: calc(var(--fu) * 66); max-width: 100%; }
+  #afacts .fc-caption { display: flex; align-items: center; gap: calc(var(--fu) * 4); padding: calc(var(--fu) * 3.4) calc(var(--fu) * 7) calc(var(--fu) * 3.4) calc(var(--fu) * 3.4); border-radius: 999px; max-width: 100%; }
+  #afacts .fc-caption .fcov { width: calc(var(--fu) * 15); height: calc(var(--fu) * 15); border-radius: 50%; font-size: calc(var(--fu) * 5); box-shadow: none; }
+  #afacts .fc-caption .fk { font-size: calc(var(--fu) * 2.8); }
+  #afacts .fcap { font-size: calc(var(--fu) * 6); line-height: 1.2; margin-top: calc(var(--fu) * 0.8); }
+  #afacts .fcap b { font-weight: 800; color: var(--accent); }
+  #afacts .fic { width: calc(var(--fu) * 15); height: calc(var(--fu) * 15); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+  #afacts .fic svg { width: 62%; height: 62%; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* Frosted Glass: the same frosted plate as the clock, Track Details and Album Art Frame. */
+  #afacts.fglass .fcard:not(.fc-caption) { padding: calc(var(--fu) * 7) calc(var(--fu) * 7.6); border-radius: 2.6vmin; }
+  #afacts.fglass .fcard { background-color: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    background-image: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
+    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14); }
+  .lite #afacts.fglass .fcard { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(16, 12, 12, 0.6); }
+  html.bg-busy #afacts:not(.fglass):not(.fholiday) { text-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
+  /* Holiday: the card is a wrapped present: deep green paper, a red ribbon round it and a bow on top. */
+  #afacts.fholiday .fcard:not(.fc-caption) { padding: calc(var(--fu) * 8.4) calc(var(--fu) * 7.6) calc(var(--fu) * 7) calc(var(--fu) * 12.6); border-radius: 2vmin; }
+  #afacts.fholiday .fcard { background-color: #123b2a;
+    background-image: linear-gradient(90deg, transparent calc(var(--fu) * 3.4), #b3242c calc(var(--fu) * 3.4), #d23a3f calc(var(--fu) * 5.2), #b3242c calc(var(--fu) * 7), transparent calc(var(--fu) * 7)),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 calc(var(--fu) * 1.6), rgba(255,255,255,0) calc(var(--fu) * 1.6) calc(var(--fu) * 3.2)),
+      radial-gradient(120% 90% at 30% 0%, #1b5a3f 0%, #123b2a 60%, #0c2a1e 100%);
+    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 calc(var(--fu) * 0.5) rgba(232,196,104,0.55), inset 0 0 0 calc(var(--fu) * 1.3) rgba(0,0,0,0.15); }
+  #afacts.fholiday .fc-caption { background-image: radial-gradient(120% 90% at 30% 0%, #1b5a3f 0%, #123b2a 60%, #0c2a1e 100%); }
+  #afacts.fholiday .fbow { position: absolute; left: calc(var(--fu) * -1.6); top: calc(var(--fu) * -4.6); width: calc(var(--fu) * 14); height: calc(var(--fu) * 10); pointer-events: none; filter: drop-shadow(0 calc(var(--fu) * 0.6) calc(var(--fu) * 1.2) rgba(0,0,0,0.45)); }
+  #afacts.fholiday .fc-caption .fbow { left: auto; right: calc(var(--fu) * 4); top: calc(var(--fu) * -6.4); width: calc(var(--fu) * 13); height: calc(var(--fu) * 9.4); }
+  #afacts:not(.fholiday) .fbow { display: none; }
+  #afacts.fholiday .fnum, #afacts.fholiday .fsen i, #afacts.fholiday .fhit, #afacts.fholiday .fcap b { color: #f1cf73; }
+  #afacts.fholiday .fbars i, #afacts.fholiday .fsq i, #afacts.fholiday .fprog i { background: #f1cf73; }
+
   /* Portrait / narrow: stack the two zones vertically, centered. */
   /* Vertical (stacked) layout: chosen in /config (display.layout) or, on auto, when the screen is portrait. */
   html.vert { --art: min(82vw, 40vh); --gap: 3vmin; }
@@ -736,10 +821,12 @@
         </div>
       </div>
     </div>
+    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div></div>
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
 <script src="/scenes/manifest.js?v=__BUILD__"></script>
+<script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script src="/scenes/chimes.js?v=__BUILD__"></script>
@@ -812,7 +899,6 @@
     npv = NPVIEW_FROM_URL || npv; amv = AMVIEW_FROM_URL || amv;
     var h = document.documentElement.classList;
     h.toggle('np-art', npv==='art'); h.toggle('np-info', npv==='details');
-    h.toggle('am-clock', amv==='clock'); h.toggle('am-stats', amv==='stats'); h.toggle('am-none', amv==='none');
   }
   function applyLayout(){
     var mode = LAYOUT_FROM_URL || LAYOUT;
@@ -1935,6 +2021,7 @@
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
         setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
         $('blk-heat').style.display=hasHeat?'':'none'; $('blk-days').style.display=hasDays?'':'none';
+        factsFromStats(s);
       }else{
         statsReady=false; setPages({});
         el.topArtists.innerHTML=(s&&s.reason==='no-plex')?'':'<div style="color:var(--dim);font-size:2.3vmin">'+((s&&s.message)?esc(s.message):'Gathering stats…')+'</div>'; el.topArtists._list=null;
@@ -1945,6 +2032,7 @@
 
   // ---- weather (ambient screen) ----
   function renderWeather(w){
+    renderWeatherWidget(w);
     if(!w||!w.enabled||w.temp==null){ el.aweather.textContent=''; el.aweather.classList.remove('show'); document.documentElement.classList.remove('has-wx'); return; }
     var parts=[];
     parts.push('<span class="wt">'+(w.icon?w.icon+' ':'')+w.temp+'°'+(w.unit||'')+'</span>');
@@ -1957,9 +2045,260 @@
     try{ var r=await fetch(api('/api/weather'),{cache:'no-store'}); renderWeather(await r.json()); }catch(e){/* keep last */}
   }
 
+  // ---- Clock & Stats layout: a shape (display.amLayout) and what goes in each slot (display.amSlots) ----
+  // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
+  // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
+  // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1.3]};
+  var AM_WIDGET={clock:'aleft',stats:'aright',facts:'afacts',weather:'awx',events:'aevents'};
+  var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
+  var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
+  var AM={key:'',layout:'dual',slots:['clock','stats']};
+  function applyAmLayout(layout, slots, amv){
+    if(AMVIEW_FROM_URL) amv=AMVIEW_FROM_URL;
+    // Old configs (and ?amview=) only had a view: map it onto the matching layout.
+    if(AMVIEW_FROM_URL||!layout){ amv=amv||'both'; layout=amv==='both'?'dual':'single'; slots=amv==='both'?['clock','stats']:[amv]; }
+    if(AMLAYOUT_FROM_URL) layout=AMLAYOUT_FROM_URL;
+    if(AMSLOTS_FROM_URL) slots=AMSLOTS_FROM_URL;
+    if(!AM_FR[layout]) layout='dual';
+    var fr=AM_FR[layout], use=[], seen={}, i;
+    for(i=0;i<fr.length;i++){ var w=(slots&&slots[i])||'none'; if(!AM_WIDGET[w]||seen[w]) w='none'; seen[w]=1; use.push(w); }
+    var key=layout+':'+use.join(',')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
+    if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use;
+    // The four layouts we had before keep exactly their old look.
+    var legacy='';
+    if(layout==='dual'&&use[0]==='clock'&&use[1]==='stats') legacy='both';
+    else if(fr.length===1&&(use[0]==='clock'||use[0]==='stats'||use[0]==='none')) legacy=use[0];
+    var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
+    h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',legacy==='stats'); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
+    ['aleft','aright','afacts','awx','aevents'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; });
+    [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
+    if(legacy){
+      amb.insertBefore($('aleft'),park); amb.insertBefore($('aright'),park);
+      amb.style.removeProperty('--amcols'); amb.style.removeProperty('--amrows');
+    }else{
+      var t=fr.map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
+      amb.style.setProperty('--amcols',t); amb.style.setProperty('--amrows',t);
+      use.forEach(function(w){
+        var s=document.createElement('div'); s.className='aslot';
+        if(w!=='none') s.appendChild($(AM_WIDGET[w]));
+        amb.insertBefore(s,park);
+      });
+    }
+    factsRestart();
+    eventsSync();
+    amSize();
+  }
+  // Events widget: mounted only while a slot uses it (it polls /api/calendar itself and keeps its own look).
+  var EVW=null;
+  function eventsSync(){
+    var on=AM.slots.indexOf('events')>=0&&!!window.NPEvents;
+    if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken});
+    else if(!on&&EVW){ EVW.unmount(); EVW=null; }
+  }
+  // Fit each widget to its slot: the clock and the lists scale as a whole; facts and weather size from --fu
+  // (1/100 of the slot's short side).
+  function amSize(){
+    if(!document.documentElement.classList.contains('am-slots')||el.ambient.classList.contains('hidden-hard')) return;
+    var vmin=Math.min(window.innerWidth,window.innerHeight)/100;
+    [].slice.call(el.ambient.querySelectorAll('.aslot')).forEach(function(s){
+      var c=s.firstElementChild, w=s.clientWidth, hh=s.clientHeight; if(!c||!w||!hh) return;
+      if(c.id==='aleft'||c.id==='aright'){
+        c.style.transform='';
+        var nw=c.offsetWidth, nh=c.offsetHeight; if(!nw||!nh) return;
+        var k=Math.min(w*0.96/nw, hh*0.94/nh, c.id==='aleft'?1.15:1.2);
+        c.style.transform=Math.abs(k-1)<0.01?'':'scale('+k.toFixed(3)+')';
+      }else{
+        var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
+        c.style.setProperty('--fu',fu.toFixed(2)+'px');
+        if(c.id==='awx') c.classList.toggle('row', w>hh*2.2);
+      }
+    });
+  }
+  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView); setTimeout(amSize,60); });
+
+  // ---- Weather widget (its own slot widget; the line on the clock face is separate) ----
+  function renderWeatherWidget(w){
+    var box=$('awx'); if(!box) return;
+    if(!w||!w.enabled||w.temp==null){ box.innerHTML=''; return; }
+    box.innerHTML=(w.icon?'<div class="wi">'+escapeHtml(w.icon)+'</div>':'')+'<div class="wtp">'+escapeHtml(w.temp)+'°'+escapeHtml(w.unit||'')+'</div>'+
+      '<div>'+(w.text?'<div class="wtx">'+escapeHtml(w.text)+'</div>':'')+((w.hi!=null&&w.lo!=null)?'<div class="whl">H:'+escapeHtml(w.hi)+'° L:'+escapeHtml(w.lo)+'°</div>':'')+'</div>';
+  }
+
+  // ---- Fact Cards: one fact at a time, rotating. Style (display.factStyle), background (display.factBg: glass,
+  // none or holiday), rotation (display.factRotateSec) and which kinds of facts (display.factGroups) are the
+  // widget's own settings. ?factstyle= / ?factbg= override for testing. ----
+  var FACTS={list:[],i:0,timer:0,style:'mix',bg:'glass',sec:12,groups:['tops','plays','streaks','when','discover']};
+  var FACTSTYLE_FROM_URL=(function(){ var s=_qp.get('factstyle'); return ['mix','big','spot','sentence','caption'].indexOf(s)>=0?s:''; })();
+  var FACTBG_FROM_URL=(function(){ var s=_qp.get('factbg'); return ['glass','none','holiday'].indexOf(s)>=0?s:''; })();
+  var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function nfmt(n){ return Math.round(n).toLocaleString(); }
+  function pct(x){ return Math.round(x*100)+'%'; }
+  function fBars(vals, on, labels, each){
+    var max=Math.max.apply(null,vals.concat([1])), s='<div class="fviz"><div class="fbars">';
+    vals.forEach(function(v,i){ s+='<i'+(i===on?' class="on"':'')+' style="height:'+Math.max(4,Math.round(v/max*100))+'%"></i>'; });
+    s+='</div>';
+    if(labels) s+='<div class="flab'+(each?' each':'')+'">'+labels.map(function(l,i){ return '<span'+(each&&i===on?' class="on"':'')+'>'+l+'</span>'; }).join('')+'</div>';
+    return s+'</div>';
+  }
+  function dayName(dayNum){ return DOW[new Date(dayNum*864e5).getUTCDay()]; }
+  function dayDate(dayNum){ var d=new Date(dayNum*864e5); return MON3[d.getUTCMonth()]+' '+d.getUTCDate(); }
+  function buildFacts(s){
+    var f=s.facts||{}, T=s.totals||{}, act=s.activity||{}, G={tops:[],plays:[],streaks:[],when:[],discover:[]};
+    var a, x;
+    function cover(thumb,name){ return {thumb:thumb||'',name:name||''}; }
+    // Tops
+    if((a=f.topAlbumWeek)) G.tops.push({k:'Top album this week',num:a.count,unit:'plays of '+esc(a.album),ctx:'by <b>'+esc(a.artist)+'</b>',
+      cover:cover(a.thumb,a.album),title:a.album,sub:a.artist,hit:a.count+' plays this week',
+      sen:'This week you kept coming back to <i>'+esc(a.album)+'</i>.',cap:'<b>'+esc(a.album)+'</b> · '+a.count+' plays this week',pref:'spot'});
+    if((a=f.topArtistMonth)) G.tops.push({k:'Artist of the month',num:a.count,unit:'plays of '+esc(a.name),ctx:'your most played artist in <b>'+MON3[f.month]+'</b>',
+      cover:cover(a.thumb,a.name),title:a.name,sub:'Most played in '+MON3[f.month],hit:a.count+' plays this month',
+      sen:'<i>'+esc(a.name)+'</i> owns '+MON3[f.month]+' so far: '+a.count+' plays.',cap:'<b>'+esc(a.name)+'</b> · artist of the month',pref:'spot'});
+    if((a=(s.topArtists||[])[0])) G.tops.push({k:'All-time #1 artist',num:nfmt(a.count),unit:'plays of '+esc(a.name),ctx:'more than anyone else, ever',
+      cover:cover(a.thumb,a.name),title:a.name,sub:'Your #1 artist of all time',hit:nfmt(a.count)+' plays',
+      sen:'Nobody comes close to <i>'+esc(a.name)+'</i>: '+nfmt(a.count)+' plays.',cap:'<b>'+esc(a.name)+'</b> · #1 artist, all time',pref:'spot'});
+    if((a=(s.topTracks||[])[0])) G.tops.push({k:'Most played song',num:nfmt(a.count),unit:'plays of '+esc(a.title),ctx:'by <b>'+esc(a.artist)+'</b>',
+      cover:cover(a.thumb,a.title),title:a.title,sub:a.artist,hit:nfmt(a.count)+' plays, all time',
+      sen:'Your most played song is <i>'+esc(a.title)+'</i>.',cap:'<b>'+esc(a.title)+'</b> · most played song',pref:'spot'});
+    if((a=(s.topAlbums||[])[0])) G.tops.push({k:'Most played album',num:nfmt(a.count),unit:'plays of '+esc(a.album),ctx:'by <b>'+esc(a.artist)+'</b>',
+      cover:cover(a.thumb,a.album),title:a.album,sub:a.artist,hit:nfmt(a.count)+' plays, all time',
+      sen:'The album you play most is <i>'+esc(a.album)+'</i>.',cap:'<b>'+esc(a.album)+'</b> · most played album',pref:'caption'});
+    // Plays
+    if((a=f.thisYear)&&a.plays){
+      var ctx='', ly=a.lastYearToDate;
+      if(ly) { var ch=(a.plays-ly)/ly; ctx='<b>'+(ch>=0?'+':'')+pct(ch)+'</b> on this time last year'; }
+      G.plays.push({k:'This year',num:nfmt(a.plays),unit:'plays in '+f.year,ctx:ctx,viz:fBars(a.months.slice(0,f.month+1).concat(new Array(11-f.month).fill(0)),f.month,'JFMAMJJASOND'.split(''),true),
+        sen:'You\'ve played <i>'+nfmt(a.plays)+' songs</i> so far in '+f.year+'.',cap:'<b>'+nfmt(a.plays)+'</b> plays in '+f.year,pref:'big',icon:'cal'});
+    }
+    if(T.plays) G.plays.push({k:'All-time plays',num:nfmt(T.plays),unit:'songs played',ctx:T.artists?'across <b>'+nfmt(T.artists)+'</b> artists':'',
+      sen:'<i>'+nfmt(T.plays)+'</i> songs played, and counting.',cap:'<b>'+nfmt(T.plays)+'</b> songs played, all time',pref:'big',icon:'note'});
+    if(T.hours>=24){ var dd=T.hours/24; G.plays.push({k:'Time listening',num:nfmt(T.hours),unit:'hours of music',ctx:'That\'s <b>'+(dd>=10?nfmt(dd):dd.toFixed(1))+' days</b> nonstop.',
+      sen:'That\'s <i>'+(dd>=10?nfmt(dd):dd.toFixed(1))+' days</i> of music, nonstop.',cap:'<b>'+nfmt(T.hours)+'</b> hours of music',pref:'sentence',icon:'clock'}); }
+    if(act.daily&&act.daily.length===30){ var sum=act.daily.reduce(function(p,c){return p+c;},0), mx=Math.max.apply(null,act.daily);
+      if(sum) G.plays.push({k:'Last 30 days',num:nfmt(sum),unit:'plays',ctx:'busiest day <b>'+mx+'</b> plays',viz:fBars(act.daily,29),
+        sen:'<i>'+nfmt(sum)+' plays</i> in the last 30 days.',cap:'<b>'+nfmt(sum)+'</b> plays in 30 days',pref:'big',icon:'note'}); }
+    if((a=f.week)&&a.prev>=10){ var wc=(a.plays-a.prev)/a.prev;
+      if(Math.abs(wc)>=0.15) G.plays.push({k:'This week',num:(wc>0?'+':'−')+pct(Math.abs(wc)),unit:(wc>0?'more':'less')+' than last week',ctx:'<b>'+nfmt(a.plays)+'</b> plays vs <b>'+nfmt(a.prev)+'</b>',
+        sen:'You\'re listening <i>'+pct(Math.abs(wc))+' '+(wc>0?'more':'less')+'</i> than last week.',cap:'<b>'+(wc>0?'+':'−')+pct(Math.abs(wc))+'</b> vs last week',pref:'big',icon:'trend'}); }
+    // Streaks
+    if((a=f.streak)){ var sq='<div class="fviz"><div class="fsq">'+a.recent.map(function(v,i){ var dn=f.today-13+i; return '<i class="'+(!v?'off':(dn>=a.since?'on':''))+'"></i>'; }).join('')+'</div></div>';
+      G.streaks.push({k:'Listening streak',num:a.days,unit:'days in a row',ctx:'every day since <b>'+dayDate(a.since)+'</b>',viz:sq,
+        sen:'You\'ve played music <i>'+a.days+' days</i> in a row.',cap:'<b>'+a.days+'</b>-day listening streak',pref:'big',icon:'fire'}); }
+    if(T.plays){ var ms=[500,1000,2500,5000,10000,15000,20000,25000,30000,40000,50000,75000,100000,150000,200000,250000,500000], nx=0;
+      for(var i=0;i<ms.length;i++) if(ms[i]>T.plays){ nx=ms[i]; break; }
+      if(nx&&nx-T.plays<=nx*0.2) G.streaks.push({k:'Next milestone',num:nfmt(nx-T.plays),unit:'plays to '+nfmt(nx),ctx:'<b>'+nfmt(T.plays)+'</b> so far',viz:'<div class="fviz"><div class="fprog"><i style="width:'+Math.round(T.plays/nx*100)+'%"></i></div></div>',
+        sen:'Only <i>'+nfmt(nx-T.plays)+' plays</i> to go until '+nfmt(nx)+'.',cap:'<b>'+nfmt(nx-T.plays)+'</b> plays to '+nfmt(nx),pref:'big',icon:'flag'}); }
+    if((a=f.repeat)) G.streaks.push({k:'On repeat',num:a.count,unit:'plays in one day',ctx:'<b>'+esc(a.title)+'</b> on '+dayName(a.day),
+      cover:cover(a.thumb,a.title),title:a.title,sub:a.artist,hit:a.count+' plays on '+dayName(a.day),
+      sen:'<i>'+esc(a.title)+'</i> got '+a.count+' plays on '+dayName(a.day)+'.',cap:'<b>'+esc(a.title)+'</b> · '+a.count+'× on '+dayName(a.day),pref:'sentence'});
+    // When
+    if(act.heat&&act.heat.length===168){
+      var off=Math.round((f.tzOffsetMin!=null?f.tzOffsetMin:-new Date().getTimezoneOffset())/60), L=new Array(168).fill(0), tot=0;
+      for(i=0;i<168;i++){ L[(((i+off)%168)+168)%168]=act.heat[i]; tot+=act.heat[i]; }
+      if(tot>=50){
+        var wd=[1,2,3,4,5,6,0].map(function(d){ var t=0; for(var h2=0;h2<24;h2++) t+=L[d*24+h2]; return t; });
+        var hr=new Array(24).fill(0); for(i=0;i<168;i++) hr[i%24]+=L[i];
+        var pk=wd.indexOf(Math.max.apply(null,wd)), pd=[1,2,3,4,5,6,0][pk];
+        var parts=[['mornings',5,12],['afternoons',12,17],['evenings',17,22],['late nights',22,29]], best='', bv=-1;
+        parts.forEach(function(p){ var t=0; for(var h3=p[1];h3<p[2];h3++) t+=L[pd*24+(h3%24)]; if(t>bv){ bv=t; best=p[0]; } });
+        G.when.push({k:'When you listen',num:DOW[pd].slice(0,3),unit:'is your biggest day',ctx:'mostly <b>'+best+'</b>',viz:fBars(wd,pk,['M','T','W','T','F','S','S'],true),
+          sen:'You listen most on <i>'+DOW[pd]+' '+best+'</i>.',cap:'Most plays on <b>'+DOW[pd]+' '+best+'</b>',pref:'sentence',icon:'cal'});
+        var night=0, morn=0; for(i=0;i<24;i++){ if(i>=22||i<4) night+=hr[i]; if(i>=5&&i<9) morn+=hr[i]; }
+        var ph=hr.indexOf(Math.max.apply(null,hr)), hl=function(h){ return (h%12||12)+(h<12?' am':' pm'); };
+        if(night/tot>=0.15) G.when.push({k:'Night owl',num:pct(night/tot),unit:'of plays after 10 pm',ctx:'busiest hour <b>'+hl(ph)+'</b>',viz:fBars(hr,ph,['12a','6a','12p','6p','']),
+          sen:'<i>'+pct(night/tot)+'</i> of your music plays after 10 pm.',cap:'<b>'+pct(night/tot)+'</b> of plays after 10 pm',pref:'big',icon:'moon'});
+        else if(morn/tot>=0.18) G.when.push({k:'Early bird',num:pct(morn/tot),unit:'of plays before 9 am',ctx:'busiest hour <b>'+hl(ph)+'</b>',viz:fBars(hr,ph,['12a','6a','12p','6p','']),
+          sen:'<i>'+pct(morn/tot)+'</i> of your music plays before 9 am.',cap:'<b>'+pct(morn/tot)+'</b> of plays before 9 am',pref:'big',icon:'sun'});
+        else G.when.push({k:'Peak hour',num:hl(ph),unit:'is when you play most',ctx:'<b>'+pct(hr[ph]/tot)+'</b> of all plays',viz:fBars(hr,ph,['12a','6a','12p','6p','']),
+          sen:'Your music peaks around <i>'+hl(ph)+'</i>.',cap:'Peak hour <b>'+hl(ph)+'</b>',pref:'big',icon:'clock'});
+      }
+    }
+    // Discover
+    if((a=f.newArtists)) G.discover.push({k:'New this month',num:a.count,unit:'new artist'+(a.count===1?'':'s')+' in '+MON3[f.month],ctx:a.top?'led by <b>'+esc(a.top)+'</b>':'',
+      sen:'You found <i>'+a.count+' new artist'+(a.count===1?'':'s')+'</i> this month'+(a.top?', led by '+esc(a.top):'')+'.',cap:'<b>'+a.count+'</b> new artists this month',pref:'sentence',icon:'spark'});
+    if(T.top10Share) G.discover.push({k:'Your top 10',num:pct(T.top10Share),unit:'of plays are your top 10 artists',ctx:'<b>'+pct(1-T.top10Share)+'</b> are everyone else',viz:'<div class="fviz"><div class="fprog"><i style="width:'+pct(T.top10Share)+'"></i></div></div>',
+      sen:'Your top 10 artists make up <i>'+pct(T.top10Share)+'</i> of everything you play.',cap:'Top 10 artists = <b>'+pct(T.top10Share)+'</b> of plays',pref:'big',icon:'pie'});
+    if(T.artists) G.discover.push({k:'Artist variety',num:nfmt(T.artists),unit:'different artists',ctx:'in your listening history',
+      sen:'You\'ve played <i>'+nfmt(T.artists)+' different artists</i>.',cap:'<b>'+nfmt(T.artists)+'</b> different artists',pref:'caption',icon:'note'});
+    // One from each kind in turn, so the same kind of fact never shows twice running.
+    var lists=FACTS.groups.map(function(g){ return G[g]||[]; }), out=[], more=true;
+    for(i=0;more;i++){ more=false; lists.forEach(function(l){ if(i<l.length){ out.push(l[i]); more=true; } }); }
+    return out;
+  }
+  var FIC={
+    note:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    fire:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.5 3 2.5 3-1-3 0-6 0-8z"/>',
+    flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    pie:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>'
+  };
+  var FBOW='<svg class="fbow" viewBox="0 0 140 100" aria-hidden="true"><path d="M70 52 C48 20 14 14 12 34 C10 52 42 58 70 52Z" fill="#c62b33"/><path d="M70 52 C92 20 126 14 128 34 C130 52 98 58 70 52Z" fill="#c62b33"/>'+
+    '<path d="M70 52 C52 30 26 26 24 36 C24 46 46 52 70 52Z" fill="#8f1d24" opacity="0.55"/><path d="M70 52 C88 30 114 26 116 36 C116 46 94 52 70 52Z" fill="#8f1d24" opacity="0.55"/>'+
+    '<path d="M64 54 L48 94 L58 88 L64 96 L68 56Z" fill="#b3242c"/><path d="M76 54 L92 94 L82 88 L76 96 L72 56Z" fill="#b3242c"/><ellipse cx="70" cy="52" rx="11" ry="9" fill="#e04048"/><ellipse cx="67" cy="49" rx="4" ry="2.6" fill="#fff" opacity="0.3"/></svg>';
+  function fCover(c){
+    var st=' style="background-image:'+(c.thumb?'url(\''+artUrl(c.thumb,'small')+'\')':artGradientCss(c.name,''))+'"';
+    return '<div class="fcov"'+st+'>'+(c.thumb?'':esc(monoInitials(c.name)))+'</div>';
+  }
+  function renderFact(f){
+    var st=FACTS.style;
+    if(st==='mix') st=f.pref||'big';
+    if(st==='spot'&&!f.cover) st=f.sen?'sentence':'big';
+    if(st==='sentence'&&!f.sen) st='big';
+    if(st==='caption'&&!f.cap) st='big';
+    var h='';
+    if(st==='big') h='<div class="fk">'+f.k+'</div><div class="fnum">'+f.num+'</div><div class="funit">'+f.unit+'</div>'+(f.ctx?'<div class="fctx">'+f.ctx+'</div>':'')+(f.viz||'');
+    else if(st==='spot') h='<div class="fk">'+f.k+'</div><div class="fart"><div class="fdisc"></div>'+fCover(f.cover)+'</div><div class="ftitle">'+esc(f.title)+'</div>'+(f.sub?'<div class="fsub">'+esc(f.sub)+'</div>':'')+'<div class="fhit">'+esc(f.hit)+'</div>';
+    else if(st==='sentence') h='<div class="fk">'+f.k+'</div><div class="fsen">'+f.sen+'</div>'+(f.viz||'');
+    else h=(f.cover?fCover(f.cover):'<div class="fic"><svg viewBox="0 0 24 24">'+(FIC[f.icon]||FIC.note)+'</svg></div>')+'<div><div class="fk">'+f.k+'</div><div class="fcap">'+f.cap+'</div></div>';
+    return {cls:'fcard fc-'+st, html:h+(FACTS.bg==='holiday'?FBOW:'')};
+  }
+  function factShow(fade){
+    var box=$('afacts'), card=box&&box.firstElementChild; if(!card) return;
+    if(!FACTS.list.length){ card.className='fcard fc-big'; card.innerHTML=''; box.style.visibility='hidden'; return; }
+    box.style.visibility='';
+    var f=FACTS.list[FACTS.i%FACTS.list.length], r=renderFact(f);
+    function put(){ card.className=r.cls; card.innerHTML=r.html; }
+    if(fade&&!LIGHT){ card.classList.add('out'); setTimeout(put,560); } else put();
+  }
+  function factsOn(){ return AM.slots.indexOf('facts')>=0; }
+  // For testing: step through every fact (window.NPFacts.show(i)).
+  window.NPFacts={count:function(){ return FACTS.list.length; }, show:function(i){ FACTS.i=i; factShow(false); }};
+  function factsRestart(){
+    if(FACTS.timer){ clearInterval(FACTS.timer); FACTS.timer=0; }
+    var box=$('afacts'); if(box){ box.classList.toggle('fglass',FACTS.bg==='glass'); box.classList.toggle('fholiday',FACTS.bg==='holiday'); }
+    if(!factsOn()) return;
+    factShow(false);
+    FACTS.timer=setInterval(function(){
+      if(el.ambient.classList.contains('hidden-hard')||FACTS.list.length<2) return;
+      FACTS.i=(FACTS.i+1)%FACTS.list.length; factShow(true);
+    }, FACTS.sec*1000);
+  }
+  function applyFactSettings(d){
+    var st=FACTSTYLE_FROM_URL||(['mix','big','spot','sentence','caption'].indexOf(d.factStyle)>=0?d.factStyle:'mix');
+    var bg=FACTBG_FROM_URL||(['glass','none','holiday'].indexOf(d.factBg)>=0?d.factBg:'glass');
+    var sec=[8,12,20,30,60].indexOf(+d.factRotateSec)>=0?+d.factRotateSec:12;
+    var gr=Array.isArray(d.factGroups)?d.factGroups.slice():['tops','plays','streaks','when','discover'];
+    var changed=st!==FACTS.style||bg!==FACTS.bg||sec!==FACTS.sec||gr.join()!==FACTS.groups.join();
+    FACTS.style=st; FACTS.bg=bg; FACTS.sec=sec;
+    if(gr.join()!==FACTS.groups.join()){ FACTS.groups=gr; if(FACTS.stats){ FACTS.list=buildFacts(FACTS.stats); FACTS.i=0; } }
+    if(changed) factsRestart();
+  }
+  function factsFromStats(s){
+    FACTS.stats=s; var cur=FACTS.list[FACTS.i%Math.max(1,FACTS.list.length)];
+    FACTS.list=buildFacts(s);
+    if(cur){ var j=-1; FACTS.list.forEach(function(x,i){ if(j<0&&x.k===cur.k) j=i; }); FACTS.i=j>=0?j:0; }
+    var card=$('afacts').firstElementChild;
+    if(factsOn()&&card&&(!card.innerHTML||!FACTS.list.length)) factShow(false);
+  }
+
   // ---- screen switches ----
   function showStage(){el.ambient.classList.add('hidden-hard');el.stage.classList.remove('hidden-hard');applyBg();}
-  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();}
+  function showAmbient(){var was=el.ambient.classList.contains('hidden-hard');if(was&&BG_MIX)BG_MIX.am.shown=String(Date.now());el.stage.classList.add('hidden-hard');el.ambient.classList.remove('hidden-hard');applyBg();if(was&&(MOSAIC_BASE.length||MOSAIC_POOLS.top))reshuffleMosaic();if(was)amSize();}
   function setStatus(text){ var t=el.pausetag; if(text){ t.textContent=text; t.classList.add('show'); } else { t.classList.remove('show'); } }
   function showPauseTag(on){ setStatus(on?'Paused':''); }
 
@@ -3430,6 +3769,7 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     applyViews(d.npView, d.ambientView);
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; applyFactSettings(d); applyAmLayout(d.amLayout, d.amSlots, d.ambientView);
     LYR.want=LYRICS_ON&&(LYR_FROM_URL||d.npLyrics)==='lines'; if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
@@ -3618,7 +3958,7 @@
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
-      {k:'ambientView',label:'View',opts:[['both','Clock + Stats'],['clock','Clock Only'],['stats','Stats Only'],['none','None']]},
+      {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center']]},
       {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]

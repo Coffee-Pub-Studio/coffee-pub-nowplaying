@@ -29,7 +29,7 @@
     var h = '<h2><span class="grp">Idle Mode</span>Events</h2>';
     // Look
     h += '<div class="card"><label class="chk"><input type="checkbox" data-k="enabled"' + (s.enabled ? ' checked' : '') + '> <b>Show calendar events on this profile\'s displays</b></label>' +
-      '<div class="dim" style="margin-top:6px">The Events widget goes wherever Idle Mode &gt; Layout puts it. How it looks is set here.</div>' +
+      '<div class="dim" style="margin-top:6px">Put Events in a slot under Idle Mode &gt; Layout. How it looks is set here; the slot only gives it a place.</div>' +
       '<div class="row" style="margin-top:14px">' +
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
