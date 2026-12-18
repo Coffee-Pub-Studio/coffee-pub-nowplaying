@@ -154,6 +154,18 @@
     text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none;
     font-family: "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", "Kalam", cursive; font-size: calc(var(--art) * 0.052); color: #2a2c3e; transform: rotate(-1deg);
   }
+  /* Holiday: the cover set in an evergreen garland with berries, gold baubles, warm lights and a red bow on top.
+     The garland is one SVG (holidayFrame()) in #affront, drawn a little past the edges so it looks full. */
+  html.np-std.af-holiday #art-wrap { padding: calc(var(--art) * 0.1); overflow: visible; border-radius: 2vmin;
+    background: radial-gradient(circle at 50% 40%, #1d4a31, #0f2b1c); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(255,190,110,0.14); }
+  html.np-std.af-holiday #art, html.np-std.af-holiday #artph { border-radius: 0.5vmin; box-shadow: 0 0 0 0.35vmin #c9a24a, 0 0.8vmin 2vmin rgba(0,0,0,0.55); }
+  html.np-std.af-holiday #artph { inset: calc(var(--art) * 0.1); overflow: hidden; }
+  html.np-std.af-holiday #art-wrap::after { display: none; }
+  html.np-std.af-holiday #affront { display: block; inset: calc(var(--art) * -0.035); z-index: 2; }
+  #affront svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  html.af-holiday #affront .hl { animation: hltw 2.8s ease-in-out infinite alternate; }
+  .lite #affront .hl { animation: none; }
+  @keyframes hltw { from { opacity: 0.35; } to { opacity: 1; } }
   html.np-std.af-polaroid #art-wrap::after { border-radius: 0.4vmin; box-shadow: none; background: linear-gradient(150deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%); }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
@@ -787,7 +799,7 @@
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
   var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass')?s:''; })();
-  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','shadow','polaroid'].indexOf(s)>=0)?s:''; })();
+  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','shadow','polaroid','holiday'].indexOf(s)>=0)?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -1633,6 +1645,50 @@
     }
     NP_LASTKEY=k; clearTimeout(NP_FADE); wrap.style.opacity='1';
     applyArtNow(d);
+  }
+  // Holiday album-art frame: a square evergreen garland (needle sprigs along the edge band), red berry clusters, gold
+  // baubles, twinkling warm lights and a red bow at the top. Built once into #affront (viewBox 0..100, the frame's
+  // band is about 0..13 from each edge since #affront sits 3.5% outside the cover box).
+  var HOLIDAY_FRAME_BUILT=false;
+  function holidayFrame(){
+    if(HOLIDAY_FRAME_BUILT) return; var host=$("affront"); if(!host) return; HOLIDAY_FRAME_BUILT=true;
+    var seed=11, R=function(){ seed=(seed*16807)%2147483647; return seed/2147483647; }, f=function(n){ return Math.round(n*100)/100; };
+    var greens=['#1f5a34','#2a6e3f','#18492b','#357d48','#24603a'], o=[], lights=[], top=[], i, k;
+    // A point on the band's centre line (a rounded square inset ~6.5), t in 0..1 around it.
+    function onBand(t){ var s=t*4, side=Math.floor(s)%4, u=s-Math.floor(s), a=6.5, b=93.5, L=b-a;
+      return side===0?[a+u*L,a]:side===1?[b,a+u*L]:side===2?[b-u*L,b]:[a,b-u*L]; }
+    for(k=0;k<3;k++){   // three passes of sprigs, darker underneath
+      for(i=0;i<170;i++){
+        var p=onBand((i+R())/170), cx=p[0]+(R()-0.5)*4.5, cy=p[1]+(R()-0.5)*4.5, ang=R()*6.283, len=2.6+R()*2.4, col=greens[(R()*greens.length)|0];
+        var g='<g transform="translate('+f(cx)+' '+f(cy)+') rotate('+f(ang*57.3)+')" stroke="'+col+'" stroke-linecap="round" opacity="'+(0.75+k*0.1)+'">';
+        g+='<line x1="0" y1="0" x2="'+f(len)+'" y2="0" stroke-width="0.35"/>';
+        for(var n=0;n<6;n++){ var x=f(len*(n+0.5)/6); g+='<line x1="'+x+'" y1="0" x2="'+f(x+0.7)+'" y2="'+f(0.9+R()*0.4)+'" stroke-width="0.28"/><line x1="'+x+'" y1="0" x2="'+f(x+0.7)+'" y2="'+f(-0.9-R()*0.4)+'" stroke-width="0.28"/>'; }
+        o.push(g+'</g>');
+      }
+    }
+    // Pine cones, berry clusters and gold baubles, spaced around the band.
+    for(i=0;i<28;i++){
+      var q=onBand((i+0.3+R()*0.4)/28), bx=q[0]+(R()-0.5)*3, by=q[1]+(R()-0.5)*3, kind=i%4;
+      if(kind===0||kind===2){ for(k=0;k<3;k++) top.push('<circle cx="'+f(bx+(k-1)*0.9+(R()-0.5)*0.4)+'" cy="'+f(by+(k%2)*0.8)+'" r="0.75" fill="url(#hlberry)"/>'); }
+      else if(kind===1){ top.push('<circle cx="'+f(bx)+'" cy="'+f(by)+'" r="1.5" fill="url(#hlgold)"/><rect x="'+f(bx-0.35)+'" y="'+f(by-1.9)+'" width="0.7" height="0.6" fill="#9b8350"/>'); }
+      else { top.push('<ellipse cx="'+f(bx)+'" cy="'+f(by)+'" rx="0.9" ry="1.5" fill="#6b4423" transform="rotate('+f(R()*180)+' '+f(bx)+' '+f(by)+')"/>'); }
+    }
+    for(i=0;i<36;i++){ var l=onBand((i+R())/36), lc=['#ffd27a','#ffe9b0','#ffb35c','#ff8f6b'][i%4];
+      lights.push('<circle class="hl" style="animation-delay:-'+f(R()*3)+'s" cx="'+f(l[0]+(R()-0.5)*4)+'" cy="'+f(l[1]+(R()-0.5)*4)+'" r="0.55" fill="'+lc+'" filter="url(#hlglow)"/>'); }
+    // Red bow, top centre.
+    var bow='<g transform="translate(50 6.2)">'+
+      '<path d="M-1.2 1 L-6.5 10 L-4.2 9.4 L-3.4 11.6 L0 2 Z" fill="url(#hlred)"/><path d="M1.2 1 L6.5 10 L4.2 9.4 L3.4 11.6 L0 2 Z" fill="url(#hlred)"/>'+
+      '<path d="M0 0 C -3 -4.5 -9.5 -4 -8.6 0.2 C -8 3.2 -3 2.4 0 0 Z" fill="url(#hlred)" stroke="#7a0f17" stroke-width="0.25"/>'+
+      '<path d="M0 0 C 3 -4.5 9.5 -4 8.6 0.2 C 8 3.2 3 2.4 0 0 Z" fill="url(#hlred)" stroke="#7a0f17" stroke-width="0.25"/>'+
+      '<ellipse cx="0" cy="0.2" rx="1.6" ry="1.4" fill="#b3121f" stroke="#7a0f17" stroke-width="0.25"/>'+
+      '<path d="M-6.8 -1.6 C -5 -2.6 -3 -2 -1.6 -0.6" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.35" stroke-linecap="round"/></g>';
+    host.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+      '<radialGradient id="hlberry" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff6a6a"/><stop offset="0.5" stop-color="#c8141f"/><stop offset="1" stop-color="#6e070d"/></radialGradient>'+
+      '<radialGradient id="hlgold" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff2c0"/><stop offset="0.45" stop-color="#d9a93e"/><stop offset="1" stop-color="#7d5714"/></radialGradient>'+
+      '<linearGradient id="hlred" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2303c"/><stop offset="1" stop-color="#8e0c16"/></linearGradient>'+
+      '<filter id="hlglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="0.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+      '<filter id="hlshade" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0.5" stdDeviation="0.6" flood-color="#000" flood-opacity="0.55"/></filter></defs>'+
+      '<g filter="url(#hlshade)">'+o.join('')+top.join('')+'</g>'+lights.join('')+'<g filter="url(#hlshade)">'+bow+'</g></svg>';
   }
   // Average colour of the cover (8x8 downsample) -> --artglow, used for the plain-art style's soft halo.
   function sampleArtGlow(){
@@ -3363,7 +3419,8 @@
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
     document.documentElement.classList.toggle('info-glass',(INFOPANEL_FROM_URL||d.npInfoPanel)==='glass');
-    ['glass','wood','shadow','polaroid'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
+    ['glass','wood','shadow','polaroid','holiday'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
+    if(AF==='holiday') holidayFrame();
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
@@ -3555,7 +3612,7 @@
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']]},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid']]},
+      {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']]},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
