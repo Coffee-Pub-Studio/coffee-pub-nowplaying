@@ -1275,12 +1275,31 @@ async function findLyrics(t) {
   if (!r && (p === 'lrclib' || p === 'plex-lrclib')) r = await lrclibLookup(t);
   return r || { status: 'none', lines: [], source: '' };
 }
-function lyricsAllowed(req, cu) {
-  const s = getSession(req); if (s && (s.role === 'admin' || s.user === cu.id)) return true;
-  if (pairedDevice(cu, req)) return true;
-  const tok = deviceToken(req); if (!tok) return false;
-  const d = displays.get(sha256(tok).slice(0, 12));
-  return !!(d && (d.name || d.assigned != null));
+function lyricsAllowed(req, cu) { return viewableIds(req).includes(cu.id); }
+
+// ---- Who may see a profile on a display -----------------------------------------
+// Profiles are private from each other. The admin sees every profile; a profile signed in sees only itself; a display
+// (by its device token) sees the profile Settings > Displays gave it and any profile it is paired with for remote
+// control. Anyone else gets { state: 'locked' } and a "not set up" screen.
+function viewableIds(req) {
+  const s = getSession(req);
+  if (s && s.role === 'admin') return config.users.map((x) => x.id);
+  const ok = new Set();
+  if (s && s.role === 'user') ok.add(s.user);
+  const tok = deviceToken(req);
+  if (tok) {
+    const h = sha256(tok), d = displays.get(h.slice(0, 12));
+    if (d && d.assigned) ok.add(d.assigned);
+    for (const cu of config.users) if ((cu.devices || []).some((x) => safeEq(x.hash, h))) ok.add(cu.id);
+  }
+  return config.users.map((x) => x.id).filter((id) => ok.has(id) && runtime.has(id));
+}
+// The profile a display request shows: the one it asked for if allowed, else the default if allowed, else its first.
+function pickViewId(req, reqId) {
+  const ids = viewableIds(req);
+  if (reqId && ids.includes(reqId)) return reqId;
+  if (config.defaultUserId && ids.includes(config.defaultUserId)) return config.defaultUserId;
+  return ids[0] || null;
 }
 
 // ---- Displays (DATA_DIR/displays.json) -----------------------------------------
@@ -1398,6 +1417,17 @@ function validTz(z) { if (typeof z !== 'string' || !/^[A-Za-z][\w+-]*(\/[\w+-]+)
 // weather location.
 function displayTz(d) { const u = d.user && cfgUser(d.user); if (u && u.tz) return u.tz; const r = d.user && runtime.get(d.user); return (r && r.weather && r.weather.tz) || ''; }
 // Time zones used to be set per display. Move each onto its profile (if the profile has none yet) and drop it.
+// Profiles became private from each other (a display only shows a profile it was given). So screens already in use
+// keep working, each known display that has no profile set yet is given the one it was showing, once. The marker
+// file stops it running again, so a display later cleared in Settings stays cleared.
+function migrateDisplayAccess() {
+  const f = DATA_DIR ? path.join(DATA_DIR, 'display-access.v1') : '';
+  if (!f || fs.existsSync(f)) return;
+  let n = 0;
+  for (const d of displays.values()) if (!d.assigned && d.user && cfgUser(d.user)) { d.assigned = d.user; n++; }
+  if (n) { displaysDirty = true; saveDisplays(); console.log(`[nowplaying] privacy: ${n} existing display(s) given the profile they were showing`); }
+  try { fs.writeFileSync(f, new Date().toISOString() + '\n'); } catch (e) { /* runs again next start */ }
+}
 function migrateDisplayTz() {
   let cfg = false;
   for (const d of displays.values()) {
@@ -1751,12 +1781,14 @@ function servePage(res, file) {
   } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
 }
 // What the display page needs and nothing more: no Plex usernames, account ids or home location.
-function displayConfig() {
+// Only the profiles this display may show (see viewableIds).
+function displayConfig(ids) {
   return {
-    users: config.users.map((u) => ({ id: u.id, label: u.label, tz: u.tz || '', display: u.display || defaultDisplay(),
+    users: config.users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, label: u.label, tz: u.tz || '', display: u.display || defaultDisplay(),
       players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.name })) })),
-    defaultUserId: config.defaultUserId,
+    defaultUserId: ids.includes(config.defaultUserId) ? config.defaultUserId : (ids[0] || null),
     display: config.display,
+    locked: !ids.length,
     lyrics: { on: lyricsCfg().provider !== 'off' },
   };
 }
@@ -2182,8 +2214,8 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/control' && req.method === 'POST') {
     const b = await readJson(req, res); if (!b) return;
-    const id = pickUserId(String(b.user || '')), cu = id && cfgUser(id), r = id && runtime.get(id);
-    if (!cu || !r) return json(res, { ok: false, error: 'Unknown display' }, 404);
+    const id = pickViewId(req, String(b.user || '')), cu = id && cfgUser(id), r = id && runtime.get(id);
+    if (!cu || !r) return json(res, { ok: false, error: 'Remote control is not set up for this display' }, 403);
     const s = getSession(req), dev = pairedDevice(cu, req);
     const allowed = (s && (s.role === 'admin' || s.user === cu.id)) || !!dev;
     if (dev) dev.lastUsed = Date.now();
@@ -2403,8 +2435,8 @@ const server = http.createServer(async (req, res) => {
   }
   // Timed lyrics for what a display is showing: ?user= and ?player= as for /api/nowplaying.
   if (p === '/api/lyrics') {
-    const id = pickUserId(u.searchParams.get('user')), cu = id && cfgUser(id), r = id && runtime.get(id);
-    if (!cu || !r) return json(res, { status: 'none' }, 404);
+    const id = pickViewId(req, u.searchParams.get('user')), cu = id && cfgUser(id), r = id && runtime.get(id);
+    if (!cu || !r) return json(res, { status: 'locked' }, 403);
     if (lyricsCfg().provider === 'off') return json(res, { status: 'off' });
     if (!lyricsAllowed(req, cu)) return json(res, { status: 'locked' }, 403);
     const want = String(u.searchParams.get('player') || '');
@@ -2414,8 +2446,9 @@ const server = http.createServer(async (req, res) => {
     return json(res, { status: st, title: t.title, artist: t.artist, album: t.album, source: e ? e.source : '', lines: e ? e.lines : [] });
   }
   if (p === '/api/nowplaying') {
-    const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id);
-    if (!r) return json(res, { state: 'no-users' });
+    if (!config.users.length) return json(res, { state: 'no-users' });
+    const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id);
+    if (!r) { const disp = seeDisplay(req, ''); return json(res, Object.assign({ state: 'locked', build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {})); }
     // ?player=<id>: a display pinned to one player (picked on the remote) shows only that player.
     const want = String(u.searchParams.get('player') || '');
     let out = r.latest;
@@ -2426,8 +2459,8 @@ const server = http.createServer(async (req, res) => {
     const disp = seeDisplay(req, id);
     return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {}));
   }
-  if (p === '/api/stats') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'no-users' }); }
-  if (p === '/api/weather') { const id = pickUserId(u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }); }
+  if (p === '/api/stats') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'locked' }, r ? 200 : 403); }
+  if (p === '/api/weather') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }, r ? 200 : 403); }
   if (p === '/api/geocode') { if (!getSession(req)) return json(res, { error: 'Sign in first' }, 401); return geocode(res, u); }
   if (p === '/api/accounts') {
     const s0 = getSession(req); if (!s0 || s0.role !== 'admin') return json(res, { error: 'Admin sign-in required' }, 401);
@@ -2441,7 +2474,7 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (e) { return json(res, { error: String(e.message || e) }, 502); }
   }
-  if (p === '/api/config') return json(res, displayConfig());
+  if (p === '/api/config') return json(res, displayConfig(viewableIds(req)));
   if (p === '/art') return serveArt(res, u);
   // Android TV app: short link for the Downloader app / browsers. The APK is published by the
   // "Build Android TV app" workflow to the android-tv GitHub Release.
@@ -2537,6 +2570,7 @@ loadConfig();
 loadStatsCache();
 loadDisplays();
 pruneDisplays();
+migrateDisplayAccess();
 migrateDisplayTz();
 loadAgents();
 loadSpotify();
