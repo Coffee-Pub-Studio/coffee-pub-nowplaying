@@ -1,0 +1,175 @@
+/* public/widgets/events-settings.js: settings for the Events widget (Idle Mode > Events) and the admin's Google Calendar page.
+ * Kept out of config.html's main script: config.html only adds the two pages' empty sections, their nav links and one
+ * call, NPCalSettings.show(profile, me, setStatus), whenever the picked profile changes.
+ * Everything here saves straight to /api/calendar/* (its own Save button), not through the main Save.
+ */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var ME = { role: 'user' }, PROF = null, ST = function () {}, V = null, preview = null, appInfo = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function getJson(url) { return fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }); }
+  function postJson(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Network error' }; });
+  }
+  function opt(v, label, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+  function ago(ms) { if (!ms) return 'never'; var m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; }
+
+  // ---------------- Idle Mode > Events (per profile) ----------------
+  function eventsPage() {
+    var sec = $('#eventsSec'); if (!sec) return;
+    if (!PROF || !PROF.id) { sec.innerHTML = '<h2><span class="grp">Idle Mode</span>Events</h2><div class="card dim">Save this profile first.</div>'; return; }
+    sec.innerHTML = '<h2><span class="grp">Idle Mode</span>Events</h2><div class="card dim">Loading…</div>';
+    getJson('/api/calendar/settings?user=' + encodeURIComponent(PROF.id)).then(function (v) { if (v && v.ok) { V = v; draw(); } else sec.querySelector('.card').textContent = (v && v.error) || 'Could not load'; })
+      .catch(function () { sec.querySelector('.card').textContent = 'Could not load'; });
+  }
+  function draw() {
+    var sec = $('#eventsSec'), s = V.settings, g = V.google;
+    var h = '<h2><span class="grp">Idle Mode</span>Events</h2>';
+    // Look
+    h += '<div class="card"><label class="chk"><input type="checkbox" data-k="enabled"' + (s.enabled ? ' checked' : '') + '> <b>Show calendar events on this profile\'s displays</b></label>' +
+      '<div class="dim" style="margin-top:6px">The Events widget goes wherever Idle Mode &gt; Layout puts it. How it looks is set here.</div>' +
+      '<div class="row" style="margin-top:14px">' +
+      '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
+      '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
+      '<div class="f" style="flex:0 1 140px"><label class="lbl">Most events</label><select data-k="max">' + [3, 4, 5, 6, 8, 10, 12].map(function (n) { return opt(String(n), String(n), String(s.max)); }).join('') + '</select></div>' +
+      '<div class="f" style="flex:0 1 160px"><label class="lbl">Background</label><select data-k="bg">' + opt('glass', 'Glass', s.bg) + opt('none', 'None', s.bg) + '</select></div>' +
+      '</div><div class="row" style="margin-top:12px;gap:22px">' +
+      '<label class="chk"><input type="checkbox" data-k="dots"' + (s.dots ? ' checked' : '') + '> Calendar colour dots</label>' +
+      '<label class="chk"><input type="checkbox" data-k="clock24"' + (s.clock24 ? ' checked' : '') + '> 24-hour times</label>' +
+      '<label class="chk"><input type="checkbox" data-k="showAllDay"' + (s.showAllDay ? ' checked' : '') + '> All-day events</label>' +
+      '<label class="chk"><input type="checkbox" data-k="hideDeclined"' + (s.hideDeclined ? ' checked' : '') + '> Hide events I declined</label>' +
+      '</div>' +
+      '<div class="sh">Preview</div><div id="evPrev" style="position:relative;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="evPrevBox" style="position:absolute;inset:24px 18%"></div></div>' +
+      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Save to update it.</div></div>';
+    // Privacy
+    h += '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Privacy</div>' +
+      '<div class="dim">Events never show on a public link. They only show on displays given this profile in Admin &gt; Displays, displays paired for remote control, and browsers signed in here. Events marked private in the calendar always show as “Busy”.</div>' +
+      '<div class="row" style="margin-top:12px"><div class="f" style="flex:0 1 340px"><label class="lbl">On this profile\'s displays, show</label><select data-k="privacy">' +
+      opt('full', 'Event titles', s.privacy) + opt('busy', 'Times only (“Busy”)', s.privacy) + opt('off', 'Nothing', s.privacy) + '</select></div></div>';
+    if ((V.displays || []).length) {
+      h += '<div style="margin-top:12px">' + V.displays.map(function (d) {
+        return '<div class="gperson"><span class="nm">' + esc(d.name) + '</span><span class="dim st">' + (d.assigned ? 'Given this profile' : 'Showing this profile, not assigned: events stay hidden here until it is') + '</span>' +
+          '<select data-disp="' + esc(d.id) + '">' + opt('', 'Same as above', d.privacy) + opt('full', 'Event titles', d.privacy) + opt('busy', 'Busy only', d.privacy) + opt('off', 'Nothing', d.privacy) + '</select></div>';
+      }).join('') + '</div>';
+    }
+    h += '</div>';
+    // Calendars
+    h += '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Google Calendar</div>';
+    if (!g.ready) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in once under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first. Or use an iCal address below.' : 'The admin needs to set up Google sign-in first. You can use an iCal address below meanwhile.') + '</div>';
+    else if (!g.connected) h += '<div class="gperson" style="border-top:0"><span class="dim st">' + esc(g.error || 'Not connected. You sign in to Google once here; the displays never do.') + '</span><button class="btn" type="button" id="evConnect">Connect Google Calendar</button></div>';
+    else {
+      h += '<div class="gperson" style="border-top:0"><span class="st">Connected' + (g.email ? ' as <b>' + esc(g.email) + '</b>' : '') + '</span><button class="btn ghost" type="button" id="evConnect">Reconnect</button><button class="btn danger" type="button" id="evDisconnect">Disconnect</button></div>';
+      if (g.error) h += '<div class="dim" style="color:#e5a54b">' + esc(g.error) + '</div>';
+      h += '<div class="lbl" style="margin-top:10px">Calendars to show</div>' + ((g.calendars || []).length ? (g.calendars || []).map(function (c) {
+        return '<label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" data-cal="' + esc(c.id) + '"' + (c.on ? ' checked' : '') + '> <span style="width:10px;height:10px;border-radius:50%;background:' + esc(c.color) + '"></span> ' + esc(c.summary) + (c.primary ? ' <span class="dim">(main)</span>' : '') + '</label>';
+      }).join('') : '<div class="dim">Press Refresh now to list your calendars.</div>');
+    }
+    h += '<div class="sh">iCal addresses</div><div class="dim">Any calendar app\'s private iCal (.ics) link. In Google Calendar: Settings › your calendar › Integrate calendar › <b>Secret address in iCal format</b>. Google updates these links slowly (sometimes hours), so Connect Google Calendar is fresher. Keep the link secret: anyone with it can read that calendar.</div>' +
+      '<div id="evIcal" style="margin-top:10px">' + (V.ical || []).map(function (c, i) {
+        return '<div class="row" data-ical="' + esc(c.id) + '" style="align-items:flex-end;margin-top:8px"><div class="f" style="flex:0 1 200px"><label class="lbl">Name</label><input type="text" data-f="label" maxlength="60" value="' + esc(c.label) + '"></div>' +
+          '<div class="f" style="flex:0 0 70px"><label class="lbl">Colour</label><input type="color" data-f="color" value="' + esc(c.color || ['#f4b860', '#7cc4a8', '#8fa8f0', '#e58b9b', '#c49cf0', '#6cc7e0'][i % 6]) + '"></div>' +
+          '<div class="f"><label class="lbl">Address</label><input type="text" data-f="url" placeholder="' + esc(c.hint) + ' (saved; paste to replace)"></div>' +
+          '<div style="flex:0 0 auto"><button class="btn danger" type="button" data-rm="1">Remove</button></div>' +
+          (c.error ? '<div class="dim" style="flex-basis:100%;color:#e5a54b">' + esc(c.error) + '</div>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="row" style="align-items:flex-end;margin-top:12px"><div class="f" style="flex:0 1 200px"><label class="lbl">Name (optional)</label><input type="text" id="evNewLabel" maxlength="60"></div>' +
+      '<div class="f"><label class="lbl">New iCal address</label><input type="text" id="evNewUrl" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" spellcheck="false"></div></div>' +
+      '</div>';
+    // Save
+    h += '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" id="evSave">Save events settings</button><button class="btn ghost" type="button" id="evRefresh">Refresh now</button>' +
+      '<span class="dim" id="evMsg">' + (V.lastRefresh ? V.count + ' event(s) in the next 8 days, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '') + '</span></div></div>';
+    sec.innerHTML = h;
+    wire(sec);
+    mountPreview();
+  }
+  function collect(sec) {
+    var s = {}, b = { user: PROF.id, settings: s, displays: {} };
+    sec.querySelectorAll('[data-k]').forEach(function (e) { var k = e.getAttribute('data-k'); s[k] = e.type === 'checkbox' ? e.checked : e.value; });
+    sec.querySelectorAll('[data-disp]').forEach(function (e) { b.displays[e.getAttribute('data-disp')] = e.value; });
+    var cals = sec.querySelectorAll('[data-cal]'); if (cals.length) { b.cals = []; cals.forEach(function (e) { if (e.checked) b.cals.push(e.getAttribute('data-cal')); }); }
+    b.ical = [];
+    sec.querySelectorAll('[data-ical]').forEach(function (r) { b.ical.push({ id: r.getAttribute('data-ical'), label: r.querySelector('[data-f=label]').value, color: r.querySelector('[data-f=color]').value, url: r.querySelector('[data-f=url]').value.trim() }); });
+    var nu = $('#evNewUrl').value.trim(); if (nu) b.ical.push({ url: nu, label: $('#evNewLabel').value });
+    return b;
+  }
+  function wire(sec) {
+    var c = $('#evConnect'); if (c) c.onclick = function () { location.href = '/calendar/connect?user=' + encodeURIComponent(PROF.id); };
+    var d = $('#evDisconnect'); if (d) d.onclick = function () {
+      if (!confirm('Disconnect Google Calendar from this profile? Its displays stop showing those events.')) return;
+      postJson('/api/calendar/disconnect', { user: PROF.id }).then(function (v) { if (v && v.ok) { V = v; draw(); ST('Google Calendar disconnected', 'ok'); } else ST((v && v.error) || 'Could not disconnect', 'err'); });
+    };
+    sec.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { b.closest('[data-ical]').remove(); $('#evMsg').textContent = 'Removed. Save to keep the change.'; }; });
+    $('#evSave').onclick = function () {
+      $('#evMsg').textContent = 'Saving…';
+      postJson('/api/calendar/settings', collect(sec)).then(function (v) {
+        if (v && v.ok) { V = v; draw(); ST('Events settings saved ✓', 'ok'); }
+        else { $('#evMsg').textContent = (v && v.error) || 'Could not save'; ST((v && v.error) || 'Could not save', 'err'); }
+      });
+    };
+    $('#evRefresh').onclick = function () {
+      $('#evMsg').textContent = 'Checking…';
+      postJson('/api/calendar/refresh', { user: PROF.id }).then(function (v) { if (v && v.ok) { V = v; draw(); $('#evMsg').textContent = v.message || ''; } else $('#evMsg').textContent = (v && (v.message || v.error)) || 'Could not refresh'; });
+    };
+  }
+  function mountPreview() {
+    if (preview) { preview.unmount(); preview = null; }
+    var box = $('#evPrevBox'); if (!box || !window.NPEvents) return;
+    preview = window.NPEvents.mount(box, { user: PROF.id });
+  }
+
+  // ---------------- Admin > Google Calendar ----------------
+  function adminPage() {
+    var sec = $('#gcalSec'); if (!sec || ME.role !== 'admin') return;
+    getJson('/api/calendar/app').then(function (a) { appInfo = a; drawAdmin(); }).catch(function () {});
+  }
+  function drawAdmin() {
+    var sec = $('#gcalSec'), a = appInfo || {}, redir = a.redirectUri || (location.origin + '/calendar/callback');
+    var httpBad = !a.redirectUri && location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    sec.innerHTML = '<h2>Google Calendar</h2><div class="card">' +
+      '<div class="muted">Lets each profile connect its Google Calendar for the Idle Mode Events widget. This server uses its own free Google Cloud project, set up once, about 10 minutes. You don\'t need Google\'s app review for a household: people just see a “Google hasn\'t verified this app” screen once when they connect. No Google project? Each profile can paste a private iCal address on its Events page instead.</div>' +
+      '<div class="dim" style="margin-top:8px">' + (a.ready ? 'Ready. ' + ((a.connected || []).length ? (a.connected || []).length + ' profile(s) connected: ' + (a.connected || []).map(function (c) { return esc(c.label) + (c.email ? ' (' + esc(c.email) + ')' : ''); }).join(', ') + '.' : 'No profile connected yet: each person connects on their Idle Mode › Events page.') : 'Not set up yet.') + '</div>' +
+      '<div class="sh">1. The address Google sends people back to</div><div class="urlbar"><code id="gcRedir">' + esc(redir) + '</code><button class="btn ghost" type="button" id="gcCopy">Copy</button></div>' +
+      (httpBad ? '<div class="dim" style="color:#e5a54b;margin-top:8px">You opened Settings over plain http. Google only accepts https addresses (or localhost), so open Settings from your https address, or set GOOGLE_REDIRECT_URI on the server.</div>' : '') +
+      '<div class="sh">2. Make the Google Cloud project</div><ol class="gsteps dim">' +
+      '<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a>, sign in with any Google account and create a project, for example “Now Playing”.</li>' +
+      '<li>Open <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> (with that project picked at the top) and press <b>Enable</b>.</li>' +
+      '<li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> and press <b>Get started</b>. App name: “Now Playing”. Support email: yours. Audience: <b>External</b>. Contact email: yours. Agree and <b>Create</b>.</li>' +
+      '<li>Go to <b>Audience</b> and press <b>Publish app</b>, then <b>Confirm</b>. This matters: in “Testing”, Google ends every sign-in after 7 days. Leave it unverified; that\'s fine for your household.</li>' +
+      '<li>Go to <b>Clients</b> › <b>Create client</b>. Application type: <b>Web application</b>. Name: anything. Under <b>Authorized redirect URIs</b> press <b>Add URI</b> and paste the address from step 1. Press <b>Create</b>.</li>' +
+      '<li>Copy the <b>Client ID</b> and <b>Client secret</b> it shows.</li></ol>' +
+      '<div class="sh">3. Paste them here</div><div class="row" style="align-items:flex-end">' +
+      '<div class="f"><label class="lbl">Client ID</label><input type="text" id="gcId" autocomplete="off" spellcheck="false" value="' + esc(a.clientId || '') + '"' + (a.fromEnv ? ' disabled' : '') + '></div>' +
+      '<div class="f"><label class="lbl">Client secret</label><input type="password" id="gcSecret" autocomplete="new-password" spellcheck="false" placeholder="' + (a.hasSecret ? 'Saved (paste a new one to replace it)' : '') + '"' + (a.fromEnv ? ' disabled' : '') + '></div>' +
+      '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="gcSave"' + (a.fromEnv ? ' disabled' : '') + '>Save</button></div></div>' +
+      '<div class="dim" id="gcMsg" style="margin-top:8px">' + (a.fromEnv ? 'Set on the server with GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.' : '') + '</div>' +
+      '<div class="sh">4. Connect each person</div><div class="dim">Each person opens their profile\'s <b>Idle Mode › Events</b> page and presses <b>Connect Google Calendar</b>. On “Google hasn\'t verified this app”, press <b>Advanced</b> › <b>Go to Now Playing</b>, then allow it to see calendars. It only gets read access, and the displays never sign in.</div>' +
+      '</div>';
+    $('#gcCopy').onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(redir); ST('Redirect URI copied', 'ok'); };
+    var sv = $('#gcSave'); if (sv) sv.onclick = function () {
+      var id = $('#gcId').value.trim(), sec2 = $('#gcSecret').value.trim();
+      if (id && !sec2 && !a.hasSecret) { $('#gcMsg').textContent = 'Paste the Client secret too.'; return; }
+      if (a.clientId && id !== a.clientId && !confirm('Changing the Client ID disconnects everyone\'s Google Calendar. Continue?')) return;
+      postJson('/api/calendar/app', { clientId: id, clientSecret: sec2 }).then(function (r) {
+        if (r && r.ok) { adminPage(); ST(id ? 'Google keys saved ✓' : 'Google keys removed', 'ok'); } else $('#gcMsg').textContent = (r && r.error) || 'Could not save';
+      });
+    };
+  }
+
+  // Back from Google's sign-in: ?gcal=ok|denied|expired|failed|nokeys|noscope
+  var GQ = { ok: ['Google Calendar connected ✓', 'ok'], denied: ['Google sign-in was cancelled', 'err'], expired: ['Google sign-in took too long or was opened in another browser; try again', 'err'],
+    failed: ['Google sign-in failed. Check the redirect address and keys under Admin › Google Calendar', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
+    noscope: ['Google didn\'t give calendar access. Connect again and tick “See your calendars”', 'err'] };
+  var pending = new URLSearchParams(location.search).get('gcal');
+  if (pending) history.replaceState(null, '', location.pathname + location.hash);
+
+  window.NPCalSettings = {
+    show: function (profile, me, setStatus) {
+      PROF = profile; ME = me || ME; ST = setStatus || ST;
+      eventsPage();
+      if (ME.role === 'admin' && !appInfo) adminPage(); else if (ME.role === 'admin') drawAdmin();
+      if (pending && GQ[pending]) { var m = GQ[pending]; pending = null; setTimeout(function () { ST(m[0], m[1]); }, 50); }
+    },
+  };
+})();

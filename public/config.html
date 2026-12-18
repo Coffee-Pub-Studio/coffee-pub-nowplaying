@@ -143,6 +143,7 @@
       <a class="navlink" href="#displays" data-page="displays">Displays</a>
       <a class="navlink" href="#lyrics" data-page="lyrics">Lyrics</a>
       <a class="navlink" href="#spotify" data-page="spotify">Spotify</a>
+      <a class="navlink" href="#gcal" data-page="gcal">Google Calendar</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#tools" data-page="tools">Tools</a>
     </div>
@@ -175,6 +176,7 @@
       <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
       <a class="navlink" href="#idle-clock" data-page="idle-clock">Clock</a>
       <a class="navlink" href="#idle-stats" data-page="idle-stats">Stats</a>
+      <a class="navlink" href="#idle-events" data-page="idle-events">Events</a>
     </div>
   </div>
 </nav>
@@ -193,6 +195,7 @@
   </div>
 
   <div id="sections"></div>
+  <section class="sec page" id="eventsSec" data-page="idle-events"></section><!-- filled by widgets/events-settings.js -->
   <div class="dim profnote" id="profNote" style="margin-top:6px">Every setting on this page belongs to the profile picked in the menu. Each display uses its own profile's settings.</div>
 
   <section class="sec page" id="lyricsSec" data-page="lyrics">
@@ -216,6 +219,8 @@
       <div class="dim" style="margin-top:10px">Plex lyrics come with a Plex Pass. LRCLIB (lrclib.net) is a free database people contribute to. Lyrics only show on screens that are signed in here, paired for remote control, or named or given a profile in Displays below. Each display's lyrics timing is in Displays.</div>
     </div>
   </section>
+
+  <section class="sec page" id="gcalSec" data-page="gcal"></section><!-- filled by widgets/events-settings.js -->
 
   <section class="sec page" id="spotifySec" data-page="spotify">
     <h2>Spotify</h2>
@@ -992,6 +997,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 </template>
 
 <script src="/scenes/manifest.js?v=__BUILD__"></script>
+<script src="/widgets/events.js?v=__BUILD__"></script>
+<script src="/widgets/events-settings.js?v=__BUILD__"></script>
 <script>
 (function(){
   'use strict';
@@ -1108,7 +1115,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats','idle-events'];
   var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   function idleShows(p){ var u=cur(), v=(u&&u.display&&u.display.ambientView)||'both'; if(p==='idle-clock') return v==='both'||v==='clock'; if(p==='idle-stats') return v==='both'||v==='stats'; return true; }
@@ -1136,6 +1143,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function render(){
     spGuide();
     var u=cur(); renderTopBar(); secEl.innerHTML='';
+    if(window.NPCalSettings) NPCalSettings.show(u,ME,setStatus); // Idle Mode > Events + Admin > Google Calendar (widgets/events-settings.js)
     if(!u) return;
     var node=tpl.content.firstElementChild.cloneNode(true);
     $('.label',node).value=u.label||'';

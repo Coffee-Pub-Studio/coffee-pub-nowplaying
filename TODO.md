@@ -19,6 +19,12 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
   - Uses the album year from Plex (`parentYear`/`year`); tracks with no year fall back to random
   - Not yet verified against real Plex data
 
+## Calendar (Events widget)
+- [x] Google Calendar sign-in per profile + private iCal addresses, gated /api/calendar, privacy modes
+- [x] Settings: Idle Mode > Events (widget look, privacy, calendars) and Admin > Google Calendar setup guide
+- [ ] Place the Events widget in an Idle Mode slot (after the slot layouts land)
+- [ ] Verify with a real Google Cloud project (Thomas: create it, paste keys) and on the Shield / Pi
+
 ## Spotify
 - [x] Spotify sign-in per profile, Spotify devices in the player list, display + play/pause/skip (Premium)
 - [ ] Verify against a real Spotify app (Thomas to create the app and paste keys)

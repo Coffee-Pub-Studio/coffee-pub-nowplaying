@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Calendar events for Idle Mode (Events widget). Each profile connects its
+  Google Calendar once from Settings > Idle Mode > Events (read-only Google
+  sign-in; the refresh token stays in `DATA_DIR/calendar.json`) and/or pastes
+  private iCal addresses (recurring events expanded on the server). The
+  Events page holds the widget's own look: Next up / Agenda / both / one line,
+  range, most events, Glass or None background, colour dots, 24-hour times.
+  Privacy: events only reach signed-in browsers, paired displays and displays
+  given the profile in Displays; each profile picks titles / "Busy" / nothing,
+  with a per-display override. Admin > Google Calendar has the one-time
+  Google Cloud setup guide. The widget (`public/widgets/events.js`) is ready
+  for the Idle Mode slot layouts; placing it in a slot comes with those.
 - Holiday album art frame: the cover set in an evergreen garland with red
   berries, gold baubles, twinkling warm lights and a red bow on top.
 

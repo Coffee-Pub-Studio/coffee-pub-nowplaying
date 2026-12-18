@@ -149,6 +149,7 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 | `POLL_INTERVAL_MS` | no | `3000` | How often to poll Plex |
 | `PORT` | no | `8097` | Listen port |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | no | — | Spotify app keys. Usually pasted in Settings > Spotify instead (kept in `DATA_DIR/spotify.json`, never sent to browsers). |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | — | Google OAuth client for the Events widget. Usually pasted in Settings > Google Calendar instead (kept in `DATA_DIR/calendar.json`). `GOOGLE_REDIRECT_URI` overrides the `/calendar/callback` address. |
 | `SPOTIFY_REDIRECT_URI` | no | this server's address + `/spotify/callback` | Override the Redirect URI sent to Spotify. It must be https (Spotify allows plain http only for 127.0.0.1). |
 
 ### Spotify
