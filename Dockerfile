@@ -12,6 +12,7 @@ LABEL org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 COPY package.json ./
 COPY server.js calendar.js themes.js ./
+COPY themes/examples ./themes/examples
 COPY public ./public
 # Raspberry Pi helper scripts: Pis running an older helper download these to update themselves.
 COPY kiosk ./kiosk

@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Profiles are now private from each other. A display shows a profile only if the admin is signed in on it (sees every profile), that profile is signed in on it (sees only itself), Settings > Displays gave it that profile, or it is paired with that profile for remote control. Anyone else opening the link gets a "This screen isn't set up yet" page with a Sign in button, and Now Playing, stats, weather, lyrics and the profile list (remote overlay) are refused. The remote's profile picker lists only the profiles the screen may show. On first start, every display already in Settings > Displays with no profile set is given the profile it was showing, so screens in use keep working.
+
 ### Added
 
 - Remote control popup: on screens with a mouse or keyboard (computers, not Android or TV boxes) a "Config: Settings ↗" button opens Settings in a new tab (sign-in still required).
+- Example theme pack: the Christmas Village theme (village background, Jingle Bells clock face, garland frame) as an uploadable pack in `themes/examples/christmas-village/`. Settings > Themes has a "Download an example" button beside "Copy the AI prompt" that downloads it as `christmas-village.zip`, so people can see a finished pack or give it to an AI assistant as a model.
+
 - Settings > Profile > Theme: every profile can pick a whole theme (built-in themes and switched-on packs) and apply it in one click. Apply sets that profile's clock face (Idle Mode and Now Playing), album art frame and background on both screens, then saves. Each theme shows what it holds, a Preview of the clock (with chimes) and of the album art, and an "In use" badge when the profile is using it. A theme with two of one kind (Sunday Funnies' two faces) lets you pick which. Profiles can sign in and do this themselves; anything can still be changed on its own page afterwards.
 
 - Three more built-in themes. Sunday Funnies: a new Sunday comics page background, the Sunday Strip and Four Panels clock faces, and a new comic-panel album art frame with a caption box. Halloween: the Halloween background, a new carved jack-o'-lantern clock face with an original spooky waltz on the hour, and a new cobweb frame with a spider. Winter Wonderland: a new snowy night background (pines, frozen pond, falling snow, no holiday decorations), the Skating Pond clock face, and a new frosted ice-blue frame with snow and icicles.

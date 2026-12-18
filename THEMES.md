@@ -21,6 +21,11 @@ Keep it up to date when an engine changes.
 A worked example lives in [`themes/examples/spooky-season/`](themes/examples/spooky-season/): one face with chimes,
 one frame and one background.
 
+A full-size example is [`themes/examples/christmas-village/`](themes/examples/christmas-village/): the built-in Christmas
+Village as a pack (an own-DOM village background with snow, lights, smoke and Santa; the holly-wreath clock with Jingle
+Bells; the garland frame). Settings > Themes has a "Download an example" button that serves it as `christmas-village.zip`
+(`/themes/example.zip`), ready to upload or to hand to an AI assistant as a model.
+
 ## Checking a pack yourself
 
 ```sh

@@ -381,10 +381,12 @@
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own</div>
       <div class="muted">Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
         want (for example, "a pumpkin clock face that plays a spooky tune on the hour"). It writes the files; zip the folder and add it
-        here. The prompt holds every rule a theme follows, so the pack passes the checks.</div>
+        here. The prompt holds every rule a theme follows, so the pack passes the checks. The example is the Christmas Village theme as a
+        pack (village background, Jingle Bells clock, garland frame): unzip it to see how a finished pack looks, or hand it to the assistant as a model.</div>
       <div class="row" style="margin-top:12px;align-items:center;gap:10px">
         <button class="btn" type="button" id="thPrompt">Copy the AI prompt</button>
         <a href="/themes/ai-prompt.md" target="_blank" rel="noopener" style="color:var(--accent)">Open it</a>
+        <a class="btn ghost" href="/themes/example.zip" download="christmas-village.zip">Download an example</a>
         <span class="dim" id="thPromptMsg"></span>
       </div>
     </div>
@@ -2192,7 +2194,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         '<div class="dim ds" style="margin-top:8px"></div>';
       var dn=r.querySelector('.dn'), dp=r.querySelector('.dp');
       dn.value=x.name; dn.placeholder=x.autoName;
-      var opts=[['__none','Not set (whatever it shows now)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
+      var opts=[['__none','Not set (shows nothing)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
       opts.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; dp.appendChild(e); });
       dp.value=x.assigned==null||x.assigned===''?'__none':x.assigned;
       r.querySelector('.ds').textContent=(on?'\u25CF Online':'Last seen '+ago(d.now-x.lastSeen))+' \u00b7 showing '+(x.userLabel||'?')+(x.screen?' \u00b7 '+x.screen:'')+(x.ip?' \u00b7 '+x.ip:'')+' \u00b7 '+x.autoName+' \u00b7 id '+x.id;
@@ -2233,7 +2235,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var dl=r.querySelector('.dl'); dl.value=x.perf||'';
       dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,perf:dl.value||null},'Performance saved. The display reloads within a few seconds.'); });
       dn.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
-      dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display keeps showing what it shows now.'); });
+      dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display shows nothing unless it is paired or signed in.'); });
       r.querySelector('.di').addEventListener('click',function(){ dispPost('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
       r.querySelector('.dr').addEventListener('click',function(){ if(confirm('Forget '+(x.name||x.autoName)+'? It reappears if it opens Now Playing again.')) dispPost('/api/displays/remove',{id:x.id},'Forgotten.'); });
       box.appendChild(r);

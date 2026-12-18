@@ -2052,7 +2052,7 @@
   }
   async function pollStats(){
     try{
-      var r=await fetch(api('/api/stats'),{cache:'no-store'});var s=await r.json();
+      var r=await fetch(api('/api/stats'),{cache:'no-store',headers:{'X-Device-Token':deviceToken()}});var s=await r.json();
       if(s&&s.ready){
         statsReady=true;
         statTree(el.topArtists,(s.topArtists||[]).slice(0,STAT_TOP),'artist');
@@ -2086,7 +2086,7 @@
     el.aweather.classList.add('show'); document.documentElement.classList.add('has-wx');
   }
   async function pollWeather(){
-    try{ var r=await fetch(api('/api/weather'),{cache:'no-store'}); renderWeather(await r.json()); }catch(e){/* keep last */}
+    try{ var r=await fetch(api('/api/weather'),{cache:'no-store',headers:{'X-Device-Token':deviceToken()}}); renderWeather(await r.json()); }catch(e){/* keep last */}
   }
 
   // ---- Clock & Stats layout: a shape (display.amLayout) and what goes in each slot (display.amSlots) ----
@@ -4003,7 +4003,7 @@
     }
   }
   function loadDisplayConfig(){
-    fetch('/api/config',{cache:'no-store'}).then(function(r){return r.json();})
+    fetch('/api/config',{cache:'no-store',headers:{'X-Device-Token':deviceToken()}}).then(function(r){return r.json();})
       .then(function(c){
         // Per-profile display: use this frame's user (?user=), else the default.
         var list=(c&&c.users)||[], uid=USER||(c&&c.defaultUserId), mine=null, i;
@@ -4048,6 +4048,8 @@
           if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
         }
       }
+      if(d.state==='locked'){ showLocked(d.display); return; }
+      if(LOCKED){ location.reload(); return; } // this display was just given a profile (or signed in): start fresh
       NP_LAST=d; if(rmShown()) rmRender();
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk();
@@ -4060,6 +4062,21 @@
       else if(d.state==='idle'){ pauseStart=0; showPauseTag(false); showPausedOrIdle(d); }
       else{ showPauseTag(false); showAmbient(); setStatus('Starting…'); }
     }catch(e){ connFail(); }
+  }
+
+  // Profiles are private: a screen that isn't signed in, paired or given a profile in Settings > Displays shows only this.
+  var LOCKED=false;
+  function showLocked(x){
+    LOCKED=true; showPauseTag(false);
+    var lk=$('locked');
+    if(!lk){ lk=document.createElement('div'); lk.id='locked';
+      lk.style.cssText='position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;background:#0b0b0d;color:#fff;font:500 2.6vmin/1.4 system-ui,sans-serif;text-align:center;padding:6vmin';
+      lk.innerHTML='<div style="font:700 6vmin/1.1 system-ui,sans-serif">This screen isn\u2019t set up yet</div>'+
+        '<div style="max-width:70ch;opacity:.75">Sign in to show your music here. Or the admin can give this screen a profile in Settings \u2192 Displays.</div>'+
+        '<a href="/login?next=/index.html" style="margin-top:1vmin;padding:1.4vmin 4vmin;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:700">Sign in</a>'+
+        '<div class="lkid" style="margin-top:2vmin;font-size:2vmin;opacity:.45"></div>';
+      document.body.appendChild(lk); }
+    lk.querySelector('.lkid').textContent=x&&x.id?(x.name||'Display')+' \u00b7 id '+x.id:'';
   }
 
   // Settings > Displays can give this display a profile (handy on a frame with no keyboard or mouse). Each assignment
