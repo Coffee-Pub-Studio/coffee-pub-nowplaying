@@ -706,7 +706,7 @@
   #afacts .fcard.out { opacity: 0; }
   .lite #afacts .fcard { transition: none; }
   #afacts .fk { font-size: calc(var(--fu) * 2.5); font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(239,231,214,0.62); }
-  #afacts .fnum { font-size: calc(var(--fu) * 26); line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; color: var(--accent); margin-top: calc(var(--fu) * 3); font-variant-numeric: tabular-nums; }
+  #afacts .fnum { white-space: nowrap; font-size: calc(var(--fu) * 26); line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; color: var(--accent); margin-top: calc(var(--fu) * 3); font-variant-numeric: tabular-nums; }
   #afacts .funit { font-size: calc(var(--fu) * 5.8); font-weight: 600; margin-top: calc(var(--fu) * 1.6); line-height: 1.15; }
   #afacts .fctx { font-size: calc(var(--fu) * 3.4); line-height: 1.45; color: rgba(239,231,214,0.74); margin-top: calc(var(--fu) * 1.8); }
   #afacts .fctx b, #afacts .fsen b { color: #efe7d6; }
@@ -2382,6 +2382,7 @@
         }else{
           var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
           c.style.setProperty('--fu',fu.toFixed(2)+'px');
+          if(c.id==='afacts') factFit();
           if(c.id==='awx') c.classList.toggle('row', WX.style==='row'||(WX.style==='stacked'&&w>hh*2.2));
         }
       });
@@ -2549,12 +2550,23 @@
     else h=(f.cover?fCover(f.cover):'<div class="fic"><svg viewBox="0 0 24 24">'+(FIC[f.icon]||FIC.note)+'</svg></div>')+'<div><div class="fk">'+f.k+'</div><div class="fcap">'+f.cap+'</div></div>';
     return {cls:'fcard fc-'+st, html:h+(FACTS.bg==='holiday'?FBOW:'')};
   }
+  // The big number shrinks to fit: never wider than the card can be (86 units, and the slot it sits in), so a long
+  // value like 123,456 stays inside its box at any slot size.
+  function factFit(){
+    var box=$('afacts'), card=box&&box.firstElementChild, n=card&&card.querySelector('.fnum'); if(!n) return;
+    n.style.fontSize='';
+    var slot=box.parentNode, w=n.scrollWidth; if(!w||!slot||slot.id==='apark') return;
+    var fu=parseFloat(getComputedStyle(box).getPropertyValue('--fu'))||6, cs=getComputedStyle(card);
+    var pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+    var avail=Math.min(slot.clientWidth*0.94, fu*86)-pad;
+    if(w>avail&&avail>0) n.style.fontSize=(parseFloat(getComputedStyle(n).fontSize)*avail/w*0.98).toFixed(1)+'px';
+  }
   function factShow(fade){
     var box=$('afacts'), card=box&&box.firstElementChild; if(!card) return;
     if(!FACTS.list.length){ card.className='fcard fc-big'; card.innerHTML=''; box.style.visibility='hidden'; return; }
     box.style.visibility='';
     var f=FACTS.list[FACTS.i%FACTS.list.length], r=renderFact(f);
-    function put(){ card.className=r.cls; card.innerHTML=r.html; }
+    function put(){ card.className=r.cls; card.innerHTML=r.html; factFit(); }
     if(fade&&!LIGHT){ card.classList.add('out'); setTimeout(put,560); } else put();
   }
   // What the screen that is up shows (Now Playing slots or Idle Mode).

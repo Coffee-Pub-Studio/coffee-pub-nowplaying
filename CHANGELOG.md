@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Fact Cards: the big number shrinks to fit its card and slot, so long values
+  (like 1,234,567 all-time plays) never spill out of the box at any slot size.
 - Settings > Events: the Background (and the other look settings) now save the
   moment you change them. Before, they only saved with the Events card's own
   Save button, so using the page's main Save settings lost the choice.
