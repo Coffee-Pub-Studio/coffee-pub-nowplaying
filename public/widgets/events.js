@@ -172,15 +172,19 @@
       var hdr = {}; try { var t = opts.token && opts.token(); if (t) hdr['X-Device-Token'] = t; } catch (e) {}
       fetch(url(), { cache: 'no-store', credentials: 'same-origin', headers: hdr })
         .then(function (r) { return r.json(); })
-        .then(function (d) { if (dead) return; data = d; render(root, inner, data); size(); })
+        .then(function (d) { if (dead) return; data = d; draw(data); size(); })
         .catch(function () { /* keep showing the last events */ })
         .then(function () { if (!dead) pollT = setTimeout(poll, (data && data.status === 'loading') ? 5000 : 60000); });
     }
-    if (opts.data) { data = opts.data; render(root, inner, data); size(); } else poll();
-    drawT = setInterval(function () { if (data) { render(root, inner, data); size(); } }, 30000); // "in 12 min", Now highlight
+    // opts.override: settings that win over the profile's (Now Playing's own copy of the Events settings).
+    var ovr = opts.override || null;
+    function draw(d) { render(root, inner, (ovr && d) ? Object.assign({}, d, { settings: Object.assign({}, d.settings || {}, ovr) }) : d); }
+    if (opts.data) { data = opts.data; draw(data); size(); } else poll();
+    drawT = setInterval(function () { if (data) { draw(data); size(); } }, 30000); // "in 12 min", Now highlight
     return {
       el: root,
       refresh: function () { clearTimeout(pollT); poll(); },
+      setOverride: function (o) { ovr = o || null; if (data) { draw(data); size(); } },
       unmount: function () { dead = true; clearTimeout(pollT); clearInterval(drawT); if (ro) ro.disconnect(); else window.removeEventListener('resize', size); root.remove(); },
     };
   }

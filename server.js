@@ -127,7 +127,26 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events'];
 function npWidgetKey(w) { return w; }
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
+// Now Playing's own copy of the shared widgets' settings (clock, Fact Cards, Weather; Events in .ev). A profile
+// without one starts from its Idle Mode settings.
+const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg'];
+function pickNpW(o, ev) {
+  const w = {};
+  NPW_KEYS.forEach(function (k) { w[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; });
+  // Events: '' / missing = the same as the profile's Events settings.
+  const e = (ev && typeof ev === 'object') ? ev : {}, out = {};
+  if (['both', 'next', 'agenda', 'ticker'].includes(e.style)) out.style = e.style;
+  if (['today', '2d', '7d'].includes(e.range)) out.range = e.range;
+  if ([3, 4, 5, 6, 8, 10, 12].includes(Number(e.max))) out.max = Number(e.max);
+  if (['glass', 'none', 'holiday'].includes(e.bg)) out.bg = e.bg;
+  ['dots', 'clock24', 'showAllDay'].forEach(function (k) { if (typeof e[k] === 'boolean') out[k] = e[k]; });
+  w.ev = out;
+  return w;
+}
 function defaultDisplay() {
+  const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
+}
+function defaultDisplayBase() {
   return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: 'none', factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
@@ -267,6 +286,12 @@ function normalizeDisplay(d) {
     out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';
     out.factRotateSec = [8, 12, 20, 30, 60].includes(Number(d.factRotateSec)) ? Number(d.factRotateSec) : 12;
     out.factGroups = Array.isArray(d.factGroups) ? FACT_GROUPS.filter(function (g) { return d.factGroups.indexOf(g) >= 0; }) : FACT_GROUPS.slice();
+    // Now Playing's copy: its own values where set, the Idle Mode ones otherwise (validated the same way).
+    if (!d.__npw) {
+      const nw = (d.npW && typeof d.npW === 'object') ? d.npW : {};
+      const src = Object.assign({}, d, nw, { __npw: true }); delete src.npW;
+      out.npW = pickNpW(normalizeDisplay(src), nw.ev);
+    }
   }
   return out;
 }

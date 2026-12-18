@@ -30,7 +30,7 @@
   .toollist a{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none;}
   .toollist a:hover{text-decoration:underline;}
   @media (max-width:860px){ .toollist{grid-template-columns:1fr;gap:2px;} .toollist .dim{margin-bottom:8px;} }
-  .navsub{font-size:12px;color:var(--dim);font-weight:700;padding:10px 10px 2px;}
+  .navsub{font-size:11px;color:var(--dim);font-weight:700;padding:10px 10px 2px;text-transform:uppercase;letter-spacing:.1em;}
   .navgroup .navlink{padding:6px 10px 6px 18px;font-size:13.5px;}
   .navgroup#navAdmin .navlink{padding:8px 10px;font-size:14px;}
   .navlink.hide{display:none;}
@@ -43,7 +43,7 @@
   .wrap{max-width:780px;margin:0 auto;}
   .page{display:none;}
   .page.on{display:block;}
-  .page > h2:first-child{font-size:22px;text-transform:none;letter-spacing:-.01em;color:var(--fg);margin:4px 0 14px;}
+  .page > h2:first-child{font-size:22px;text-transform:uppercase;letter-spacing:.04em;color:var(--fg);margin:4px 0 14px;}
   .profhead{display:none;}
   .profhead.on{display:block;}
   .profhead .pname{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin-bottom:8px;}
@@ -93,7 +93,7 @@
   .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 12px;font-size:13px;}
   .btn.danger{background:transparent;color:var(--danger);border:1px solid rgba(229,72,77,.4);padding:7px 12px;font-size:13px;}
   .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
-  .cardhead .nm{font-size:17px;font-weight:700;}
+  .cardhead .nm{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
   .weatherbox{margin-top:12px;border-top:1px solid var(--line);padding-top:14px;}
   .geo-results{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
   .geo-results button{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-weight:500;}
@@ -182,6 +182,13 @@
       <div class="navsub">Now Playing Mode</div>
       <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
       <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
+      <a class="navlink" href="#np-art" data-page="np-art">Album Art</a>
+      <a class="navlink" href="#np-info" data-page="np-info">Song Info</a>
+      <a class="navlink" href="#np-lyrics" data-page="np-lyrics">Lyrics</a>
+      <a class="navlink" href="#np-clock" data-page="np-clock">Clock</a>
+      <a class="navlink" href="#np-facts" data-page="np-facts">Fact Cards</a>
+      <a class="navlink" href="#np-weather" data-page="np-weather">Weather</a>
+      <a class="navlink" href="#np-events" data-page="np-events">Events</a>
       <div class="navsub">Idle Mode</div>
       <a class="navlink" href="#idle-bg" data-page="idle-bg">Background</a>
       <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
@@ -675,10 +682,13 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates; what a Lyrics slot shows when a track has no lyrics is set in the Lyrics section below. The clock, Fact Cards, Weather and Events look the way their Idle Mode and Connections settings set them.</div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own page under Now Playing Mode (Album Art, Song Info, Lyrics, Clock, Fact Cards, Weather, Events). Those pages only appear in the menu when the layout uses them, and they are separate from Idle Mode's, so Now Playing can look different. Lyrics never rotates.</div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="np-art">
+    <h2><span class="grp">Now Playing Mode</span>Album Art</h2>
     <div class="card nsArt">
-      <div class="cardhead"><span class="nm">Album Art</span></div>
       <div class="row">
         <div class="f">
           <label class="lbl">Now Playing Style</label>
@@ -733,8 +743,11 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="eras" style="display:grid;grid-template-columns:26px 1fr 90px 14px 90px;gap:8px 10px;align-items:center;margin-top:6px"></div>
       </div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="np-info">
+    <h2><span class="grp">Now Playing Mode</span>Song Info</h2>
     <div class="card nsInfo">
-      <div class="cardhead"><span class="nm">Song Info</span></div>
       <div class="row">
         <div class="f" style="flex:0 0 220px">
           <label class="lbl">Panel</label>
@@ -746,8 +759,11 @@ adb install -r NowPlayingTV.apk</code></pre>
         </div>
       </div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="np-lyrics">
+    <h2><span class="grp">Now Playing Mode</span>Lyrics</h2>
     <div class="card nsLyr">
-      <div class="cardhead"><span class="nm">Lyrics</span></div>
       <div class="row nsLyrClassic">
         <div class="f" style="flex:0 0 220px">
           <label class="lbl">Lyrics</label>
@@ -782,10 +798,11 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="dim nsLyrFail" style="margin-top:8px">Auto lines the lyrics up on the left when the Lyrics slot has another slot to its left (beside the album art), and centres them in a centre, single or stacked slot.</div>
       <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. When a track has no lyrics, the Lyrics slot shows the widget picked here instead (anything already in another slot can't be picked).</div>
     </div>
-    <div class="card nsOther">
-      <div class="cardhead"><span class="nm">Also in this layout</span></div>
-      <div class="nsOtherList" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
+  </section>
+
+  <section class="sec page npwAnchor" data-page="np-events">
+    <h2><span class="grp">Now Playing Mode</span>Events</h2>
+    <div class="card npEvCard"></div>
   </section>
 
   <section class="sec page" data-page="idle-bg">
@@ -932,7 +949,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
-  <section class="sec page" data-page="idle-clock">
+  <section class="sec page wsec" data-w="clock" data-page="idle-clock">
     <h2><span class="grp">Idle Mode</span>Clock</h2>
     <div class="card">
       <div class="row">
@@ -1027,14 +1044,14 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="row" style="margin-top:12px">
         <div class="f" style="display:flex;flex-direction:column;gap:8px">
           <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label>
-          <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock (location in Connections &gt; Weather)</label>
+          <label class="chk wenabledBox"><input type="checkbox" class="wenabled"> Show weather on the clock (location in Connections &gt; Weather)</label>
         </div>
       </div>
     </div>
   </section>
 
 
-  <section class="sec page" data-page="idle-weather">
+  <section class="sec page wsec" data-w="weather" data-page="idle-weather">
     <h2><span class="grp">Idle Mode</span>Weather</h2>
     <div class="card">
       <div class="row">
@@ -1059,7 +1076,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
-  <section class="sec page" data-page="idle-facts">
+  <section class="sec page wsec" data-w="facts" data-page="idle-facts">
     <h2><span class="grp">Idle Mode</span>Fact Cards</h2>
     <div class="card">
       <div class="row">
@@ -1128,6 +1145,14 @@ adb install -r NowPlayingTV.apk</code></pre>
       '<label class="lbl" style="display:block;margin-top:10px">Backgrounds to use <span style="opacity:.7">(<a href="#" class="'+k+'MixAll" style="color:var(--accent)">all</a> \u00b7 <a href="#" class="'+k+'MixNone" style="color:var(--accent)">none</a>)</span></label><div class="'+k+'MixGrid"></div>';
     var row=se.closest('.row'); row.parentNode.insertBefore(box,row.nextSibling);
   });
+  // Now Playing's own Clock / Fact Cards / Weather pages: copies of Idle Mode's, bound to display.npW.
+  ['clock','facts','weather'].forEach(function(k){
+    var src=tpl.content.querySelector('.wsec[data-w="'+k+'"]'), c=src.cloneNode(true), anc=tpl.content.querySelector('.npwAnchor');
+    c.setAttribute('data-page','np-'+k); c.classList.remove('wsec'); c.querySelector('.grp').textContent='Now Playing Mode';
+    var wb=c.querySelector('.wenabledBox'); if(wb) wb.remove();
+    anc.parentNode.insertBefore(c,anc);
+  });
+  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
   var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
@@ -1221,7 +1246,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3};
@@ -1243,14 +1268,27 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     return out; }
   // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
-  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display).concat(npUsed(u&&u.display)); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-weather') return used.indexOf('weather')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
-  function updateIdleNav(){ ['idle-clock','idle-facts','idle-weather','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
+  // Widget pages show only when that screen's layout uses the widget (Idle Mode and Now Playing each have their own).
+  function npAll(d){ d=d||{}; var np=npUsed(d);
+    if(AM_N[d.npLayout]&&np.indexOf('lyrics')>=0&&['clock','facts','weather','events','info'].indexOf(d.npLyrFail)>=0&&np.indexOf(d.npLyrFail)<0) np.push(d.npLyrFail);
+    return np; }
+  function idleShows(p){ var u=cur(), d=(u&&u.display)||{}, m;
+    if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return amUsed(d).indexOf(m[1])>=0;
+    var np=npAll(d), lay=!!AM_N[d.npLayout];
+    if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
+    if(p==='np-art') return np.indexOf('art')>=0;
+    if(p==='np-info') return np.indexOf('info')>=0||np.indexOf('lyrics')>=0;
+    if(p==='np-lyrics') return !lay||np.indexOf('lyrics')>=0;
+    return true; }
+  var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
+  function updateIdleNav(){ WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
   var PAGE=null;
   function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
     if(OLD_PAGES[p]) p=OLD_PAGES[p];
     updateIdleNav();
     if(!pageOk(p) && /^idle-/.test(p||'')) p='idle-layout';
+    if(!pageOk(p) && /^np-/.test(p||'')) p='np-layout';
     if(!pageOk(p)){ var last=''; try{ last=localStorage.getItem('np-settings-page')||''; }catch(e){} last=OLD_PAGES[last]||last; p=pageOk(last)?last:(ME.role==='admin'?'displays':'account'); }
     PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){}
     var isProf=PROFILE_PAGES.indexOf(p)>=0;
@@ -1389,8 +1427,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       ['np','am'].forEach(function(k){ var b=d[k==='np'?'npBackground':'ambientBackground'], mix=(b==='random'||b==='cycle'); $('.'+k+'MixOpts',node).style.display=mix?'':'none'; $('.'+k+'MixMinsBox',node).style.display=(b==='cycle')?'':'none'; });
       $('.npBgColorBox',node).style.display=inBg('np',function(b){ return b==='color'; })?'':'none';
       $('.amBgColorBox',node).style.display=inBg('am',function(b){ return b==='color'; })?'':'none';
-      $('.framedOpts',node).style.display=(d.clockFace==='covers')?'':'none';
-      $('.artOpts',node).style.display=(d.clockFace==='covers')?'':'none';
       $('.npTileOpts',node).style.display=inBg('np',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       $('.amTileOpts',node).style.display=inBg('am',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       $('.npAmbOpts',node).style.display=inBg('np',function(b){ return /^amb-/.test(b); })?'':'none';
@@ -1407,7 +1443,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(d.clockFill==='tiles'&&(!d.clockFace||d.clockFace==='classic')) d.clockFace='covers';   // old Album Tiles fill = the Album Covers face
     d.clockFill=d.clockFill==='holiday'?'holiday':'frosted';
     sel('.amBg',AMBG.indexOf(d.ambientBackground)>=0?d.ambientBackground:'album',function(v){ d.ambientBackground=v; showBg(); });
-    sel('.clockFill',d.clockFill,function(v){ d.clockFill=v==='holiday'?'holiday':'frosted'; showBg(); });
     // Random / Cycle list (grouped checkboxes) and interval, per screen.
     ['np','am'].forEach(function(k){
       if(!Array.isArray(d[k+'BgPool'])||!d[k+'BgPool'].length) d[k+'BgPool']=BG_ALL.slice();
@@ -1479,13 +1514,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     showCycle();
 
     // Clock & Stats
-    sel('.clockArt',(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top',function(v){ d.clockArt=(v==='recent'||v==='library')?v:'top'; });
-    sel('.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0,function(v){ d.clockArtMins=+v||0; });
-    sel('.tiles',[1,9,25].indexOf(+d.tiles)>=0?+d.tiles:9,function(v){ d.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
-    var oc=$('.overlayColor',node); oc.value=d.overlayColor||'#000000'; oc.addEventListener('input',function(e){ d.overlayColor=e.target.value||'#000000'; });
-    var op=Math.round((d.overlayOpacity!=null?d.overlayOpacity:0.5)*100);
-    var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
-    oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
     var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]],['triple','Triple',[1,1,1]]];
     var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['rotate','Rotate…'],['none','Empty']];
@@ -1553,22 +1581,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     // Fact Cards: the widget's own settings.
     var FGROUPS=[['tops','Top picks (album of the week, artist of the month, all-time #1s)'],['plays','Play counts (this year, all time, hours, last 30 days)'],['streaks','Streaks and milestones'],['when','When you listen'],['discover','Discoveries (new artists, variety)']];
-    sel('.factStyle',['mix','big','spot','sentence','caption'].indexOf(d.factStyle)>=0?d.factStyle:'mix',function(v){ d.factStyle=v; });
-    sel('.wxStyle',['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked',function(v){ d.wxStyle=v; });
-    sel('.wxBg',['none','glass','holiday'].indexOf(d.wxBg)>=0?d.wxBg:'none',function(v){ d.wxBg=v; });
-    sel('.factBg',['glass','none','holiday'].indexOf(d.factBg)>=0?d.factBg:'glass',function(v){ d.factBg=v; });
-    sel('.factRotateSec',[8,12,20,30,60].indexOf(+d.factRotateSec)>=0?+d.factRotateSec:12,function(v){ d.factRotateSec=+v||12; });
-    if(!Array.isArray(d.factGroups)) d.factGroups=FGROUPS.map(function(g){ return g[0]; });
-    (function(){ var box=$('.factGroups',node);
-      FGROUPS.forEach(function(g){
-        var lb=document.createElement('label'); lb.className='chk'; var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=d.factGroups.indexOf(g[0])>=0;
-        cb.addEventListener('change',function(){
-          if(!cb.checked&&d.factGroups.length<=1){ cb.checked=true; return; }
-          d.factGroups=FGROUPS.map(function(x){ return x[0]; }).filter(function(k){ return k===g[0]?cb.checked:d.factGroups.indexOf(k)>=0; });
-        });
-        lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+g[1])); box.appendChild(lb);
-      });
-    })();
     renderLayout();
 
     // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
@@ -1641,9 +1653,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       // Style sections: one for each widget the layout uses.
       var used=npUsed({npLayout:lay,npSlots:npSlots,npRotate:npRot});
       function on(w){ return used.indexOf(w)>=0; }
-      $('.nsArt',node).style.display=on('art')?'':'none';
-      $('.nsInfo',node).style.display=(on('info')||on('lyrics'))?'':'none';
-      $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       // Lyrics failover: any widget not already on screen; the default is Song Info when it has no slot, else Empty.
       var lf=$('.npLyrFail',node); lf.innerHTML='';
@@ -1655,31 +1664,70 @@ adb install -r NowPlayingTV.apk</code></pre>
         opts.forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]+(o[0]===defF?' (default)':''); lf.appendChild(op); });
         lf.value=curF;
       }
-      var ol=$('.nsOtherList',node); ol.innerHTML='';
-      [['clock','The clock','idle-clock','Idle Mode > Clock'],['facts','Fact Cards','idle-facts','Idle Mode > Fact Cards'],['weather','Weather','weather','Connections > Weather'],['events','Events','idle-events','Idle Mode > Events']].forEach(function(x){
-        if(!on(x[0])) return;
-        var r=document.createElement('div'); r.className='muted';
-        var a=document.createElement('a'); a.href='#'+x[2]; a.textContent=x[3]; a.style.color='var(--accent)';
-        a.addEventListener('click',function(ev){ ev.preventDefault(); history.replaceState(null,'','#'+x[2]); showPage(x[2],true); });
-        r.appendChild(document.createTextNode(x[1]+' looks the way ')); r.appendChild(a); r.appendChild(document.createTextNode(' sets it.'));
-        ol.appendChild(r);
-      });
-      $('.nsOther',node).style.display=ol.children.length?'':'none';
       updateIdleNav();
     }
     sel('.npLyrPanel',['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none',function(v){ d.npLyrPanel=v; });
     sel('.npLyrAlign',['left','center'].indexOf(d.npLyrAlign)>=0?d.npLyrAlign:'auto',function(v){ d.npLyrAlign=v; });
-    $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; });
+    $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; updateIdleNav(); });
     renderNpLayout();
-    var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
-    function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
-    sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); showBg(); }); showEv();
+    // Clock, Fact Cards and Weather: Idle Mode and Now Playing each have their own copy (d / d.npW), on their own pages.
+    var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"
-    sel('.clockEvent',['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60',function(v){ d.clockEvent=v; });
-    var ces=$('.clockEventSound',node); ces.checked=d.clockEventSound===true; ces.addEventListener('change',function(e){ d.clockEventSound=e.target.checked; });
-    var cea=$('.clockEventAnim',node); cea.checked=d.clockEventAnim!==false; cea.addEventListener('change',function(e){ d.clockEventAnim=e.target.checked; });
-    $('.chimePreview',node).addEventListener('click',function(){ openChimePreview(u,d); });
-    var sd=$('.showDigital',node); sd.checked=d.showDigital!==false; sd.addEventListener('change',function(e){ d.showDigital=e.target.checked; });
+    if(!d.npW||typeof d.npW!=='object') d.npW={};
+    NPW_KEYS.forEach(function(k){ if(d.npW[k]===undefined) d.npW[k]=Array.isArray(d[k])?d[k].slice():d[k]; });
+    if(!d.npW.ev||typeof d.npW.ev!=='object') d.npW.ev={};
+    function bindW(o,pre){
+      function sec(k){ return node.querySelector('[data-page="'+pre+k+'"]'); }
+      function q(k,c){ return $(c,sec(k)); }
+      function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
+      function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
+      function showClk(){ q('clock','.clockEventBox').style.display=EVF.indexOf(o.clockFace)>=0?'':'none'; var cv=o.clockFace==='covers'?'':'none'; q('clock','.framedOpts').style.display=cv; q('clock','.artOpts').style.display=cv; }
+      pick('clock','.clockFace',CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
+      if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
+      pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
+      chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.showDigital','showDigital',true);
+      q('clock','.chimePreview').addEventListener('click',function(){ openChimePreview(u,o); });
+      o.clockFill=o.clockFill==='holiday'?'holiday':'frosted';
+      pick('clock','.clockFill',o.clockFill,function(v){ o.clockFill=v==='holiday'?'holiday':'frosted'; });
+      pick('clock','.clockArt',(o.clockArt==='recent'||o.clockArt==='library')?o.clockArt:'top',function(v){ o.clockArt=(v==='recent'||v==='library')?v:'top'; });
+      pick('clock','.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+o.clockArtMins)>=0?+o.clockArtMins:0,function(v){ o.clockArtMins=+v||0; });
+      pick('clock','.tiles',[1,9,25].indexOf(+o.tiles)>=0?+o.tiles:9,function(v){ o.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
+      var oc=q('clock','.overlayColor'); oc.value=o.overlayColor||'#000000'; oc.addEventListener('input',function(e){ o.overlayColor=e.target.value||'#000000'; });
+      var op=Math.round((o.overlayOpacity!=null?o.overlayOpacity:0.5)*100), oo=q('clock','.overlayOpacity'), pc=q('clock','.overlayPct'); oo.value=op; pc.textContent=op;
+      oo.addEventListener('input',function(e){ o.overlayOpacity=(parseInt(e.target.value,10)||0)/100; pc.textContent=e.target.value; });
+      pick('facts','.factStyle',['mix','big','spot','sentence','caption'].indexOf(o.factStyle)>=0?o.factStyle:'mix',function(v){ o.factStyle=v; });
+      pick('facts','.factBg',['glass','none','holiday'].indexOf(o.factBg)>=0?o.factBg:'glass',function(v){ o.factBg=v; });
+      pick('facts','.factRotateSec',[8,12,20,30,60].indexOf(+o.factRotateSec)>=0?+o.factRotateSec:12,function(v){ o.factRotateSec=+v||12; });
+      if(!Array.isArray(o.factGroups)||!o.factGroups.length) o.factGroups=FGROUPS.map(function(g){ return g[0]; });
+      var box=q('facts','.factGroups');
+      FGROUPS.forEach(function(g){
+        var lb=document.createElement('label'); lb.className='chk'; var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=o.factGroups.indexOf(g[0])>=0;
+        cb.addEventListener('change',function(){
+          if(!cb.checked&&o.factGroups.length<=1){ cb.checked=true; return; }
+          o.factGroups=FGROUPS.map(function(x){ return x[0]; }).filter(function(k){ return k===g[0]?cb.checked:o.factGroups.indexOf(k)>=0; });
+        });
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+g[1])); box.appendChild(lb);
+      });
+      pick('weather','.wxStyle',['stacked','row','temp'].indexOf(o.wxStyle)>=0?o.wxStyle:'stacked',function(v){ o.wxStyle=v; });
+      pick('weather','.wxBg',['none','glass','holiday'].indexOf(o.wxBg)>=0?o.wxBg:'none',function(v){ o.wxBg=v; });
+    }
+    bindW(d,'idle-'); bindW(d.npW,'np-');
+    // Now Playing > Events: its own look; "Same as Idle Mode" follows the profile's Events settings.
+    (function(){ var ev=d.npW.ev, box=$('.npEvCard',node), OO=[['true','On'],['false','Off']];
+      var F=[['style','Style',[['both','Next up + Agenda'],['next','Next up'],['agenda','Agenda'],['ticker','One line']]],['range','Show',[['today','Today'],['2d','Today and tomorrow'],['7d','Next 7 days']]],
+        ['max','Most Events',[3,4,5,6,8,10,12].map(function(n){ return [String(n),String(n)]; })],['bg','Background',[['glass','Frosted Glass'],['none','None'],['holiday','Holiday']]],
+        ['dots','Calendar Colour Dots',OO],['clock24','24-Hour Times',OO],['showAllDay','All-Day Events',OO]];
+      var intro=document.createElement('div'); intro.className='dim'; intro.textContent='How the Events widget looks on the Now Playing screen. Anything left on \u201cSame as Idle Mode\u201d follows Idle Mode > Events. Which calendars it shows, and privacy, are under Connections > Calendar.'; box.appendChild(intro);
+      var row=document.createElement('div'); row.className='row'; row.style.marginTop='14px'; box.appendChild(row);
+      F.forEach(function(f){
+        var w=document.createElement('div'); w.className='f'; w.style.flex='0 1 200px';
+        var lb=document.createElement('label'); lb.className='lbl'; lb.textContent=f[1];
+        var se=document.createElement('select'); [['','Same as Idle Mode']].concat(f[2]).forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; se.appendChild(o); });
+        se.value=ev[f[0]]===undefined?'':String(ev[f[0]]);
+        se.addEventListener('change',function(){ var v=se.value; if(v==='') delete ev[f[0]]; else ev[f[0]]=f[0]==='max'?+v:(v==='true'?true:v==='false'?false:v); });
+        w.appendChild(lb); w.appendChild(se); row.appendChild(w);
+      });
+    })();
 
     // General (behaviour)
     num('.grace',Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000),function(v){ d.pauseGraceMs=Math.max(0,(parseInt(v,10)||0)*1000); });
