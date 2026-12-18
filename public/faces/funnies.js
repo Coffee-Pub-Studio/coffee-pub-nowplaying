@@ -2,9 +2,9 @@
 // Original designs in the spirit of a vintage Sunday comic page: hand-inked wobbly lines, newsprint dot screens and a
 // cream-and-red palette. No characters or artwork from any existing comic.
 //
-// NPFunnies.dial(face) -> SVG for the #dial layer (paper, dot screens, scene, ink lines; static, under the weather and
-// the digital time). NPFunnies.analog(face) -> SVG for #analog (hour lettering with data-h for the chime cues, and the
-// hands #hhour/#hmin/#hsec). NPFunnies.tick(face, date) updates the date caption (Sunday Strip) and the lit panel
+// Registered with NPFace (public/faces/engine.js). dial -> SVG for the #dial layer (paper, dot screens, scene, ink lines; static, under the weather and
+// the digital time). analog -> SVG for #analog (hour lettering with data-h for the chime cues, and the
+// hands #hhour/#hmin/#hsec). tick(date) updates the date caption (Sunday Strip) and the lit panel
 // (Four Panels).
 //
 // Hand lettering: Patrick Hand by Patrick Wagesreiter, SIL Open Font License 1.1 (https://openfontlicense.org),
@@ -154,8 +154,102 @@
       for(var k=0;k<4;k++){ var e=document.getElementById('fp'+k), l=document.getElementById('fpl'+k);
         if(e) e.classList.toggle('on',k===q); if(l) l.classList.toggle('on',k===q); } }
   }
-  window.NPFunnies={faces:['funnies','pond','panels'],
-    dial:function(face){ return DIALS[face]?DIALS[face]():''; },
-    analog:function(face){ return ANALOG[face]?ANALOG[face]():''; },
-    tick:tick};
+  var CSS = "/* Sunday Funnies faces (public/faces/funnies.js): newsprint paper drawn in #dial (same 0-100 box as #analog), hand\n   lettering + brush-ink hands in #analog. The weather and the digital time are lettered in ink: a speech bubble and a\n   line under the date caption on the Sunday Strip, the sky on the Skating Pond, caption tags in the gutters on Four Panels. */\nhtml.face-funnies #dial, html.face-pond #dial, html.face-panels #dial { inset: 6%; overflow: visible; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }\nhtml.lite #dial .fnink, html.lite #dial .fnlit { filter: none; }\nhtml.face-funnies #analog .hlow, html.face-funnies #analog .hhigh, html.face-pond #analog .hlow, html.face-pond #analog .hhigh,\nhtml.face-panels #analog .hlow, html.face-panels #analog .hhigh { filter: none; }\nhtml.face-funnies #aweather, html.face-funnies #digital, html.face-pond #aweather, html.face-pond #digital, html.face-panels #aweather, html.face-panels #digital {\n  font-family: 'NP Hand', 'Segoe Print', 'Comic Sans MS', cursive; font-weight: 400; color: #1f1a17; text-shadow: none; }\nhtml.face-funnies #aweather .wt, html.face-pond #aweather .wt, html.face-panels #aweather .wt { font-weight: 400; }\nhtml.face-funnies.face-analog #digital { top: 35.5%; font-size: 2.3vmin; }\nhtml.face-funnies.face-analog #aweather { top: 61%; max-width: 30%; font-size: 1.75vmin; line-height: 1.15; padding: 0.5vmin 1.4vmin; background: #fffaf0; border: 0.22vmin solid #1f1a17; border-radius: 2.2vmin; }\n/* Speech-bubble tail: an ink triangle with a paper triangle inside it, joined to the bubble's edge. */\nhtml.face-funnies.face-analog #aweather::before, html.face-funnies.face-analog #aweather::after { content: ''; position: absolute; left: 38%; width: 0; height: 0; border-style: solid; }\nhtml.face-funnies.face-analog #aweather::before { bottom: -1.5vmin; border-width: 1.5vmin 0 0 1.5vmin; border-color: #1f1a17 transparent transparent transparent; }\nhtml.face-funnies.face-analog #aweather::after { bottom: -1.05vmin; margin-left: 0.22vmin; border-width: 1.1vmin 0 0 1.1vmin; border-color: #fffaf0 transparent transparent transparent; }\nhtml.face-funnies #aweather.evp { animation: fnpop 0.7s cubic-bezier(.3,1.6,.5,1) 1; }\n@keyframes fnpop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22) rotate(-3deg); } 100% { transform: translateX(-50%) scale(1); } }\nhtml.face-pond.face-analog #aweather { top: 15.5%; max-width: 46%; font-size: 1.7vmin; color: #26384a; }\nhtml.face-pond.face-analog #digital { top: 28.5%; font-size: 2.3vmin; color: #26384a; }\nhtml.face-panels.face-analog #aweather { top: 18.5%; max-width: none; font-size: 1.1vmin; white-space: nowrap; line-height: 1.1; padding: 0.35vmin 0.8vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }\nhtml.face-panels.face-analog #digital { top: 68%; font-size: 1.9vmin; padding: 0.2vmin 0.9vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }\n/* Chime cues: lettering hops, dots swell, the skaters glide round the pond, the panels flash in turn. */\n#analog .fnn, #analog .fnd { transform-box: fill-box; transform-origin: 50% 50%; }\n#analog .fnn.evp { animation: fnhop 0.8s ease-out 1; }\n@keyframes fnhop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14%) scale(1.35); fill: #c8322b; } 100% { transform: translateY(0) scale(1); } }\n#analog .fnd.evp { animation: fndot 0.7s ease-out 1; }\n@keyframes fndot { 0% { transform: scale(1); } 30% { transform: scale(2.2); fill: #c8322b; } 100% { transform: scale(1); } }\n/* Sunday Strip: the page bounces to the stride beat, the caption box wiggles, a DING! burst pops on the last chord and on each hour strike. */\nhtml.clock-ev.face-funnies #dial, html.clock-ev.face-funnies #analog { animation: fnbob 0.64s ease-in-out infinite; }\n@keyframes fnbob { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-0.9%) rotate(-0.6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-0.9%) rotate(0.6deg); } }\n#fnburst { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }\n#fnburst.evp { animation: fnburst 1.3s cubic-bezier(.3,1.7,.5,1) 1; }\n@keyframes fnburst { 0% { opacity: 0; transform: scale(0.2) rotate(-25deg); } 18% { opacity: 1; transform: scale(1.15) rotate(6deg); } 30% { transform: scale(1) rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }\n#fncapg { transform-box: fill-box; transform-origin: 50% 50%; }\n#fncapg.evp { animation: fnwiggle 0.9s ease-in-out 1; }\n@keyframes fnwiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-5deg) scale(1.08); } 45% { transform: rotate(4deg) scale(1.05); } 70% { transform: rotate(-2deg); } }\n/* Skating Pond: the skaters skate loops round the pond, the pines shiver off snow, the chimney puffs; snow falls (script). */\n#dial .fnsk, #dial .fnpine { transform-box: fill-box; transform-origin: 50% 100%; }\nhtml.clock-ev.face-pond #fnsk1 { animation: fnloop 4.8s linear infinite; }\nhtml.clock-ev.face-pond #fnsk2 { animation: fnloop2 4.2s linear infinite; }\nhtml.clock-ev.face-pond #fnsk3 { animation: fnloop 5.4s linear -2.6s infinite reverse; }\n@keyframes fnloop { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(12px,-3px) rotate(8deg); } 50% { transform: translate(18px,1px) scaleX(-1) rotate(-6deg); } 75% { transform: translate(6px,4px) scaleX(-1) rotate(4deg); } 100% { transform: translate(0,0) rotate(0); } }\n@keyframes fnloop2 { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-12px,4px) rotate(-8deg); } 50% { transform: translate(-20px,0) scaleX(-1) rotate(6deg); } 75% { transform: translate(-8px,-3px) scaleX(-1) rotate(-4deg); } 100% { transform: translate(0,0) rotate(0); } }\nhtml.clock-ev.face-pond .fnpine { animation: fnshiver 1.2s ease-in-out infinite; }\nhtml.clock-ev.face-pond .fnpine:nth-of-type(2n) { animation-delay: -0.6s; }\n@keyframes fnshiver { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }\n#fnsmoke { transform-box: fill-box; transform-origin: 50% 100%; }\nhtml.clock-ev.face-pond #fnsmoke { animation: fnsmoke 1.6s ease-out infinite; }\n@keyframes fnsmoke { 0% { transform: translateY(0) scale(1); opacity: 0.8; } 100% { transform: translateY(-6px) scale(1.5,1.3); opacity: 0; } }\n/* Four Panels: each panel's picture comes to life with its bar: the mug steams and jiggles, the sled zooms across,\n   the snowman hops, the bobble hat bounces. */\n#dial .fni { transform-box: fill-box; transform-origin: 50% 100%; }\n#fi0.evp { animation: fnmug 1.1s ease-in-out 1; }\n@keyframes fnmug { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg) translateY(-3%); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-3deg); } }\n#fi1.evp { animation: fnsled 1.3s cubic-bezier(.5,0,.3,1) 1; }\n@keyframes fnsled { 0% { transform: translate(0,0); } 35% { transform: translate(-7px,2px); } 60% { transform: translate(5px,-1.5px); } 100% { transform: translate(0,0); } }\n#fi2.evp { animation: fnhopper 1.1s ease-out 1; }\n@keyframes fnhopper { 0%,100% { transform: translateY(0) scale(1,1); } 15% { transform: translateY(0) scale(1.08,0.9); } 40% { transform: translateY(-22%) scale(0.95,1.06); } 65% { transform: translateY(0) scale(1.06,0.94); } 80% { transform: translateY(-6%); } }\n#fi3.evp { animation: fnhat 1.2s ease-in-out 1; }\n@keyframes fnhat { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-14%) rotate(-10deg); } 50% { transform: translateY(0) rotate(8deg); } 75% { transform: translateY(-6%) rotate(-4deg); } }\n#fnsteam { animation: fnsteam 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }\n@keyframes fnsteam { from { transform: translateY(0) skewX(-6deg); opacity: 0.55; } to { transform: translateY(-8%) skewX(6deg); opacity: 1; } }\nhtml.lite #fnsteam, html.lite.clock-ev .fnsk, html.lite.clock-ev .fnpine, html.lite.clock-ev.face-funnies #dial, html.lite.clock-ev.face-funnies #analog { animation: none; }\n#dial .fnpanel { opacity: 0.62; transition: opacity 1.2s; }\n#dial .fnpanel.on { opacity: 1; }\n#dial .fnlit { opacity: 0; transition: opacity 1.2s; }\n#dial .fnlit.on { opacity: 1; }\n#dial .fnpanel.evp { animation: fnflash 0.9s ease-out 1; }\n@keyframes fnflash { 0% { opacity: 0.62; filter: brightness(1); } 25% { opacity: 1; filter: brightness(1.25); } 100% { opacity: 0.62; filter: brightness(1); } }\n#dial .fnpanel.on.evp { animation-name: fnflashon; }\n@keyframes fnflashon { 0% { filter: brightness(1); } 25% { filter: brightness(1.3); } 100% { filter: brightness(1); } }\nhtml.face-funnies #digital .ddt, html.face-panels #digital .ddt { display: none; }\nhtml.face-panels.face-analog #digital .dtm { font-size: 1em; }\nhtml.face-panels.face-analog #digital .dap { font-size: 1em; vertical-align: baseline; letter-spacing: 0; }\n/* Panels keeps its one-line caption box. */\nhtml.face-panels.face-analog #aweather .wt, html.face-panels.face-analog #aweather .wsub { display: inline; font-size: 1em; margin: 0; letter-spacing: 0; vertical-align: baseline; }\nhtml.face-panels.face-analog #aweather .wsub > .wsep:first-child { display: inline; }\nhtml.face-panels.face-analog #aweather .wt .wic, html.face-panels.face-analog #aweather .wt .wun { font-size: 1em; vertical-align: baseline; margin: 0; }\n";
+  function chimes(C) {
+    var Seq = C.Seq, n = C.n, FACES = {};
+    // Sunday Funnies faces: each has its own short, original tune on piano with upright bass (and brushes).
+    //  Sunday Strip: a bouncy stride-piano strip in C that ends on a "ta-da" (the DING! burst pops).
+    //  Skating Pond: a gliding waltz in B-flat, like skaters going round the pond.
+    //  Four Panels: a four-bar cool-jazz phrase in F, one bar per panel.
+    // On the hour the tune then soft low chords count the hour; the half hour plays the tune's opening; the quarters a
+    // little figure. tune() lays out [chord per bar] + [melody per bar: [note, beat, beats]] and returns the end time.
+    var SW=2/3;   // swung offbeat
+    var V={C:['E3','G3','C4'],A7:['E3','G3','C#4'],Dm7:['F3','A3','C4'],G7:['F3','B3','D4'],C6:['E3','A3','C4'],
+      Bb:['D4','F4','Bb4'],Gm:['D4','G4','Bb4'],Eb:['Eb4','G4','Bb4'],F7:['Eb4','F4','A4'],
+      Gm7:['Bb3','F4','A4'],C7:['E3','Bb3','D4'],F:['A3','E4','G4'],D7:['F#3','C4','E4'],F69:['A3','D4','G4','C5']};
+    var ROOT={C:['C2','G2'],A7:['A1','E2'],Dm7:['D2','A2'],G7:['G1','D2'],C6:['C2','G2'],Bb:['Bb1','F2'],Gm:['G1','D2'],Eb:['Eb2','Bb2'],F7:['F1','C2']};
+    function chordAt(s,t,ch,len,vol,roll){ V[ch].forEach(function(nt,i){ s.note(t+i*(roll||0.012),'piano',nt,len,vol); }); }
+    function melody(s,mel,b,beats,t0,cue){ mel.forEach(function(bar,i){ bar.forEach(function(x,k){ s.note(t0+(i*beats+x[1])*b,'piano',x[0],Math.max(0.45,x[2]*b*1.4),0.2,cue?cue(i,k):null); }); }); }
+    function hourCount(s,t,info,low,cue,extra){ if(!info.count) return t; for(var i=0;i<info.hour;i++){ var tt=t+i*0.75; low.forEach(function(nt,k){ s.note(tt+k*0.02,k?'piano':'bass',nt,1.3,k?0.08:0.24,k===1?cue:null); }); if(extra) s.cue(tt,extra); } return t+info.hour*0.75; }
+
+    // ---- Sunday Strip: stride piano (bass note on 1 and 3, chord on 2 and 4), 4 bars ----
+    var ST_CH=['C','A7','Dm7|G7','C6'];
+    var ST_MEL=[
+      [['E5',0,0.5],['D5',0.5,0.5],['C5',1,1],['G4',2,0.5],['A4',2.5,0.5],['C5',3,1]],
+      [['C#5',0,1],['E5',1,0.5],['G5',1.5,1.5],['E5',3,1]],
+      [['F5',0,1],['A4',1,1],['B4',2,0.5],['D5',2.5,0.5],['F5',3,1]],
+      [['E5',0,0.5],['C5',0.5,0.5],['C6',1,3]]
+    ];
+    function stride(s,b,bars,t0){ bars.forEach(function(bar,i){ var t=t0+i*4*b, ch=bar.split('|');
+      if(i===bars.length-1&&bar==='C6'){ s.note(t,'bass','C2',2.2,0.28); chordAt(s,t+b,'C6',2.6,0.11,0.05); s.hit(t+b,'brush',0.1,0.6); return; }
+      for(var k=0;k<4;k++){ var c=ch[k>=2&&ch[1]?1:0];
+        if(k%2===0) s.note(t+k*b,'bass',ROOT[c][k?1:0],b*1.5,0.26); else chordAt(s,t+k*b,c,b*0.8,0.07);
+        s.hit(t+k*b,'brush',k%2?0.1:0.05,0.18); } }); return t0+bars.length*4*b; }
+    FACES.funnies={
+      hour:function(info){ var s=new Seq(), b=0.32, n=0, end=stride(s,b,ST_CH,0);
+        melody(s,ST_MEL,b,4,0,function(){ return (n++%12+1)%12; });
+        s.cue(13*b,'#fnburst'); s.cue(13*b,'#aweather'); s.cue(13*b,'#fncapg');
+        hourCount(s,end+0.4,info,['C2','E3','G3'],'hour','#fnburst');
+        return s.done(); },
+      half:function(){ var s=new Seq(), b=0.32;
+        stride(s,b,['C'],0); melody(s,[ST_MEL[0]],b,4,0,function(i,k){ return k+1; });
+        s.note(4*b,'bass','C2',2,0.28); chordAt(s,4*b,'C6',2.4,0.11,0.05); s.note(4*b,'piano','C6',2,0.18);
+        s.cue(4*b,'#fnburst'); s.cue(4*b,'#aweather'); s.cue(4*b,'#fncapg');
+        return s.done(); },
+      quarter:function(){ var s=new Seq(); s.note(0,'piano','G5',0.6,0.2,'pos'); s.note(0.2,'piano','E5',0.6,0.18); s.note(0.4,'piano','C6',1.2,0.2,'pos'); s.note(0.4,'bass','C2',1.4,0.22); s.cue(0.4,'#fncapg'); return s.done(1.6); }
+    };
+
+    // ---- Skating Pond: a waltz (bass on 1, chord on 2 and 3), 5 bars of 3 ----
+    var PD_CH=['Bb','Gm','Eb','F7','Bb'];
+    var PD_MEL=[[['F5',0,2],['D5',2,1]],[['G5',0,2],['D5',2,1]],[['Eb5',0,1],['G5',1,1],['Bb5',2,1]],[['A5',0,2],['Eb5',2,1]],[['D5',0,3]]];
+    function waltz(s,b,bars,t0){ bars.forEach(function(c,i){ var t=t0+i*3*b;
+      s.note(t,'bass',ROOT[c][0],b*2,0.26);
+      if(i===bars.length-1){ chordAt(s,t,c,3,0.1,0.06); s.note(t+0.2,'piano','Bb5',2.6,0.1); s.note(t+0.35,'piano','F6',2.4,0.07); return; }
+      chordAt(s,t+b,c,b*0.9,0.06); chordAt(s,t+2*b,c,b*0.9,0.05); s.hit(t,'brush',0.06,0.5); }); return t0+bars.length*3*b; }
+    FACES.pond={
+      hour:function(info){ var s=new Seq(), b=0.4, n=0, end=waltz(s,b,PD_CH,0);
+        melody(s,PD_MEL,b,3,0,function(){ return (n++*2)%12; }); s.cue(12*b,'all');
+        hourCount(s,end+0.3,info,['Bb1','F3','D4'],'hour');
+        return s.done(); },
+      half:function(){ var s=new Seq(), b=0.4; waltz(s,b,['Bb','Gm','Bb'],0); melody(s,PD_MEL.slice(0,2),b,3,0,function(i,k){ return (i*2+k)*3%12; }); s.cue(6*b,'all'); return s.done(); },
+      quarter:function(){ var s=new Seq(); s.note(0,'piano','F6',1.2,0.14,'pos'); s.note(0.3,'piano','D6',1.4,0.13,'pos'); s.note(0.3,'bass','Bb1',1.4,0.2); return s.done(1.8); }
+    };
+
+    // ---- Four Panels: cool jazz, swung, walking bass; a bar per panel, then a rolled F6/9 ----
+    var PN_CH=['Gm7','C7','F|D7','Gm7|C7'];
+    var PN_WALK={Gm7:['G2','Bb2','D3','Db3'],C7:['C2','E2','G2','E2'],'F|D7':['F2','C3','D2','F#2'],'Gm7|C7':['G2','D2','C2','E2']};
+    var PN_MEL=[
+      [['D5',0,1],['F5',1,SW],['A5',1+SW,1.3],['G5',3,1]],
+      [['E5',0,SW],['D5',SW,0.4],['Bb4',1,1],['G4',2,2]],
+      [['A4',0,1],['C5',1,SW],['F5',1+SW,0.4],['E5',2,1],['C5',3,1]],
+      [['Bb4',0,SW],['A4',SW,0.4],['G4',1,1],['Db5',2,SW],['C5',2+SW,1.3]]
+    ];
+    function jazzBars(s,b,bars,t0,cue){ bars.forEach(function(bar,i){ var t=t0+i*4*b, ch=bar.split('|');
+        PN_WALK[bar].forEach(function(nt,k){ s.note(t+k*b,'bass',nt,b*1.6,0.28); });
+        chordAt(s,t,ch[0],b*1.1,0.075); if(ch[1]) chordAt(s,t+2*b,ch[1],b*1.1,0.075); else chordAt(s,t+(1+SW)*b,ch[0],b*0.8,0.06);
+        for(var k=0;k<4;k++){ s.hit(t+k*b,'brush',k%2?0.12:0.07,0.22); s.hit(t+(k+SW)*b,'brush',0.04,0.12); }
+        if(cue){ s.cue(t,'#fp'+i); s.cue(t,'#fi'+i); } });
+      var t=t0+bars.length*4*b; chordAt(s,t,'F69',3.6,0.13,0.07); s.note(t,'bass','F2',3,0.3); s.hit(t,'brush',0.1,0.8);
+      if(cue) [0,1,2,3].forEach(function(k){ s.cue(t,'#fp'+k); s.cue(t+0.15*k,'#fi'+k); });
+      return t; }
+    FACES.panels={
+      hour:function(info){ var s=new Seq(), b=0.42, end=jazzBars(s,b,PN_CH,0,true);
+        melody(s,PN_MEL,b,4,0,null); s.note(end+0.3,'piano','A4',2.6,0.15);
+        hourCount(s,end+2.2,info,['F2','A3','D4','G4'],'hour');
+        return s.done(); },
+      half:function(){ var s=new Seq(), b=0.42; jazzBars(s,b,PN_CH.slice(2),0,false); melody(s,PN_MEL.slice(2),b,4,0,null);
+        s.cue(0,'#fp2'); s.cue(0,'#fi2'); s.cue(4*b,'#fp3'); s.cue(4*b,'#fi3'); [0,1,2,3].forEach(function(k){ s.cue(8*b,'#fp'+k); });
+        return s.done(); },
+      quarter:function(){ var s=new Seq(); s.note(0,'piano','Ab4',0.25,0.14); s.note(0.12,'piano','A4',1.2,0.2,'pos'); s.note(0.36,'piano','C5',1.4,0.18,'pos'); s.note(0.36,'bass','F2',1.6,0.22); return s.done(1.8); }
+    };
+    return FACES;
+  }
+  var CH = null;
+  ['funnies', 'pond', 'panels'].forEach(function (id) {
+    NPFace.register(id, {
+      dial: DIALS[id], analog: ANALOG[id], tick: function (d) { tick(id, d); }, css: CSS,
+      snow: id === 'pond' ? { hour: 50, half: 18, hold: 9 } : null,
+      chimes: function (C) { if (!CH) CH = chimes(C); var F = CH[id]; F.ownCount = true; return F; }
+    });
+  });
 })();

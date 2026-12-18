@@ -2304,9 +2304,9 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     return res.end(THEMES_JS);
   }
-  // Scene engine, manifest and scene files (public/scenes/*.js), album art frames (public/frames/*.js) and the
+  // Scene engine, manifest and scene files (public/scenes/*.js), album art frames (public/frames/*.js), clock faces (public/faces/*.js) and the
   // built-in theme list (public/themes/*.js). Versioned by ?v=<build> from the page.
-  const jsDir = ['/scenes/', '/frames/', '/themes/'].find((x) => p.startsWith(x));
+  const jsDir = ['/scenes/', '/frames/', '/faces/', '/themes/'].find((x) => p.startsWith(x));
   if (jsDir) {
     const name = p.slice(jsDir.length);
     if (/^[a-z0-9-]+\.js$/.test(name)) {
