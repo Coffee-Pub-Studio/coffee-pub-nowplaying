@@ -675,7 +675,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates. When a track has no lyrics, a Lyrics slot shows Song Info if the layout has no Song Info slot, and stays empty if it does. The clock, Fact Cards, Weather and Events look the way their Idle Mode and Connections settings set them.</div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates; what a Lyrics slot shows when a track has no lyrics is set in the Lyrics section below. The clock, Fact Cards, Weather and Events look the way their Idle Mode and Connections settings set them.</div>
     </div>
     <div class="card nsArt">
       <div class="cardhead"><span class="nm">Album Art</span></div>
@@ -758,7 +758,13 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. With no lyrics for a track, the Lyrics slot shows Song Info, unless Song Info has its own slot, then it stays empty.</div>
+      <div class="row nsLyrFail">
+        <div class="f" style="flex:0 0 260px">
+          <label class="lbl">When There Are No Lyrics</label>
+          <select class="npLyrFail"></select>
+        </div>
+      </div>
+      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. When a track has no lyrics, the Lyrics slot shows the widget picked here instead (anything already in another slot can't be picked).</div>
     </div>
     <div class="card nsOther">
       <div class="cardhead"><span class="nm">Also in this layout</span></div>
@@ -1624,6 +1630,16 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsInfoLyr',node).style.display=(on('lyrics')&&!on('info'))?'':'none';
       $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
+      // Lyrics failover: any widget not already on screen; the default is Song Info when it has no slot, else Empty.
+      var lf=$('.npLyrFail',node); lf.innerHTML='';
+      $('.nsLyrFail',node).style.display=(npLay&&on('lyrics'))?'':'none';
+      if(npLay&&on('lyrics')){
+        var defF=on('info')?'none':'info', curF=d.npLyrFail;
+        var opts=[['info','Song Info'],['facts','Fact Cards'],['clock','Clock'],['weather','Weather'],['events','Events'],['none','Empty']].filter(function(o){ return o[0]==='none'||!on(o[0]); });
+        if(!opts.some(function(o){ return o[0]===curF; })) curF=defF;
+        opts.forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]+(o[0]===defF?' (default)':''); lf.appendChild(op); });
+        lf.value=curF;
+      }
       var ol=$('.nsOtherList',node); ol.innerHTML='';
       [['clock','The clock','idle-clock','Idle Mode > Clock'],['facts','Fact Cards','idle-facts','Idle Mode > Fact Cards'],['weather','Weather','weather','Connections > Weather'],['events','Events','idle-events','Idle Mode > Events']].forEach(function(x){
         if(!on(x[0])) return;
@@ -1636,6 +1652,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsOther',node).style.display=ol.children.length?'':'none';
       updateIdleNav();
     }
+    $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; });
     renderNpLayout();
     var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }

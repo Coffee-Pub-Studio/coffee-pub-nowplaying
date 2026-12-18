@@ -2196,12 +2196,12 @@
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
   var NPROT_FROM_URL=(function(){ var s=_qp.get('nprot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
-  var NP={key:'',on:false,split:false,layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
+  var NP={key:'',on:false,split:false,fail:'none',layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
   // Work out what the Now Playing slots hold (no DOM changes): sets NP.on / layout / slots / rot / used / lyrics.
   function npResolve(d){
     d=d||{}; NP.cfg=d;
     var layout=NPLAYOUT_FROM_URL||d.npLayout;
-    if(layout==='classic'||!AM_FR[layout]){ NP.split=false; NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
+    if(layout==='classic'||!AM_FR[layout]){ NP.split=false; NP.fail='none'; NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
     var slots=NPSLOTS_FROM_URL||(Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
     var rot=NPROT_FROM_URL||(Array.isArray(d.npRotate)?d.npRotate:[]);
     var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], i;
@@ -2215,7 +2215,16 @@
       use.push(w); lists.push(list);
     }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
-    var sp=NP.lyrics&&used.indexOf('info')>=0; if(sp!==NP.split){ NP.split=sp; NP.key=''; }
+    // When a track has no lyrics the Lyrics slot shows its failover (display.npLyrFail): by default Song Info when
+    // Song Info has no slot of its own, else nothing. Something already on screen can't be the failover.
+    var fail='none';
+    if(NP.lyrics){
+      var hasInfo=used.indexOf('info')>=0, f=d.npLyrFail;
+      if(['info','facts','clock','weather','events','none'].indexOf(f)<0) f=hasInfo?'none':'info';
+      fail=used.indexOf(f)>=0?'none':f;
+      if(fail!=='none'&&fail!=='info') used.push(fail);
+    }
+    var sp=NP.lyrics&&fail!=='info'; if(sp!==NP.split||fail!==NP.fail){ NP.split=sp; NP.fail=fail; NP.key=''; }
     var rs=[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30; if(rs!==NP.rotSec){ NP.rotSec=rs; NP.key=''; }
   }
   // Hand the shared widgets back to Idle Mode (when this layout stops using them, or goes back to classic).
@@ -2272,9 +2281,10 @@
         s.setAttribute('data-rot','0');
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
+      if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
-    factsRestart(); eventsSync(); npRotRestart();
+    factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }
   function npRotRestart(){
@@ -2630,7 +2640,18 @@
   var LYR={want:false,key:'',lines:[],els:[],cur:-2,off:0,offHold:0,loading:'',src:''};
   function lyrKey(d){ return d?((d.title||'')+'|'+(d.artist||'')+'|'+(d.album||'')):''; }
   function lyrShowing(){ return LYR.want&&LYR.lines.length>0&&!!current&&LYR.key===lyrKey(current); }
-  function lyrApply(){ var on=lyrShowing(), sp=!!(NP&&NP.on&&NP.split), h=document.documentElement.classList; h.toggle('np-lyr',on&&!sp); h.toggle('np-lyrs',on&&sp); }
+  // Lyrics on their way for this track (keep the Lyrics slot rather than flash its failover).
+  function lyrWaiting(){ if(!LYR.want||!current||!current.title) return false; var k=lyrKey(current); return current.lyrics==='pending'||LYR.loading===k||(current.lyrics==='synced'&&LYR.key!==k); }
+  function lyrApply(){
+    var on=lyrShowing(), sp=!!(NP&&NP.on&&NP.split), h=document.documentElement.classList; h.toggle('np-lyr',on&&!sp); h.toggle('np-lyrs',on&&sp);
+    // A Lyrics slot with a failover (display.npLyrFail): the failover widget takes the slot while there are no lyrics.
+    if(sp&&NP.fail!=='none'){ var lw=$('lyrw'), fe=$(NP_WIDGET[NP.fail]), s=lw.parentNode;
+      if(s&&s.classList&&s.classList.contains('aslot')&&fe&&fe.parentNode===s){
+        var showL=on||lyrWaiting(), was=lw.classList.contains('aoff');
+        lw.classList.toggle('aoff',!showL); fe.classList.toggle('aoff',showL);
+        if(was===showL) requestAnimationFrame(npSize);
+      } }
+  }
   function lyrSet(key,lines,src){
     LYR.key=key; LYR.lines=lines||[]; LYR.src=src||''; LYR.cur=-2;
     var box=$('lyr-lines'); if(!box) return;
