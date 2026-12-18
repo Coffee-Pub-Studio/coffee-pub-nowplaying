@@ -1397,7 +1397,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
-    var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1.3]]];
+    var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]]];
     var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['stats','Stats'],['weather','Weather'],['events','Events'],['none','Empty']];
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
     if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'stats','facts']:['clock','stats','facts'];
