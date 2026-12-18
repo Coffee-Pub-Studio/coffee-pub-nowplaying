@@ -754,6 +754,11 @@
   .aslot.lyl > #info #detail { justify-content: flex-start; }
   .aslot.lyl > #info #nowstats { text-align: left; }
   .aslot.lyl > #info #progress-wrap, .aslot.lyl #lyrics { margin-left: 0; }
+  html.np-lyr .aslot.lyli #lyrics { text-align: left; margin-left: 0; }
+  html.np-lyr .aslot.lyli #lyr-lines { padding: 0 12% 0 0; }
+  html.np-lyr .aslot.lyli #lyr-lines div { transform-origin: 0 50%; }
+  html.np-lyr .aslot.lyli > #info { align-items: flex-start; text-align: left; }
+  html.np-lyr .aslot.lyli > #info #progress-wrap { margin-left: 0; }
   /* Lyrics Panel (display.npLyrPanel: none | glass | holiday): the Lyrics slot's own panel, from the shared Frosted
      Glass and Holiday definitions. With Lyrics alone in a layout it is Song Info showing the lyrics, so the Lyrics
      panel takes over from Song Info's while the lyrics are up. */
@@ -2374,7 +2379,7 @@
     }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
     // No Lyrics slot: Song Info (in a slot of its own, not a rotation) can turn into lyrics when a track has them.
-    NP.infoLyr=!NP.lyrics&&use.indexOf('info')>=0&&d.npInfoLyr===true;
+    var il=!NP.lyrics&&use.indexOf('info')>=0&&d.npInfoLyr===true; if(il!==NP.infoLyr){ NP.infoLyr=il; NP.key=''; }
     // When a track has no lyrics the Lyrics slot shows its failover (display.npLyrFail): by default Song Info when
     // Song Info has no slot of its own, else nothing. Something already on screen can't be the failover.
     var fail='none';
@@ -2443,7 +2448,10 @@
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
       // Auto alignment: left in a slot with another slot to its left (side by side, not Hero's centre), else centred.
-      if(w==='lyrics'&&(NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)))) s.classList.add('lyl');
+      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1));
+      if(w==='lyrics'&&lyLeft) s.classList.add('lyl');
+      // Song Info that switches to lyrics follows the same Alignment while it shows them.
+      if(w==='info'&&NP.infoLyr&&lyLeft) s.classList.add('lyli');
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
