@@ -618,7 +618,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="pat-xmas">Christmas Wrap</option>
             </optgroup>
             <optgroup label="Patterns">
-              <option value="pat-rock">Rock and Roll</option>
+              <option value="pat-rock">Rock &amp; Roll</option>
               <option value="pat-shapes">Geometric Shapes</option>
               <option value="pat-waves">Waves</option>
               <option value="pat-plaid">Plaid</option>
@@ -905,7 +905,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="pat-xmas">Christmas Wrap</option>
             </optgroup>
             <optgroup label="Patterns">
-              <option value="pat-rock">Rock and Roll</option>
+              <option value="pat-rock">Rock &amp; Roll</option>
               <option value="pat-shapes">Geometric Shapes</option>
               <option value="pat-waves">Waves</option>
               <option value="pat-plaid">Plaid</option>
@@ -1230,7 +1230,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     ['.npBg','.amBg'].forEach(function(c){
       var se=tpl.content.querySelector(c), o=se.querySelector('option[value="'+x.id+'"]'); if(!o) return;
       var g=null; se.querySelectorAll('optgroup').forEach(function(q){ if(q.label===x.group) g=q; });
-      if(!g){ g=document.createElement('optgroup'); g.label=x.group; se.insertBefore(g,se.querySelector('optgroup[label="Album Art"]').nextSibling); }
+      if(!g){ g=document.createElement('optgroup'); g.label=x.group; var at=se._thLast||se.querySelector('optgroup[label="Album Art"]'); se.insertBefore(g,at.nextSibling); se._thLast=g; }
       var og=o.parentNode; g.appendChild(o); if(og.tagName==='OPTGROUP'&&!og.children.length) og.remove();
     });
   });

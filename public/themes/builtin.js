@@ -32,6 +32,7 @@
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
     { kind: 'frame', id: 'holiday', label: 'Holiday', src: '/frames/holiday.js' },
+    { kind: 'frame', id: 'rock', label: 'Rock & Roll', src: '/frames/rock.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -42,7 +43,7 @@
     { kind: 'background', id: 'aurora', label: 'Northern Lights', group: 'Christmas', core: true },
     { kind: 'background', id: 'window', label: 'Window View', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },
-    { kind: 'background', id: 'pat-rock', label: 'Rock and Roll', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-rock', label: 'Rock & Roll', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-shapes', label: 'Geometric Shapes', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-waves', label: 'Waves', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-plaid', label: 'Plaid', group: 'Patterns', core: true },
@@ -53,6 +54,9 @@
     { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village',
       description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, and the Holiday album art frame.',
       items: ['background:xmas', 'face:xmas', 'frame:holiday'] },
+    { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll',
+      description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
+      items: ['background:pat-rock', 'face:rock', 'frame:rock'] },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
