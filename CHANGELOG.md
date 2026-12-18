@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Right, Big Left, Hero Center) with fixed slot sizes. Album Art, Song Info and
   Lyrics go only here; the Clock, Fact Cards, Weather and Events can go here
   too (they move over from Idle Mode while a track plays and look the way their
-  own settings say). Each widget is centred in its slot. Lyrics shows Song Info
-  when a track has no lyrics and is never part of a rotation; Rotate works as
+  own settings say). Each widget is centred in its slot. Lyrics and Song Info
+  can each have a slot: then Lyrics shows only the lines, and stays empty when a
+  track has none. A Lyrics slot without a Song Info slot shows Song Info when
+  there are no lyrics. Lyrics is never part of a rotation; Rotate works as
   in Idle Mode for everything else. A profile keeps its classic Now Playing
   view until a layout is picked or a slot is changed.
 - Settings > Now Playing > Layout is one page: the layout at the top, then a

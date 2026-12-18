@@ -652,7 +652,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics shows Song Info when a track has no lyrics, and never rotates. The clock, Fact Cards, Weather and Events look the way their Idle Mode and General settings set them.</div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates. When a track has no lyrics, a Lyrics slot shows Song Info if the layout has no Song Info slot, and stays empty if it does. The clock, Fact Cards, Weather and Events look the way their Idle Mode and General settings set them.</div>
     </div>
     <div class="card nsArt">
       <div class="cardhead"><span class="nm">Album Art</span></div>
@@ -734,7 +734,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. When a track has no lyrics, Song Info shows instead.</div>
+      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. With no lyrics for a track, the Lyrics slot shows Song Info, unless Song Info has its own slot, then it stays empty.</div>
     </div>
     <div class="card nsOther">
       <div class="cardhead"><span class="nm">Also in this layout</span></div>
@@ -1487,8 +1487,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     })();
     renderLayout();
 
-    // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics is Song
-    // Info with the lyrics on, so a layout has one or the other, and Lyrics never rotates. With no npLayout the
+    // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
+    // rotates. Lyrics without a Song Info slot falls back to Song Info; with one, it stays empty when there are none. With no npLayout the
     // profile keeps its classic view: the picker shows that view's shape, and nothing is saved until it is changed.
     var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['rotate','Rotate…'],['none','Empty']];
     var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events']];
@@ -1496,7 +1496,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     while(npSlots.length<3) npSlots.push('none'); while(npRot.length<3) npRot.push([]);
     var npLay=AM_N[d.npLayout]?d.npLayout:'';
     sel('.npRotateSec',[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30,function(v){ d.npRotateSec=+v||30; });
-    function nkey(w){ return w==='lyrics'?'info':w; }
+    function nkey(w){ return w; }
     function npTaken(w,i,lay){ for(var j=0;j<AM_N[lay];j++){ if(j===i) continue; if(nkey(npSlots[j])===nkey(w)) return j; if(npSlots[j]==='rotate'&&npRot[j].some(function(x){ return nkey(x)===nkey(w); })) return j; } return -1; }
     // Saving a pick: from here on the profile uses its layout (and the old view/lyrics settings follow along for older displays).
     function npCommit(lay){
@@ -1528,7 +1528,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         se.addEventListener('change',function(){
           var v=se.value, was=npSlots[i];
           if(v!=='none'&&v!=='rotate'){
-            // One of each (Song Info and Lyrics count as one): picking something already in another slot swaps the two.
+            // One of each: picking something already in another slot swaps the two.
             var j=npTaken(v,i,lay);
             if(j>=0){ if(npSlots[j]==='rotate') npRot[j]=npRot[j].filter(function(x){ return nkey(x)!==nkey(v); }); else npSlots[j]=(was==='rotate'?'none':was); }
           }
@@ -1559,7 +1559,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function on(w){ return used.indexOf(w)>=0; }
       $('.nsArt',node).style.display=on('art')?'':'none';
       $('.nsInfo',node).style.display=(on('info')||on('lyrics'))?'':'none';
-      $('.nsInfoLyr',node).style.display=on('lyrics')?'':'none';
+      $('.nsInfoLyr',node).style.display=(on('lyrics')&&!on('info'))?'':'none';
       $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       var ol=$('.nsOtherList',node); ol.innerHTML='';
