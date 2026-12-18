@@ -4184,7 +4184,7 @@
   // display.clockEvent = frequency ('60' hour only, '30' + half hours, '15' + quarters), clockEventSound / clockEventAnim
   // switch each half on. Each face's sounds and animation cues live in public/scenes/chimes.js. Browsers only allow
   // sound after the page has been tapped/clicked once, so the first touch unlocks it.
-  var EV_SOUND=false, EV_ANIM=true, ACTX=null;
+  var EV_SOUND=false, EV_ANIM=true, EV_COUNT=true, ACTX=null;
   function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
   var EV_IDS=[], EV_FACES=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels'], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
@@ -4202,7 +4202,7 @@
   // o: {hour, pos, sound, anim, ctx (an AudioContext to play through; the Settings preview passes its own)}
   function fireClockEvent(tier,o){
     o=o||{}; if(EV_FACES.indexOf(FACE)<0||!window.NPChimes) return;
-    var seq=NPChimes.get(FACE,tier,{hour:o.hour,pos:o.pos}); if(!seq) return;
+    var seq=NPChimes.get(FACE,tier,{hour:o.hour,pos:o.pos,count:EV_COUNT}); if(!seq) return;
     if(o.sound){ var c=o.ctx||audioCtx(); if(c) NPChimes.play(seq,c); }
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
@@ -4228,8 +4228,9 @@
       for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
-  window.NPChimePreview=function(tier,ctx,sound){
+  window.NPChimePreview=function(tier,ctx,sound,count){
     var d=clockNow(), pos=tier==='quarter-to'?9:3; if(tier==='quarter-to') tier='quarter';
+    if(count!=null) EV_COUNT=count!==false;   // Settings passes its (maybe unsaved) Chime the Hour box
     fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:pos,sound:sound!==false,anim:true,ctx:ctx});
   };
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
@@ -4287,7 +4288,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockFace,d.clockFill,d.showDigital,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,d.showDigital,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4305,7 +4306,7 @@
       }, 1000);
     }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
-    EV_SOUND=d.clockEventSound===true;
+    EV_SOUND=d.clockEventSound===true; EV_COUNT=d.clockHourCount!==false;
     // Old configs: 'off' meant no clock event at all.
     EV_ANIM=d.clockEvent==='off'?false:d.clockEventAnim!==false; if(d.clockEvent==='off') EV_SOUND=false;
     CLOCK_EVENT=['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';

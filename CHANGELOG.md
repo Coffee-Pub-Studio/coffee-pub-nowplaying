@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Clock chimes: a "Chime the Hour" checkbox (on by default) for every analogue face. After the hour tune the clock strikes once per hour in that face's own voice (Christmas bells, vibraphone, marimba, soft chime, electric piano, power chord); Westminster and the Sunday Funnies faces keep their own count. Untick it for just the tune. The Settings preview follows the box before you save.
+
 ### Fixed
 
 - Sunday Funnies faces: the Sunday Strip speech bubble is a rounded box with a proper inked tail; Skating Pond and Four Panels letter their hours in a clean band inside the outer ring (no paper discs or number cards over the rings, panel gutters stop at the panels); Four Panels' weather tag fits on one line without cutting off.

@@ -1043,10 +1043,11 @@ adb install -r NowPlayingTV.apk</code></pre>
           <div class="f" style="flex:1 1 260px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding-bottom:10px">
             <label class="chk"><input type="checkbox" class="clockEventSound"> Play Sounds</label>
             <label class="chk"><input type="checkbox" class="clockEventAnim"> Play Animations</label>
+            <label class="chk"><input type="checkbox" class="clockHourCount"> Chime the Hour</label>
           </div>
           <div style="flex:0 0 auto"><button class="btn chimePreview" type="button">Preview</button></div>
         </div>
-        <div class="dim" style="margin-top:6px">Each analogue face has its own chime: the big one on the hour, a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.</div>
+        <div class="dim" style="margin-top:6px">Each analogue face has its own chime: the big one on the hour (with Chime the Hour on, it then strikes once for each hour: three strikes at 3 o'clock), a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.</div>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f clockFillBox" style="flex:0 0 240px">
@@ -1209,14 +1210,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     var wb=c.querySelector('.wenabledBox'); if(wb) wb.remove();
     anc.parentNode.insertBefore(c,anc);
   });
-  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
+  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
   var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1246,7 +1247,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var snd=m.querySelector('[data-x="snd"]').checked;
       if(snd&&!CHIME_CTX){ var C=window.AudioContext||window.webkitAudioContext; if(C) try{ CHIME_CTX=new C(); }catch(err){} }
       if(CHIME_CTX&&CHIME_CTX.state==='suspended') CHIME_CTX.resume();
-      try{ fr.contentWindow.NPChimePreview(t,CHIME_CTX,snd); }catch(err){}
+      try{ fr.contentWindow.NPChimePreview(t,CHIME_CTX,snd,d.clockHourCount!==false); }catch(err){}
     });
     document.body.appendChild(m);
   }
@@ -1781,7 +1782,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       pick('clock','.clockFace',CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
-      chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.showDigital','showDigital',true);
+      chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.clockHourCount','clockHourCount',true); chk('.showDigital','showDigital',true);
       q('clock','.chimePreview').addEventListener('click',function(){ openChimePreview(u,o); });
       o.clockFill=o.clockFill==='holiday'?'holiday':'frosted';
       pick('clock','.clockFill',o.clockFill,function(v){ o.clockFill=v==='holiday'?'holiday':'frosted'; });

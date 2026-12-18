@@ -134,7 +134,7 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
   }
   FACES.classic={
     hour:function(info){ var s=new Seq(), b=0.42, t=westminster(s,[1,2,3,4],0,b)+0.6;
-      for(var i=0;i<info.hour;i++) s.note(t+i*1.15,'tower','E3',4,0.36,'hour');
+      if(info.count) for(var i=0;i<info.hour;i++) s.note(t+i*1.15,'tower','E3',4,0.36,'hour');
       return s.done();
     },
     half:function(){ var s=new Seq(); westminster(s,[1,2],0,0.42); return s.done(); },
@@ -254,7 +254,7 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
   var ROOT={C:['C2','G2'],A7:['A1','E2'],Dm7:['D2','A2'],G7:['G1','D2'],C6:['C2','G2'],Bb:['Bb1','F2'],Gm:['G1','D2'],Eb:['Eb2','Bb2'],F7:['F1','C2']};
   function chordAt(s,t,ch,len,vol,roll){ V[ch].forEach(function(nt,i){ s.note(t+i*(roll||0.012),'piano',nt,len,vol); }); }
   function melody(s,mel,b,beats,t0,cue){ mel.forEach(function(bar,i){ bar.forEach(function(x,k){ s.note(t0+(i*beats+x[1])*b,'piano',x[0],Math.max(0.45,x[2]*b*1.4),0.2,cue?cue(i,k):null); }); }); }
-  function hourCount(s,t,info,low,cue,extra){ for(var i=0;i<info.hour;i++){ var tt=t+i*0.75; low.forEach(function(nt,k){ s.note(tt+k*0.02,k?'piano':'bass',nt,1.3,k?0.08:0.24,k===1?cue:null); }); if(extra) s.cue(tt,extra); } return t+info.hour*0.75; }
+  function hourCount(s,t,info,low,cue,extra){ if(!info.count) return t; for(var i=0;i<info.hour;i++){ var tt=t+i*0.75; low.forEach(function(nt,k){ s.note(tt+k*0.02,k?'piano':'bass',nt,1.3,k?0.08:0.24,k===1?cue:null); }); if(extra) s.cue(tt,extra); } return t+info.hour*0.75; }
 
   // ---- Sunday Strip: stride piano (bass note on 1 and 3, chord on 2 and 4), 4 bars ----
   var ST_CH=['C','A7','Dm7|G7','C6'];
@@ -327,10 +327,27 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
     quarter:function(){ var s=new Seq(); s.note(0,'piano','Ab4',0.25,0.14); s.note(0.12,'piano','A4',1.2,0.2,'pos'); s.note(0.36,'piano','C5',1.4,0.18,'pos'); s.note(0.36,'bass','F2',1.6,0.22); return s.done(1.8); }
   };
 
+  // Hour count ("Chime the Hour" in Settings): after the hour tune, one strike per hour. Classic and the Sunday Funnies
+  // faces count inside their own tune; the others get a strike in their own voice from STRIKE, appended after the tune.
+  var OWN_COUNT={classic:1,funnies:1,pond:1,panels:1};
+  var STRIKE={
+    xmas:    {gap:1.0, fn:function(s,t){ s.note(t,'tower','G3',3,0.3,'hour'); s.note(t,'glock','G5',1.4,0.08); s.shake(t,3,0.07,0.2); }},
+    sunburst:{gap:0.9, fn:function(s,t){ ['C3','G3','E4'].forEach(function(nt,k){ s.note(t+k*0.02,'vib',nt,2.4,k?0.1:0.2,k?null:'hour'); }); }},
+    ball:    {gap:0.7, fn:function(s,t){ s.note(t,'marimba','C4',1.2,0.32,'hour'); s.note(t,'marimba','G4',1,0.14); }},
+    modern:  {gap:1.0, fn:function(s,t){ s.note(t,'soft','C4',2.8,0.28,'hour'); s.note(t,'soft','G4',2.4,0.1); }},
+    covers:  {gap:0.9, fn:function(s,t){ ['C3','G3','E4'].forEach(function(nt,k){ s.note(t+k*0.03,'epiano',nt,2.2,k?0.1:0.22,k?null:'hour'); }); }},
+    rock:    {gap:0.75,fn:function(s,t){ s.note(t,'gtr','E2',0.5,0.16,'hour'); s.hit(t,'kick',0.45); s.cue(t,'shake'); }}
+  };
   function get(face,tier,info){
     var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
-    info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3;
-    return fn(info);
+    info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3; info.count=info.count!==false;
+    var seq=fn(info), st=STRIKE[face];
+    if(tier==='hour'&&info.count&&st&&!OWN_COUNT[face]){
+      var s=new Seq(), t0=seq.dur+0.5, i; s.ev=seq.ev.slice(); s.end=seq.dur;
+      for(i=0;i<info.hour;i++) st.fn(s,t0+i*st.gap);
+      seq=s.done();
+    }
+    return seq;
   }
   function play(seq,c){
     if(!seq||!c) return;
