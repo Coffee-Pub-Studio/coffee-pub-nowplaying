@@ -47,6 +47,12 @@
     { kind: 'background', id: 'pat-waves', label: 'Waves', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-plaid', label: 'Plaid', group: 'Patterns', core: true },
     { kind: 'background', id: 'color', label: 'Solid Colour', group: 'Plain', core: true },
+    // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
+    // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
+    // them under the theme's name. items = "kind:id" keys.
+    { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village',
+      description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, and the Holiday album art frame.',
+      items: ['background:xmas', 'face:xmas', 'frame:holiday'] },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
