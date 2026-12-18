@@ -119,10 +119,16 @@ const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
 // the widgets ticked for that slot (amRotate[i]).
 const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'none', 'rotate'];
 const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events'];
+// Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
+// picked. Album Art, Song Info and Lyrics only go here; Lyrics is Song Info with the lyrics on (one of the two per
+// layout) and never rotates.
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events'];
+function npWidgetKey(w) { return w === 'lyrics' ? 'info' : w; }
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -232,6 +238,27 @@ function normalizeDisplay(d) {
     out.amRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.amRotateSec)) ? Number(d.amRotateSec) : 30;
     out.wxStyle = ['stacked', 'row', 'temp'].includes(d.wxStyle) ? d.wxStyle : 'stacked';
     out.wxBg = ['none', 'glass', 'holiday'].includes(d.wxBg) ? d.wxBg : 'none';
+    // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
+    out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
+    const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
+    const npSl = Array.isArray(d.npSlots) ? d.npSlots.slice(0, 3) : npDef;
+    const npRot = Array.isArray(d.npRotate) ? d.npRotate : [];
+    const npSeen = new Set();
+    out.npRotate = [[], [], []];
+    out.npSlots = [0, 1, 2].map(function (i) {
+      let w = NP_WIDGETS.includes(npSl[i]) ? npSl[i] : 'none';
+      if (w === 'rotate') {
+        const list = (Array.isArray(npRot[i]) ? npRot[i] : [])
+          .filter(function (x, j, a) { return NP_ROT_WIDGETS.includes(x) && !npSeen.has(npWidgetKey(x)) && a.indexOf(x) === j; });
+        list.forEach(function (x) { npSeen.add(npWidgetKey(x)); });
+        out.npRotate[i] = list;
+        return list.length ? 'rotate' : 'none';
+      }
+      if (w === 'none') return w;
+      if (npSeen.has(npWidgetKey(w))) return 'none';
+      npSeen.add(npWidgetKey(w)); return w;
+    });
+    out.npRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.npRotateSec)) ? Number(d.npRotateSec) : 30;
     out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';
     out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';
     out.factRotateSec = [8, 12, 20, 30, 60].includes(Number(d.factRotateSec)) ? Number(d.factRotateSec) : 12;

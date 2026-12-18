@@ -178,7 +178,6 @@
       <div class="navsub">Now Playing</div>
       <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
       <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
-      <a class="navlink" href="#np-style" data-page="np-style">Style</a>
       <div class="navsub">Idle Mode</div>
       <a class="navlink" href="#idle-bg" data-page="idle-bg">Background</a>
       <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
@@ -646,39 +645,19 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="np-layout">
     <h2><span class="grp">Now Playing</span>Layout</h2>
     <div class="card">
-      <div class="row">
-        <div class="f">
-          <label class="lbl">Now Playing View</label>
-          <select class="npView">
-            <option value="both">Album Art and Track Details</option>
-            <option value="art">Album Art Only</option>
-            <option value="details">Track Details Only</option>
-          </select>
-        </div>
-        <div class="f" style="flex:0 0 150px">
-          <label class="lbl">Track Details</label>
-          <select class="npInfoPanel">
-            <option value="none">No Panel</option>
-            <option value="glass">Frosted Glass</option>
-            <option value="holiday">Holiday</option>
-          </select>
-        </div>
-        <div class="f" style="flex:0 0 150px">
-          <label class="lbl">Lyrics</label>
-          <select class="npLyrics">
-            <option value="off">Off</option>
-            <option value="lines">On</option>
-          </select>
-        </div>
-      </div>
-      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics).</div>
+      <label class="lbl">Layout</label>
+      <div class="lpick nlpick"></div>
+      <div class="row nslotSels" style="margin-top:14px;align-items:flex-start"></div>
+      <div class="row npRotSecBox" style="margin-top:12px"><div class="f" style="flex:0 0 220px">
+        <label class="lbl">Rotate Every</label>
+        <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+      </div></div>
+      <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics shows Song Info when a track has no lyrics, and never rotates. The clock, Fact Cards, Weather and Events look the way their Idle Mode and General settings set them.</div>
     </div>
-  </section>
-
-  <section class="sec page" data-page="np-style">
-    <h2><span class="grp">Now Playing</span>Style</h2>
-    <div class="card">
-      <div class="row" style="margin-top:12px">
+    <div class="card nsArt">
+      <div class="cardhead"><span class="nm">Album Art</span></div>
+      <div class="row">
         <div class="f">
           <label class="lbl">Now Playing Style</label>
           <select class="npStyle">
@@ -731,6 +710,37 @@ adb install -r NowPlayingTV.apk</code></pre>
         <label class="lbl">Eras (leave a year blank for open-ended; anything not covered shows the album cover)</label>
         <div class="eras" style="display:grid;grid-template-columns:26px 1fr 90px 14px 90px;gap:8px 10px;align-items:center;margin-top:6px"></div>
       </div>
+    </div>
+    <div class="card nsInfo">
+      <div class="cardhead"><span class="nm">Song Info</span></div>
+      <div class="row">
+        <div class="f" style="flex:0 0 220px">
+          <label class="lbl">Panel</label>
+          <select class="npInfoPanel">
+            <option value="none">No Panel</option>
+            <option value="glass">Frosted Glass</option>
+            <option value="holiday">Holiday</option>
+          </select>
+        </div>
+      </div>
+      <div class="dim nsInfoLyr" style="margin-top:10px">Lyrics sit on the same panel as Song Info.</div>
+    </div>
+    <div class="card nsLyr">
+      <div class="cardhead"><span class="nm">Lyrics</span></div>
+      <div class="row nsLyrClassic">
+        <div class="f" style="flex:0 0 220px">
+          <label class="lbl">Lyrics</label>
+          <select class="npLyrics">
+            <option value="off">Off</option>
+            <option value="lines">On</option>
+          </select>
+        </div>
+      </div>
+      <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. When a track has no lyrics, Song Info shows instead.</div>
+    </div>
+    <div class="card nsOther">
+      <div class="cardhead"><span class="nm">Also in this layout</span></div>
+      <div class="nsOtherList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
   </section>
 
@@ -1080,7 +1090,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1167,8 +1177,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
-  var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
+  var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};
   // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
@@ -1179,7 +1189,17 @@ adb install -r NowPlayingTV.apk</code></pre>
       list.forEach(function(x){ x=x==='stats'?'facts':x; if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
     });
     return out; }
-  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-weather') return used.indexOf('weather')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
+  // Now Playing: the classic view (no npLayout) as a shape and slots.
+  function npClassicLayout(d){ return (d&&(d.npView==='art'||d.npView==='details'))?'single':'dual'; }
+  function npClassicSlots(d){ d=d||{}; var inf=d.npLyrics==='lines'?'lyrics':'info'; return d.npView==='art'?['art','none','none']:d.npView==='details'?[inf,'none','none']:['art',inf,'none']; }
+  function npUsed(d){ d=d||{}; var lay=AM_N[d.npLayout]?d.npLayout:npClassicLayout(d), sl=AM_N[d.npLayout]&&Array.isArray(d.npSlots)?d.npSlots:npClassicSlots(d), out=[];
+    sl.slice(0,AM_N[lay]).forEach(function(w,i){
+      var list=w==='rotate'?((Array.isArray(d.npRotate)&&Array.isArray(d.npRotate[i]))?d.npRotate[i]:[]):[w];
+      list.forEach(function(x){ if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
+    });
+    return out; }
+  // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
+  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display).concat(npUsed(u&&u.display)); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-weather') return used.indexOf('weather')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
   function updateIdleNav(){ ['idle-clock','idle-facts','idle-weather','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
   var PAGE=null;
   function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
@@ -1369,12 +1389,11 @@ adb install -r NowPlayingTV.apk</code></pre>
     showBg();
 
     // Now Playing: presentation
-    sel('.npView',(d.npView==='art'||d.npView==='details')?d.npView:'both',function(v){ d.npView=(v==='art'||v==='details')?v:'both'; });
     sel('.layout',(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto',function(v){ d.layout=(v==='horizontal'||v==='vertical')?v:'auto'; });
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
     sel('.npInfoPanel',['glass','holiday'].indexOf(d.npInfoPanel)>=0?d.npInfoPanel:'none',function(v){ d.npInfoPanel=v; });
-    sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; });
+    sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; renderNpLayout(); });
     sel('.npArtFrame',(['glass','wood','shadow','polaroid','holiday'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
     sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
     sel('.npStyle',(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard',function(v){ d.npStyle=(NP_STYLE_OK.indexOf(v)>=0)?v:'standard'; showCycle(); });
@@ -1497,6 +1516,95 @@ adb install -r NowPlayingTV.apk</code></pre>
       });
     })();
     renderLayout();
+
+    // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics is Song
+    // Info with the lyrics on, so a layout has one or the other, and Lyrics never rotates. With no npLayout the
+    // profile keeps its classic view: the picker shows that view's shape, and nothing is saved until it is changed.
+    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['rotate','Rotate…'],['none','Empty']];
+    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events']];
+    var npSlots=Array.isArray(d.npSlots)?d.npSlots.slice(0,3):npClassicSlots(d), npRot=Array.isArray(d.npRotate)?d.npRotate.map(function(l){ return Array.isArray(l)?l.slice():[]; }):[];
+    while(npSlots.length<3) npSlots.push('none'); while(npRot.length<3) npRot.push([]);
+    var npLay=AM_N[d.npLayout]?d.npLayout:'';
+    sel('.npRotateSec',[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30,function(v){ d.npRotateSec=+v||30; });
+    function nkey(w){ return w==='lyrics'?'info':w; }
+    function npTaken(w,i,lay){ for(var j=0;j<AM_N[lay];j++){ if(j===i) continue; if(nkey(npSlots[j])===nkey(w)) return j; if(npSlots[j]==='rotate'&&npRot[j].some(function(x){ return nkey(x)===nkey(w); })) return j; } return -1; }
+    // Saving a pick: from here on the profile uses its layout (and the old view/lyrics settings follow along for older displays).
+    function npCommit(lay){
+      d.npLayout=lay; d.npSlots=npSlots.slice(); d.npRotate=npRot.map(function(l){ return l.slice(); });
+      var u=npUsed(d), inf=u.indexOf('info')>=0||u.indexOf('lyrics')>=0;
+      d.npView=(u.indexOf('art')>=0&&!inf)?'art':(u.indexOf('art')<0&&inf)?'details':'both';
+      d.npLyrics=u.indexOf('lyrics')>=0?'lines':'off';
+    }
+    function renderNpLayout(){
+      var lay=npLay||npClassicLayout(d);
+      if(!npLay){ var cs=npClassicSlots(d); for(var c=0;c<3;c++){ npSlots[c]=cs[c]; npRot[c]=[]; } }
+      var lp=$('.nlpick',node); lp.innerHTML='';
+      LAYOUTS.forEach(function(L){
+        var b=document.createElement('button'); b.type='button'; b.className=lay===L[0]?'on':'';
+        var th=document.createElement('span'); th.className='th';
+        L[2].forEach(function(fr,i){ var c=document.createElement('i'); c.style.flex=fr+' 1 0'; c.textContent=String(i+1); th.appendChild(c); });
+        var nm=document.createElement('span'); nm.textContent=L[1];
+        b.appendChild(th); b.appendChild(nm);
+        b.addEventListener('click',function(){ npLay=L[0]; npCommit(npLay); renderNpLayout(); });
+        lp.appendChild(b);
+      });
+      var ss=$('.nslotSels',node); ss.innerHTML='';
+      for(var i=0;i<AM_N[lay];i++)(function(i){
+        var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
+        var lb=document.createElement('label'); lb.className='lbl'; lb.textContent='Slot '+(i+1)+(lay==='hero'&&i===1?' (center)':'');
+        var se=document.createElement('select');
+        NPW.forEach(function(w){ var o=document.createElement('option'); o.value=w[0]; o.textContent=w[1]; se.appendChild(o); });
+        se.value=npSlots[i]||'none';
+        se.addEventListener('change',function(){
+          var v=se.value, was=npSlots[i];
+          if(v!=='none'&&v!=='rotate'){
+            // One of each (Song Info and Lyrics count as one): picking something already in another slot swaps the two.
+            var j=npTaken(v,i,lay);
+            if(j>=0){ if(npSlots[j]==='rotate') npRot[j]=npRot[j].filter(function(x){ return nkey(x)!==nkey(v); }); else npSlots[j]=(was==='rotate'?'none':was); }
+          }
+          if(v==='rotate'&&!npRot[i].length&&was!=='none'&&was!=='rotate'&&was!=='lyrics') npRot[i]=[was];
+          npSlots[i]=v; npLay=lay; npCommit(lay); renderNpLayout();
+        });
+        f.appendChild(lb); f.appendChild(se);
+        if(npSlots[i]==='rotate'){
+          var box=document.createElement('div'); box.className='rotlist';
+          NPROTW.forEach(function(w){
+            var l2=document.createElement('label'); l2.className='chk'; var cb=document.createElement('input'); cb.type='checkbox';
+            var other=npTaken(w[0],i,lay); cb.checked=npRot[i].indexOf(w[0])>=0; cb.disabled=other>=0;
+            cb.addEventListener('change',function(){
+              npRot[i]=NPROTW.map(function(x){ return x[0]; }).filter(function(k){ return k===w[0]?cb.checked:npRot[i].indexOf(k)>=0; });
+              npLay=lay; npCommit(lay); renderNpLayout();
+            });
+            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1]+(other>=0?' (in slot '+(other+1)+')':''))); box.appendChild(l2);
+          });
+          var nt=document.createElement('div'); nt.className='dim'; nt.textContent=npRot[i].length<2?'Tick two or more. Lyrics can\u2019t rotate.':'Lyrics can\u2019t rotate.'; box.appendChild(nt);
+          f.appendChild(box);
+        }
+        ss.appendChild(f);
+      })(i);
+      $('.npRotSecBox',node).style.display=npSlots.slice(0,AM_N[lay]).indexOf('rotate')>=0?'':'none';
+      $('.npClassicNote',node).textContent=npLay?'':'This profile still shows its classic Now Playing view (the shape above). Pick a layout or change a slot to switch it to fixed slots.';
+      // Style sections: one for each widget the layout uses.
+      var used=npUsed({npLayout:lay,npSlots:npSlots,npRotate:npRot});
+      function on(w){ return used.indexOf(w)>=0; }
+      $('.nsArt',node).style.display=on('art')?'':'none';
+      $('.nsInfo',node).style.display=(on('info')||on('lyrics'))?'':'none';
+      $('.nsInfoLyr',node).style.display=on('lyrics')?'':'none';
+      $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
+      $('.nsLyrClassic',node).style.display=npLay?'none':'';
+      var ol=$('.nsOtherList',node); ol.innerHTML='';
+      [['clock','The clock','idle-clock','Idle Mode > Clock'],['facts','Fact Cards','idle-facts','Idle Mode > Fact Cards'],['weather','Weather','weather','General > Weather'],['events','Events','idle-events','Idle Mode > Events']].forEach(function(x){
+        if(!on(x[0])) return;
+        var r=document.createElement('div'); r.className='muted';
+        var a=document.createElement('a'); a.href='#'+x[2]; a.textContent=x[3]; a.style.color='var(--accent)';
+        a.addEventListener('click',function(ev){ ev.preventDefault(); history.replaceState(null,'','#'+x[2]); showPage(x[2],true); });
+        r.appendChild(document.createTextNode(x[1]+' looks the way ')); r.appendChild(a); r.appendChild(document.createTextNode(' sets it.'));
+        ol.appendChild(r);
+      });
+      $('.nsOther',node).style.display=ol.children.length?'':'none';
+      updateIdleNav();
+    }
+    renderNpLayout();
     var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); showBg(); }); showEv();
