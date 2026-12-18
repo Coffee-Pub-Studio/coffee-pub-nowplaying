@@ -71,8 +71,16 @@ const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
 let PACKS = [];            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
 let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';
 function packStatePath() { return PACKS_DIR ? path.join(PACKS_DIR, 'state.json') : ''; }
-function readPackState() { try { const j = JSON.parse(fs.readFileSync(packStatePath(), 'utf8')); return { off: Array.isArray(j.off) ? j.off.map(String) : [] }; } catch (e) { return { off: [] }; } }
-function writePackState(st) { try { fs.writeFileSync(packStatePath(), JSON.stringify(st, null, 2)); } catch (e) { console.warn('[themes] could not save state:', e.message); } }
+// state.json: { off: [pack ids switched off], builtinOff: ["kind:id" of built-in items switched off] }
+function readPackState() {
+  try { const j = JSON.parse(fs.readFileSync(packStatePath(), 'utf8'));
+    return { off: Array.isArray(j.off) ? j.off.map(String) : [], builtinOff: Array.isArray(j.builtinOff) ? j.builtinOff.map(String) : [] };
+  } catch (e) { return { off: [], builtinOff: [] }; }
+}
+function writePackState(st) { try { fs.mkdirSync(PACKS_DIR, { recursive: true }); fs.writeFileSync(packStatePath(), JSON.stringify(st, null, 2)); } catch (e) { console.warn('[themes] could not save state:', e.message); } }
+// Built-in items the admin can't switch off: the defaults everything falls back to.
+const THEME_LOCKED = ['face:classic', 'frame:clean', 'background:album', 'background:color'];
+const themeKey = (x) => x.kind + ':' + x.id;
 function loadPacks() {
   PACKS = [];
   if (!PACKS_DIR) return;
@@ -97,9 +105,15 @@ function rebuildThemes() {
   const all = BUILTIN_THEMES.concat(packItems(false));
   const ids = (kind) => all.filter((x) => x.kind === kind).map((x) => x.id);
   SCENE_IDS = ids('background'); FACE_IDS = ids('face'); FRAME_IDS = ids('frame');
-  THEMES = BUILTIN_THEMES.concat(packItems(true)).map((x) => { const o = Object.assign({}, x); delete o.file; return o; });
-  const scenes = THEMES.filter((x) => x.kind === 'background').map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
-  THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') + ';\n';
+  // Switched-off built-ins stay valid ids (a profile's pick comes back when it is on again) but are not served:
+  // displays fall back to the defaults, and Settings lists them as "(off)" (window.NP_THEMES_OFF).
+  const bOff = readPackState().builtinOff.filter((k) => !THEME_LOCKED.includes(k));
+  const isOff = (x) => !x.pack && bOff.includes(themeKey(x));
+  THEMES = BUILTIN_THEMES.filter((x) => !isOff(x)).concat(packItems(true)).map((x) => { const o = Object.assign({}, x); delete o.file; return o; });
+  const offList = BUILTIN_THEMES.filter(isOff).map((x) => ({ kind: x.kind, id: x.id, label: x.label, group: x.group || '' }));
+  const scenes = THEMES.filter((x) => x.kind === 'background' && !x.core).map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
+  THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') +
+    ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') + ';\n';
 }
 loadPacks();
 rebuildThemes();
@@ -1888,6 +1902,17 @@ function readRaw(req, limit) {
   });
 }
 // A theme pack for Settings > Themes, with the profiles that use something from it.
+// Profiles whose display settings pick a theme item (Now Playing and Idle Mode, incl. Now Playing's own clock copy).
+function themeUsers(kind, id) {
+  const keys = { face: ['clockFace'], frame: ['npArtFrame'], background: ['npBackground', 'ambientBackground'] }[kind] || [];
+  return config.users.filter((u) => { const d = u.display || {};
+    return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id)); }).map((u) => u.label);
+}
+function builtinView() {
+  const off = readPackState().builtinOff;
+  return BUILTIN_THEMES.map((x) => { const k = themeKey(x), locked = THEME_LOCKED.includes(k), on = locked || !off.includes(k);
+    return { kind: x.kind, id: x.id, label: x.label, group: x.group || '', on, locked, usedBy: on ? [] : themeUsers(x.kind, x.id) }; });
+}
 function packView(pk) {
   const pre = '"' + pk.id + '/';
   return { id: pk.id, name: pk.name, author: pk.author, version: pk.version, license: pk.license, description: pk.description,
@@ -2238,8 +2263,22 @@ const server = http.createServer(async (req, res) => {
   // Theme packs (Settings > Themes, admin only): list, upload (.zip body), switch on/off, remove.
   if (p === '/api/themes' || p.startsWith('/api/themes/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
-    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView) });
+    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView() });
     if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
+    // Switch built-in items on and off: {items: [{kind, id, enabled}]} (the defaults can't be switched off).
+    if (p === '/api/themes/builtin') {
+      const b = await readJson(req, res); if (!b) return;
+      if (!PACKS_DIR) return json(res, { ok: false, error: 'Switching themes off needs a data folder (DATA_DIR) on the server.' }, 400);
+      const st = readPackState(), list = Array.isArray(b.items) ? b.items : [b];
+      for (const it of list) {
+        const k = String(it.kind || '') + ':' + String(it.id || '');
+        if (!BUILTIN_THEMES.some((x) => themeKey(x) === k) || THEME_LOCKED.includes(k)) continue;
+        st.builtinOff = st.builtinOff.filter((x) => x !== k); if (!it.enabled) st.builtinOff.push(k);
+      }
+      writePackState(st); rebuildThemes();
+      audit(`built-in themes switched by ${s.user}: ${list.map((it) => it.kind + ':' + it.id + '=' + (it.enabled ? 'on' : 'off')).join(', ').slice(0, 300)}`);
+      return json(res, { ok: true, builtin: builtinView() });
+    }
     if (p === '/api/themes/upload') {
       if (!sameOrigin(req)) return json(res, { ok: false, error: 'bad origin' }, 403);
       if (!PACKS_DIR) return json(res, { ok: false, errors: ['Theme packs need a data folder (DATA_DIR) to be installed into.'] }, 400);

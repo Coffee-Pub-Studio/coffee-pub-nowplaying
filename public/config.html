@@ -350,6 +350,13 @@
       <pre id="thErr" style="display:none;white-space:pre-wrap;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--danger);color:var(--fg);font-size:12.5px;user-select:text"></pre>
     </div>
     <div id="thList"></div>
+    <div class="card" id="thBuiltin" style="display:none">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Built-in themes</div>
+      <div class="muted">Untick anything you don't want offered in the dropdowns and on the remote. A profile that already uses it shows
+        the default until it is on again (Classic face, Clean frame, Blurred Album background; those are always on).</div>
+      <div id="thBuiltinList"></div>
+      <div class="dim" id="thBuiltinMsg" style="margin-top:10px"></div>
+    </div>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own</div>
       <div class="muted">Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
@@ -1216,6 +1223,16 @@ adb install -r NowPlayingTV.apk</code></pre>
       '<label class="lbl" style="display:block;margin-top:10px">Backgrounds to use <span style="opacity:.7">(<a href="#" class="'+k+'MixAll" style="color:var(--accent)">all</a> \u00b7 <a href="#" class="'+k+'MixNone" style="color:var(--accent)">none</a>)</span></label><div class="'+k+'MixGrid"></div>';
     var row=se.closest('.row'); row.parentNode.insertBefore(box,row.nextSibling);
   });
+  // Built-in items the admin switched off (Settings > Themes): not offered, but a profile that still has one picked sees
+  // it as "(off)" (the display shows the default meanwhile), so saving doesn't lose the pick.
+  (window.NP_THEMES_OFF||[]).forEach(function(x){
+    var sels=x.kind==='background'?['.npBg','.amBg']:[x.kind==='face'?'.clockFace':'.npArtFrame'];
+    sels.forEach(function(c){
+      var se=tpl.content.querySelector(c), o=se.querySelector('option[value="'+x.id+'"]');
+      if(!o){ o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); }
+      o.disabled=true; o.textContent=o.textContent+' (off)'; o.className='thoff'; o.hidden=true;
+    });
+  });
   // Now Playing's own Clock / Fact Cards / Weather pages: copies of Idle Mode's, bound to display.npW.
   ['clock','facts','weather'].forEach(function(k){
     var src=tpl.content.querySelector('.wsec[data-w="'+k+'"]'), c=src.cloneNode(true), anc=tpl.content.querySelector('.npwAnchor');
@@ -1225,7 +1242,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   });
   var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
-  var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'; });
+  var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option:not(.thoff)'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'&&g[1].length; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
@@ -2205,6 +2222,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(!r.canInstall){ var n=document.createElement('div'); n.className='card muted'; n.textContent='Theme packs need a data folder (DATA_DIR) on the server, like the one that keeps your settings.'; list.appendChild(n); file.disabled=true; return; }
       if(!r.packs.length){ var e=document.createElement('div'); e.className='card muted'; e.textContent='No theme packs yet. Everything built in is always available.'; list.appendChild(e); }
       r.packs.forEach(function(pk){ list.appendChild(card(pk)); });
+      renderBuiltin(r.builtin);
     }).catch(function(){});
   }
   file.addEventListener('change',function(){
@@ -2217,6 +2235,46 @@ adb install -r NowPlayingTV.apk</code></pre>
         else { say(''); showErrors(r.errors||[r.error||'Could not install.']); }
       }).catch(function(){ say('Upload failed. Check the connection and try again.'); });
   });
+  // Built-in themes: one tick per background, clock face and album art frame (the defaults can't be unticked).
+  var bBox=document.getElementById('thBuiltin'), bList=document.getElementById('thBuiltinList'), bMsg=document.getElementById('thBuiltinMsg');
+  var BKIND=[['background','Backgrounds'],['face','Clock faces'],['frame','Album art frames']];
+  function setBuiltin(items){
+    bMsg.textContent='Saving\u2026';
+    post('/api/themes/builtin',{items:items}).then(function(r){
+      if(!r.ok){ bMsg.textContent=r.error||'Could not save.'; return; }
+      renderBuiltin(r.builtin);
+      var off=r.builtin.filter(function(x){ return !x.on; }).length;
+      bMsg.textContent='Saved. '+(off?off+' switched off. ':'Everything is on. ')+'Reload this page to update the dropdowns; displays pick it up on their next reload.';
+    }).catch(function(){ bMsg.textContent='Could not save. Check the connection.'; });
+  }
+  function renderBuiltin(list){
+    bList.innerHTML=''; bBox.style.display=list&&list.length?'':'none'; if(!list) return;
+    BKIND.forEach(function(k){
+      var items=list.filter(function(x){ return x.kind===k[0]; }); if(!items.length) return;
+      // Keep each group together, in the order the groups first appear (Plain last, as in the dropdowns).
+      var gi={}; items.forEach(function(x,i){ if(!(x.group in gi)) gi[x.group]=x.group==='Plain'?1e6:i; });
+      items=items.map(function(x,i){ return [x,i]; }).sort(function(a,b){ return (gi[a[0].group]-gi[b[0].group])||(a[1]-b[1]); }).map(function(a){ return a[0]; });
+      var h=document.createElement('div'); h.className='sh'; h.style.cssText='display:flex;gap:10px;align-items:baseline';
+      h.appendChild(document.createTextNode(k[1]));
+      [['All on',true],['All off',false]].forEach(function(a){ var l=document.createElement('a'); l.href='#'; l.textContent=a[0];
+        l.style.cssText='color:var(--accent);text-transform:none;letter-spacing:0;font-weight:400';
+        l.addEventListener('click',function(e){ e.preventDefault(); setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:a[1]}; })); });
+        h.appendChild(l); });
+      bList.appendChild(h);
+      var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px';
+      items.forEach(function(x){
+        var lb=document.createElement('label'); lb.style.cssText='display:flex;gap:8px;align-items:flex-start;cursor:'+(x.locked?'default':'pointer');
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=x.on; cb.disabled=x.locked; cb.style.marginTop='3px';
+        cb.addEventListener('change',function(){ setBuiltin([{kind:x.kind,id:x.id,enabled:cb.checked}]); });
+        var t=document.createElement('span'); t.textContent=x.label;
+        if(x.group){ var g=document.createElement('span'); g.className='dim'; g.textContent=' \u00b7 '+x.group; t.appendChild(g); }
+        if(x.locked){ var d=document.createElement('span'); d.className='dim'; d.textContent=' (default)'; t.appendChild(d); }
+        if(x.usedBy&&x.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.fontSize='12px'; u.textContent='Picked by '+x.usedBy.join(', '); t.appendChild(u); }
+        lb.appendChild(cb); lb.appendChild(t); grid.appendChild(lb);
+      });
+      bList.appendChild(grid);
+    });
+  }
   // Make your own: copy the paste-in prompt (the part after the --- line) for an AI assistant.
   var pb=document.getElementById('thPrompt'), pm=document.getElementById('thPromptMsg');
   if(pb) pb.addEventListener('click',function(){

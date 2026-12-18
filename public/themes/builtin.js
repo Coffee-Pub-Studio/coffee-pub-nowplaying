@@ -3,7 +3,7 @@
 // the pages as /themes/registry.js (window.NP_THEMES). Every hard-coded list of faces / frames reads that registry:
 // server validation, the Settings dropdowns, the display and the remote overlay.
 //
-// Entry: { kind: 'face' | 'frame', id, label, group?, src? }
+// Entry: { kind: 'face' | 'frame' | 'background', id, label, group?, src?, core? }
 //   id    = the saved setting value (display.clockFace / display.npArtFrame); never rename one, saved settings use it.
 //   group = the optgroup it sits in on the Settings dropdown.
 //   src   = the file that registers it (NPFrame.register / NPFace.register), loaded on first use. No src = drawn by
@@ -32,6 +32,21 @@
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
     { kind: 'frame', id: 'holiday', label: 'Holiday', src: '/frames/holiday.js' },
+    // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
+    // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
+    { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
+    { kind: 'background', id: 'tiles', label: 'Sliding Tiles', group: 'Album Art', core: true },
+    { kind: 'background', id: 'mosaic', label: 'Cover Mosaic', group: 'Album Art', core: true },
+    { kind: 'background', id: 'xmas', label: 'Christmas Village', group: 'Christmas', core: true },
+    { kind: 'background', id: 'fireside', label: 'Fireside', group: 'Christmas', core: true },
+    { kind: 'background', id: 'aurora', label: 'Northern Lights', group: 'Christmas', core: true },
+    { kind: 'background', id: 'window', label: 'Window View', group: 'Christmas', core: true },
+    { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },
+    { kind: 'background', id: 'pat-rock', label: 'Rock and Roll', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-shapes', label: 'Geometric Shapes', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-waves', label: 'Waves', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-plaid', label: 'Plaid', group: 'Patterns', core: true },
+    { kind: 'background', id: 'color', label: 'Solid Colour', group: 'Plain', core: true },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
