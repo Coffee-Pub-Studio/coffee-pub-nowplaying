@@ -68,7 +68,7 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 
 // ---- Config (persisted to DATA_DIR/config.json) ----------------------------
 // Shape:
-// { users: [ { id, label, plexUsername, playerName, accountId,
+// { users: [ { id, login (app sign-in name, not a music-service name), label, plexUsername, playerName, accountId,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, perf } }
 // Stat pages on the Clock & Stats screen, in default order. display.statPages = [{id,on}] (order = rotation order).
@@ -320,11 +320,14 @@ function normalizeConfig(raw) {
   for (const u of users) {
     if (!u || typeof u !== 'object') continue;
     const id = u.id && !taken.has(u.id) ? (taken.add(u.id), u.id)
-      : uniqueId(u.id || u.plexUsername || u.label || 'user', taken);
+      : uniqueId(u.id || validLogin(u.login) || u.label || 'user', taken); // never from a music service's username
     const w = (u.weather && typeof u.weather === 'object') ? u.weather : {};
     out.users.push({
       id,
       label: String(u.label || u.plexUsername || id),
+      // Sign-in name for this app only (Settings > Profile > Account). Not tied to Plex, Spotify or ListenBrainz.
+      // Older configs had none: the profile id was the sign-in name, so it starts as the id. Fixed up below.
+      login: validLogin(u.login) || id.toLowerCase(),
       plexUsername: String(u.plexUsername || '').trim(),
       listenbrainz: validLbName(u.listenbrainz), // public ListenBrainz username this profile follows ('' = none)
       playerName: String(u.playerName || '').trim(), // legacy text filter; only used until a player is ticked to follow
@@ -345,6 +348,15 @@ function normalizeConfig(raw) {
       // Per-profile display settings. Migrate old global display onto users that lack their own.
       display: normalizeDisplay(u.display || (raw && raw.display)),
     });
+  }
+  // Sign-in names must be unique and never the admin's. A clash (only possible from a hand-edited file; Settings refuses
+  // one) falls back to the profile id, which is unique.
+  const logins = new Set([ADMIN_USER]);
+  for (const x of out.users) {
+    if (logins.has(x.login)) x.login = x.id.toLowerCase();
+    let n = 2; const base = x.login;
+    while (logins.has(x.login)) x.login = base + '-' + (n++);
+    logins.add(x.login);
   }
   // Keep a global display block as the template for brand-new profiles.
   out.display = normalizeDisplay(raw && raw.display);
@@ -830,6 +842,8 @@ const LB_PREFIX = 'lb:';
 const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
 const lbLive = new Map(); // userId -> { name, listen, at, nextAt, busy, error, first: { key, at } }
 let lbBackoffUntil = 0;
+// App sign-in name: lower case letters, digits and . _ - @ (an email works), 1-64 characters. '' = invalid.
+function validLogin(n) { n = String(n || '').trim().toLowerCase(); return /^[a-z0-9][a-z0-9._@-]{0,63}$/.test(n) ? n : ''; }
 function validLbName(n) { n = String(n || '').trim(); return (n.length <= 64 && !/[\/\\?#%\x00-\x1f]/.test(n)) ? n : ''; }
 async function extFetch(url, opts) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
@@ -1600,8 +1614,9 @@ function publicConfig(sess) {
   return {
     role: sess ? sess.role : null,
     me: sess ? sess.user : null,
+    meLogin: sess ? ((sess.role === 'user' && (cfgUser(sess.user) || {}).login) || sess.user) : null,
     users: config.users.filter((u) => !only || u.id === only).map((u) => ({
-      id: u.id, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
+      id: u.id, login: u.login, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       players: (u.players || []).map((p, _i, all) => {
         const rt = runtime.get(u.id) || {}, onId = (rt.player || {}).id || '';
         const showing = p.id === ANY_PLAYER ? !!onId && !all.some((q) => q.id === onId && q.follow && q.id !== ANY_PLAYER) : onId === p.id;
@@ -1756,6 +1771,14 @@ function applyConfigEdit(sess, incoming) {
     const users = Array.isArray(incoming.users) ? incoming.users : [];
     for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; u.players = mergePlayers(byId.get(u.id).players, u.players); } // never accept hashes or paired displays from the client
     for (const u of users) if (u && !u.id) { u.passHash = ''; u.devices = []; u.players = []; }
+    const seen = new Set([ADMIN_USER]);
+    for (const u of users) {
+      if (!u || u.login == null || u.login === '') continue;
+      const l = validLogin(u.login);
+      if (!l) throw new Error('Sign-in name "' + String(u.login).slice(0, 40) + '" can only use letters, digits and . _ - @');
+      if (seen.has(l)) throw new Error('Sign-in name "' + l + '" is already used' + (l === ADMIN_USER ? ' by the admin' : ' by another profile') + '.');
+      seen.add(l);
+    }
     return normalizeConfig(incoming);
   }
   // A person: only their own label, player filter, weather and display.
@@ -1800,7 +1823,7 @@ const server = http.createServer(async (req, res) => {
     const name = String(b.username || '').trim().toLowerCase(), pw = String(b.password || '');
     let role = null, who = null;
     if (name === ADMIN_USER) { if (safeEq(pw, ADMIN_PASSWORD)) { role = 'admin'; who = ADMIN_USER; } }
-    else { const cu = config.users.find((x) => x.id.toLowerCase() === name); if (cu && cu.passHash && verifyPassword(pw, cu.passHash)) { role = 'user'; who = cu.id; } }
+    else { const cu = config.users.find((x) => x.login === name); if (cu && cu.passHash && verifyPassword(pw, cu.passHash)) { role = 'user'; who = cu.id; } }
     if (!role) {
       noteFail(ip); audit(`login FAILED user="${name.slice(0, 40)}" ip=${ip}`);
       await new Promise((ok) => setTimeout(ok, 700));
@@ -1819,7 +1842,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/me') {
     const s = getSession(req); if (!s) return json(res, { ok: false }, 401);
     const cu = s.role === 'user' ? cfgUser(s.user) : null;
-    return json(res, { ok: true, user: s.user, role: s.role, label: cu ? cu.label : 'Admin' });
+    return json(res, { ok: true, user: s.user, login: cu ? cu.login : s.user, role: s.role, label: cu ? cu.label : 'Admin' });
   }
   if (p === '/api/password' && req.method === 'POST') {
     const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
@@ -1874,7 +1897,7 @@ const server = http.createServer(async (req, res) => {
     const s = getSession(req); if (!s) return redirect(res, '/login?next=/config');
     const cu = cfgUser(String(u.searchParams.get('user') || ''));
     if (!cu || (s.role !== 'admin' && s.user !== cu.id)) { res.writeHead(403); return res.end('not allowed'); }
-    if (!spotifyReady()) return redirect(res, '/config?spotify=nokeys#players');
+    if (!spotifyReady()) return redirect(res, '/config?spotify=nokeys#src-spotify');
     const state = crypto.randomBytes(18).toString('base64url'), redir = spotifyRedirect(req);
     for (const [k, v] of spotifyAuthReqs) if (Date.now() - v.at > 600000) spotifyAuthReqs.delete(k);
     spotifyAuthReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir });
@@ -1884,8 +1907,8 @@ const server = http.createServer(async (req, res) => {
   if (p === '/spotify/callback') {
     const s = getSession(req), st = String(u.searchParams.get('state') || ''), ar = spotifyAuthReqs.get(st);
     spotifyAuthReqs.delete(st);
-    if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return redirect(res, '/config?spotify=expired#players');
-    if (u.searchParams.get('error') || !u.searchParams.get('code')) return redirect(res, '/config?spotify=denied#players');
+    if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return redirect(res, '/config?spotify=expired#src-spotify');
+    if (u.searchParams.get('error') || !u.searchParams.get('code')) return redirect(res, '/config?spotify=denied#src-spotify');
     try {
       const d = await spotifyTokenCall({ grant_type: 'authorization_code', code: String(u.searchParams.get('code')), redirect_uri: ar.redirect });
       if (!d.refresh_token) throw new Error('Spotify sent no refresh token');
@@ -1893,10 +1916,10 @@ const server = http.createServer(async (req, res) => {
       spotifyLive.set(ar.user, { token: d.access_token, tokenExp: Date.now() + (Number(d.expires_in) || 3600) * 1000 });
       try { const me = await spotifyApi(ar.user, 'GET', '/me'); if (me.ok) { const j = await me.json(); spotifyStore.users[ar.user].name = String(j.display_name || j.id || '').slice(0, 80); } } catch (e) { /* name is optional */ }
       saveSpotify(); audit(`spotify connected for ${ar.user} by ${s.user} ip=${clientIp(req)}`);
-      return redirect(res, '/config?spotify=ok#players');
+      return redirect(res, '/config?spotify=ok#src-spotify');
     } catch (e) {
       console.warn('[nowplaying] spotify connect failed:', e.message || e);
-      return redirect(res, '/config?spotify=failed#players');
+      return redirect(res, '/config?spotify=failed#src-spotify');
     }
   }
   if (p === '/api/spotify/disconnect' && req.method === 'POST') {

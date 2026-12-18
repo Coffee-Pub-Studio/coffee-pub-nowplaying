@@ -3872,7 +3872,7 @@
     if(NP_RAW!=='cycle'||!current||!current.title||el.stage.classList.contains('hidden-hard')) return;
     if(resolveNP('cycle',current)!==NP_EFF) applyArt(current);
   },1000);
-  // Profile time zone (Settings > General > Time Zone); '' = this device's own clock.
+  // Profile time zone (Settings > Connections > Time Zone); '' = this device's own clock.
   var CLOCK_TZ='';
   function clockNow(){ var n=new Date(); if(!CLOCK_TZ) return n; try{ return new Date(n.toLocaleString('en-US',{timeZone:CLOCK_TZ})); }catch(e){ return n; } }
   function tickClock(){

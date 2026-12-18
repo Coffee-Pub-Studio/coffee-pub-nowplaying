@@ -166,16 +166,20 @@
       </div>
     </div>
     <div class="links">
-      <div class="navsub">Person &amp; Plex</div>
+      <div class="navsub">Profile</div>
       <a class="navlink" href="#account" data-page="account">Account</a>
-      <a class="navlink" href="#players" data-page="players">Players</a>
-      <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
-      <div class="navsub">General</div>
       <a class="navlink" href="#display" data-page="display">Display</a>
+      <div class="navsub">Sources</div>
+      <a class="navlink" href="#players" data-page="players">Players</a>
+      <a class="navlink" href="#src-plex" data-page="src-plex">Plex</a>
+      <a class="navlink" href="#src-spotify" data-page="src-spotify">Spotify</a>
+      <a class="navlink" href="#src-lb" data-page="src-lb">ListenBrainz</a>
+      <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
+      <div class="navsub">Connections</div>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
       <a class="navlink" href="#calendar" data-page="calendar">Calendar</a>
-      <div class="navsub">Now Playing</div>
+      <div class="navsub">Now Playing Mode</div>
       <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
       <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
       <div class="navsub">Idle Mode</div>
@@ -210,7 +214,7 @@
   <section class="sec page" id="lyricsSec" data-page="lyrics">
     <h2>Lyrics</h2>
     <div class="card">
-      <div class="muted">Timed lyrics in place of the track details, the current line highlighted as the song plays. Each profile turns them on under Now Playing &gt; Lyrics. No lyrics come with this app: they are looked up while a song plays, from the source picked here, and kept only on this server.</div>
+      <div class="muted">Timed lyrics in place of the track details, the current line highlighted as the song plays. Each profile puts Lyrics in a slot under Now Playing Mode &gt; Layout. No lyrics come with this app: they are looked up while a song plays, from the source picked here, and kept only on this server.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f"><label class="lbl">Lyrics source</label>
           <select id="lyrProvider">
@@ -362,7 +366,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <summary>4. Pair the remote</summary>
         <ol class="steps">
           <li>On the TV press <b>Select</b> (the middle button) to bring up the remote overlay, then press <b>Play/Pause</b>.</li>
-          <li>The TV shows a 4-digit code. Here, under the profile's <b>Person &amp; Plex → Remote Control</b> page, approve the request with the same code.</li>
+          <li>The TV shows a 4-digit code. Here, under the profile's <b>Sources → Remote Control</b> page, approve the request with the same code.</li>
           <li>From then on the TV remote can play, pause and skip on your Plex player.</li>
         </ol>
       </details>
@@ -388,18 +392,14 @@ adb install -r NowPlayingTV.apk</code></pre>
 <template id="secTpl">
 <div class="sections">
   <section class="sec page" data-page="account">
-    <h2><span class="grp">Person &amp; Plex</span>Account</h2>
+    <h2><span class="grp">Profile</span>Account</h2>
     <div class="card">
+      <div class="dim" style="margin-bottom:10px">This account only signs in to Now Playing. It isn't tied to Plex, Spotify or ListenBrainz: those are set up under Sources.</div>
       <div class="row">
         <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="e.g. Dad" autocomplete="off"></div>
-        <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="their Plex username" autocomplete="off" spellcheck="false"></div>
+        <div class="f"><label class="lbl">Sign-in name</label><input type="text" class="login" placeholder="e.g. dad" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label>
-          <div style="display:flex;gap:8px"><input type="text" class="accountId" placeholder="leave blank to find it automatically" autocomplete="off" inputmode="numeric" spellcheck="false"><button class="btn acctFind" type="button" style="flex:0 0 auto">Look up</button></div>
-        </div>
-      </div>
-      <div class="acctList" style="display:none;margin-top:8px"></div>
+      <div class="dim loginNote" style="margin-top:6px"></div>
       <div class="sh">Sign-in</div>
       <div class="row pwrow" style="margin-top:12px">
         <input type="text" class="pwUser" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0">
@@ -412,20 +412,42 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="players">
-    <h2><span class="grp">Person &amp; Plex</span>Players</h2>
+    <h2><span class="grp">Sources</span>Players</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up below) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up on their own pages) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="src-plex">
+    <h2><span class="grp">Sources</span>Plex</h2>
+    <div class="card">
+      <div class="dim" style="margin-bottom:10px">Which Plex user's plays this profile follows. Leave the username empty to follow whoever plays on the server's Plex.</div>
+      <div class="row">
+        <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="their Plex username" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label class="lbl">Plex account ID (optional — only if stats won't load)</label>
+          <div style="display:flex;gap:8px"><input type="text" class="accountId" placeholder="leave blank to find it automatically" autocomplete="off" inputmode="numeric" spellcheck="false"><button class="btn acctFind" type="button" style="flex:0 0 auto">Look up</button></div>
+        </div>
+      </div>
+      <div class="acctList" style="display:none;margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="src-spotify">
+    <h2><span class="grp">Sources</span>Spotify</h2>
     <div class="card spCard">
-      <div class="muted"><b>Spotify</b></div>
       <div class="dim spState" style="margin-top:6px"></div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn spConnect" type="button">Connect Spotify</button><button class="btn ghost spTest" type="button">Test</button><button class="btn danger spDisconnect" type="button">Disconnect</button></div>
     </div>
+  </section>
+
+  <section class="sec page" data-page="src-lb">
+    <h2><span class="grp">Sources</span>ListenBrainz</h2>
     <div class="card lbCard">
-      <div class="muted"><b>ListenBrainz</b></div>
-      <div class="dim" style="margin-top:6px">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz, such as Web Scrobbler in a browser. Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
+      <div class="dim">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz, such as Web Scrobbler in a browser. Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
       <div class="row" style="align-items:flex-end;margin-top:10px">
         <div class="f"><label class="lbl">ListenBrainz username</label><input type="text" class="lbName" autocomplete="off" spellcheck="false" placeholder="leave empty to not follow ListenBrainz"></div>
         <div class="f" style="flex:0 0 auto"><button class="btn lbCheck" type="button">Check</button></div>
@@ -435,9 +457,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="remote">
-    <h2><span class="grp">Person &amp; Plex</span>Remote Control</h2>
+    <h2><span class="grp">Sources</span>Remote Control</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">Displays that may send play, pause, next and previous to your Plex player. Press a playback button on a display (Select on the TV remote) and it shows a 4-digit code here to approve.</div>
+      <div class="dim" style="margin-bottom:8px">Displays that may send play, pause, next and previous to the player this profile follows. Press a playback button on a display (Select on the TV remote) and it shows a 4-digit code here to approve.</div>
       <div class="pairPending"></div>
       <div class="pairDevices"></div>
       <div class="dim ctlmsg" style="margin-top:4px"></div>
@@ -445,7 +467,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="display">
-    <h2><span class="grp">General</span>Display</h2>
+    <h2><span class="grp">Profile</span>Display</h2>
     <div class="card">
       <div class="row">
         <div class="f">
@@ -482,7 +504,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="timezone">
-    <h2><span class="grp">General</span>Time Zone</h2>
+    <h2><span class="grp">Connections</span>Time Zone</h2>
     <div class="card">
       <div class="row"><div class="f" style="flex:0 1 340px">
         <select class="ptz"></select>
@@ -492,7 +514,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="weather">
-    <h2><span class="grp">General</span>Weather</h2>
+    <h2><span class="grp">Connections</span>Weather</h2>
     <div class="card">
       <div class="dim" style="margin-bottom:10px">Where the clock's weather comes from. Turn it on or off for the clock under Idle Mode &gt; Clock.</div>
       <div class="wfields">
@@ -513,7 +535,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="np-bg">
-    <h2><span class="grp">Now Playing</span>Background</h2>
+    <h2><span class="grp">Now Playing Mode</span>Background</h2>
     <div class="card">
       <div class="row">
         <div class="f">
@@ -643,7 +665,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="np-layout">
-    <h2><span class="grp">Now Playing</span>Layout</h2>
+    <h2><span class="grp">Now Playing Mode</span>Layout</h2>
     <div class="card">
       <label class="lbl">Layout</label>
       <div class="lpick nlpick"></div>
@@ -653,7 +675,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates. When a track has no lyrics, a Lyrics slot shows Song Info if the layout has no Song Info slot, and stays empty if it does. The clock, Fact Cards, Weather and Events look the way their Idle Mode and General settings set them.</div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings below. Lyrics never rotates. When a track has no lyrics, a Lyrics slot shows Song Info if the layout has no Song Info slot, and stays empty if it does. The clock, Fact Cards, Weather and Events look the way their Idle Mode and Connections settings set them.</div>
     </div>
     <div class="card nsArt">
       <div class="cardhead"><span class="nm">Album Art</span></div>
@@ -983,7 +1005,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="row" style="margin-top:12px">
         <div class="f" style="display:flex;flex-direction:column;gap:8px">
           <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label>
-          <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock (location in General &gt; Weather)</label>
+          <label class="chk"><input type="checkbox" class="wenabled"> Show weather on the clock (location in Connections &gt; Weather)</label>
         </div>
       </div>
     </div>
@@ -1011,7 +1033,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim" style="margin-top:10px">How the Weather widget looks in its slot. The location and units are set under General &gt; Weather.</div>
+      <div class="dim" style="margin-top:10px">How the Weather widget looks in its slot. The location and units are set under Connections &gt; Weather.</div>
     </div>
   </section>
 
@@ -1101,7 +1123,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var CHIME_CTX=null;
   function openChimePreview(u,d){
     var old=document.getElementById('chimeModal'); if(old) old.remove();
-    var id=u&&(u.id||slug(u.label||u.plexUsername)), m=document.createElement('div'); m.id='chimeModal';
+    var id=u&&(u.id||slug(u.login||u.label)), m=document.createElement('div'); m.id='chimeModal';
     m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     m.innerHTML='<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(920px,100%);max-height:100%;overflow:auto">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Chime Preview</b><button class="btn ghost" type="button" data-x="close">Close</button></div>'+
@@ -1125,10 +1147,10 @@ adb install -r NowPlayingTV.apk</code></pre>
     document.body.appendChild(m);
   }
   function slug(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'user'; }
-  function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.label||u.plexUsername)); }
+  function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -1146,7 +1168,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#removeUser').disabled=state.users.length<2;
     $('#defBox').style.display=isAdmin?'':'none';
     $('#isDef').checked=!!u&&u===state.defaultRef;
-    $('#frameurl').textContent=u&&(u.id||u.plexUsername||u.label)?frameUrl(u):'(save to generate link)';
+    $('#frameurl').textContent=u&&(u.id||u.login||u.label)?frameUrl(u):'(save to generate link)';
     $('#profName').textContent=u?personName(u):'Profile';
     renderProfiles();
   }
@@ -1160,7 +1182,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var r=document.createElement('div'); r.className='row'; r.style.cssText='align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px';
       var nm=document.createElement('div'); nm.style.cssText='flex:0 0 170px;min-width:0';
       var b=document.createElement('div'); b.style.fontWeight='700'; b.textContent=personName(x)+(x===state.defaultRef?' (default)':''); nm.appendChild(b);
-      var idl=document.createElement('div'); idl.className='dim'; idl.textContent=x.id?('id: '+x.id+(x.plexUsername?' \u00b7 Plex: '+x.plexUsername:'')):'not saved yet'; nm.appendChild(idl);
+      var idl=document.createElement('div'); idl.className='dim'; idl.textContent=x.id?('sign-in: '+(x.login||x.id)+(x.login&&x.login!==x.id?' \u00b7 link id: '+x.id:'')):'not saved yet'; nm.appendChild(idl);
       r.appendChild(nm);
       var link=x.id?location.origin+'/?user='+encodeURIComponent(x.id):'';
       var c=document.createElement('code'); c.style.cssText='flex:1 1 220px;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
@@ -1177,8 +1199,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
-  var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
+  var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};
   // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
@@ -1232,6 +1254,16 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('.accountId',node).value=u.accountId||'';
     $('.accountId',node).addEventListener('input',function(e){ u.accountId=e.target.value.trim(); });
     $('.label',node).addEventListener('input',function(e){ u.label=e.target.value; renderTopBar(); });
+    // Sign-in name: the app's own account, separate from any music service. The profile id (used in ?user= links,
+    // paired displays and Spotify) never changes, so renaming the sign-in name breaks no display.
+    (function(){
+      var li=$('.login',node), note=$('.loginNote',node);
+      li.value=u.login||'';
+      function hint(){ note.textContent=(u.id?'Links and displays use the id "'+u.id+'", which stays the same if you change this. ':'')+(ME.role==='admin'?'Letters, digits and . _ - @ only.':'Only the admin can change it.'); }
+      li.addEventListener('input',function(e){ u.login=e.target.value.trim().toLowerCase(); $('.pwUser',node).value=u.login; renderTopBar(); });
+      if(ME.role!=='admin') li.disabled=true;
+      hint();
+    })();
     $('.plexUsername',node).addEventListener('input',function(e){ u.plexUsername=e.target.value.trim(); renderTopBar(); });
     // Players: follow ticks + priority order (saved with Save settings)
     function ago(t){ if(!t) return 'not seen yet'; var m=Math.round((Date.now()-t)/60000); if(m<1) return 'seen just now'; if(m<60) return 'seen '+m+' min ago'; var h=Math.round(m/60); if(h<48) return 'seen '+h+' h ago'; return 'seen '+Math.round(h/24)+' days ago'; }
@@ -1275,12 +1307,12 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Spotify: connect this person's own account (the admin sets up the app under Admin > Spotify)
     (function(){
       var sp=u.spotify||{}, st=$('.spState',node), cn=$('.spConnect',node), dc=$('.spDisconnect',node);
-      dc.style.display=sp.connected?'':'none';
+      dc.style.display=sp.connected?'':'none'; $('.spTest',node).style.display=sp.connected?'':'none';
       if(!u.id){ st.textContent='Save this profile first, then connect Spotify.'; cn.style.display='none'; return; }
       if(!SPOTIFY.ready){ st.textContent='Not set up yet. '+(ME.role==='admin'?'Add the Spotify app keys under Admin > Spotify first.':'Ask the admin to set up Spotify.'); cn.style.display='none'; return; }
       cn.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id); };
       cn.textContent=sp.connected?'Connect a different account':'Connect Spotify';
-      st.textContent=sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+'. Spotify devices show up in the list above once something plays.'+(sp.error?' Problem: '+sp.error:''))
+      st.textContent=sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+'. Spotify devices show up under Sources > Players once something plays.'+(sp.error?' Problem: '+sp.error:''))
         :(sp.error?sp.error:'Not connected. Connecting opens Spotify to sign in; sign in as this person, not as yourself.');
       var tb=$('.spTest',node); tb.style.display=sp.connected?'':'none';
       tb.onclick=function(){ st.textContent='Testing…'; spTest(u.id).then(function(m){ st.textContent=m; }); };
@@ -1312,7 +1344,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     updateWCurrent(node,u);
     $('.wenabled',node).addEventListener('change',function(e){ w.enabled=e.target.checked; });
     $('.wunit',node).addEventListener('change',function(e){ w.unit=e.target.value; });
-    // time zone (General): '' = automatic
+    // time zone (Connections): '' = automatic
     (function(){ var tzs=$('.ptz',node), zl=[]; try{ zl=Intl.supportedValuesOf('timeZone'); }catch(e){}
       if(u.tz&&zl.indexOf(u.tz)<0) zl.unshift(u.tz);
       [['','Automatic'+(u.autoTz?' ('+u.autoTz.replace(/_/g,' ')+', from the weather location)':' (the weather location\u2019s, else each device\u2019s own)')]].concat(zl.map(function(z){ return [z,z.replace(/_/g,' ')]; }))
@@ -1593,7 +1625,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsLyr',node).style.display=(on('lyrics')||!npLay)?'':'none';
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       var ol=$('.nsOtherList',node); ol.innerHTML='';
-      [['clock','The clock','idle-clock','Idle Mode > Clock'],['facts','Fact Cards','idle-facts','Idle Mode > Fact Cards'],['weather','Weather','weather','General > Weather'],['events','Events','idle-events','Idle Mode > Events']].forEach(function(x){
+      [['clock','The clock','idle-clock','Idle Mode > Clock'],['facts','Fact Cards','idle-facts','Idle Mode > Fact Cards'],['weather','Weather','weather','Connections > Weather'],['events','Events','idle-events','Idle Mode > Events']].forEach(function(x){
         if(!on(x[0])) return;
         var r=document.createElement('div'); r.className='muted';
         var a=document.createElement('a'); a.href='#'+x[2]; a.textContent=x[3]; a.style.color='var(--accent)';
@@ -1623,7 +1655,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Sign-in password (admin sets anyone's; a person changes their own)
     var isAdmin=ME.role==='admin';
     $('.pwcur',node).style.display=isAdmin?'none':'';
-    $('.pwlbl',node).textContent=(isAdmin?'Sign-in password for '+(u.id||'this person'):'Change my password')+(u.hasPassword?' (currently set)':' (not set yet)')+' — min 8 characters';
+    $('.pwlbl',node).textContent=(isAdmin?'Sign-in password for '+(u.login||u.id||'this person'):'Change my password')+(u.hasPassword?' (currently set)':' (not set yet)')+' — min 8 characters';
     if(isAdmin&&!u.id){ $('.pwbtn',node).disabled=true; $('.pwmsg',node).textContent='Save settings first, then set a password.'; }
     $('.pwbtn',node).addEventListener('click',function(){
       var m=$('.pwmsg',node); m.textContent='';
@@ -1633,7 +1665,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       });
     });
     if(!isAdmin){ $('.plexUsername',node).disabled=true; $('.accountId',node).disabled=true; $('.acctFind',node).style.display='none'; }
-    $('.pwUser',node).value=u.id||'';
+    $('.pwUser',node).value=u.login||u.id||'';
     // Look up Plex account ids (admin): list the accounts the server can see; click one to use its id.
     $('.acctFind',node).addEventListener('click',function(){
       var box=$('.acctList',node); box.style.display=''; box.textContent='Looking up Plex accounts…';
@@ -1715,7 +1747,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   function addUser(){
-    state.users.push({id:null,label:'',plexUsername:'',playerName:'',listenbrainz:'',players:[],accountId:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)});
+    state.users.push({id:null,login:'',label:'',plexUsername:'',playerName:'',listenbrainz:'',players:[],accountId:'',weather:{enabled:false,unit:'fahrenheit'},display:Object.assign({},DEF_DISPLAY)});
     state.sel=state.users.length-1; render();
   }
   function removeUser(){
@@ -1727,11 +1759,11 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   function gather(){
-    var keep=state.users.filter(function(u){return (u.plexUsername||u.label);});
+    var keep=state.users.filter(function(u){return (u.login||u.label||u.plexUsername);});
     var def=keep.indexOf(state.defaultRef)>=0?state.defaultRef:keep[0];
     return {
       users: keep.map(function(u){
-        return { id:u.id||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow}; }), accountId:u.accountId||null,
+        return { id:u.id||undefined, login:u.login||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow}; }), accountId:u.accountId||null,
                  weather:u.weather||{enabled:false}, tz:u.tz||'', listenbrainz:u.listenbrainz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
@@ -1799,8 +1831,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   function load(){
     fetch('/api/admin/config').then(function(r){ if(r.status===401){ location.href='/login?next=/config'; throw new Error('auth'); } return r.json(); }).then(function(c){
-      ME={role:c.role||'admin',user:c.me||'admin'};
-      $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+ME.user;
+      ME={role:c.role||'admin',user:c.me||'admin',login:c.meLogin||c.me||'admin'};
+      $('#who').style.display=''; $('#whoTxt').textContent='Signed in as '+(ME.login||ME.user);
       $('#navAdmin').style.display=ME.role==='admin'?'':'none';
       if(ME.role==='admin'){ var ly=c.lyrics||{}; $('#lyrProvider').value=ly.provider||'off'; $('#lyrKeep').value=ly.keep==='memory'?'memory':'disk'; }
       spAdopt(c);
@@ -1871,7 +1903,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         prs.addEventListener('change',function(){ if(prs.value&&!confirm('Set this Pi to '+prs.options[prs.selectedIndex].text+'?\n\nIt reboots to apply it (about a minute).')){ prs.value=x.res||''; return; }
           dispPost('/api/displays/update',{id:x.id,res:prs.value},prs.value?'Resolution saved. The Pi picks it up within 15 seconds and reboots.':'Resolution left to the Pi.'); });
         pb.insertBefore(rs,pb.querySelector('.pitz'));
-        pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s General > Time Zone)';
+        pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s Connections > Time Zone)';
         pb.querySelectorAll('button[data-c]').forEach(function(bt){ bt.addEventListener('click',function(){
           var c=bt.getAttribute('data-c');
           if(c==='reboot'&&!confirm('Reboot this Pi? It is back in about a minute.')) return;
