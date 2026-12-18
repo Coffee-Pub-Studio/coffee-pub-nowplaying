@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sunday Funnies clock faces: Sunday Strip (newsprint dial, date caption box, weather in a speech bubble), Skating Pond (snowy pond scene with skaters) and Four Panels (a four-panel winter strip; the current quarter hour's panel is lit). Original hand-inked designs with an embedded OFL hand-lettering font (public/scenes/funnies.js). Their chime is an original swung cool-jazz piano trio: an 8-bar tune and a counted hour on the hour, a turnaround lick on the half hour and a blue-note figure on the quarters, with hopping numerals, a popping speech bubble, gliding skaters with snow, and flashing panels.
 
 ### Changed
+
+- Settings works on phones: under 860px wide the left nav is a slide-in drawer behind a Menu button in a sticky top bar that shows the current section and page (it closes on pick, tap outside or Escape). Fields are 16px so iOS no longer zooms when one is tapped, copy-link bars no longer push the page sideways, and the top bar and Save bar respect the notch and home indicator.
 - Progress bar no longer bounces: segments now light up whole (each fades in) instead of filling bit by bit, and small timing drift from the server is absorbed by running the local clock slightly faster or slower, so the bar and elapsed time never step backwards except on a seek or a new track.
 - Song Info can switch to lyrics again: Settings > Now Playing Mode > Song
   Info has "Auto Switch to Lyrics When Available" (display.npInfoLyr). When the
