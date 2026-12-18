@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Digital time on the round clock faces: bigger time with a small AM/PM, and the date on a small line under it (Sunday Strip already shows the date on its dial, Panels keeps its small time box).
 - Sunday Funnies faces: a clean outer ring with smoother hand-inked lines inside; each face has its own shorter tune (Sunday Strip: stride piano with a DING! burst; Skating Pond: a waltz; Four Panels: a four-bar jazz phrase, one bar per panel) and livelier chime animations (bouncing page and wiggling caption, skaters skating loops with shivering pines and chimney puffs, panel pictures that come to life).
 
 ### Added
