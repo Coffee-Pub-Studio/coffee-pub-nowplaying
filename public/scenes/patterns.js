@@ -253,7 +253,7 @@
 
   var PATS = {
     'pat-xmas': { label: 'Christmas Wrap', draw: patXmas, size: 0.62 },
-    'pat-rock': { label: 'Rock and Roll', draw: patRock, size: 0.62 },
+    'pat-rock': { label: 'Rock & Roll', draw: patRock, size: 0.62 },
     'pat-shapes': { label: 'Geometric Shapes', draw: patShapes, size: 0.62 },
     'pat-waves': { label: 'Waves', draw: patWaves, size: 0.5 },
     'pat-plaid': { label: 'Plaid', draw: patPlaid, size: 0.7 }
