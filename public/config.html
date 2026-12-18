@@ -965,6 +965,11 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="xmas">Christmas</option>
               <option value="rock">Rock &amp; Roll</option>
             </optgroup>
+            <optgroup label="Sunday Funnies">
+              <option value="funnies">Sunday Strip</option>
+              <option value="pond">Skating Pond</option>
+              <option value="panels">Four Panels</option>
+            </optgroup>
             <optgroup label="Digital">
               <option value="flip">Flip</option>
               <option value="digital">Digital</option>
@@ -1671,7 +1676,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; updateIdleNav(); });
     renderNpLayout();
     // Clock, Fact Cards and Weather: Idle Mode and Now Playing each have their own copy (d / d.npW), on their own pages.
-    var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
+    var CF=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels','flip','digital','led'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock','funnies','pond','panels'];
     if(d.clockEvent==='off'){ d.clockEvent='60'; d.clockEventSound=false; d.clockEventAnim=false; }   // old "Off"
     if(!d.npW||typeof d.npW!=='object') d.npW={};
     NPW_KEYS.forEach(function(k){ if(d.npW[k]===undefined) d.npW[k]=Array.isArray(d[k])?d[k].slice():d[k]; });

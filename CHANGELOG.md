@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Sunday Funnies clock faces: Sunday Strip (newsprint dial, date caption box, weather in a speech bubble), Skating Pond (snowy pond scene with skaters) and Four Panels (a four-panel winter strip; the current quarter hour's panel is lit). Original hand-inked designs with an embedded OFL hand-lettering font (public/scenes/funnies.js). Their chime is an original swung cool-jazz piano trio: an 8-bar tune and a counted hour on the hour, a turnaround lick on the half hour and a blue-note figure on the quarters, with hopping numerals, a popping speech bubble, gliding skaters with snow, and flashing panels.
+
 ### Changed
 
 - Christmas clock chimes: the hour now plays the whole of "Jingle Bells" (verse and chorus, public domain) with the ornaments swinging and snow falling throughout; the half hour now plays the old hour chime ("Jingle bells, jingle bells, jingle all the way").
