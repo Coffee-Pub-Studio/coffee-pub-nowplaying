@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Holiday is now an option wherever Frosted Glass is: Clock Fill, Track
+  Details, Fact Cards, Events and the new Weather background. They all share
+  one Holiday look (green wrapped paper, a gold edge and a red bow) defined
+  once, like the glass.
+- Settings > Idle Mode > Weather: Weather Style (Stacked, Side by Side,
+  Temperature Only) and Background (None, Frosted Glass, Holiday) for the
+  Weather widget.
+
 ### Changed
 - Stats is gone from Idle Mode. Its pages are now Fact Cards: the #1 artist,
   song and album (single winners), the play totals, last 30 days, and a small

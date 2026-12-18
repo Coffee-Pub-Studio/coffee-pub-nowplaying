@@ -17,6 +17,10 @@
     '.npev-card{box-sizing:border-box;padding:calc(var(--u)*3.2) calc(var(--u)*3.6);border-radius:calc(var(--u)*2.2);min-width:0}' +
     // Frosted Glass comes from the page's shared --glass-* values, so it matches the clock and the fact cards.
     '.npev.bg-glass .npev-card{background-color:var(--glass-bg,rgba(16,12,12,.34));background-image:var(--glass-sheen,none);-webkit-backdrop-filter:var(--glass-blur,blur(14px));backdrop-filter:var(--glass-blur,blur(14px));box-shadow:var(--glass-shadow,none)}' +
+    // Holiday comes from the page's shared --holiday-* values (the same present as the clock and the fact cards).
+    '.npev.bg-holiday .npev-card{position:relative;background-color:var(--holiday-base,#123b2a);background-image:var(--holiday-paper,none);box-shadow:var(--holiday-shadow,none)}' +
+    '.npev.bg-holiday .npev-card:first-child::after{content:"";position:absolute;left:50%;top:0;width:calc(var(--u)*10);height:calc(var(--u)*7);transform:translate(-50%,-58%);background:var(--holiday-bow,none) center/contain no-repeat;pointer-events:none}' +
+    '.npev.bg-holiday .npev-row.now{background:rgba(241,207,115,.14)}' +
     '.lite .npev.bg-glass .npev-card{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-bg-lite,rgba(16,12,12,.6))}' +
     '.npev.bg-none .npev-card{text-shadow:0 2px 10px rgba(0,0,0,.55)}' +
     '.npev-h{margin:0 0 calc(var(--u)*1.3);font-size:calc(var(--u)*1.9);letter-spacing:.16em;text-transform:uppercase;opacity:.55;font-weight:600}' +
@@ -125,7 +129,7 @@
   function render(root, inner, d) {
     inner.textContent = '';
     var s = (d && d.settings) || {};
-    root.className = 'npev bg-' + (s.bg === 'none' ? 'none' : 'glass') + (s.dots === false ? ' nodots' : '');
+    root.className = 'npev bg-' + (s.bg === 'none' || s.bg === 'holiday' ? s.bg : 'glass') + (s.dots === false ? ' nodots' : '');
     if (!d || d.status === 'off' || d.status === 'hidden' || d.status === 'unknown') { root.style.display = 'none'; return; }
     root.style.display = '';
     if (d.status === 'locked') { inner.appendChild(el('div', 'npev-note', 'Calendar: give this display its profile in Settings \u203a Displays')); return; }

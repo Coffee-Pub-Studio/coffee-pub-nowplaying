@@ -43,7 +43,7 @@ const COLORS = ['#f4b860', '#7cc4a8', '#8fa8f0', '#e58b9b', '#c49cf0', '#6cc7e0'
 const STYLES = ['next', 'agenda', 'both', 'ticker'];
 const RANGES = ['today', '2d', '7d'];
 const PRIVACY = ['full', 'busy', 'off'];
-const BGS = ['glass', 'none'];
+const BGS = ['glass', 'none', 'holiday'];
 function defaultSettings() {
   return { enabled: false, style: 'both', range: '2d', max: 6, bg: 'glass', dots: true, clock24: false, privacy: 'full', hideDeclined: true, showAllDay: true };
 }
