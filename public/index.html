@@ -498,8 +498,8 @@
   html.face-funnies.face-analog #aweather::after { content: ''; position: absolute; left: 44%; bottom: -1.1vmin; width: 1.2vmin; height: 1.2vmin; background: #fffaf0; border-right: 0.22vmin solid #1f1a17; border-bottom: 0.22vmin solid #1f1a17; transform: skewX(-25deg) rotate(45deg); }
   html.face-funnies #aweather.evp { animation: fnpop 0.7s cubic-bezier(.3,1.6,.5,1) 1; }
   @keyframes fnpop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22) rotate(-3deg); } 100% { transform: translateX(-50%) scale(1); } }
-  html.face-pond.face-analog #aweather { top: 21.5%; max-width: 46%; font-size: 1.7vmin; color: #26384a; }
-  html.face-pond.face-analog #digital { top: 27.5%; font-size: 2.3vmin; color: #26384a; }
+  html.face-pond.face-analog #aweather { top: 15.5%; max-width: 46%; font-size: 1.7vmin; color: #26384a; }
+  html.face-pond.face-analog #digital { top: 28.5%; font-size: 2.3vmin; color: #26384a; }
   html.face-panels.face-analog #aweather { top: 23.5%; max-width: 25%; font-size: 1.3vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; padding: 0.35vmin 0.8vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
   html.face-panels.face-analog #digital { top: 68%; font-size: 1.9vmin; padding: 0.2vmin 0.9vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
   /* Chime cues: lettering hops, dots swell, the skaters glide round the pond, the panels flash in turn. */
@@ -562,9 +562,9 @@
   html.face-analog #aweather { left: 50%; top: 29%; transform: translateX(-50%); text-align: center; max-width: 34%; font-size: 1.7vmin; }
   html.face-analog #digital { left: 50%; right: auto; top: 63%; bottom: auto; transform: translateX(-50%); font-size: 2.4vmin; }
   html.face-modern #aweather, html.face-modern #digital { color: #1b1b1f; text-shadow: none; }
-  html.face-sunburst.face-analog #aweather { top: 37%; max-width: 22%; font-size: 1.3vmin; }
+  html.face-sunburst.face-analog #aweather { top: 34%; max-width: 22%; font-size: 1.3vmin; }
   html.face-sunburst.face-analog #digital { top: 58.5%; font-size: 1.8vmin; }
-  html.face-rock.face-analog #aweather { top: 38%; max-width: 20%; font-size: 1.25vmin; }
+  html.face-rock.face-analog #aweather { top: 36%; max-width: 20%; font-size: 1.25vmin; }
   html.face-rock.face-analog #digital { top: 57%; font-size: 1.9vmin; }
   html.face-time #digital { display: none; }
   /* Time faces: the digits fill the glass rectangle; with weather on, the rectangle grows and the weather gets its own
@@ -637,6 +637,17 @@
   #aweather.show { opacity: 1; }
   #aweather .wsep { opacity: 0.4; margin: 0 0.6vmin; }
   #aweather .wt { font-weight: 700; }
+  /* Round faces: a big temperature on top, the conditions and high/low on a smaller line under it. */
+  html.face-analog #aweather .wt { display: block; font-size: 2.3em; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+  html.face-analog #aweather .wt .wic { font-size: 0.62em; vertical-align: 0.18em; margin-right: -0.1em; }
+  html.face-analog #aweather .wt .wun { font-size: 0.45em; font-weight: 600; vertical-align: 0.95em; margin-left: 0.05em; opacity: 0.85; }
+  html.face-analog #aweather .wsub { display: block; margin-top: 0.35em; opacity: 0.9; }
+  html.face-analog #aweather .wsub > .wsep:first-child { display: none; }
+  html.face-analog #aweather .whl2 { white-space: nowrap; }
+  /* Panels keeps its one-line caption box. */
+  html.face-panels.face-analog #aweather .wt, html.face-panels.face-analog #aweather .wsub { display: inline; font-size: 1em; margin: 0; letter-spacing: 0; vertical-align: baseline; }
+  html.face-panels.face-analog #aweather .wsub > .wsep:first-child { display: inline; }
+  html.face-panels.face-analog #aweather .wt .wic, html.face-panels.face-analog #aweather .wt .wun { font-size: 1em; vertical-align: baseline; margin: 0; }
 
   #aright { display: flex; flex-direction: column; justify-content: space-between; gap: 2.6vmin; min-width: 0; height: var(--art); align-self: center; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin 6vmin; }
@@ -2267,11 +2278,13 @@
   function renderWeather(w){
     renderWeatherWidget(w);
     if(!w||!w.enabled||w.temp==null){ el.aweather.textContent=''; el.aweather.classList.remove('show'); document.documentElement.classList.remove('has-wx'); return; }
+    // Two parts: the temperature (with its icon) and the details. Round faces stack them, a big temperature over a
+    // smaller line of details; the time faces and Panels keep it all on one line.
+    var big='<span class="wt">'+(w.icon?'<span class="wic">'+w.icon+'</span> ':'')+w.temp+'°<span class="wun">'+(w.unit||'')+'</span></span>';
     var parts=[];
-    parts.push('<span class="wt">'+(w.icon?w.icon+' ':'')+w.temp+'°'+(w.unit||'')+'</span>');
     if(w.text)parts.push(escapeHtml(w.text));
-    if(w.hi!=null&&w.lo!=null)parts.push('H:'+w.hi+'° L:'+w.lo+'°');
-    el.aweather.innerHTML=parts.map(function(x,i){return(i?'<span class="wsep">·</span>':'')+x;}).join('');
+    if(w.hi!=null&&w.lo!=null)parts.push('<span class="whl2">H:'+w.hi+'° L:'+w.lo+'°</span>');
+    el.aweather.innerHTML=big+(parts.length?'<span class="wsub">'+parts.map(function(x){return'<span class="wsep">·</span>'+x;}).join('')+'</span>':'');
     el.aweather.classList.add('show'); document.documentElement.classList.add('has-wx');
   }
   async function pollWeather(){
