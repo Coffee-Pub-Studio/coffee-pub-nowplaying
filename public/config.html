@@ -757,6 +757,20 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="holiday">Holiday</option>
           </select>
         </div>
+        <div class="f" style="flex:0 0 220px">
+          <label class="lbl">Progress Bar</label>
+          <select class="npProgress">
+            <option value="wave">Waveform</option>
+            <option value="line">Hairline</option>
+            <option value="dots">Dots</option>
+            <option value="reflect">Reflected Wave</option>
+            <option value="led">LED Meter</option>
+            <option value="pill">Pill</option>
+            <option value="ruler">Tape Ruler</option>
+            <option value="ring">Ring</option>
+            <option value="sil">Silhouette</option>
+          </select>
+        </div>
       </div>
       <div class="npInfoLyrBox" style="margin-top:14px">
         <label class="chk"><input type="checkbox" class="npInfoLyr"> Auto Switch to Lyrics When Available</label>
@@ -1168,7 +1182,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1491,6 +1505,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
     sel('.npInfoPanel',['glass','holiday'].indexOf(d.npInfoPanel)>=0?d.npInfoPanel:'none',function(v){ d.npInfoPanel=v; });
+    sel('.npProgress',['wave','line','dots','reflect','led','pill','ruler','ring','sil'].indexOf(d.npProgress)>=0?d.npProgress:'wave',function(v){ d.npProgress=v; });
     sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; renderNpLayout(); });
     sel('.npArtFrame',(['glass','wood','shadow','polaroid','holiday'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
     sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
