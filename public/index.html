@@ -592,9 +592,9 @@
   html.face-analog #digital { left: 50%; right: auto; top: 63%; bottom: auto; transform: translateX(-50%); font-size: 2.4vmin; }
   html.face-modern #aweather, html.face-modern #digital { color: #1b1b1f; text-shadow: none; }
   html.face-sunburst.face-analog #aweather { top: 34%; max-width: 22%; font-size: 1.3vmin; }
-  html.face-sunburst.face-analog #digital { top: 58.5%; font-size: 1.8vmin; }
+  html.face-sunburst.face-analog #digital { top: 55.5%; font-size: 1.8vmin; }
   html.face-rock.face-analog #aweather { top: 36%; max-width: 20%; font-size: 1.25vmin; }
-  html.face-rock.face-analog #digital { top: 57%; font-size: 1.9vmin; }
+  html.face-rock.face-analog #digital { top: 55.5%; font-size: 1.9vmin; }
   html.face-time #digital { display: none; }
   /* Time faces: the digits fill the glass rectangle; with weather on, the rectangle grows and the weather gets its own
      line underneath (one line, cut with an ellipsis if it is too long). */
@@ -659,6 +659,16 @@
   .lite .led .lc i { animation: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
+  /* Round faces: the time big, AM/PM small beside it, and the date on a small spaced-out line underneath. */
+  #digital .ddt { display: none; }
+  html.face-analog #digital { text-align: center; line-height: 1; }
+  html.face-analog #digital .dtm { display: block; font-size: 1.55em; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+  html.face-analog #digital .dap { font-size: 0.4em; font-weight: 700; letter-spacing: 0.08em; vertical-align: 1.05em; opacity: 0.85; }
+  html.face-analog #digital .ddt { display: block; margin-top: 0.45em; font-size: 0.6em; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; white-space: nowrap; }
+  /* Sunday Strip already letters the date on its dial; Panels keeps its small time box. */
+  html.face-funnies #digital .ddt, html.face-panels #digital .ddt { display: none; }
+  html.face-panels.face-analog #digital .dtm { font-size: 1em; }
+  html.face-panels.face-analog #digital .dap { font-size: 1em; vertical-align: baseline; letter-spacing: 0; }
   /* Weather sits in the upper-left of the clock face, diagonally opposite the time. */
   #aweather { position: absolute; left: 5.5%; top: 4.5%; max-width: 62%; text-align: left;
     font-size: 2.1vmin; color: rgba(239,231,214,0.95); line-height: 1.25;
@@ -4152,7 +4162,13 @@
   function tickClock(){
     var d=clockNow(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
     var ap=h>=12?'PM':'AM',h12=h%12;if(h12===0)h12=12;
-    if(el.digital)el.digital.textContent=h12+':'+(m<10?'0':'')+m+' '+ap;
+    // Round faces show the time big with the date on a small line under it (the CSS hides the date elsewhere).
+    if(el.digital){
+      var dk=h12+':'+(m<10?'0':'')+m+' '+ap+'|'+d.getDate();
+      if(el.digital._k!==dk){ el.digital._k=dk;
+        var ds=''; try{ ds=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).replace(/,/g,' \u00b7'); }catch(e){ ds=''; }
+        el.digital.innerHTML='<span class="dtm">'+h12+':'+(m<10?'0':'')+m+'<span class="dap"> '+ap+'</span></span><span class="ddt">'+ds+'</span>'; }
+    }
     var sa=s*6, ma=m*6+s*0.1, ha=(h%12)*30+m*0.5;
     if(el.hHour)el.hHour.setAttribute('transform','rotate('+ha.toFixed(2)+' 50 50)');
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
