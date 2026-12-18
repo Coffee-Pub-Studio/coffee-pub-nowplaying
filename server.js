@@ -114,7 +114,7 @@ function normPerf(v, legacyLite) {
 // Screen resolutions a Pi can be set to from Settings > Displays ('' = leave the Pi's own setting alone).
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
-const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
 const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'none', 'rotate'];
@@ -128,7 +128,7 @@ function npWidgetKey(w) { return w; }
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -260,6 +260,7 @@ function normalizeDisplay(d) {
     });
     out.npRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.npRotateSec)) ? Number(d.npRotateSec) : 30;
     // What a Lyrics slot shows when a track has no lyrics ('' = Song Info if it has no slot of its own, else nothing).
+    out.npLyrAlign = ['left', 'center'].includes(d.npLyrAlign) ? d.npLyrAlign : 'auto';
     out.npLyrFail = ['info', 'facts', 'clock', 'weather', 'events', 'none'].includes(d.npLyrFail) ? d.npLyrFail : '';
     out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';
     out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';

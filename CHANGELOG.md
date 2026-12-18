@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   all match.
 
 ### Added
+- Triple layout (three equal slots, a third each) for Idle Mode and Now Playing.
+- Lyrics Alignment (Auto, Left, Center) in the Now Playing Lyrics settings. Auto
+  is left when the Lyrics slot has another slot to its left (beside the album
+  art), centred in a centre, single or stacked slot.
 - Now Playing layouts: the same five shapes as Idle Mode (Single, Dual, Big
   Right, Big Left, Hero Center) with fixed slot sizes. Album Art, Song Info and
   Lyrics go only here; the Clock, Fact Cards, Weather and Events can go here
