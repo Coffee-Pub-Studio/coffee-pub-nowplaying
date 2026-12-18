@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Holiday album art frame: the cover set in an evergreen garland with red
+  berries, gold baubles, twinkling warm lights and a red bow on top.
+
 ### Fixed
 - Spotify playback that `/me/player` leaves empty (Alexa / Echo playing by
   voice, some Connect speakers) now falls back to Spotify's currently-playing
