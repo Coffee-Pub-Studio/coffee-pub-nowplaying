@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Idle Mode Hero Center layout is now a fixed 25% / 50% / 25%, so both side
+  slots are the same width and whatever is in the middle sits dead centre on
+  the screen. Slot sizes never change with what is in them.
+
 ### Changed
 - The calendar connection moved to its own always-visible page, Settings >
   General > Calendar (next to Weather): Google connect / disconnect, which
