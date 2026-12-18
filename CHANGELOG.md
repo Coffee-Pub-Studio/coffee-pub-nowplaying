@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Idle Mode layouts: pick a shape (Single, Dual, Big Right, Big Left, Hero
+  Center) from little thumbnails in Settings > Idle Mode > Layout, then what
+  goes in each slot (Clock, Fact Cards, Stats, Weather or Empty). A slot is only
+  a place: each thing is centred in it and keeps its own look from its own
+  settings. Old "Clock and Stats / Clock Only / Stats Only / None" settings
+  carry over and look exactly as before. The remote overlay's View option is
+  now Layout.
+- Fact Cards: one fact from your play history at a time (top album this week,
+  artist of the month, plays this year vs last year, listening streak, next
+  milestone, song on repeat, when you listen, night owl / early bird, new
+  artists this month, and more), rotating with a fade. New Settings > Idle Mode
+  > Fact Cards page: Card Style (Mix, Big Number, Spotlight, Sentence,
+  Caption), Card Background (Frosted Glass, None, Holiday: a wrapped present
+  with a bow), Next Fact Every, and which kinds of facts to show. The server now
+  counts plays by week, month and year in the profile's time zone.
+- Weather can sit in a slot of its own as a big icon and temperature.
+
 ### Fixed
 - Spotify playback that `/me/player` leaves empty (Alexa / Echo playing by
   voice, some Connect speakers) now falls back to Spotify's currently-playing
