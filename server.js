@@ -111,8 +111,13 @@ function normPerf(v, legacyLite) {
 }
 // Screen resolutions a Pi can be set to from Settings > Displays ('' = leave the Pi's own setting alone).
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
+// Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
+const AM_WIDGETS = ['clock', 'facts', 'stats', 'weather', 'none'];
+const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
+const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'stats', 'facts'], factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -195,6 +200,17 @@ function normalizeDisplay(d) {
     out.statsRotateSec = isFinite(rs) ? Math.max(0, Math.min(120, rs)) : 12;
     out.statPages = normalizeStatPages(d.statPages);
     out.statsTop = [5, 8, 10].includes(Number(d.statsTop)) ? Number(d.statsTop) : 10;
+    // Clock & Stats layout: a shape, and what goes in each of its slots. A slot is only a place on the screen; each
+    // thing keeps its own look from its own settings. Older configs only had ambientView, which maps onto these.
+    if (AM_LAYOUTS.includes(d.amLayout)) out.amLayout = d.amLayout;
+    else out.amLayout = out.ambientView === 'both' ? 'dual' : 'single';
+    const slots = Array.isArray(d.amSlots) ? d.amSlots.slice(0, 3) : (out.ambientView === 'stats' ? ['stats'] : out.ambientView === 'none' ? ['none'] : ['clock', 'stats']);
+    const defSlots = ['clock', 'stats', 'facts'];
+    out.amSlots = [0, 1, 2].map(function (i) { return AM_WIDGETS.includes(slots[i]) ? slots[i] : defSlots[i]; });
+    out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';
+    out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';
+    out.factRotateSec = [8, 12, 20, 30, 60].includes(Number(d.factRotateSec)) ? Number(d.factRotateSec) : 12;
+    out.factGroups = Array.isArray(d.factGroups) ? FACT_GROUPS.filter(function (g) { return d.factGroups.indexOf(g) >= 0; }) : FACT_GROUPS.slice();
   }
   return out;
 }
@@ -1276,6 +1292,61 @@ async function randomLibraryThumbs() {
   } catch (e) { return []; }
 }
 
+// ---- Fact Cards: the same play history counted by week, month and year ------------------------------------
+// Days are counted in the profile's own time zone (Person > time zone, else its weather location's), as whole
+// local days since 1970 ("day numbers"), so the display can name them without knowing the zone.
+function statsTz(u, r) { return (u && u.tz) || (r && r.weather && r.weather.tz) || ''; }
+function tzOffsetMin(tz) {
+  if (!tz) return -new Date().getTimezoneOffset();
+  try {
+    const now = new Date(), parts = {};
+    for (const x of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now)) parts[x.type] = +x.value;
+    const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute);
+    return Math.round((asUtc - now.getTime()) / 60000);
+  } catch (e) { return -new Date().getTimezoneOffset(); }
+}
+function buildFacts(rows, maps, offMin, complete) {
+  const DAY = 86400, off = offMin * 60;
+  const dayOf = (t) => Math.floor((t + off) / DAY);
+  const nowS = Date.now() / 1000, today = dayOf(nowS);
+  const loc = new Date((nowS + off) * 1000), Y = loc.getUTCFullYear(), M = loc.getUTCMonth();
+  const yearStart = Date.UTC(Y, 0, 1) / 864e5, lastYearStart = Date.UTC(Y - 1, 0, 1) / 864e5, monthStart = Date.UTC(Y, M, 1) / 864e5;
+  const oldest = rows.length ? dayOf(rows[rows.length - 1][0]) : today;
+  const covers = (d) => complete || oldest < d;            // does the history read reach back past day d?
+  const months = new Array(12).fill(0);
+  let yearPlays = 0, lastYear = 0, lastYearToDate = 0, week = 0, prevWeek = 0;
+  const weekAlbums = new Map(), monthArtists = new Map(), trackDay = new Map(), days = new Set(), firstDay = new Map();
+  const dayOfYear = today - yearStart;
+  for (const [t, aKey, alKey, tKey] of rows) {
+    const d = dayOf(t);
+    days.add(d); firstDay.set(aKey, d);                     // rows run newest first, so the last write is the first play
+    if (d >= yearStart) { yearPlays++; months[new Date(d * 864e5).getUTCMonth()]++; }
+    else if (d >= lastYearStart) { lastYear++; if (d - lastYearStart <= dayOfYear) lastYearToDate++; }
+    if (d > today - 7) { week++; weekAlbums.set(alKey, (weekAlbums.get(alKey) || 0) + 1); const k = tKey + '|' + d; trackDay.set(k, (trackDay.get(k) || 0) + 1); }
+    else if (d > today - 14) prevWeek++;
+    if (d >= monthStart) monthArtists.set(aKey, (monthArtists.get(aKey) || 0) + 1);
+  }
+  const best = (m) => { let k = null, n = 0; for (const [kk, v] of m) if (v > n) { k = kk; n = v; } return [k, n]; };
+  const f = { tzOffsetMin: offMin, today, year: Y, month: M };
+  if (covers(yearStart)) f.thisYear = { plays: yearPlays, months, lastYear: covers(lastYearStart) ? lastYear : null, lastYearToDate: covers(lastYearStart) ? lastYearToDate : null };
+  if (covers(today - 13)) f.week = { plays: week, prev: prevWeek };
+  const [alk, aln] = best(weekAlbums);
+  if (alk != null && aln >= 3) { const a = maps.albums[alk] || {}; f.topAlbumWeek = { album: a.album || '', artist: a.artist || '', thumb: a.thumb || '', count: aln }; }
+  const [ark, arn] = best(monthArtists);
+  if (ark != null && arn >= 5) { const a = maps.artists[ark] || {}; f.topArtistMonth = { name: a.name || '', thumb: a.thumb || '', count: arn }; }
+  const [tdk, tdn] = best(trackDay);
+  if (tdk != null && tdn >= 4) { const i = tdk.lastIndexOf('|'), tr = maps.tracks[tdk.slice(0, i)] || {}; f.repeat = { title: tr.title || '', artist: tr.artist || '', thumb: tr.thumb || '', count: tdn, day: +tdk.slice(i + 1) }; }
+  let sd = days.has(today) ? today : today - 1, streak = 0;
+  while (days.has(sd)) { streak++; sd--; }
+  if (streak >= 3) f.streak = { days: streak, since: sd + 1, recent: Array.from({ length: 14 }, (_, i) => days.has(today - 13 + i) ? 1 : 0) };
+  if (covers(monthStart - 180)) {
+    let n = 0, top = null, topN = 0;
+    for (const [k, d] of firstDay) if (d >= monthStart) { n++; const c = monthArtists.get(k) || 0; if (c > topN) { topN = c; top = k; } }
+    if (n > 0) f.newArtists = { count: n, top: top != null ? ((maps.artists[top] || {}).name || '') : '' };
+  }
+  return f;
+}
+
 async function refreshStatsFor(userId) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
@@ -1289,6 +1360,7 @@ async function refreshStatsFor(userId) {
     let totalPlays = 0, sumDur = 0, fetched = 0;
     const keyCounts = new Map();
     const recentAlbums = new Map();   // newest first, one entry per album
+    const rows = [];                  // [viewedAt, artistKey, albumKey, trackKey] for the Fact Cards (newest first)
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
       const res = await plexFetch(
@@ -1324,6 +1396,7 @@ async function refreshStatsFor(userId) {
         al.count++;
         if (recentAlbums.size < 60 && !recentAlbums.has(alKey)) { const th = e.parentThumb || e.thumb || e.grandparentThumb; if (th) recentAlbums.set(alKey, th); }
         if (!al.thumb && (e.parentThumb || e.thumb)) al.thumb = e.parentThumb || e.thumb;
+        if (e.viewedAt) rows.push([e.viewedAt, aKey, alKey, tKey]);
       }
       const total = mc.totalSize || list.length;
       if (start + HISTORY_PAGE >= total || list.length === 0) break;
@@ -1352,6 +1425,7 @@ async function refreshStatsFor(userId) {
       },
       totals: { plays: totalPlays, hours, artists: Object.keys(artists).length, top10Share },
       activity: { heat, daily, dailyEnd: todayIdx },
+      facts: buildFacts(rows, { artists, albums, tracks }, tzOffsetMin(statsTz(u, r)), fetched >= totalPlays),
       updatedAt: Date.now(),
     };
     saveStatsCache();
