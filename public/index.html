@@ -656,9 +656,14 @@
   .aslot > #info #detail { justify-content: center; }
   .aslot > #info #nowstats { text-align: center; }
   .aslot > #info #progress-wrap { margin-left: auto; margin-right: auto; }
-  .aslot > #info #lyrics { text-align: center; margin-left: auto; margin-right: auto; }
-  .aslot > #info #lyr-lines { padding: 0 7%; }
-  .aslot > #info #lyr-lines div { transform-origin: 50% 50%; }
+  .aslot #lyrics { text-align: center; margin-left: auto; margin-right: auto; }
+  .aslot #lyr-lines { padding: 0 7%; }
+  .aslot #lyr-lines div { transform-origin: 50% 50%; }
+  /* Lyrics in a slot of its own (the layout also has Song Info): only the lines, the same size whether or not this
+     track has lyrics. With none the slot stays empty; Song Info is already in its own slot. */
+  .aslot > #lyrw { flex: 0 0 auto; transform-origin: 50% 50%; }
+  #lyrw #lyrics { display: block; visibility: hidden; margin: 0 auto; }
+  html.np-lyrs #lyrw #lyrics { visibility: visible; }
   /* Weather (its own small widget, not the line on the clock face). */
   #awx { display: flex; flex-direction: column; align-items: center; text-align: center; color: #efe7d6; text-shadow: 0 0.3vmin 1vmin rgba(0,0,0,0.6); }
   #awx .wi { font-size: calc(var(--fu, 6px) * 16); line-height: 1; }
@@ -854,7 +859,7 @@
         <div id="nowstats"></div>
       </div>
     </div>
-    <div id="npark"></div>
+    <div id="npark"><div id="lyrw" aria-hidden="true"></div></div>
   </main>
 
   <!-- AMBIENT -->
@@ -2182,19 +2187,21 @@
   // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
   // No npLayout (older profiles) = the classic view (npView), exactly as before.
   // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
-  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'info',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
+  // Lyrics with Song Info on screen too = its own slot (#lyrw, lines only); alone it is Song Info with the lyrics on.
+  function npEl(w){ return (w==='lyrics'&&!NP.split)?'info':NP_WIDGET[w]; }
   var NP_ROTW=['art','info','clock','facts','weather','events'];
   var SHARED_W=['aleft','afacts','awx','aevents'];
   var SHARE={owner:'am'};
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
   var NPROT_FROM_URL=(function(){ var s=_qp.get('nprot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
-  var NP={key:'',on:false,layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
+  var NP={key:'',on:false,split:false,layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
   // Work out what the Now Playing slots hold (no DOM changes): sets NP.on / layout / slots / rot / used / lyrics.
   function npResolve(d){
     d=d||{}; NP.cfg=d;
     var layout=NPLAYOUT_FROM_URL||d.npLayout;
-    if(layout==='classic'||!AM_FR[layout]){ NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
+    if(layout==='classic'||!AM_FR[layout]){ NP.split=false; NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
     var slots=NPSLOTS_FROM_URL||(Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
     var rot=NPROT_FROM_URL||(Array.isArray(d.npRotate)?d.npRotate:[]);
     var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], i;
@@ -2208,6 +2215,7 @@
       use.push(w); lists.push(list);
     }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
+    var sp=NP.lyrics&&used.indexOf('info')>=0; if(sp!==NP.split){ NP.split=sp; NP.key=''; }
     var rs=[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30; if(rs!==NP.rotSec){ NP.rotSec=rs; NP.key=''; }
   }
   // Hand the shared widgets back to Idle Mode (when this layout stops using them, or goes back to classic).
@@ -2217,6 +2225,13 @@
     if(SHARE.owner==='np'){ SHARE.owner='am'; AM.key=''; applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); }
   }
   function npShared(){ return NP.on&&NP.used.some(function(w){ return SHARED_W.indexOf(NP_WIDGET[w])>=0; }); }
+  // The lyric lines live in Song Info, or in their own slot when the layout has both.
+  function npLyrPlace(){
+    var ly=$('lyrics'), w=$('lyrw'), inf=$('info');
+    if(NP.on&&NP.split){ if(ly.parentNode!==w) w.appendChild(ly); }
+    else if(ly.parentNode!==inf) inf.insertBefore(ly,$('progress-wrap'));
+    lyrApply();
+  }
   // Put the Now Playing slots on screen (or the classic view back). Shared widgets only move while this screen is up.
   function applyNpLayout(){
     var h=document.documentElement.classList, st=el.stage, park=$('npark');
@@ -2226,7 +2241,7 @@
       NP.key=''; h.remove('np-slots'); npRelease();
       [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
-      st.insertBefore(art,park); st.insertBefore(info,park);
+      st.insertBefore(art,park); st.insertBefore(info,park); park.appendChild($('lyrw')); npLyrPlace();
       st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows');
       npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
       return;
@@ -2246,7 +2261,8 @@
       [].slice.call(el.ambient.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       SHARE.owner='np'; AM.key='';
     }
-    [art,info].forEach(function(e){ park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    [art,info,$('lyrw')].forEach(function(e){ park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    npLyrPlace();
     [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     var t=AM_FR[NP.layout].map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
     st.style.setProperty('--npcols',t); st.style.setProperty('--nprows',t);
@@ -2254,8 +2270,8 @@
       var s=document.createElement('div'); s.className='aslot';
       if(w==='rotate'){
         s.setAttribute('data-rot','0');
-        NP.rot[i].forEach(function(x,j){ var e=$(NP_WIDGET[x]); if(j) e.classList.add('aoff'); s.appendChild(e); });
-      }else if(w!=='none') s.appendChild($(NP_WIDGET[w]));
+        NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
+      }else if(w!=='none') s.appendChild($(npEl(w)));
       st.insertBefore(s,park);
     });
     factsRestart(); eventsSync(); npRotRestart();
@@ -2310,7 +2326,7 @@
         if(c.id==='art-wrap'){
           // The cover (and every Now Playing style and frame drawn from it) is sized to the slot's short side.
           c.style.setProperty('--art',Math.floor(Math.min(w*0.9,hh*0.9))+'px');
-        }else if(c.id==='info'){
+        }else if(c.id==='info'||c.id==='lyrw'){
           // Song Info / Lyrics keep their usual type: a column of a natural width, scaled as a whole to fit the slot.
           c.style.transform='';
           var nw=vert?Math.min(86*vw,Math.max(w*0.92,55*vw)):Math.min(44*vw,Math.max(w*0.92,28*vw));
@@ -2614,7 +2630,7 @@
   var LYR={want:false,key:'',lines:[],els:[],cur:-2,off:0,offHold:0,loading:'',src:''};
   function lyrKey(d){ return d?((d.title||'')+'|'+(d.artist||'')+'|'+(d.album||'')):''; }
   function lyrShowing(){ return LYR.want&&LYR.lines.length>0&&!!current&&LYR.key===lyrKey(current); }
-  function lyrApply(){ document.documentElement.classList.toggle('np-lyr',lyrShowing()); }
+  function lyrApply(){ var on=lyrShowing(), sp=!!(NP&&NP.on&&NP.split), h=document.documentElement.classList; h.toggle('np-lyr',on&&!sp); h.toggle('np-lyrs',on&&sp); }
   function lyrSet(key,lines,src){
     LYR.key=key; LYR.lines=lines||[]; LYR.src=src||''; LYR.cur=-2;
     var box=$('lyr-lines'); if(!box) return;

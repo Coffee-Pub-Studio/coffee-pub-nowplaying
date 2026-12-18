@@ -120,11 +120,11 @@ const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
 const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'none', 'rotate'];
 const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
-// picked. Album Art, Song Info and Lyrics only go here; Lyrics is Song Info with the lyrics on (one of the two per
-// layout) and never rotates.
+// picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
+// on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
 const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'none', 'rotate'];
 const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events'];
-function npWidgetKey(w) { return w === 'lyrics' ? 'info' : w; }
+function npWidgetKey(w) { return w; }
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
