@@ -14,6 +14,13 @@
     --muted: rgba(255, 255, 255, 0.62);
     --dim: rgba(255, 255, 255, 0.34);
     --accent: #f0b429;
+    /* Frosted Glass: ONE definition shared by every widget that offers it (Clock Fill, Track Details, Album Art
+       Frame, Fact Cards, Events). Change the glass here and they all change together. */
+    --glass-bg: rgba(16, 12, 12, 0.34);
+    --glass-bg-lite: rgba(16, 12, 12, 0.6);
+    --glass-blur: blur(14px) saturate(1.1);
+    --glass-sheen: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
+    --glass-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14);
     /* Shared layout: symmetric outer padding (top=bottom, left=right) and a
        square art that fits whatever zone it's in — narrow or wide. */
     --art: min(42vw, 80vh);
@@ -87,21 +94,21 @@
   /* Track Details = Frosted Glass (display.npInfoPanel): the text sits on a frosted panel like the clock's plate. */
   html.info-glass #info {
     height: auto; align-self: center; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none;
-    background-color: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
-    background-image: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
-    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14);
+    background-color: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    background-image: var(--glass-sheen);
+    box-shadow: var(--glass-shadow);
   }
-  .lite.info-glass #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(16, 12, 12, 0.6); }
+  .lite.info-glass #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
   html.info-glass.np-info #info { width: auto; max-width: 90vw; }
   html.np-std #album { color: rgba(255,255,255,0.72); }
   /* Album Art Frame = Frosted Glass (display.npArtFrame): the cover sits on a frosted plate like the clock's,
      same footprint (--art) so the layout doesn't move. Lite: no blur, a denser tint instead. */
   html.np-std.af-glass #art-wrap {
     padding: calc(var(--art) * 0.055); border-radius: 2.6vmin;
-    background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(var(--artglow, 0,0,0), 0.22);
   }
-  .lite.np-std.af-glass #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  .lite.np-std.af-glass #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
   html.np-std.af-glass #art, html.np-std.af-glass #artph { border-radius: 1vmin; box-shadow: 0 0.6vmin 2vmin rgba(0,0,0,0.45); }
   html.np-std.af-glass #artph { inset: calc(var(--art) * 0.055); overflow: hidden; }
   html.np-std.af-glass #art-wrap::after {
@@ -331,12 +338,12 @@
   .sxf { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.2s ease-in-out; }
   /* Off the framed background the clock sits on a frosted plate in the chosen shape instead of the tile mosaic. */
   html:not(.clock-tiles) #mosaic, html:not(.clock-tiles) #clockscrim { display: none; }
-  html:not(.clock-tiles) #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
-  .lite:not(.clock-tiles) #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  html:not(.clock-tiles) #clockface { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+  .lite:not(.clock-tiles) #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
   html.am-clock:not(.clock-tiles) #ambient { --art: min(72vh, 72vw); }
   /* Album Covers face: round. The covers sit in a circle inside a frosted glass rim (the Clock Fill), like the other analogue faces. */
-  html.face-covers #clockface { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; }
-  .lite.face-covers #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  html.face-covers #clockface { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+  .lite.face-covers #clockface { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
   html.face-covers #mosaic, html.face-covers #clockscrim { inset: 4.5%; border-radius: 50%; overflow: hidden; }
   html.face-covers #clockscrim { box-shadow: 0 0 0 0.35vmin rgba(255,255,255,0.16), inset 0 0 2.4vmin rgba(0,0,0,0.6); }
   /* Christmas Village: code-drawn paper-cut scene (#xmas); see "Christmas village background" in the script. */
@@ -363,10 +370,10 @@
   #npscene .sscrim { position: absolute; inset: 0; opacity: var(--scrimo,1); background: radial-gradient(ellipse at 50% 45%, rgba(4,6,12,0.5) 0%, rgba(4,6,12,0.2) 42%, rgba(4,6,12,0) 68%); }
   html.am-bg-scene #spages,
   html.am-bg-xmas #spages, html.am-bg-fireside #spages, html.am-bg-aurora #spages, html.am-bg-window #spages,
-  html.am-bg-tiles #spages { background: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.1) inset; border-radius: 2vmin; padding: 2vmin; }
+  html.am-bg-tiles #spages { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: 2vmin; padding: 2vmin; }
   /* Same frosted glass as the clock plate (#clockface). Lite: no blur, so a denser tint like the clock's. */
   .lite.am-bg-scene #spages, .lite.am-bg-xmas #spages, .lite.am-bg-fireside #spages, .lite.am-bg-aurora #spages, .lite.am-bg-window #spages,
-  .lite.am-bg-tiles #spages { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 12, 12, 0.6); }
+  .lite.am-bg-tiles #spages { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
 
   /* ============ Clock faces & shapes (see "Clock faces" in the script) ============ */
   /* Frosted plate behind the dial: keeps the hands readable over busy album art. */
@@ -613,6 +620,11 @@
   #ambient { grid-template-columns: var(--amcols, 1fr 1fr); }
   .aslot { min-width: 0; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
   #apark { display: none; }
+  /* Rotate: the widgets taking turns in one slot; only one is shown, with a short fade between them. */
+  .aslot > .aoff { display: none !important; }
+  .aslot[data-rot] > * { transition: opacity 0.6s ease; }
+  .aslot.rfade > * { opacity: 0; }
+  .lite .aslot[data-rot] > * { transition: none; }
   /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
   #aevents { position: relative; width: 100%; height: 100%; }
   html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
@@ -648,6 +660,11 @@
   #afacts .flab { display: flex; justify-content: space-between; margin-top: calc(var(--fu) * 1.2); font-size: calc(var(--fu) * 2); font-weight: 600; letter-spacing: 0.12em; color: rgba(239,231,214,0.55); }
   #afacts .flab.each span { flex: 1 1 0; text-align: center; }
   #afacts .flab span.on { color: var(--accent); }
+  #afacts .fheat { display: grid; grid-template-columns: calc(var(--fu) * 3) repeat(24, minmax(0, 1fr)); gap: calc(var(--fu) * 0.45); align-items: center; }
+  #afacts .fheat b { font-size: calc(var(--fu) * 1.8); font-weight: 700; color: rgba(239,231,214,0.5); }
+  #afacts .fheat i { height: calc(var(--fu) * 2.1); border-radius: calc(var(--fu) * 0.4); background: var(--accent); }
+  #afacts.fholiday .fheat i { background: #f1cf73; }
+  #afacts .fhl { padding-left: calc(var(--fu) * 3.45); }
   #afacts .fsq { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: calc(var(--fu) * 1); }
   #afacts .fsq i { height: calc(var(--fu) * 3.6); border-radius: calc(var(--fu) * 0.7); background: var(--accent); opacity: 0.4; }
   #afacts .fsq i.off { opacity: 0.1; } #afacts .fsq i.on { opacity: 1; }
@@ -674,10 +691,10 @@
   #afacts .fic svg { width: 62%; height: 62%; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   /* Frosted Glass: the same frosted plate as the clock, Track Details and Album Art Frame. */
   #afacts.fglass .fcard:not(.fc-caption) { padding: calc(var(--fu) * 7) calc(var(--fu) * 7.6); border-radius: 2.6vmin; }
-  #afacts.fglass .fcard { background-color: rgba(16, 12, 12, 0.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
-    background-image: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0) 46%);
-    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.14); }
-  .lite #afacts.fglass .fcard { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(16, 12, 12, 0.6); }
+  #afacts.fglass .fcard { background-color: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    background-image: var(--glass-sheen);
+    box-shadow: var(--glass-shadow); }
+  .lite #afacts.fglass .fcard { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
   html.bg-busy #afacts:not(.fglass):not(.fholiday) { text-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
   /* Holiday: the card is a wrapped present: deep green paper, a red ribbon round it and a bow on top. */
   #afacts.fholiday .fcard:not(.fc-caption) { padding: calc(var(--fu) * 8.4) calc(var(--fu) * 7.6) calc(var(--fu) * 7) calc(var(--fu) * 12.6); border-radius: 2vmin; }
@@ -2050,72 +2067,108 @@
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
   var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1]};
-  var AM_WIDGET={clock:'aleft',stats:'aright',facts:'afacts',weather:'awx',events:'aevents'};
+  // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
+  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
   var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
-  var AM={key:'',layout:'dual',slots:['clock','stats']};
-  function applyAmLayout(layout, slots, amv){
+  // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
+  var AMROT_FROM_URL=(function(){ var s=_qp.get('amrot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
+  var AM={key:'',layout:'dual',slots:['clock','facts'],rot:[[],[],[]],used:['clock','facts'],rotSec:30,rotTimer:0};
+  function applyAmLayout(layout, slots, amv, rot){
     if(AMVIEW_FROM_URL) amv=AMVIEW_FROM_URL;
     // Old configs (and ?amview=) only had a view: map it onto the matching layout.
-    if(AMVIEW_FROM_URL||!layout){ amv=amv||'both'; layout=amv==='both'?'dual':'single'; slots=amv==='both'?['clock','stats']:[amv]; }
+    if(AMVIEW_FROM_URL||!layout){ amv=amv||'both'; layout=amv==='both'?'dual':'single'; slots=amv==='both'?['clock','facts']:[amv]; }
     if(AMLAYOUT_FROM_URL) layout=AMLAYOUT_FROM_URL;
     if(AMSLOTS_FROM_URL) slots=AMSLOTS_FROM_URL;
+    if(AMROT_FROM_URL) rot=AMROT_FROM_URL;
     if(!AM_FR[layout]) layout='dual';
-    var fr=AM_FR[layout], use=[], seen={}, i;
-    for(i=0;i<fr.length;i++){ var w=(slots&&slots[i])||'none'; if(!AM_WIDGET[w]||seen[w]) w='none'; seen[w]=1; use.push(w); }
-    var key=layout+':'+use.join(',')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
-    if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use;
-    // The four layouts we had before keep exactly their old look.
-    var legacy='';
-    if(layout==='dual'&&use[0]==='clock'&&use[1]==='stats') legacy='both';
-    else if(fr.length===1&&(use[0]==='clock'||use[0]==='stats'||use[0]==='none')) legacy=use[0];
+    rot=Array.isArray(rot)?rot:[];
+    // Each widget is on screen once: in one slot, or in one slot's rotation. Earlier slots win.
+    var fr=AM_FR[layout], use=[], lists=[], seen={}, i;
+    function fix(w){ return w==='stats'?'facts':w; }
+    for(i=0;i<fr.length;i++){
+      var w=fix((slots&&slots[i])||'none'), list=[];
+      if(w==='rotate'){
+        (Array.isArray(rot[i])?rot[i]:[]).map(fix).forEach(function(x){ if(AM_WIDGET[x]&&!seen[x]){ seen[x]=1; list.push(x); } });
+        w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
+      }else if(!AM_WIDGET[w]||seen[w]) w='none';
+      else seen[w]=1;
+      use.push(w); lists.push(list);
+    }
+    var key=layout+':'+use.join(',')+':'+lists.map(function(l){ return l.join('+'); }).join('|')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
+    if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use; AM.rot=lists;
+    AM.used=Object.keys(seen);
+    // A single clock (or nothing) keeps exactly its old full-screen look.
+    var legacy=(fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
-    h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',legacy==='stats'); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
-    ['aleft','aright','afacts','awx','aevents'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; });
+    h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
+    ['aleft','aright','afacts','awx','aevents'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     if(legacy){
-      amb.insertBefore($('aleft'),park); amb.insertBefore($('aright'),park);
+      amb.insertBefore($('aleft'),park);
       amb.style.removeProperty('--amcols'); amb.style.removeProperty('--amrows');
     }else{
       var t=fr.map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
       amb.style.setProperty('--amcols',t); amb.style.setProperty('--amrows',t);
-      use.forEach(function(w){
+      use.forEach(function(w,i){
         var s=document.createElement('div'); s.className='aslot';
-        if(w!=='none') s.appendChild($(AM_WIDGET[w]));
+        if(w==='rotate'){
+          s.setAttribute('data-rot','0');
+          lists[i].forEach(function(x,j){ var e=$(AM_WIDGET[x]); if(j) e.classList.add('aoff'); s.appendChild(e); });
+        }else if(w!=='none') s.appendChild($(AM_WIDGET[w]));
         amb.insertBefore(s,park);
       });
     }
     factsRestart();
     eventsSync();
+    rotRestart();
     amSize();
+  }
+  // Rotate: a slot takes turns between the widgets ticked for it, every display.amRotateSec seconds, with a fade.
+  function rotRestart(){
+    if(AM.rotTimer){ clearInterval(AM.rotTimer); AM.rotTimer=0; }
+    if(AM.slots.indexOf('rotate')<0) return;
+    AM.rotTimer=setInterval(rotStep, AM.rotSec*1000);
+  }
+  function rotStep(){
+    if(el.ambient.classList.contains('hidden-hard')) return;
+    [].slice.call(el.ambient.querySelectorAll('.aslot[data-rot]')).forEach(function(s){
+      var kids=s.children, n=kids.length; if(n<2) return;
+      var cur=+s.getAttribute('data-rot')||0, nx=(cur+1)%n;
+      function swap(){ kids[cur].classList.add('aoff'); kids[nx].classList.remove('aoff'); s.setAttribute('data-rot',String(nx)); amSize(); s.classList.remove('rfade'); }
+      if(LIGHT) swap(); else { s.classList.add('rfade'); setTimeout(swap,650); }
+    });
   }
   // Events widget: mounted only while a slot uses it (it polls /api/calendar itself and keeps its own look).
   var EVW=null;
   function eventsSync(){
-    var on=AM.slots.indexOf('events')>=0&&!!window.NPEvents;
+    var on=AM.used.indexOf('events')>=0&&!!window.NPEvents;
     if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken});
     else if(!on&&EVW){ EVW.unmount(); EVW=null; }
   }
-  // Fit each widget to its slot: the clock and the lists scale as a whole; facts and weather size from --fu
+  // Fit each widget to its slot: the clock scales as a whole; facts and weather size from --fu
   // (1/100 of the slot's short side).
   function amSize(){
     if(!document.documentElement.classList.contains('am-slots')||el.ambient.classList.contains('hidden-hard')) return;
     var vmin=Math.min(window.innerWidth,window.innerHeight)/100;
     [].slice.call(el.ambient.querySelectorAll('.aslot')).forEach(function(s){
-      var c=s.firstElementChild, w=s.clientWidth, hh=s.clientHeight; if(!c||!w||!hh) return;
-      if(c.id==='aleft'||c.id==='aright'){
-        c.style.transform='';
-        var nw=c.offsetWidth, nh=c.offsetHeight; if(!nw||!nh) return;
-        var k=Math.min(w*0.96/nw, hh*0.94/nh, c.id==='aleft'?1.15:1.2);
-        c.style.transform=Math.abs(k-1)<0.01?'':'scale('+k.toFixed(3)+')';
-      }else{
-        var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
-        c.style.setProperty('--fu',fu.toFixed(2)+'px');
-        if(c.id==='awx') c.classList.toggle('row', w>hh*2.2);
-      }
+      var w=s.clientWidth, hh=s.clientHeight; if(!w||!hh) return;
+      [].slice.call(s.children).forEach(function(c){
+        if(c.classList.contains('aoff')) return;
+        if(c.id==='aleft'){
+          c.style.transform='';
+          var nw=c.offsetWidth, nh=c.offsetHeight; if(!nw||!nh) return;
+          var k=Math.min(w*0.96/nw, hh*0.94/nh, 1.15);
+          c.style.transform=Math.abs(k-1)<0.01?'':'scale('+k.toFixed(3)+')';
+        }else{
+          var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
+          c.style.setProperty('--fu',fu.toFixed(2)+'px');
+          if(c.id==='awx') c.classList.toggle('row', w>hh*2.2);
+        }
+      });
     });
   }
-  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView); setTimeout(amSize,60); });
+  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); setTimeout(amSize,60); });
 
   // ---- Weather widget (its own slot widget; the line on the clock face is separate) ----
   function renderWeatherWidget(w){
@@ -2140,6 +2193,15 @@
     s+='</div>';
     if(labels) s+='<div class="flab'+(each?' each':'')+'">'+labels.map(function(l,i){ return '<span'+(each&&i===on?' class="on"':'')+'>'+l+'</span>'; }).join('')+'</div>';
     return s+'</div>';
+  }
+  // The old "When you listen" stats page as a small heat map: weekdays down, hours across.
+  function fHeat(L){
+    var max=Math.max.apply(null,L.concat([1])), out='<div class="fviz"><div class="fheat">';
+    [1,2,3,4,5,6,0].forEach(function(d){
+      out+='<b>'+'SMTWTFS'.charAt(d)+'</b>';
+      for(var hr=0;hr<24;hr++){ var v=L[d*24+hr]; out+='<i style="opacity:'+(v?(0.14+0.86*Math.pow(v/max,0.55)):0.06).toFixed(2)+'"></i>'; }
+    });
+    return out+'</div><div class="flab fhl"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span></span></div></div>';
   }
   function dayName(dayNum){ return DOW[new Date(dayNum*864e5).getUTCDay()]; }
   function dayDate(dayNum){ var d=new Date(dayNum*864e5); return MON3[d.getUTCMonth()]+' '+d.getUTCDate(); }
@@ -2201,7 +2263,7 @@
         var pk=wd.indexOf(Math.max.apply(null,wd)), pd=[1,2,3,4,5,6,0][pk];
         var parts=[['mornings',5,12],['afternoons',12,17],['evenings',17,22],['late nights',22,29]], best='', bv=-1;
         parts.forEach(function(p){ var t=0; for(var h3=p[1];h3<p[2];h3++) t+=L[pd*24+(h3%24)]; if(t>bv){ bv=t; best=p[0]; } });
-        G.when.push({k:'When you listen',num:DOW[pd].slice(0,3),unit:'is your biggest day',ctx:'mostly <b>'+best+'</b>',viz:fBars(wd,pk,['M','T','W','T','F','S','S'],true),
+        G.when.push({k:'When you listen',num:DOW[pd].slice(0,3),unit:'is your biggest day',ctx:'mostly <b>'+best+'</b>',viz:fHeat(L),
           sen:'You listen most on <i>'+DOW[pd]+' '+best+'</i>.',cap:'Most plays on <b>'+DOW[pd]+' '+best+'</b>',pref:'sentence',icon:'cal'});
         var night=0, morn=0; for(i=0;i<24;i++){ if(i>=22||i<4) night+=hr[i]; if(i>=5&&i<9) morn+=hr[i]; }
         var ph=hr.indexOf(Math.max.apply(null,hr)), hl=function(h){ return (h%12||12)+(h<12?' am':' pm'); };
@@ -2265,7 +2327,7 @@
     function put(){ card.className=r.cls; card.innerHTML=r.html; }
     if(fade&&!LIGHT){ card.classList.add('out'); setTimeout(put,560); } else put();
   }
-  function factsOn(){ return AM.slots.indexOf('facts')>=0; }
+  function factsOn(){ return AM.used.indexOf('facts')>=0; }
   // For testing: step through every fact (window.NPFacts.show(i)).
   window.NPFacts={count:function(){ return FACTS.list.length; }, show:function(i){ FACTS.i=i; factShow(false); }};
   function factsRestart(){
@@ -3769,7 +3831,9 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     applyViews(d.npView, d.ambientView);
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; applyFactSettings(d); applyAmLayout(d.amLayout, d.amSlots, d.ambientView);
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; applyFactSettings(d);
+    var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
+    applyAmLayout(d.amLayout, d.amSlots, d.ambientView, d.amRotate);
     LYR.want=LYRICS_ON&&(LYR_FROM_URL||d.npLyrics)==='lines'; if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.

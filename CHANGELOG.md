@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Stats is gone from Idle Mode. Its pages are now Fact Cards: the #1 artist,
+  song and album (single winners), the play totals, last 30 days, and a small
+  "When you listen" heat map. A slot that showed Stats now shows Fact Cards,
+  and the Stats settings page is removed.
+- Frosted Glass is one shared definition (tint, blur, sheen and shadow) used by
+  the Clock Fill, Track Details, Album Art Frame, Fact Cards and Events, so they
+  all match.
+
+### Added
+- Rotate in the Idle Mode slot menu: tick which widgets take turns in that
+  slot (Clock, Fact Cards, Weather, Events), with a Rotate Every setting. Each
+  widget appears once, in one slot or one rotation.
+
 ### Fixed
 - Idle Mode Hero Center layout is now a fixed 25% / 50% / 25%, so both side
   slots are the same width and whatever is in the middle sits dead centre on
