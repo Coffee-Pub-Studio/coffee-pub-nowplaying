@@ -1307,7 +1307,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Spotify: connect this person's own account (the admin sets up the app under Admin > Spotify)
     (function(){
       var sp=u.spotify||{}, st=$('.spState',node), cn=$('.spConnect',node), dc=$('.spDisconnect',node);
-      dc.style.display=sp.connected?'':'none';
+      dc.style.display=sp.connected?'':'none'; $('.spTest',node).style.display=sp.connected?'':'none';
       if(!u.id){ st.textContent='Save this profile first, then connect Spotify.'; cn.style.display='none'; return; }
       if(!SPOTIFY.ready){ st.textContent='Not set up yet. '+(ME.role==='admin'?'Add the Spotify app keys under Admin > Spotify first.':'Ask the admin to set up Spotify.'); cn.style.display='none'; return; }
       cn.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id); };
