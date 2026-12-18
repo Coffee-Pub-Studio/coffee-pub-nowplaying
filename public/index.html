@@ -404,17 +404,17 @@
   /* Clock chimes (public/scenes/chimes.js): html.clock-ev + ev-hour / ev-half / ev-quarter while one plays, and .evp
      pulses the dial element the music cues (data-h = dial position, 0 = 12 o'clock). */
   #xmorn .xb { transform-box: fill-box; transform-origin: 50% 0; }
-  html.clock-ev.ev-hour #xmorn .xb { animation: xbswing 1.1s ease-in-out 6 alternate; }
+  html.clock-ev.ev-hour #xmorn .xb { animation: xbswing 1.1s ease-in-out infinite alternate; }
   html.clock-ev.ev-hour #xmorn .xb:nth-child(2n) { animation-delay: -0.55s; }
-  html.clock-ev.ev-half #xmorn .xb { animation: xbsway 0.9s ease-in-out 4 alternate; }
+  html.clock-ev.ev-half #xmorn .xb { animation: xbsway 0.9s ease-in-out 6 alternate; }
   html.clock-ev.ev-half #xmorn .xb:nth-child(2n) { animation-delay: -0.45s; }
   @keyframes xbswing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
   @keyframes xbsway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
   #xmorn .xb.evp { animation: xbshake 1.5s ease-out 1; }
   @keyframes xbshake { 0% { transform: rotate(0); } 8% { transform: rotate(20deg); } 18% { transform: rotate(-18deg); } 28% { transform: rotate(15deg); } 38% { transform: rotate(-12deg); } 50% { transform: rotate(8deg); } 62% { transform: rotate(-5deg); } 76% { transform: rotate(3deg); } 100% { transform: rotate(0); } }
   #xmstar { transform-box: fill-box; transform-origin: 50% 50%; }
-  html.clock-ev.ev-hour #xmstar { animation: xmstar 1.6s ease-in-out 4 alternate; }
-  html.clock-ev.ev-half #xmstar { animation: xmstar 1.2s ease-in-out 2 alternate; }
+  html.clock-ev.ev-hour #xmstar { animation: xmstar 1.6s ease-in-out infinite alternate; }
+  html.clock-ev.ev-half #xmstar { animation: xmstar 1.2s ease-in-out 4 alternate; }
   @keyframes xmstar { from { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,220,120,0)); } to { transform: scale(1.35) rotate(18deg); filter: drop-shadow(0 0 1.6px rgba(255,220,120,0.95)); } }
   /* Classic: the hour bars catch the light as the Westminster chime plays; the hour bar flares on each strike. */
   #analog .hb.evp { animation: hbglow 1.1s ease-out 1; }
@@ -3987,9 +3987,9 @@
       var who=e.p==='all'?Object.keys(byH):[e.p==='hour'?(o.hour||12)%12:e.p==='pos'?(o.pos===9?9:3):e.p];
       EV_PULSES.push(setTimeout(function(){ who.forEach(function(h){ pulse(byH[h]); }); },Math.round(e.t*1000+60))); });
     // Christmas: snow and gold stars drift across the face (a flurry on the hour, a light dusting on the half hour).
-    var flakes=FACE==='xmas'?(tier==='hour'?34:tier==='half'?12:0):0;
-    if(host&&!LITE&&flakes){ var h='', spread=tier==='hour'?2.5:1.2; for(var k=0;k<flakes;k++){ var g=(k%5===0), sz=(g?1.6:1.2+Math.random()*1.8).toFixed(2);
-        h+='<i class="'+(g?'g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz+'vmin;--dx:'+((Math.random()-0.5)*12).toFixed(1)+'vmin;animation-duration:'+(3.5+Math.random()*(tier==='hour'?3:1.5)).toFixed(2)+'s;animation-delay:'+(Math.random()*spread).toFixed(2)+'s">'+(g?'\u2726':'\u2744')+'</i>'; }
+    var flakes=FACE==='xmas'?(tier==='hour'?70:tier==='half'?24:0):0;
+    if(host&&!LITE&&flakes){ var h='', spread=tier==='hour'?Math.max(2.5,seq.dur-6):2.5; for(var k=0;k<flakes;k++){ var g=(k%5===0), sz=(g?1.6:1.2+Math.random()*1.8).toFixed(2);
+        h+='<i class="'+(g?'g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz+'vmin;--dx:'+((Math.random()-0.5)*12).toFixed(1)+'vmin;animation-duration:'+(3.5+Math.random()*3).toFixed(2)+'s;animation-delay:'+(Math.random()*spread).toFixed(2)+'s">'+(g?'\u2726':'\u2744')+'</i>'; }
       host.innerHTML=h; }
     var dur=Math.max(seq.dur,tier==='hour'&&FACE==='xmas'?9:0);
     EV_TIMER=setTimeout(function(){ cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); if(host) host.innerHTML='';

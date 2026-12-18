@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Christmas clock chimes: the hour now plays the whole of "Jingle Bells" (verse and chorus, public domain) with the ornaments swinging and snow falling throughout; the half hour now plays the old hour chime ("Jingle bells, jingle bells, jingle all the way").
+
 ### Fixed
 - Fact Cards: the big number shrinks to fit its card and slot, so long values
   (like 1,234,567 all-time plays) never spill out of the box at any slot size.
