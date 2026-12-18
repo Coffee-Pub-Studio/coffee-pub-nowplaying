@@ -4241,6 +4241,13 @@
       };
       sr.appendChild(qb); srow.push(qb);
     }
+    // Settings: only on screens with a mouse or keyboard (a computer), never on Android / TV boxes. Sign-in still applies.
+    if(rmHasDesk()){
+      var cb=document.createElement('button'); cb.className='sb';
+      cb.innerHTML='<span class="k">Config</span><span class="v">Settings \u2197</span>';
+      cb._act=function(){ var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; };
+      sr.appendChild(cb); srow.push(cb);
+    }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
     if(screen==='np'&&LYR.want){
@@ -4257,6 +4264,10 @@
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
     RM.rows=rows;
+  }
+  function rmHasDesk(){
+    if(/Android|CrKey|AFT|BRAVIA|SmartTV|Tizen|Web0S|webOS|AppleTV/i.test(navigator.userAgent||'')) return false;
+    try{ return matchMedia('(any-pointer: fine)').matches||matchMedia('(any-hover: hover)').matches; }catch(e){ return false; }
   }
   // A row too wide for the screen is split into even rows, so the remote's up/down still match what's on screen.
   function rmFitRow(host,row,btns,rows){
