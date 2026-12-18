@@ -124,6 +124,46 @@ const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events'];
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
 const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'none', 'rotate'];
 const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events'];
+// Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
+// switching shapes in Settings or from the remote brings back what that shape last had.
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3 };
+const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'] };
+const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'] };
+// One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
+function shapeSlots(shape, sl, rot, widgets, rotW) {
+  const n = LAYOUT_N[shape], seen = new Set(), outRot = [[], [], []];
+  const slots = [0, 1, 2].map(function (i) {
+    if (i >= n) return 'none';
+    let w = Array.isArray(sl) && widgets.includes(sl[i] === 'stats' ? 'facts' : sl[i]) ? (sl[i] === 'stats' ? 'facts' : sl[i]) : 'none';
+    if (w === 'rotate') {
+      const list = (Array.isArray(rot) && Array.isArray(rot[i]) ? rot[i] : []).map(function (x) { return x === 'stats' ? 'facts' : x; })
+        .filter(function (x, j, a) { return rotW.includes(x) && !seen.has(x) && a.indexOf(x) === j; });
+      list.forEach(function (x) { seen.add(x); });
+      outRot[i] = list;
+      return list.length ? 'rotate' : 'none';
+    }
+    if (w === 'none' || seen.has(w)) return 'none';
+    seen.add(w); return w;
+  });
+  return { slots: slots, rotate: outRot };
+}
+// All shapes: the active one is the profile's current slots; the others are what was saved for them, or (the first
+// time) the current picks in order, topped up from that shape's defaults.
+function shapeSet(saved, active, slots, rot, defs, widgets, rotW) {
+  const out = {}, cur = [];
+  slots.slice(0, LAYOUT_N[active] || 3).forEach(function (w, i) { if (w !== 'none') cur.push({ w: w, r: rot[i] || [] }); });
+  Object.keys(LAYOUT_N).forEach(function (L) {
+    if (L === active) { out[L] = shapeSlots(L, slots, rot, widgets, rotW); return; }
+    const sv = saved && typeof saved === 'object' && saved[L];
+    if (sv && Array.isArray(sv.slots)) { out[L] = shapeSlots(L, sv.slots, sv.rotate, widgets, rotW); return; }
+    const n = LAYOUT_N[L], pick = cur.slice(0, n), used = new Set();
+    pick.forEach(function (x) { if (x.w === 'rotate') x.r.forEach(function (y) { used.add(y); }); else used.add(x.w); });
+    // Lyrics with Song Info gone: Song Info (which can switch to lyrics) is the better seed for a smaller shape.
+    defs[L].forEach(function (w) { if (pick.length < n && !used.has(w) && !(w === 'info' && used.has('lyrics'))) { pick.push({ w: w, r: [] }); used.add(w); } });
+    out[L] = shapeSlots(L, pick.map(function (x) { return x.w; }), pick.map(function (x) { return x.r; }), widgets, rotW);
+  });
+  return out;
+}
 function npWidgetKey(w) { return w; }
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
@@ -147,7 +187,7 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: 'none', factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: 'none', npInfoLyr: false, factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -255,6 +295,8 @@ function normalizeDisplay(d) {
       seen.add(w); return w;
     });
     out.amRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.amRotateSec)) ? Number(d.amRotateSec) : 30;
+    out.amLayouts = shapeSet(d.amLayouts, out.amLayout, out.amSlots, out.amRotate, AM_SHAPE_DEF, AM_WIDGETS, ROT_WIDGETS);
+    out.amSlots = out.amLayouts[out.amLayout].slots.slice(); out.amRotate = out.amLayouts[out.amLayout].rotate.map(function (l) { return l.slice(); });
     out.wxStyle = ['stacked', 'row', 'temp'].includes(d.wxStyle) ? d.wxStyle : 'stacked';
     out.wxBg = ['none', 'glass', 'holiday'].includes(d.wxBg) ? d.wxBg : 'none';
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
@@ -278,8 +320,13 @@ function normalizeDisplay(d) {
       npSeen.add(npWidgetKey(w)); return w;
     });
     out.npRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.npRotateSec)) ? Number(d.npRotateSec) : 30;
+    out.npLayouts = shapeSet(d.npLayouts, out.npLayout, out.npSlots, out.npRotate, NP_SHAPE_DEF, NP_WIDGETS, NP_ROT_WIDGETS);
+    if (out.npLayout) { out.npSlots = out.npLayouts[out.npLayout].slots.slice(); out.npRotate = out.npLayouts[out.npLayout].rotate.map(function (l) { return l.slice(); }); }
     // What a Lyrics slot shows when a track has no lyrics ('' = Song Info if it has no slot of its own, else nothing).
     out.npLyrPanel = ['glass', 'holiday'].includes(d.npLyrPanel) ? d.npLyrPanel : 'none';
+    // Song Info switches to lyrics when a track has them (layouts without a Lyrics slot). Profiles from before it
+    // existed get it on when they had lyrics on (classic Lyrics On, or Lyrics saved in a slot).
+    out.npInfoLyr = typeof d.npInfoLyr === 'boolean' ? d.npInfoLyr : (d.npLyrics === 'lines' || (Array.isArray(d.npSlots) && d.npSlots.indexOf('lyrics') >= 0));
     out.npLyrAlign = ['left', 'center'].includes(d.npLyrAlign) ? d.npLyrAlign : 'auto';
     out.npLyrFail = ['info', 'facts', 'clock', 'weather', 'events', 'none'].includes(d.npLyrFail) ? d.npLyrFail : '';
     out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';

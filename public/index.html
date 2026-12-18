@@ -2223,14 +2223,16 @@
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
   var NPROT_FROM_URL=(function(){ var s=_qp.get('nprot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
-  var NP={key:'',on:false,split:false,fail:'none',align:'auto',layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
+  var NP={key:'',on:false,infoLyr:false,split:false,fail:'none',align:'auto',layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
   // Work out what the Now Playing slots hold (no DOM changes): sets NP.on / layout / slots / rot / used / lyrics.
   function npResolve(d){
     d=d||{}; NP.cfg=d;
     var layout=NPLAYOUT_FROM_URL||d.npLayout;
-    if(layout==='classic'||!AM_FR[layout]){ NP.split=false; NP.fail='none'; NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; return; }
-    var slots=NPSLOTS_FROM_URL||(Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
-    var rot=NPROT_FROM_URL||(Array.isArray(d.npRotate)?d.npRotate:[]);
+    if(layout==='classic'||!AM_FR[layout]){ NP.split=false; NP.fail='none'; NP.on=false; NP.layout=''; NP.slots=[]; NP.rot=[]; NP.used=[]; NP.lyrics=false; NP.infoLyr=false; return; }
+    // Each shape keeps its own slots (display.npLayouts), so a shape picked on the remote brings back its own.
+    var sh=(d.npLayouts&&d.npLayouts[layout])||null;
+    var slots=NPSLOTS_FROM_URL||(sh&&Array.isArray(sh.slots)?sh.slots:Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
+    var rot=NPROT_FROM_URL||(sh&&Array.isArray(sh.rotate)?sh.rotate:Array.isArray(d.npRotate)?d.npRotate:[]);
     var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], i;
     function take(w){ var id=NP_WIDGET[w]; if(!id||seenEl[id]) return false; seenEl[id]=1; used.push(w); return true; }
     for(i=0;i<fr.length;i++){
@@ -2242,6 +2244,8 @@
       use.push(w); lists.push(list);
     }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
+    // No Lyrics slot: Song Info (in a slot of its own, not a rotation) can turn into lyrics when a track has them.
+    NP.infoLyr=!NP.lyrics&&use.indexOf('info')>=0&&d.npInfoLyr===true;
     // When a track has no lyrics the Lyrics slot shows its failover (display.npLyrFail): by default Song Info when
     // Song Info has no slot of its own, else nothing. Something already on screen can't be the failover.
     var fail='none';
@@ -4108,12 +4112,14 @@
     // Layout + stats-page rotation.
     LAYOUT = (d.layout==='horizontal'||d.layout==='vertical') ? d.layout : 'auto'; applyLayout();
     npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=d.amSlots; AM.cfgView=d.ambientView; AM.cfgRot=d.amRotate; 
+    // Each shape keeps its own slots (display.amLayouts), so a shape picked on the remote brings back its own.
+    var amSh=(d.amLayouts&&d.amLayouts[d.amLayout])||null, amSl=amSh?amSh.slots:d.amSlots, amRo=amSh?amSh.rotate:d.amRotate;
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=amSl; AM.cfgView=d.ambientView; AM.cfgRot=amRo; 
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
-    applyAmLayout(d.amLayout, d.amSlots, d.ambientView, d.amRotate);
+    applyAmLayout(d.amLayout, amSl, d.ambientView, amRo);
     applyNpLayout();
     // Lyrics: with a Now Playing layout, on when a slot holds Lyrics; the classic view uses display.npLyrics.
-    LYR.want=LYRICS_ON&&(LYR_FROM_URL?LYR_FROM_URL==='lines':(NP.on?NP.lyrics:d.npLyrics==='lines')); if(current&&current.title) lyrUpdate(current); else lyrApply();
+    LYR.want=LYRICS_ON&&(LYR_FROM_URL?LYR_FROM_URL==='lines':(NP.on?(NP.lyrics||NP.infoLyr):d.npLyrics==='lines')); if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
@@ -4297,6 +4303,7 @@
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
+      {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
@@ -4339,7 +4346,9 @@
     host.appendChild(pr); rows.push(prow);
     var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
     SETTINGS[screen].forEach(function(st){
-      if(st.k==='npLyrics'&&!LYRICS_ON) return;
+      if((st.k==='npLyrics'||st.k==='npInfoLyr')&&!LYRICS_ON) return;
+      // With a layout: the Lyrics switch is Song Info's auto-switch, so only when Song Info has a slot and Lyrics doesn't.
+      if(st.infoLyr&&!(NP.on&&!NP.lyrics&&NP.slots.indexOf('info')>=0)) return;
       // Classic Now Playing has View and Lyrics; a profile with a Now Playing layout has Layout instead.
       if((st.classic&&NP.on)||(st.slots&&!NP.on)) return;
       var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
