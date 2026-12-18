@@ -3715,12 +3715,14 @@
   // Random / Cycle: the screen's background is picked from a chosen list (npBgPool/amBgPool). Random picks a new one
   // for each song on Now Playing and each time the Clock & Stats screen comes up; Cycle steps through the list in order
   // every npBgCycleMins/amBgCycleMins minutes (on the clock, so every display shows the same one).
-  function isBgId(s){ return s==='album'||s==='tiles'||s==='mosaic'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s); }
+  // Built-in backgrounds the admin switched off in Settings > Themes (window.NP_THEMES_OFF): shown as Blurred Album.
+  function bgOff(s){ var L=window.NP_THEMES_OFF||[]; for(var i=0;i<L.length;i++) if(L[i].kind==='background'&&L[i].id===s) return true; return false; }
+  function isBgId(s){ return !bgOff(s)&&(s==='album'||s==='tiles'||s==='mosaic'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s)); }
   function isMix(s){ return s==='random'||s==='cycle'; }
   var BG_MIX={np:{pool:[],mins:10,cur:'',trk:''},am:{pool:[],mins:10,cur:'',trk:'',shown:''}}, BG_SHOWN='';
-  function mixPool(k){ var p=BG_MIX[k].pool.filter(isBgId); return p.length?p:['album','tiles','mosaic'].concat(XMAS_SCENES,(window.NPPatterns?NPPatterns.list:[]).map(function(x){ return x[0]; }),PACK_OPTS.map(function(x){ return x[0]; })); }
+  function mixPool(k){ var p=BG_MIX[k].pool.filter(isBgId); return p.length?p:['album','tiles','mosaic'].concat(XMAS_SCENES,(window.NPPatterns?NPPatterns.list:[]).map(function(x){ return x[0]; }),PACK_OPTS.map(function(x){ return x[0]; })).filter(isBgId); }
   function effBg(k){
-    var raw=k==='am'?AM_BG:NP_BG, M=BG_MIX[k]; if(!isMix(raw)) return raw;
+    var raw=k==='am'?AM_BG:NP_BG, M=BG_MIX[k]; if(!isMix(raw)) return bgOff(raw)?'album':raw;
     var pool=mixPool(k);
     if(raw==='cycle'){ var slot=Math.floor(Date.now()/(Math.max(1,M.mins)*60000)); return pool[slot%pool.length]; }
     var trk=k==='np'?((current&&current.title)?current.title+'|'+(current.artist||''):M.trk):M.shown;
@@ -4153,12 +4155,12 @@
       {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
-      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); })}
     ],
     am:[
       {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
       {k:'clockFace',label:'Clock Face',opts:themeOpts('face')},
-      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
+      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); })}
     ]
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }

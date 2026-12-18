@@ -52,6 +52,10 @@ It runs the same checks as the upload.
   it is switched on again; displays show the defaults meanwhile.
 - Removing a pack resets any profile using it to the defaults (Classic face, Clean frame, Blurred Album background).
 - Uploading a pack with the same id replaces it (an update).
+- Built-in items can be switched off too (Settings > Themes > Built-in themes), stored as `builtinOff: ["kind:id"]` in
+  `DATA_DIR/themes/state.json`. They leave `NP_THEMES` and are listed in `window.NP_THEMES_OFF` (Settings shows a saved
+  pick as "(off)"); the ids stay valid so picks come back. Classic, Clean, Blurred Album and Solid Colour can't be
+  switched off. Backgrounds drawn by the page itself are listed in `builtin.js` with `core: true`.
 
 ## The rules
 
