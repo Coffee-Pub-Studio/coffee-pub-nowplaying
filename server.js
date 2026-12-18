@@ -672,7 +672,9 @@ function sessionMatchesUser(m, u, ignorePlayer) {
   const wantUser = (u.plexUsername || '').toLowerCase();
   const wantPlayer = (u.playerName || '').toLowerCase();
   const idOk = !!(u.accountId && m.User && m.User.id != null && String(m.User.id) === String(u.accountId));
-  const userOk = wantUser ? (user === wantUser || idOk) : true;
+  // No Plex username: only the account id set by hand counts, or, on a server with just one profile, every Plex
+  // session (profiles are private, so a profile with no username must never pick up someone else's playback).
+  const userOk = wantUser ? (user === wantUser || idOk) : u.accountId ? idOk : config.users.length === 1;
   const playerOk = (wantPlayer && !ignorePlayer) ? player.includes(wantPlayer) : true;
   return userOk && playerOk;
 }
@@ -2229,6 +2231,17 @@ const server = http.createServer(async (req, res) => {
     const out = target.spotifyUser ? await sendSpotifyCommand(target, cmd) : await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
+  }
+  // ---- Settings > Players: forget a player (it comes back if this profile plays on it again)
+  if (p === '/api/players/remove' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const cu = cfgUser(String(b.user || '')), pid = String(b.id || '');
+    if (!cu || !(s.role === 'admin' || s.user === cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    if (!pid || pid === ANY_PLAYER) return json(res, { ok: false, error: 'That row can\'t be removed' }, 400);
+    cu.players = normalizePlayers((cu.players || []).filter((x) => x.id !== pid), cu.playerName); saveConfig();
+    audit(`player ${pid.slice(0, 40)} removed from ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    return json(res, { ok: true });
   }
   // ---- pairing: a display asks for remote control, the person approves it in Settings
   if (p === '/api/pair/request' && req.method === 'POST') {
