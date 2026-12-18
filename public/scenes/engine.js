@@ -2,7 +2,8 @@
 // index.html calls NPScene.setup(key, id, opts) from applyBg: key is 'np' or 'am' (which screen is up) or '' to stop,
 // id is the background, opts = {lite, still, d} where d is that profile's display settings. still (Light performance
 // mode) draws one frame and stops; own-DOM scenes get E.still and should do the same.
-// The scene file for an id (manifest "file", default the id) is loaded on first use and calls NPScene.register.
+// The scene file for an id (its registry src, else manifest "file", default the id) is loaded on first use and calls
+// NPScene.register. Theme-pack scenes register their full "pack/item" id.
 //
 // Two shapes of scene:
 //  1. Drawn scene: NPScene.register(id, function (VW, VH, K) { return {svg, defs, over, bg, draw, drawBack}; })
@@ -152,10 +153,11 @@
   function load(id, cb) {
     if (DEFS[id]) return cb();
     var e = entry(id); if (!e) return;
-    var file = (e.file || id) + '.js';
+    // src = the file's URL from the theme registry (theme packs live under /themes/packs/); else /scenes/<file>.js.
+    var file = e.src || ('/scenes/' + (e.file || id) + '.js');
     if (!LOADING[file]) {
       LOADING[file] = [];
-      var sc = document.createElement('script'); sc.src = '/scenes/' + file + (BUILD ? '?v=' + encodeURIComponent(BUILD) : '');
+      var sc = document.createElement('script'); sc.src = file + (BUILD ? (file.indexOf('?') < 0 ? '?v=' : '&v=') + encodeURIComponent(BUILD) : '');
       sc.onload = sc.onerror = function () { var q = LOADING[file]; LOADING[file] = true; (q || []).forEach(function (f) { f(); }); };
       document.head.appendChild(sc);
     }

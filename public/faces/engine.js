@@ -8,6 +8,7 @@
 //     dial: function (K) { return '<svg ...>'; },     // optional: static layer in #dial, under the weather + digital time
 //     tick: function (date, K) {},                   // optional: called every second (update a caption, a lit panel)
 //     css: '...',                                     // optional: every rule scoped to html.face-<id> or to the face's own ids
+//                                                     // (a theme pack's "pack/item" id is html.face-pack--item)
 //     snow: { hour: 70, half: 24, gold: true, hold: 9 }, // optional: flakes that drift over the face on a chime
 //     chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: {gap, fn}, ownCount: false }; }
 //   });
@@ -97,6 +98,7 @@
   window.NPFace = {
     register: register, analog: analog, dial: dial, tick: tick, load: load, kit: KIT,
     has: function (id) { return !!entry(id); },
+    cssId: function (id) { return String(id).replace(/\//g, '--'); },   // "pack/item" -> "pack--item" for class names
     ready: function (id) { return !!DEFS[id]; },
     get: function (id) { return DEFS[id] || null; },
     onReady: function (fn) { listeners.push(fn); },

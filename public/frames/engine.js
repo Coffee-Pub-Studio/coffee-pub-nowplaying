@@ -14,7 +14,8 @@
 //   #afcap     holds the album title as text (the core fills it); a frame may show and style it (Polaroid) or use the
 //              box as a plain layer with font-size:0 (Wooden Frame)
 //   #art-wrap::before / ::after  free for the frame (::after carries the default sheen)
-// Frames apply only to the Album Cover style, so start selectors with html.np-std.af-<id>.
+// Frames apply only to the Album Cover style, so start selectors with html.np-std.af-<id> (a theme pack's
+// "pack/item" id is written pack--item there).
 // Shared CSS variables a frame may use: --glass-bg, --glass-bg-lite, --glass-blur, --glass-sheen, --glass-shadow
 // (Frosted Glass), --holiday-* (Holiday), --woodH / --woodV (walnut grain), --artglow (the cover's average colour, r,g,b).
 // K = { id, lite, rng(seed) }.
@@ -27,6 +28,8 @@
     for (var i = 0; i < L.length; i++) if (L[i].kind === 'frame' && L[i].id === id) return L[i];
     return null;
   }
+  // A theme pack's ids are "<pack>/<item>"; in class names the "/" becomes "--" (html.af-spooky--pumpkin).
+  function cssId(id) { return String(id).replace(/\//g, '--'); }
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   function layer(n) { return document.getElementById(n); }
   function clearLayers() { ['afback', 'affront'].forEach(function (n) { var e = layer(n); if (e) e.innerHTML = ''; }); }
@@ -56,8 +59,8 @@
   function apply(id) {
     id = entry(id) ? id : 'clean';
     var cl = document.documentElement.classList;
-    if (CUR && CUR !== id) cl.remove('af-' + CUR);
-    if (id !== 'clean') cl.add('af-' + id);
+    if (CUR && CUR !== id) cl.remove('af-' + cssId(CUR));
+    if (id !== 'clean') cl.add('af-' + cssId(id));
     if (CUR !== id) { CUR = id; if (PAINTED && PAINTED !== id) { clearLayers(); PAINTED = ''; } }
     if (id === 'clean') return;
     if (DEFS[id]) paint(id); else load(id);

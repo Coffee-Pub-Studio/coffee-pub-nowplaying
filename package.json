@@ -5,7 +5,8 @@
   "description": "Minimal now-playing display for a single Plex user's music playback.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check-themes": "node themes.js"
   },
   "engines": {
     "node": ">=18"

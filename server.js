@@ -60,14 +60,49 @@ if (!HAS_PLEX) console.warn('[nowplaying] PLEX_BASE_URL / PLEX_TOKEN not set: ru
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Background scenes that live in their own files (public/scenes/); one manifest line per background.
 const SCENES = require('./public/scenes/manifest.js');
-const SCENE_IDS = SCENES.map((x) => x.id);
 // Theme registry: every installable item (background, clock face, album art frame) in one list, served to the pages as
-// /themes/registry.js (window.NP_THEMES). Built-in faces and frames are listed in public/themes/builtin.js.
-const THEMES = require('./public/themes/builtin.js').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', src: '/scenes/' + (x.file || x.id) + '.js' })));
-const themeIds = (kind) => THEMES.filter((x) => x.kind === kind).map((x) => x.id);
-const FACE_IDS = themeIds('face');
-const FRAME_IDS = themeIds('frame');
-const THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\n';
+// /themes/registry.js (window.NP_THEMES, plus window.NP_SCENE_LIST for the scene engine). Built-in faces and frames are
+// listed in public/themes/builtin.js; theme packs the admin uploads (Settings > Themes) live in DATA_DIR/themes/<pack>/,
+// checked by themes.js. A pack's items are saved as "<pack>/<item>". Switched-off packs still count as valid ids on
+// the server (so a profile's pick comes back when the pack is switched on again) but are not served to displays.
+const PACK_TOOLS = require('./themes.js');
+const BUILTIN_THEMES = require('./public/themes/builtin.js').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', file: x.file || x.id, src: '/scenes/' + (x.file || x.id) + '.js' })));
+const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
+let PACKS = [];            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
+let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';
+function packStatePath() { return PACKS_DIR ? path.join(PACKS_DIR, 'state.json') : ''; }
+function readPackState() { try { const j = JSON.parse(fs.readFileSync(packStatePath(), 'utf8')); return { off: Array.isArray(j.off) ? j.off.map(String) : [] }; } catch (e) { return { off: [] }; } }
+function writePackState(st) { try { fs.writeFileSync(packStatePath(), JSON.stringify(st, null, 2)); } catch (e) { console.warn('[themes] could not save state:', e.message); } }
+function loadPacks() {
+  PACKS = [];
+  if (!PACKS_DIR) return;
+  let dirs = [];
+  try { dirs = fs.readdirSync(PACKS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && PACK_TOOLS.ID_RE.test(d.name)).map((d) => d.name).sort(); } catch (e) { return; }
+  const off = readPackState().off;
+  for (const dir of dirs) {
+    let r;
+    try { r = PACK_TOOLS.checkPack(PACK_TOOLS.readDir(path.join(PACKS_DIR, dir))); } catch (e) { r = { ok: false, errors: [e.message], manifest: null }; }
+    const m = r.manifest || {};
+    if (r.ok && m.id !== dir) r = { ok: false, errors: ['folder name ' + dir + ' does not match theme.json id ' + m.id], manifest: m };
+    if (!r.ok) console.warn('[themes] pack ' + dir + ' failed its checks and is not loaded: ' + r.errors.join('; '));
+    const hash = r.ok ? require('crypto').createHash('sha1').update(JSON.stringify(m) + m.items.map((it) => fs.statSync(path.join(PACKS_DIR, dir, it.file)).mtimeMs).join()).digest('hex').slice(0, 8) : '';
+    PACKS.push({ id: dir, name: String(m.name || dir), author: String(m.author || ''), version: String(m.version || ''), license: String(m.license || ''),
+      description: String(m.description || ''), enabled: r.ok && !off.includes(dir), error: r.ok ? '' : r.errors.join(' '),
+      items: r.ok ? m.items.map((it) => ({ kind: it.kind, id: dir + '/' + it.id, label: String(it.label), group: String(it.group || m.name), file: it.file,
+        chimes: it.kind === 'face' && !!it.chimes, src: '/themes/packs/' + dir + '/' + it.file + '?h=' + hash, pack: dir, author: String(m.author || '') })) : [] });
+  }
+}
+function rebuildThemes() {
+  const packItems = (on) => [].concat(...PACKS.filter((x) => !on || x.enabled).map((x) => x.items));
+  const all = BUILTIN_THEMES.concat(packItems(false));
+  const ids = (kind) => all.filter((x) => x.kind === kind).map((x) => x.id);
+  SCENE_IDS = ids('background'); FACE_IDS = ids('face'); FRAME_IDS = ids('frame');
+  THEMES = BUILTIN_THEMES.concat(packItems(true)).map((x) => { const o = Object.assign({}, x); delete o.file; return o; });
+  const scenes = THEMES.filter((x) => x.kind === 'background').map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
+  THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') + ';\n';
+}
+loadPacks();
+rebuildThemes();
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
 const TV_APK_URL = process.env.TV_APK_URL || 'https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying/releases/download/android-tv/NowPlayingTV.apk';
@@ -1843,6 +1878,22 @@ function sameOrigin(req) {
   if (!o) return true;
   try { return new URL(o).host === String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim(); } catch (e) { return false; }
 }
+// A request body as bytes (theme pack uploads).
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('too large')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts)));
+    req.on('error', reject);
+  });
+}
+// A theme pack for Settings > Themes, with the profiles that use something from it.
+function packView(pk) {
+  const pre = '"' + pk.id + '/';
+  return { id: pk.id, name: pk.name, author: pk.author, version: pk.version, license: pk.license, description: pk.description,
+    enabled: pk.enabled, error: pk.error, items: pk.items.map((it) => ({ kind: it.kind, id: it.id, label: it.label })),
+    usedBy: config.users.filter((u) => JSON.stringify(u.display || {}).includes(pre)).map((u) => u.label) };
+}
 async function readJson(req, res) {
   if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'JSON required' }, 415); return null; }
   if (!sameOrigin(req)) { json(res, { ok: false, error: 'bad origin' }, 403); return null; }
@@ -2184,6 +2235,56 @@ const server = http.createServer(async (req, res) => {
     try { const buf = fs.readFileSync(path.join(KIOSK_DIR, p.slice(7))); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(buf); }
     catch (e) { res.writeHead(404); return res.end('not found'); }
   }
+  // Theme packs (Settings > Themes, admin only): list, upload (.zip body), switch on/off, remove.
+  if (p === '/api/themes' || p.startsWith('/api/themes/')) {
+    const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
+    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView) });
+    if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
+    if (p === '/api/themes/upload') {
+      if (!sameOrigin(req)) return json(res, { ok: false, error: 'bad origin' }, 403);
+      if (!PACKS_DIR) return json(res, { ok: false, errors: ['Theme packs need a data folder (DATA_DIR) to be installed into.'] }, 400);
+      let files, buf;
+      try { buf = await readRaw(req, PACK_TOOLS.LIMITS.packBytes * 2); } catch (e) { return json(res, { ok: false, errors: ['The file is too big (at most ' + (PACK_TOOLS.LIMITS.packBytes * 2 / 1048576) + ' MB).'] }, 413); }
+      try { files = PACK_TOOLS.unzip(buf).files; } catch (e) { return json(res, { ok: false, errors: [e.message] }, 400); }
+      const r = PACK_TOOLS.checkPack(files);
+      if (!r.ok) return json(res, { ok: false, errors: r.errors }, 400);
+      const id = r.manifest.id, dir = path.join(PACKS_DIR, id), tmp = path.join(PACKS_DIR, '.' + id + '-' + Date.now());
+      try {
+        fs.mkdirSync(tmp, { recursive: true });
+        Object.keys(files).forEach((n) => fs.writeFileSync(path.join(tmp, n), files[n]));
+        const old = fs.existsSync(dir);
+        if (old) fs.rmSync(dir, { recursive: true, force: true });
+        fs.renameSync(tmp, dir);
+        loadPacks(); rebuildThemes();
+        audit(`theme pack ${id} ${r.manifest.version} ${old ? 'updated' : 'installed'} by ${s.user}`);
+        return json(res, { ok: true, updated: old, pack: packView(PACKS.find((x) => x.id === id)) });
+      } catch (e) {
+        try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* ignore */ }
+        return json(res, { ok: false, errors: ['Could not install the pack: ' + e.message] }, 500);
+      }
+    }
+    const b = await readJson(req, res); if (!b) return;
+    const pk = PACKS.find((x) => x.id === String(b.id || ''));
+    if (!pk) return json(res, { ok: false, error: 'That pack is gone. Reload the list.' }, 404);
+    if (p === '/api/themes/state') {
+      const st = readPackState(); st.off = st.off.filter((x) => x !== pk.id); if (!b.enabled) st.off.push(pk.id);
+      writePackState(st); loadPacks(); rebuildThemes();
+      audit(`theme pack ${pk.id} switched ${b.enabled ? 'on' : 'off'} by ${s.user}`);
+      return json(res, { ok: true, pack: packView(PACKS.find((x) => x.id === pk.id)) });
+    }
+    if (p === '/api/themes/remove') {
+      try { fs.rmSync(path.join(PACKS_DIR, pk.id), { recursive: true, force: true }); } catch (e) { return json(res, { ok: false, error: 'Could not remove: ' + e.message }, 500); }
+      const st = readPackState(); st.off = st.off.filter((x) => x !== pk.id); writePackState(st);
+      loadPacks(); rebuildThemes();
+      // Profiles that used the pack fall back to the defaults.
+      for (const u of config.users) u.display = normalizeDisplay(u.display);
+      config.display = normalizeDisplay(config.display);
+      saveConfig();
+      audit(`theme pack ${pk.id} removed by ${s.user}`);
+      return json(res, { ok: true });
+    }
+    return json(res, { ok: false, error: 'Unknown request' }, 404);
+  }
   if (p === '/api/displays' || p.startsWith('/api/displays/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
     if (req.method === 'POST') {
@@ -2293,6 +2394,20 @@ const server = http.createServer(async (req, res) => {
       try {
         const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'widgets', name));
         res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
+        return res.end(buf);
+      } catch (e) { /* fall through to 404 */ }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
+  }
+  // A theme pack's files (DATA_DIR/themes/<pack>/<file>.js), only for installed packs that passed their checks.
+  const pm = /^\/themes\/packs\/([a-z0-9][a-z0-9-]{0,39})\/([a-z0-9][a-z0-9_-]{0,59}\.js)$/.exec(p);
+  if (pm) {
+    const pk = PACKS.find((x) => x.id === pm[1] && x.enabled && x.items.some((it) => it.file === pm[2]));
+    if (pk) {
+      try {
+        const buf = fs.readFileSync(path.join(PACKS_DIR, pk.id, pm[2]));
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
         return res.end(buf);
       } catch (e) { /* fall through to 404 */ }
     }
