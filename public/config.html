@@ -763,7 +763,16 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">When There Are No Lyrics</label>
           <select class="npLyrFail"></select>
         </div>
+        <div class="f" style="flex:0 0 220px">
+          <label class="lbl">Alignment</label>
+          <select class="npLyrAlign">
+            <option value="auto">Auto</option>
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
       </div>
+      <div class="dim nsLyrFail" style="margin-top:8px">Auto lines the lyrics up on the left when the Lyrics slot has another slot to its left (beside the album art), and centres them in a centre, single or stacked slot.</div>
       <div class="dim" style="margin-top:10px">Lyrics need a lyrics source picked by the admin (Admin &gt; Lyrics). Each display's timing can be nudged in Admin &gt; Displays. When a track has no lyrics, the Lyrics slot shows the widget picked here instead (anything already in another slot can't be picked).</div>
     </div>
     <div class="card nsOther">
@@ -1208,7 +1217,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
-  var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};
+  var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3};
   // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
   function amUsed(d){ d=d||{}; var lay=AM_N[d.amLayout]?d.amLayout:(d.ambientView&&d.ambientView!=='both'?'single':'dual');
     var sl=Array.isArray(d.amSlots)?d.amSlots:(d.ambientView&&d.ambientView!=='both'?[d.ambientView]:['clock','facts']), out=[];
@@ -1471,7 +1480,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var oo=$('.overlayOpacity',node); oo.value=op; $('.overlayPct',node).textContent=op;
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
-    var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]]];
+    var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]],['triple','Triple',[1,1,1]]];
     var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['rotate','Rotate…'],['none','Empty']];
     var ROTW=WIDGETS.slice(0,4);
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
@@ -1632,7 +1641,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsLyrClassic',node).style.display=npLay?'none':'';
       // Lyrics failover: any widget not already on screen; the default is Song Info when it has no slot, else Empty.
       var lf=$('.npLyrFail',node); lf.innerHTML='';
-      $('.nsLyrFail',node).style.display=(npLay&&on('lyrics'))?'':'none';
+      [].slice.call(node.querySelectorAll('.nsLyrFail')).forEach(function(e){ e.style.display=(npLay&&on('lyrics'))?'':'none'; });
       if(npLay&&on('lyrics')){
         var defF=on('info')?'none':'info', curF=d.npLyrFail;
         var opts=[['info','Song Info'],['facts','Fact Cards'],['clock','Clock'],['weather','Weather'],['events','Events'],['none','Empty']].filter(function(o){ return o[0]==='none'||!on(o[0]); });
@@ -1652,6 +1661,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.nsOther',node).style.display=ol.children.length?'':'none';
       updateIdleNav();
     }
+    sel('.npLyrAlign',['left','center'].indexOf(d.npLyrAlign)>=0?d.npLyrAlign:'auto',function(v){ d.npLyrAlign=v; });
     $('.npLyrFail',node).addEventListener('change',function(ev){ d.npLyrFail=ev.target.value; });
     renderNpLayout();
     var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];

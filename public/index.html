@@ -661,6 +661,15 @@
   .aslot #lyr-lines div { transform-origin: 50% 50%; }
   /* Lyrics in a slot of its own (the layout also has Song Info): only the lines, the same size whether or not this
      track has lyrics. With none the slot stays empty; Song Info is already in its own slot. */
+  /* Lyrics Alignment (display.npLyrAlign) = Left, or Auto in a slot with another slot to its left: lines (and the
+     Song Info header above them) line up on the left, like the classic view. */
+  .aslot.lyl #lyrics { text-align: left; }
+  .aslot.lyl #lyr-lines { padding: 0 12% 0 0; }
+  .aslot.lyl #lyr-lines div { transform-origin: 0 50%; }
+  .aslot.lyl > #info { align-items: flex-start; text-align: left; }
+  .aslot.lyl > #info #detail { justify-content: flex-start; }
+  .aslot.lyl > #info #nowstats { text-align: left; }
+  .aslot.lyl > #info #progress-wrap, .aslot.lyl #lyrics { margin-left: 0; }
   .aslot > #lyrw { flex: 0 0 auto; transform-origin: 50% 50%; }
   #lyrw #lyrics { display: block; visibility: hidden; margin: 0 auto; }
   html.np-lyrs #lyrw #lyrics { visibility: visible; }
@@ -2117,7 +2126,7 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1]};
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
   var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
@@ -2196,7 +2205,7 @@
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
   var NPROT_FROM_URL=(function(){ var s=_qp.get('nprot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
-  var NP={key:'',on:false,split:false,fail:'none',layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
+  var NP={key:'',on:false,split:false,fail:'none',align:'auto',layout:'',slots:[],rot:[],used:[],lyrics:false,rotSec:30,rotTimer:0,cfg:{}};
   // Work out what the Now Playing slots hold (no DOM changes): sets NP.on / layout / slots / rot / used / lyrics.
   function npResolve(d){
     d=d||{}; NP.cfg=d;
@@ -2225,6 +2234,7 @@
       if(fail!=='none'&&fail!=='info') used.push(fail);
     }
     var sp=NP.lyrics&&fail!=='info'; if(sp!==NP.split||fail!==NP.fail){ NP.split=sp; NP.fail=fail; NP.key=''; }
+    var al=['left','center'].indexOf(d.npLyrAlign)>=0?d.npLyrAlign:'auto'; if(al!==NP.align){ NP.align=al; NP.key=''; }
     var rs=[10,20,30,60,120,300].indexOf(+d.npRotateSec)>=0?+d.npRotateSec:30; if(rs!==NP.rotSec){ NP.rotSec=rs; NP.key=''; }
   }
   // Hand the shared widgets back to Idle Mode (when this layout stops using them, or goes back to classic).
@@ -2281,6 +2291,8 @@
         s.setAttribute('data-rot','0');
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
+      // Auto alignment: left in a slot with another slot to its left (side by side, not Hero's centre), else centred.
+      if(w==='lyrics'&&(NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)))) s.classList.add('lyl');
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
@@ -4234,7 +4246,7 @@
   var SETTINGS={
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']],classic:true},
-      {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center']],slots:true},
+      {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']],slots:true},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
@@ -4242,7 +4254,7 @@
       {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ],
     am:[
-      {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center']]},
+      {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
       {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['flip','Flip'],['digital','Digital'],['led','LED']]},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
