@@ -59,7 +59,15 @@ if (!HAS_PLEX) console.warn('[nowplaying] PLEX_BASE_URL / PLEX_TOKEN not set: ru
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Background scenes that live in their own files (public/scenes/); one manifest line per background.
-const SCENE_IDS = require('./public/scenes/manifest.js').map((x) => x.id);
+const SCENES = require('./public/scenes/manifest.js');
+const SCENE_IDS = SCENES.map((x) => x.id);
+// Theme registry: every installable item (background, clock face, album art frame) in one list, served to the pages as
+// /themes/registry.js (window.NP_THEMES). Built-in faces and frames are listed in public/themes/builtin.js.
+const THEMES = require('./public/themes/builtin.js').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', src: '/scenes/' + (x.file || x.id) + '.js' })));
+const themeIds = (kind) => THEMES.filter((x) => x.kind === kind).map((x) => x.id);
+const FACE_IDS = themeIds('face');
+const FRAME_IDS = themeIds('frame');
+const THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\n';
 const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
 const CONFIG_PAGE_PATH = path.join(PUBLIC_DIR, 'config.html');
 const TV_APK_URL = process.env.TV_APK_URL || 'https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying/releases/download/android-tv/NowPlayingTV.apk';
@@ -207,7 +215,7 @@ function normalizeDisplay(d) {
     out.npInfoPanel = ['none', 'glass', 'holiday'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
     out.npProgress = ['wave', 'line', 'dots', 'reflect', 'led', 'pill', 'ruler', 'ring', 'sil'].includes(d.npProgress) ? d.npProgress : 'wave';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
-    out.npArtFrame = ['clean', 'glass', 'wood', 'shadow', 'polaroid', 'holiday'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
+    out.npArtFrame = FRAME_IDS.includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
@@ -227,7 +235,7 @@ function normalizeDisplay(d) {
     const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
     out.clockFill = d.clockFill === 'holiday' ? 'holiday' : 'frosted';
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = ['classic', 'sunburst', 'ball', 'modern', 'covers', 'xmas', 'rock', 'funnies', 'pond', 'panels', 'flip', 'digital', 'led'].includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = FACE_IDS.includes(d.clockFace) ? d.clockFace : 'classic';
     if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.
@@ -2291,12 +2299,19 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
-  // Scene engine, manifest and scene files (public/scenes/*.js). Versioned by ?v=<build> from the page.
-  if (p.startsWith('/scenes/')) {
-    const name = p.slice(8);
+  // The theme registry (see THEMES above).
+  if (p === '/themes/registry.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(THEMES_JS);
+  }
+  // Scene engine, manifest and scene files (public/scenes/*.js), album art frames (public/frames/*.js) and the
+  // built-in theme list (public/themes/*.js). Versioned by ?v=<build> from the page.
+  const jsDir = ['/scenes/', '/frames/', '/themes/'].find((x) => p.startsWith(x));
+  if (jsDir) {
+    const name = p.slice(jsDir.length);
     if (/^[a-z0-9-]+\.js$/.test(name)) {
       try {
-        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'scenes', name));
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, jsDir.slice(1, -1), name));
         res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
         return res.end(buf);
       } catch (e) { /* fall through to 404 */ }

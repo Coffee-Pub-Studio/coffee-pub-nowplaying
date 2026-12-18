@@ -112,82 +112,10 @@
   .lite.info-glass #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
   html.info-glass.np-info #info { width: auto; max-width: 90vw; }
   html.np-std #album { color: rgba(255,255,255,0.72); }
-  /* Album Art Frame = Frosted Glass (display.npArtFrame): the cover sits on a frosted plate like the clock's,
-     same footprint (--art) so the layout doesn't move. Lite: no blur, a denser tint instead. */
-  html.np-std.af-glass #art-wrap {
-    padding: calc(var(--art) * 0.055); border-radius: 2.6vmin;
-    background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(var(--artglow, 0,0,0), 0.22);
-  }
-  .lite.np-std.af-glass #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
-  html.np-std.af-glass #art, html.np-std.af-glass #artph { border-radius: 1vmin; box-shadow: 0 0.6vmin 2vmin rgba(0,0,0,0.45); }
-  html.np-std.af-glass #artph { inset: calc(var(--art) * 0.055); overflow: hidden; }
-  html.np-std.af-glass #art-wrap::after {
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.16);
-    background: linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 46%);
-  }
   #artph { position: absolute; inset: 0; }
-  /* Frame decorations (display.npArtFrame); hidden unless a frame below uses them. */
+  /* Album Art Frame layers (display.npArtFrame); hidden unless the frame (public/frames/<id>.js) shows them. */
   #afback, #affront, #afcap { display: none; position: absolute; pointer-events: none; }
-  /* Wooden Frame: walnut moulding (same grain as the wood turntable) with mitred corners, and a cream mat.
-     Top/bottom rails are the art-wrap background; the side rails are #afback (left) and #afcap (right), clipped to
-     trapezoids so the corners meet at 45 degrees. Insets are from the padding box. */
-  html.np-std.af-wood #art-wrap {
-    padding: calc(var(--art) * 0.1); border-radius: 0.3vmin;
-    background: linear-gradient(180deg, rgba(255,220,170,0.14), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.3)), var(--woodH) 0 0 / var(--art) var(--art) no-repeat, #4f2a13;
-    box-shadow: 0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.5);
-  }
-  html.np-std.af-wood #afback, html.np-std.af-wood #afcap {
-    display: block; top: 0; bottom: 0; width: calc(var(--art) * 0.1); font-size: 0; color: transparent; z-index: 1;
-    background: var(--woodV) 0 0 / var(--art) var(--art) no-repeat, #4f2a13;
-  }
-  html.np-std.af-wood #afback { left: 0; clip-path: polygon(0 0, 100% calc(var(--art) * 0.1), 100% calc(100% - var(--art) * 0.1), 0 100%);
-    box-shadow: inset 4vmin 0 3vmin -3vmin rgba(255,220,170,0.12); }
-  html.np-std.af-wood #afcap { right: 0; left: auto; height: auto; clip-path: polygon(0 calc(var(--art) * 0.1), 100% 0, 100% 100%, 0 calc(100% - var(--art) * 0.1));
-    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,0.28)), var(--woodV) 100% 0 / var(--art) var(--art) no-repeat, #4f2a13; }
-  html.np-std.af-wood #art-wrap::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-    box-shadow: inset 0 0 0 0.2vmin rgba(30,14,4,0.8), inset 0.25vmin 0.25vmin 0 rgba(255,220,170,0.25); }
-  html.np-std.af-wood #art, html.np-std.af-wood #artph { border: calc(var(--art) * 0.055) solid #efe6d2; border-radius: 0; }
-  html.np-std.af-wood #artph { inset: calc(var(--art) * 0.1); }
-  html.np-std.af-wood #affront { display: block; inset: calc(var(--art) * 0.1); box-shadow: inset 0.5vmin 0.6vmin 1.2vmin rgba(0,0,0,0.35); }
-  html.np-std.af-wood #art-wrap::after { inset: calc(var(--art) * 0.155); border-radius: 0; background: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25), inset 0.3vmin 0.3vmin 0.6vmin rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.5); }
-  /* Shadow Box: thin black frame with a brass lip, the cover floating over a deep backing. */
-  html.np-std.af-shadow #art-wrap {
-    padding: calc(var(--art) * 0.12); border: calc(var(--art) * 0.028) solid #0c0c0e; border-radius: 0.3vmin;
-    background: linear-gradient(160deg, #2a2a2e, #151517);
-    box-shadow: inset 0 0 0 0.25vmin #b08d57, inset 0 2.4vmin 4vmin rgba(0,0,0,0.6), 0 1vmin 2vmin rgba(0,0,0,0.4), 0 3vmin 7vmin rgba(0,0,0,0.55);
-  }
-  html.np-std.af-shadow #art, html.np-std.af-shadow #artph { border-radius: 0.3vmin; box-shadow: 0 1.4vmin 2.6vmin rgba(0,0,0,0.7), 0 0.3vmin 0.6vmin rgba(0,0,0,0.5); }
-  html.np-std.af-shadow #artph { inset: calc(var(--art) * 0.12); overflow: hidden; }
-  html.np-std.af-shadow #art-wrap::after { border-radius: 0; box-shadow: none; background: linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 32%, rgba(255,255,255,0) 48%); }
-  /* Polaroid: white instant-photo border, album title handwritten underneath. */
-  html.np-std.af-polaroid #art-wrap {
-    padding: calc(var(--art) * 0.07) calc(var(--art) * 0.11) calc(var(--art) * 0.15); border-radius: 0.4vmin; transform: rotate(-2.5deg);
-    background: linear-gradient(170deg, #fbf9f3, #ece7da); box-shadow: 0 0.8vmin 1.6vmin rgba(0,0,0,0.35), 0 3vmin 7vmin rgba(0,0,0,0.45);
-  }
-  html.np-std.af-polaroid #art, html.np-std.af-polaroid #artph { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
-  html.np-std.af-polaroid #artph { inset: calc(var(--art) * 0.07) calc(var(--art) * 0.11) calc(var(--art) * 0.15); }
-  html.np-std.af-polaroid #afcap {
-    display: block; left: calc(var(--art) * 0.11); right: calc(var(--art) * 0.11); bottom: 0; height: calc(var(--art) * 0.15); line-height: calc(var(--art) * 0.145);
-    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none;
-    font-family: "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", "Kalam", cursive; font-size: calc(var(--art) * 0.052); color: #2a2c3e; transform: rotate(-1deg);
-  }
-  /* Holiday: the cover set in an evergreen garland with berries, gold baubles, warm lights and a red bow on top.
-     The garland is one SVG (holidayFrame()) in #affront, drawn a little past the edges so it looks full. */
-  /* The plate behind the garland is the shared frosted glass, so the background shows through. */
-  html.np-std.af-holiday #art-wrap { padding: calc(var(--art) * 0.1); overflow: visible; border-radius: 2vmin;
-    background-color: var(--glass-bg); background-image: var(--glass-sheen); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow), 0 0 12vmin rgba(255,190,110,0.14); }
-  .lite.np-std.af-holiday #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
-  html.np-std.af-holiday #art, html.np-std.af-holiday #artph { border-radius: 0.5vmin; box-shadow: 0 0 0 0.35vmin #c9a24a, 0 0.8vmin 2vmin rgba(0,0,0,0.55); }
-  html.np-std.af-holiday #artph { inset: calc(var(--art) * 0.1); overflow: hidden; }
-  html.np-std.af-holiday #art-wrap::after { display: none; }
-  html.np-std.af-holiday #affront { display: block; inset: calc(var(--art) * -0.035); z-index: 2; }
   #affront svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  html.af-holiday #affront .hl { animation: hltw 2.8s ease-in-out infinite alternate; }
-  .lite #affront .hl { animation: none; }
-  @keyframes hltw { from { opacity: 0.35; } to { opacity: 1; } }
-  html.np-std.af-polaroid #art-wrap::after { border-radius: 0.4vmin; box-shadow: none; background: linear-gradient(150deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%); }
   #artph svg { width: 100%; height: 100%; display: block; }
   /* Rotating-LP now-playing view */
   #lp { position: absolute; inset: 0; }
@@ -1063,7 +991,9 @@
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
+<script src="/themes/registry.js?v=__BUILD__"></script>
 <script src="/scenes/manifest.js?v=__BUILD__"></script>
+<script src="/frames/engine.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
@@ -1125,7 +1055,7 @@
   var NP_LP = (NP_FROM_URL === 'lp' || NP_PIC);
   // Turntable base for the LP / picture-vinyl styles: classic (dark), glass (smoked, see-through) or wood (walnut).
   var INFOPANEL_FROM_URL=(function(){ var s=_qp.get('infopanel'); return (s==='none'||s==='glass'||s==='holiday')?s:''; })();
-  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (['clean','glass','wood','shadow','polaroid','holiday'].indexOf(s)>=0)?s:''; })();
+  var ARTFRAME_FROM_URL=(function(){ var s=_qp.get('artframe'); return (s&&window.NPFrame&&NPFrame.has(s))?s:''; })();
   var LP_BASE_FROM_URL=(function(){ var s=_qp.get('lpbase'); return (s==='classic'||s==='glass'||s==='bronze'||s==='wood')?s:''; })();
   var LP_BASE=LP_BASE_FROM_URL||'classic';
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
@@ -1970,50 +1900,6 @@
     }
     NP_LASTKEY=k; clearTimeout(NP_FADE); wrap.style.opacity='1';
     applyArtNow(d);
-  }
-  // Holiday album-art frame: a square evergreen garland (needle sprigs along the edge band), red berry clusters, gold
-  // baubles, twinkling warm lights and a red bow at the top. Built once into #affront (viewBox 0..100, the frame's
-  // band is about 0..13 from each edge since #affront sits 3.5% outside the cover box).
-  var HOLIDAY_FRAME_BUILT=false;
-  function holidayFrame(){
-    if(HOLIDAY_FRAME_BUILT) return; var host=$("affront"); if(!host) return; HOLIDAY_FRAME_BUILT=true;
-    var seed=11, R=function(){ seed=(seed*16807)%2147483647; return seed/2147483647; }, f=function(n){ return Math.round(n*100)/100; };
-    var greens=['#1f5a34','#2a6e3f','#18492b','#357d48','#24603a'], o=[], lights=[], top=[], i, k;
-    // A point on the band's centre line (a rounded square inset ~6.5), t in 0..1 around it.
-    function onBand(t){ var s=t*4, side=Math.floor(s)%4, u=s-Math.floor(s), a=6.5, b=93.5, L=b-a;
-      return side===0?[a+u*L,a]:side===1?[b,a+u*L]:side===2?[b-u*L,b]:[a,b-u*L]; }
-    for(k=0;k<3;k++){   // three passes of sprigs, darker underneath
-      for(i=0;i<170;i++){
-        var p=onBand((i+R())/170), cx=p[0]+(R()-0.5)*4.5, cy=p[1]+(R()-0.5)*4.5, ang=R()*6.283, len=2.6+R()*2.4, col=greens[(R()*greens.length)|0];
-        var g='<g transform="translate('+f(cx)+' '+f(cy)+') rotate('+f(ang*57.3)+')" stroke="'+col+'" stroke-linecap="round" opacity="'+(0.75+k*0.1)+'">';
-        g+='<line x1="0" y1="0" x2="'+f(len)+'" y2="0" stroke-width="0.35"/>';
-        for(var n=0;n<6;n++){ var x=f(len*(n+0.5)/6); g+='<line x1="'+x+'" y1="0" x2="'+f(x+0.7)+'" y2="'+f(0.9+R()*0.4)+'" stroke-width="0.28"/><line x1="'+x+'" y1="0" x2="'+f(x+0.7)+'" y2="'+f(-0.9-R()*0.4)+'" stroke-width="0.28"/>'; }
-        o.push(g+'</g>');
-      }
-    }
-    // Pine cones, berry clusters and gold baubles, spaced around the band.
-    for(i=0;i<28;i++){
-      var q=onBand((i+0.3+R()*0.4)/28), bx=q[0]+(R()-0.5)*3, by=q[1]+(R()-0.5)*3, kind=i%4;
-      if(kind===0||kind===2){ for(k=0;k<3;k++) top.push('<circle cx="'+f(bx+(k-1)*0.9+(R()-0.5)*0.4)+'" cy="'+f(by+(k%2)*0.8)+'" r="0.75" fill="url(#hlberry)"/>'); }
-      else if(kind===1){ top.push('<circle cx="'+f(bx)+'" cy="'+f(by)+'" r="1.5" fill="url(#hlgold)"/><rect x="'+f(bx-0.35)+'" y="'+f(by-1.9)+'" width="0.7" height="0.6" fill="#9b8350"/>'); }
-      else { top.push('<ellipse cx="'+f(bx)+'" cy="'+f(by)+'" rx="0.9" ry="1.5" fill="#6b4423" transform="rotate('+f(R()*180)+' '+f(bx)+' '+f(by)+')"/>'); }
-    }
-    for(i=0;i<36;i++){ var l=onBand((i+R())/36), lc=['#ffd27a','#ffe9b0','#ffb35c','#ff8f6b'][i%4];
-      lights.push('<circle class="hl" style="animation-delay:-'+f(R()*3)+'s" cx="'+f(l[0]+(R()-0.5)*4)+'" cy="'+f(l[1]+(R()-0.5)*4)+'" r="0.55" fill="'+lc+'" filter="url(#hlglow)"/>'); }
-    // Red bow, top centre.
-    var bow='<g transform="translate(50 6.2)">'+
-      '<path d="M-1.2 1 L-6.5 10 L-4.2 9.4 L-3.4 11.6 L0 2 Z" fill="url(#hlred)"/><path d="M1.2 1 L6.5 10 L4.2 9.4 L3.4 11.6 L0 2 Z" fill="url(#hlred)"/>'+
-      '<path d="M0 0 C -3 -4.5 -9.5 -4 -8.6 0.2 C -8 3.2 -3 2.4 0 0 Z" fill="url(#hlred)" stroke="#7a0f17" stroke-width="0.25"/>'+
-      '<path d="M0 0 C 3 -4.5 9.5 -4 8.6 0.2 C 8 3.2 3 2.4 0 0 Z" fill="url(#hlred)" stroke="#7a0f17" stroke-width="0.25"/>'+
-      '<ellipse cx="0" cy="0.2" rx="1.6" ry="1.4" fill="#b3121f" stroke="#7a0f17" stroke-width="0.25"/>'+
-      '<path d="M-6.8 -1.6 C -5 -2.6 -3 -2 -1.6 -0.6" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.35" stroke-linecap="round"/></g>';
-    host.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>'+
-      '<radialGradient id="hlberry" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff6a6a"/><stop offset="0.5" stop-color="#c8141f"/><stop offset="1" stop-color="#6e070d"/></radialGradient>'+
-      '<radialGradient id="hlgold" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff2c0"/><stop offset="0.45" stop-color="#d9a93e"/><stop offset="1" stop-color="#7d5714"/></radialGradient>'+
-      '<linearGradient id="hlred" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2303c"/><stop offset="1" stop-color="#8e0c16"/></linearGradient>'+
-      '<filter id="hlglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="0.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
-      '<filter id="hlshade" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0.5" stdDeviation="0.6" flood-color="#000" flood-opacity="0.55"/></filter></defs>'+
-      '<g filter="url(#hlshade)">'+o.join('')+top.join('')+'</g>'+lights.join('')+'<g filter="url(#hlshade)">'+bow+'</g></svg>';
   }
   // Average colour of the cover (8x8 downsample) -> --artglow, used for the plain-art style's soft halo.
   function sampleArtGlow(){
@@ -4331,8 +4217,7 @@
     setProgStyle(PROG_FROM_URL||d.npProgress);
     var IP=INFOPANEL_FROM_URL||d.npInfoPanel; document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
     var LP_=['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none'; document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
-    ['glass','wood','shadow','polaroid','holiday'].forEach(function(f){ document.documentElement.classList.toggle('af-'+f,AF===f); });
-    if(AF==='holiday') holidayFrame();
+    if(window.NPFrame) NPFrame.apply(AF);   // public/frames/engine.js: html.af-<id> + the frame's own file
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
     if(Array.isArray(d.npEras)) NP_ERAS=d.npEras;
@@ -4525,12 +4410,14 @@
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
   var NP_STYLE_OPTS=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']];
+  // Choices for a theme item kind ('face' | 'frame'), from the theme registry (/themes/registry.js).
+  function themeOpts(kind){ return (window.NP_THEMES||[]).filter(function(x){ return x.kind===kind; }).map(function(x){ return [x.id,x.label]; }); }
   var SETTINGS={
     np:[
       {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']],classic:true},
       {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']],slots:true},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npArtFrame',label:'Art',opts:[['clean','Clean'],['glass','Frosted Glass'],['wood','Wooden Frame'],['shadow','Shadow Box'],['polaroid','Polaroid'],['holiday','Holiday']]},
+      {k:'npArtFrame',label:'Art',opts:themeOpts('frame')},
       {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
       {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
@@ -4539,7 +4426,7 @@
     ],
     am:[
       {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
-      {k:'clockFace',label:'Clock Face',opts:[['classic','Classic'],['sunburst','Sunburst'],['ball','Ball'],['modern','Modern'],['covers','Album Covers'],['xmas','Christmas'],['rock','Rock & Roll'],['funnies','Sunday Strip'],['pond','Skating Pond'],['panels','Four Panels'],['flip','Flip'],['digital','Digital'],['led','LED']]},
+      {k:'clockFace',label:'Clock Face',opts:themeOpts('face')},
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']])}
     ]
   };
