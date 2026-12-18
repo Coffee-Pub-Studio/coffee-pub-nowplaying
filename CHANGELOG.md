@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The calendar connection moved to its own always-visible page, Settings >
+  General > Calendar (next to Weather): Google connect / disconnect, which
+  calendars, iCal addresses, hide declined, and privacy. Idle Mode > Events now
+  holds only the widget's look. A connected calendar shows on the Events widget
+  with no separate on/off switch.
+
 ### Added
 - Idle Mode layouts: pick a shape (Single, Dual, Big Right, Big Left, Hero
   Center) from little thumbnails in Settings > Idle Mode > Layout, then what
