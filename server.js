@@ -66,7 +66,11 @@ const SCENES = require('./public/scenes/manifest.js');
 // checked by themes.js. A pack's items are saved as "<pack>/<item>". Switched-off packs still count as valid ids on
 // the server (so a profile's pick comes back when the pack is switched on again) but are not served to displays.
 const PACK_TOOLS = require('./themes.js');
-const BUILTIN_THEMES = require('./public/themes/builtin.js').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', file: x.file || x.id, src: '/scenes/' + (x.file || x.id) + '.js' })));
+const BUILTIN_ALL = require('./public/themes/builtin.js');
+// Built-in themes (bundles): {id, label, description, items: ["kind:id"]}. Their items are grouped under the theme's name.
+const BUILTIN_BUNDLES = BUILTIN_ALL.filter((x) => x.kind === 'bundle');
+const BUILTIN_THEMES = BUILTIN_ALL.filter((x) => x.kind !== 'bundle').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', file: x.file || x.id, src: '/scenes/' + (x.file || x.id) + '.js' })));
+BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; } }));
 const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
 let PACKS = [];            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
 let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';
@@ -1911,7 +1915,7 @@ function themeUsers(kind, id) {
 function builtinView() {
   const off = readPackState().builtinOff;
   return BUILTIN_THEMES.map((x) => { const k = themeKey(x), locked = THEME_LOCKED.includes(k), on = locked || !off.includes(k);
-    return { kind: x.kind, id: x.id, label: x.label, group: x.group || '', chimes: !!x.chimes, on, locked, usedBy: on ? [] : themeUsers(x.kind, x.id) }; });
+    return { kind: x.kind, id: x.id, label: x.label, group: x.group || '', bundle: x.bundle || '', chimes: !!x.chimes, on, locked, usedBy: on ? [] : themeUsers(x.kind, x.id) }; });
 }
 function packView(pk) {
   const pre = '"' + pk.id + '/';
@@ -2263,7 +2267,7 @@ const server = http.createServer(async (req, res) => {
   // Theme packs (Settings > Themes, admin only): list, upload (.zip body), switch on/off, remove.
   if (p === '/api/themes' || p.startsWith('/api/themes/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
-    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView() });
+    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, description: b.description || '' })) });
     if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
     // Apply: set theme items on profiles in one go, {users: [profile ids] | 'all', face?, frame?, background?}.
     // face -> Idle Mode clock and Now Playing's clock; frame -> album art frame; background -> both screens' backgrounds.

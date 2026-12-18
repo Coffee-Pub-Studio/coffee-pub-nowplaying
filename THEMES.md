@@ -57,6 +57,13 @@ It runs the same checks as the upload.
   pick as "(off)"); the ids stay valid so picks come back. Classic, Clean, Blurred Album and Solid Colour can't be
   switched off. Backgrounds drawn by the page itself are listed in `builtin.js` with `core: true`.
 
+## Built-in themes (bundles)
+
+Built-in items that belong together are bundled into a theme with one line in `public/themes/builtin.js`:
+`{ kind: 'bundle', id, label, description, items: ['background:xmas', 'face:xmas', 'frame:holiday'] }`.
+Settings > Themes shows each bundle in its own box (tick boxes, Preview, Apply) and leaves its items out of the general
+Built-in list; the dropdowns group them under the theme's name.
+
 ## The rules
 
 The checker (a text check: a guard rail, not a sandbox; only the admin can install packs) rejects a pack that:

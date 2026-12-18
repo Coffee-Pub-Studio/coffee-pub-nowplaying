@@ -350,6 +350,7 @@
       <pre id="thErr" style="display:none;white-space:pre-wrap;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--danger);color:var(--fg);font-size:12.5px;user-select:text"></pre>
     </div>
     <div id="thList"></div>
+    <div id="thBundles"></div>
     <div class="card" id="thBuiltin" style="display:none">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Built-in themes</div>
       <div class="muted">Untick anything you don't want offered in the dropdowns and on the remote. A profile that already uses it shows
@@ -1222,6 +1223,16 @@ adb install -r NowPlayingTV.apk</code></pre>
       [1,5,10,15,30,60].map(function(m){ return '<option value="'+m+'">'+(m===60?'1 Hour':m+' Min')+'</option>'; }).join('')+'</select></div></div>'+
       '<label class="lbl" style="display:block;margin-top:10px">Backgrounds to use <span style="opacity:.7">(<a href="#" class="'+k+'MixAll" style="color:var(--accent)">all</a> \u00b7 <a href="#" class="'+k+'MixNone" style="color:var(--accent)">none</a>)</span></label><div class="'+k+'MixGrid"></div>';
     var row=se.closest('.row'); row.parentNode.insertBefore(box,row.nextSibling);
+  });
+  // Backgrounds in a built-in theme (e.g. Christmas Village) sit in that theme's group, like a pack's items.
+  THEMES.forEach(function(x){
+    if(x.kind!=='background'||!x.bundle) return;
+    ['.npBg','.amBg'].forEach(function(c){
+      var se=tpl.content.querySelector(c), o=se.querySelector('option[value="'+x.id+'"]'); if(!o) return;
+      var g=null; se.querySelectorAll('optgroup').forEach(function(q){ if(q.label===x.group) g=q; });
+      if(!g){ g=document.createElement('optgroup'); g.label=x.group; se.insertBefore(g,se.querySelector('optgroup[label="Album Art"]').nextSibling); }
+      var og=o.parentNode; g.appendChild(o); if(og.tagName==='OPTGROUP'&&!og.children.length) og.remove();
+    });
   });
   // Built-in items the admin switched off (Settings > Themes): not offered, but a profile that still has one picked sees
   // it as "(off)" (the display shows the default meanwhile), so saving doesn't lose the pick.
@@ -2270,7 +2281,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(!r.canInstall){ var n=document.createElement('div'); n.className='card muted'; n.textContent='Theme packs need a data folder (DATA_DIR) on the server, like the one that keeps your settings.'; list.appendChild(n); file.disabled=true; return; }
       if(!r.packs.length){ var e=document.createElement('div'); e.className='card muted'; e.textContent='No theme packs yet. Everything built in is always available.'; list.appendChild(e); }
       r.packs.forEach(function(pk){ list.appendChild(card(pk)); });
-      renderBuiltin(r.builtin);
+      BUNDLES=r.bundles||[]; renderBuiltin(r.builtin);
     }).catch(function(){});
   }
   file.addEventListener('change',function(){
@@ -2295,32 +2306,60 @@ adb install -r NowPlayingTV.apk</code></pre>
       bMsg.textContent='Saved. '+(off?off+' switched off. ':'Everything is on. ')+'Reload this page to update the dropdowns; displays pick it up on their next reload.';
     }).catch(function(){ bMsg.textContent='Could not save. Check the connection.'; });
   }
+  function builtinRow(x,showGroup){
+    var lb=document.createElement('label'); lb.style.cssText='display:flex;gap:8px;align-items:flex-start;cursor:'+(x.locked?'default':'pointer');
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=x.on; cb.disabled=x.locked; cb.style.marginTop='3px';
+    cb.addEventListener('change',function(){ setBuiltin([{kind:x.kind,id:x.id,enabled:cb.checked}]); });
+    var t=document.createElement('span'); t.textContent=x.label;
+    if(showGroup&&x.group){ var g=document.createElement('span'); g.className='dim'; g.textContent=' \u00b7 '+x.group; t.appendChild(g); }
+    if(!showGroup){ var kd=document.createElement('span'); kd.className='dim'; kd.textContent=' \u00b7 '+(KIND[x.kind]||x.kind); t.appendChild(kd); }
+    if(x.locked){ var d=document.createElement('span'); d.className='dim'; d.textContent=' (default)'; t.appendChild(d); }
+    if(x.on&&!(x.kind==='frame'&&x.id==='clean')){ var pv=pvLink(x); pv.style.marginLeft='6px'; pv.style.fontSize='12px'; t.appendChild(pv); }
+    if(x.usedBy&&x.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.fontSize='12px'; u.textContent='Picked by '+x.usedBy.join(', '); t.appendChild(u); }
+    lb.appendChild(cb); lb.appendChild(t); return lb;
+  }
+  function allLinks(h,items){
+    [['All on',true],['All off',false]].forEach(function(a){ var l=document.createElement('a'); l.href='#'; l.textContent=a[0];
+      l.style.cssText='color:var(--accent);text-transform:none;letter-spacing:0;font-weight:400';
+      l.addEventListener('click',function(e){ e.preventDefault(); setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:a[1]}; })); });
+      h.appendChild(l); });
+  }
+  // Built-in themes (bundles, e.g. Christmas Village): their own box with a tick per item, Preview and Apply.
+  var BUNDLES=[], bundleHost=document.getElementById('thBundles');
+  function renderBundles(list){
+    bundleHost.innerHTML='';
+    BUNDLES.forEach(function(bd){
+      var items=list.filter(function(x){ return x.bundle===bd.id; }); if(!items.length) return;
+      var ord={background:0,face:1,frame:2}; items.sort(function(a,b){ return ord[a.kind]-ord[b.kind]; });
+      var c=document.createElement('div'); c.className='card';
+      var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
+      var t=document.createElement('div'); var nm=document.createElement('b'); nm.textContent=bd.label; t.appendChild(nm);
+      var by=document.createElement('div'); by.className='dim'; by.style.cssText='display:flex;gap:10px'; by.appendChild(document.createTextNode('Built-in theme')); allLinks(by,items); t.appendChild(by);
+      top.appendChild(t);
+      var apHost=document.createElement('div'), live=items.filter(function(x){ return x.on; });
+      if(live.length){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
+        ap.addEventListener('click',function(){ applyPanel({items:live},apHost); }); top.appendChild(ap); }
+      c.appendChild(top);
+      if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; c.appendChild(d); }
+      var grid=document.createElement('div'); grid.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:6px';
+      items.forEach(function(x){ grid.appendChild(builtinRow(x,false)); });
+      c.appendChild(grid); c.appendChild(apHost); bundleHost.appendChild(c);
+    });
+  }
   function renderBuiltin(list){
-    bList.innerHTML=''; bBox.style.display=list&&list.length?'':'none'; if(!list) return;
+    renderBundles(list||[]);
+    list=(list||[]).filter(function(x){ return !x.bundle; });
+    bList.innerHTML=''; bBox.style.display=list.length?'':'none'; if(!list.length) return;
     BKIND.forEach(function(k){
       var items=list.filter(function(x){ return x.kind===k[0]; }); if(!items.length) return;
       // Keep each group together, in the order the groups first appear (Plain last, as in the dropdowns).
       var gi={}; items.forEach(function(x,i){ if(!(x.group in gi)) gi[x.group]=x.group==='Plain'?1e6:i; });
       items=items.map(function(x,i){ return [x,i]; }).sort(function(a,b){ return (gi[a[0].group]-gi[b[0].group])||(a[1]-b[1]); }).map(function(a){ return a[0]; });
       var h=document.createElement('div'); h.className='sh'; h.style.cssText='display:flex;gap:10px;align-items:baseline';
-      h.appendChild(document.createTextNode(k[1]));
-      [['All on',true],['All off',false]].forEach(function(a){ var l=document.createElement('a'); l.href='#'; l.textContent=a[0];
-        l.style.cssText='color:var(--accent);text-transform:none;letter-spacing:0;font-weight:400';
-        l.addEventListener('click',function(e){ e.preventDefault(); setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:a[1]}; })); });
-        h.appendChild(l); });
+      h.appendChild(document.createTextNode(k[1])); allLinks(h,items);
       bList.appendChild(h);
       var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px';
-      items.forEach(function(x){
-        var lb=document.createElement('label'); lb.style.cssText='display:flex;gap:8px;align-items:flex-start;cursor:'+(x.locked?'default':'pointer');
-        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=x.on; cb.disabled=x.locked; cb.style.marginTop='3px';
-        cb.addEventListener('change',function(){ setBuiltin([{kind:x.kind,id:x.id,enabled:cb.checked}]); });
-        var t=document.createElement('span'); t.textContent=x.label;
-        if(x.group){ var g=document.createElement('span'); g.className='dim'; g.textContent=' \u00b7 '+x.group; t.appendChild(g); }
-        if(x.locked){ var d=document.createElement('span'); d.className='dim'; d.textContent=' (default)'; t.appendChild(d); }
-        if(x.on&&!(x.kind==='frame'&&x.id==='clean')){ var pv=pvLink(x); pv.style.marginLeft='6px'; pv.style.fontSize='12px'; t.appendChild(pv); }
-        if(x.usedBy&&x.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.fontSize='12px'; u.textContent='Picked by '+x.usedBy.join(', '); t.appendChild(u); }
-        lb.appendChild(cb); lb.appendChild(t); grid.appendChild(lb);
-      });
+      items.forEach(function(x){ grid.appendChild(builtinRow(x,true)); });
       bList.appendChild(grid);
     });
   }
