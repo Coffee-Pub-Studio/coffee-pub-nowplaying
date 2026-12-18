@@ -111,6 +111,18 @@
       postJson('/api/calendar/disconnect', { user: PROF.id }).then(function (v) { if (v && v.ok) { V = v; draw(); ST('Google Calendar disconnected', 'ok'); } else ST((v && v.error) || 'Could not disconnect', 'err'); });
     };
     sec.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { b.closest('[data-ical]').remove(); msg.textContent = 'Removed. Save to keep the change.'; }; });
+    // The Events look saves as soon as it changes, like the rest of Settings appears to: picking a Background (or
+    // style, range...) and then using the page's main Save button used to lose it, because that button only saves
+    // the profile, not the calendar settings.
+    if (k === 'ev') sec.querySelectorAll('[data-k]').forEach(function (e) {
+      e.addEventListener('change', function () {
+        msg.textContent = 'Saving…';
+        postJson('/api/calendar/settings', collect(sec)).then(function (v) {
+          if (v && v.ok) { V = v; msg.textContent = 'Saved ✓'; mountPreview(); }
+          else msg.textContent = (v && v.error) || 'Could not save';
+        });
+      });
+    });
     $('[data-save="' + k + '"]', sec).onclick = function () {
       msg.textContent = 'Saving…';
       postJson('/api/calendar/settings', collect(sec)).then(function (v) {

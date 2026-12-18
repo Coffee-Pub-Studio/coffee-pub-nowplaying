@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Settings > Events: the Background (and the other look settings) now save the
+  moment you change them. Before, they only saved with the Events card's own
+  Save button, so using the page's main Save settings lost the choice.
+
 ### Changed
 - Holiday album art frame: the plate behind the garland is now the shared
   frosted glass instead of a solid green.
