@@ -154,7 +154,30 @@ function readDir(dir) {
   return files;
 }
 
-module.exports = { unzip, checkPack, readDir, LIMITS, ID_RE };
+// Writes {name: Buffer} as a .zip (deflated), e.g. the example pack offered for download in Settings > Themes.
+let CRC_T = null;
+function crc32(buf) {
+  if (!CRC_T) { CRC_T = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c; } }
+  let c = -1; for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0;
+}
+function zip(files, folder) {
+  const parts = [], central = []; let off = 0;
+  Object.keys(files).sort((a, b) => (a === 'theme.json' ? -1 : b === 'theme.json' ? 1 : a.localeCompare(b))).forEach((name) => {
+    const data = Buffer.isBuffer(files[name]) ? files[name] : Buffer.from(String(files[name])), comp = zlib.deflateRawSync(data), crc = crc32(data);
+    const fname = Buffer.from((folder ? folder + '/' : '') + name), h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(8, 8); h.writeUInt16LE(0, 10); h.writeUInt16LE(0x21, 12);
+    h.writeUInt32LE(crc, 14); h.writeUInt32LE(comp.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(fname.length, 26); h.writeUInt16LE(0, 28);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(8, 10); c.writeUInt16LE(0, 12); c.writeUInt16LE(0x21, 14);
+    c.writeUInt32LE(crc, 16); c.writeUInt32LE(comp.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(fname.length, 28); c.writeUInt32LE(off, 42);
+    parts.push(h, fname, comp); central.push(c, fname); off += 30 + fname.length + comp.length;
+  });
+  const cd = Buffer.concat(central), e = Buffer.alloc(22), n = central.length / 2;
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(n, 8); e.writeUInt16LE(n, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat(parts.concat([cd, e]));
+}
+
+module.exports = { unzip, zip, checkPack, readDir, LIMITS, ID_RE };
 
 if (require.main === module) {
   const target = process.argv[2];
