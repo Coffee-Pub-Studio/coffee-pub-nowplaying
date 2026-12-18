@@ -2192,7 +2192,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         '<div class="dim ds" style="margin-top:8px"></div>';
       var dn=r.querySelector('.dn'), dp=r.querySelector('.dp');
       dn.value=x.name; dn.placeholder=x.autoName;
-      var opts=[['__none','Not set (whatever it shows now)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
+      var opts=[['__none','Not set (shows nothing)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
       opts.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; dp.appendChild(e); });
       dp.value=x.assigned==null||x.assigned===''?'__none':x.assigned;
       r.querySelector('.ds').textContent=(on?'\u25CF Online':'Last seen '+ago(d.now-x.lastSeen))+' \u00b7 showing '+(x.userLabel||'?')+(x.screen?' \u00b7 '+x.screen:'')+(x.ip?' \u00b7 '+x.ip:'')+' \u00b7 '+x.autoName+' \u00b7 id '+x.id;
@@ -2233,7 +2233,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var dl=r.querySelector('.dl'); dl.value=x.perf||'';
       dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,perf:dl.value||null},'Performance saved. The display reloads within a few seconds.'); });
       dn.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
-      dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display keeps showing what it shows now.'); });
+      dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display shows nothing unless it is paired or signed in.'); });
       r.querySelector('.di').addEventListener('click',function(){ dispPost('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
       r.querySelector('.dr').addEventListener('click',function(){ if(confirm('Forget '+(x.name||x.autoName)+'? It reappears if it opens Now Playing again.')) dispPost('/api/displays/remove',{id:x.id},'Forgotten.'); });
       box.appendChild(r);
