@@ -15,7 +15,9 @@
     '.npev{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#f3eee8;font-family:inherit;--u:8px}' +
     '.npev-in{width:100%;max-height:100%;display:flex;flex-direction:column;gap:calc(var(--u)*2.4);box-sizing:border-box}' +
     '.npev-card{box-sizing:border-box;padding:calc(var(--u)*3.2) calc(var(--u)*3.6);border-radius:calc(var(--u)*2.2);min-width:0}' +
-    '.npev.bg-glass .npev-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}' +
+    // Frosted Glass comes from the page's shared --glass-* values, so it matches the clock and the fact cards.
+    '.npev.bg-glass .npev-card{background-color:var(--glass-bg,rgba(16,12,12,.34));background-image:var(--glass-sheen,none);-webkit-backdrop-filter:var(--glass-blur,blur(14px));backdrop-filter:var(--glass-blur,blur(14px));box-shadow:var(--glass-shadow,none)}' +
+    '.lite .npev.bg-glass .npev-card{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-bg-lite,rgba(16,12,12,.6))}' +
     '.npev.bg-none .npev-card{text-shadow:0 2px 10px rgba(0,0,0,.55)}' +
     '.npev-h{margin:0 0 calc(var(--u)*1.3);font-size:calc(var(--u)*1.9);letter-spacing:.16em;text-transform:uppercase;opacity:.55;font-weight:600}' +
     '.npev-h+.npev-h,.npev-row+.npev-h{margin-top:calc(var(--u)*2.2)}' +

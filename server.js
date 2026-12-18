@@ -115,11 +115,14 @@ function normPerf(v, legacyLite) {
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
 const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
-const AM_WIDGETS = ['clock', 'facts', 'stats', 'weather', 'events', 'none'];
+// 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
+// the widgets ticked for that slot (amRotate[i]).
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events'];
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'stats', 'facts'], factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
@@ -206,9 +209,27 @@ function normalizeDisplay(d) {
     // thing keeps its own look from its own settings. Older configs only had ambientView, which maps onto these.
     if (AM_LAYOUTS.includes(d.amLayout)) out.amLayout = d.amLayout;
     else out.amLayout = out.ambientView === 'both' ? 'dual' : 'single';
-    const slots = Array.isArray(d.amSlots) ? d.amSlots.slice(0, 3) : (out.ambientView === 'stats' ? ['stats'] : out.ambientView === 'none' ? ['none'] : ['clock', 'stats']);
-    const defSlots = ['clock', 'stats', 'facts'];
-    out.amSlots = [0, 1, 2].map(function (i) { return AM_WIDGETS.includes(slots[i]) ? slots[i] : defSlots[i]; });
+    const slots = Array.isArray(d.amSlots) ? d.amSlots.slice(0, 3) : (out.ambientView === 'stats' ? ['facts'] : out.ambientView === 'none' ? ['none'] : ['clock', 'facts']);
+    const defSlots = ['clock', 'facts', 'weather'];
+    const rot = Array.isArray(d.amRotate) ? d.amRotate : [];
+    // Each widget is on screen once: in one slot, or in one slot's rotation. Earlier slots win.
+    const seen = new Set();
+    out.amRotate = [[], [], []];
+    out.amSlots = [0, 1, 2].map(function (i) {
+      let w = slots[i] === 'stats' ? 'facts' : slots[i];
+      if (!AM_WIDGETS.includes(w)) w = defSlots[i];
+      if (w === 'rotate') {
+        const list = (Array.isArray(rot[i]) ? rot[i] : []).map(function (x) { return x === 'stats' ? 'facts' : x; })
+          .filter(function (x, j, a) { return ROT_WIDGETS.includes(x) && !seen.has(x) && a.indexOf(x) === j; });
+        list.forEach(function (x) { seen.add(x); });
+        out.amRotate[i] = list;
+        return list.length ? 'rotate' : 'none';
+      }
+      if (w === 'none') return w;
+      if (seen.has(w)) return 'none';
+      seen.add(w); return w;
+    });
+    out.amRotateSec = [10, 20, 30, 60, 120, 300].includes(Number(d.amRotateSec)) ? Number(d.amRotateSec) : 30;
     out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';
     out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';
     out.factRotateSec = [8, 12, 20, 30, 60].includes(Number(d.factRotateSec)) ? Number(d.factRotateSec) : 12;

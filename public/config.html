@@ -83,6 +83,7 @@
   .lpick .th{display:flex;gap:3px;width:96px;height:54px;padding:4px;border-radius:6px;background:rgba(0,0,0,.35);}
   .lpick .th i{display:flex;align-items:center;justify-content:center;border:1px dashed rgba(255,255,255,.28);border-radius:3px;font-style:normal;font-size:11px;color:var(--dim);}
   .lpick button.on .th i{border-color:rgba(240,180,41,.6);color:var(--accent);}
+  .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
   .chk input{width:18px;height:18px;accent-color:var(--accent);}
   button{font:inherit;cursor:pointer;border:none;border-radius:9px;padding:10px 16px;font-weight:600;}
@@ -182,7 +183,6 @@
       <a class="navlink" href="#idle-bg" data-page="idle-bg">Background</a>
       <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
       <a class="navlink" href="#idle-clock" data-page="idle-clock">Clock</a>
-      <a class="navlink" href="#idle-stats" data-page="idle-stats">Stats</a>
       <a class="navlink" href="#idle-facts" data-page="idle-facts">Fact Cards</a>
       <a class="navlink" href="#idle-events" data-page="idle-events">Events</a>
     </div>
@@ -867,8 +867,12 @@ adb install -r NowPlayingTV.apk</code></pre>
     <div class="card">
       <label class="lbl">Layout</label>
       <div class="lpick"></div>
-      <div class="row slotSels" style="margin-top:14px"></div>
-      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings (Clock, Stats, Fact Cards). Clock, Stats and Fact Cards only appear in the menu when they are in the layout.</div>
+      <div class="row slotSels" style="margin-top:14px;align-items:flex-start"></div>
+      <div class="row rotSecBox" style="margin-top:12px"><div class="f" style="flex:0 0 220px">
+        <label class="lbl">Rotate Every</label>
+        <select class="amRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+      </div></div>
+      <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings (Clock, Fact Cards, Events). Rotate lets one slot take turns between several things. Clock, Fact Cards and Events only appear in the menu when they are in the layout.</div>
     </div>
   </section>
 
@@ -972,26 +976,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
-  <section class="sec page" data-page="idle-stats">
-    <h2><span class="grp">Idle Mode</span>Stats</h2>
-    <div class="card">
-      <div class="statPagesBox">
-        <div class="row" style="margin-bottom:10px"><div class="f" style="flex:0 0 240px">
-          <label class="lbl">Top lists show</label>
-          <select class="statsTop"><option value="5">Top 5</option><option value="8">Top 8</option><option value="10">Top 10</option></select>
-        </div></div>
-        <label class="lbl">Stat Pages</label>
-        <div class="dim" style="margin-bottom:4px">Tick the pages to show and put them in the order they rotate. Pages with no data yet are skipped.</div>
-        <div class="statPages"></div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <div class="f" style="flex:0 0 240px">
-          <label class="lbl">Stats page rotation (seconds, 0 = stay)</label>
-          <input type="number" class="statsRotate" min="0" max="120" step="1">
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="sec page" data-page="idle-facts">
     <h2><span class="grp">Idle Mode</span>Fact Cards</h2>
@@ -1068,7 +1052,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','stats','facts'],factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,factStyle:'mix',factBg:'glass',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'frosted',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'none',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1155,15 +1139,20 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats','idle-facts','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-facts','idle-events'];
   var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};
+  // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
   function amUsed(d){ d=d||{}; var lay=AM_N[d.amLayout]?d.amLayout:(d.ambientView&&d.ambientView!=='both'?'single':'dual');
-    var sl=Array.isArray(d.amSlots)?d.amSlots:(d.ambientView&&d.ambientView!=='both'?[d.ambientView]:['clock','stats']);
-    return sl.slice(0,AM_N[lay]); }
-  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-stats') return used.indexOf('stats')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
-  function updateIdleNav(){ ['idle-clock','idle-stats','idle-facts','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
+    var sl=Array.isArray(d.amSlots)?d.amSlots:(d.ambientView&&d.ambientView!=='both'?[d.ambientView]:['clock','facts']), out=[];
+    sl.slice(0,AM_N[lay]).forEach(function(w,i){
+      var list=w==='rotate'?((Array.isArray(d.amRotate)&&Array.isArray(d.amRotate[i]))?d.amRotate[i]:[]):[w];
+      list.forEach(function(x){ x=x==='stats'?'facts':x; if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
+    });
+    return out; }
+  function idleShows(p){ var u=cur(), used=amUsed(u&&u.display); if(p==='idle-clock') return used.indexOf('clock')>=0; if(p==='idle-facts') return used.indexOf('facts')>=0; if(p==='idle-events') return used.indexOf('events')>=0; return true; }
+  function updateIdleNav(){ ['idle-clock','idle-facts','idle-events'].forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
   var PAGE=null;
   function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
@@ -1398,10 +1387,18 @@ adb install -r NowPlayingTV.apk</code></pre>
     oo.addEventListener('input',function(e){ d.overlayOpacity=(parseInt(e.target.value,10)||0)/100; $('.overlayPct',node).textContent=e.target.value; });
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
     var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]]];
-    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['stats','Stats'],['weather','Weather'],['events','Events'],['none','Empty']];
+    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['rotate','Rotate…'],['none','Empty']];
+    var ROTW=WIDGETS.slice(0,4);
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
-    if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'stats','facts']:['clock','stats','facts'];
+    if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'facts','weather']:['clock','facts','weather'];
+    (function(){ var seen={}; d.amSlots=d.amSlots.map(function(w){ w=w==='stats'?'facts':w; if(w!=='none'&&w!=='rotate'){ if(seen[w]) return 'none'; seen[w]=1; } return w; }); })();
     while(d.amSlots.length<3) d.amSlots.push('none');
+    if(!Array.isArray(d.amRotate)) d.amRotate=[[],[],[]];
+    while(d.amRotate.length<3) d.amRotate.push([]);
+    d.amRotate=d.amRotate.map(function(l){ return (Array.isArray(l)?l:[]).map(function(x){ return x==='stats'?'facts':x; }); });
+    sel('.amRotateSec',[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30,function(v){ d.amRotateSec=+v||30; });
+    // Where else is widget w on screen (another slot, or another slot's rotation)?
+    function takenBy(w,i){ for(var j=0;j<AM_N[d.amLayout];j++){ if(j===i) continue; if(d.amSlots[j]===w) return j; if(d.amSlots[j]==='rotate'&&d.amRotate[j].indexOf(w)>=0) return j; } return -1; }
     function renderLayout(){
       var lp=$('.lpick',node); lp.innerHTML='';
       LAYOUTS.forEach(function(L){
@@ -1415,21 +1412,43 @@ adb install -r NowPlayingTV.apk</code></pre>
       });
       var ss=$('.slotSels',node); ss.innerHTML='';
       for(var i=0;i<AM_N[d.amLayout];i++)(function(i){
-        var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 200px';
+        var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
         var lb=document.createElement('label'); lb.className='lbl'; lb.textContent='Slot '+(i+1)+(d.amLayout==='hero'&&i===1?' (center)':'');
         var se=document.createElement('select');
         WIDGETS.forEach(function(w){ var o=document.createElement('option'); o.value=w[0]; o.textContent=w[1]; se.appendChild(o); });
         se.value=d.amSlots[i]||'none';
         se.addEventListener('change',function(){
-          // One of each: picking something already in another slot swaps the two.
-          var j=d.amSlots.indexOf(se.value); if(se.value!=='none'&&j>=0&&j!==i&&j<AM_N[d.amLayout]) d.amSlots[j]=d.amSlots[i];
-          d.amSlots[i]=se.value; renderLayout();
+          var v=se.value, was=d.amSlots[i];
+          if(v!=='none'&&v!=='rotate'){
+            // One of each: picking something already in another slot swaps the two; out of a rotation it just moves.
+            var j=takenBy(v,i);
+            if(j>=0){ if(d.amSlots[j]==='rotate') d.amRotate[j]=d.amRotate[j].filter(function(x){ return x!==v; }); else d.amSlots[j]=(was==='rotate'?'none':was); }
+          }
+          if(v==='rotate'&&!d.amRotate[i].length&&was!=='none'&&was!=='rotate') d.amRotate[i]=[was];
+          d.amSlots[i]=v; renderLayout();
         });
-        f.appendChild(lb); f.appendChild(se); ss.appendChild(f);
+        f.appendChild(lb); f.appendChild(se);
+        if(d.amSlots[i]==='rotate'){
+          // Rotate: tick what takes turns in this slot. Something already shown in another slot can't be ticked here.
+          var box=document.createElement('div'); box.className='rotlist';
+          ROTW.forEach(function(w){
+            var l2=document.createElement('label'); l2.className='chk'; var cb=document.createElement('input'); cb.type='checkbox';
+            var other=takenBy(w[0],i); cb.checked=d.amRotate[i].indexOf(w[0])>=0; cb.disabled=other>=0;
+            cb.addEventListener('change',function(){
+              d.amRotate[i]=ROTW.map(function(x){ return x[0]; }).filter(function(k){ return k===w[0]?cb.checked:d.amRotate[i].indexOf(k)>=0; });
+              renderLayout();
+            });
+            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1]+(other>=0?' (in slot '+(other+1)+')':''))); box.appendChild(l2);
+          });
+          if(d.amRotate[i].length<2){ var nt=document.createElement('div'); nt.className='dim'; nt.textContent='Tick two or more.'; box.appendChild(nt); }
+          f.appendChild(box);
+        }
+        ss.appendChild(f);
       })(i);
+      $('.rotSecBox',node).style.display=d.amSlots.slice(0,AM_N[d.amLayout]).indexOf('rotate')>=0?'':'none';
       // Keep the old single "view" in step for older displays.
-      var used=amUsed(d); d.ambientView=(d.amLayout==='dual'&&used[0]==='clock'&&used[1]==='stats')?'both':(used.length===1&&['clock','stats','none'].indexOf(used[0])>=0?used[0]:(used.indexOf('clock')>=0&&used.indexOf('stats')>=0?'both':(used.indexOf('clock')>=0?'clock':(used.indexOf('stats')>=0?'stats':'none'))));
-      showStatPages(); updateIdleNav();
+      var used=amUsed(d); d.ambientView=used.indexOf('clock')>=0?(used.length>1?'both':'clock'):(used.length?'both':'none');
+      updateIdleNav();
     }
     // Fact Cards: the widget's own settings.
     var FGROUPS=[['tops','Top picks (album of the week, artist of the month, all-time #1s)'],['plays','Play counts (this year, all time, hours, last 30 days)'],['streaks','Streaks and milestones'],['when','When you listen'],['discover','Discoveries (new artists, variety)']];
@@ -1447,30 +1466,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+g[1])); box.appendChild(lb);
       });
     })();
-    // Stat pages: enable + rotation order (shown when the view includes stats)
-    var STAT_NAMES={artists:'Top Artists',totals:'By the Numbers',tracks:'Top Tracks',activity:'When You Listen',albums:'Top Albums'};
-    (function(){ var have={}, out=[]; (Array.isArray(d.statPages)?d.statPages:[]).forEach(function(x){ if(x&&STAT_NAMES[x.id]&&!have[x.id]){ have[x.id]=1; out.push({id:x.id,on:x.on!==false}); } });
-      Object.keys(STAT_NAMES).forEach(function(k){ if(!have[k]) out.push({id:k,on:true}); }); d.statPages=out; })();
-    function showStatPages(){ $('.statPagesBox',node).style.display=amUsed(d).indexOf('stats')>=0?'':'none'; }
     renderLayout();
-    function renderStatPages(){
-      var box=$('.statPages',node); box.innerHTML='';
-      d.statPages.forEach(function(p,i){
-        var row=document.createElement('div'); row.className='row'; row.style.cssText='align-items:center;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:nowrap';
-        var lb=document.createElement('label'); lb.className='chk'; lb.style.flex='1 1 auto';
-        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!p.on;
-        cb.addEventListener('change',function(){ if(!cb.checked&&!d.statPages.some(function(q){ return q!==p&&q.on; })){ cb.checked=true; return; } p.on=cb.checked; });
-        var nm=document.createElement('b'); nm.textContent=STAT_NAMES[p.id];
-        lb.appendChild(cb); lb.appendChild(document.createTextNode(' ')); lb.appendChild(nm);
-        function mv(dd){ var j=i+dd; if(j<0||j>=d.statPages.length) return; var t=d.statPages[i]; d.statPages[i]=d.statPages[j]; d.statPages[j]=t; renderStatPages(); }
-        var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Earlier'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
-        var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Later'; dn.disabled=i===d.statPages.length-1; dn.onclick=function(){ mv(1); };
-        [up,dn].forEach(function(b){ b.style.cssText='flex:0 0 auto;padding:6px 12px'; });
-        row.appendChild(lb); row.appendChild(up); row.appendChild(dn); box.appendChild(row);
-      });
-    }
-    sel('.statsTop',([5,8,10].indexOf(+d.statsTop)>=0)?+d.statsTop:10,function(v){ d.statsTop=[5,8,10].indexOf(+v)>=0?+v:10; });
-    renderStatPages(); showStatPages();
     var CF=['classic','sunburst','ball','modern','covers','xmas','rock','flip','digital','led'], CS=['square','rounded','circle','arch','hex'], EVF=['classic','sunburst','ball','modern','covers','xmas','rock'];
     function showEv(){ $('.clockEventBox',node).style.display=EVF.indexOf(d.clockFace)>=0?'':'none'; }
     sel('.clockFace',CF.indexOf(d.clockFace)>=0?d.clockFace:'classic',function(v){ d.clockFace=v; showEv(); showBg(); }); showEv();
@@ -1479,7 +1475,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     var ces=$('.clockEventSound',node); ces.checked=d.clockEventSound===true; ces.addEventListener('change',function(e){ d.clockEventSound=e.target.checked; });
     var cea=$('.clockEventAnim',node); cea.checked=d.clockEventAnim!==false; cea.addEventListener('change',function(e){ d.clockEventAnim=e.target.checked; });
     $('.chimePreview',node).addEventListener('click',function(){ openChimePreview(u,d); });
-    num('.statsRotate',(d.statsRotateSec!=null?d.statsRotateSec:12),function(v){ var n=parseInt(v,10); d.statsRotateSec=isFinite(n)?Math.max(0,Math.min(120,n)):12; });
     var sd=$('.showDigital',node); sd.checked=d.showDigital!==false; sd.addEventListener('change',function(e){ d.showDigital=e.target.checked; });
 
     // General (behaviour)
