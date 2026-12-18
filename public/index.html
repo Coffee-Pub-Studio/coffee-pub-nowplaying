@@ -964,13 +964,13 @@
 
 
   /* ---- Remote control overlay: appears on any remote/keyboard press (or a tap), hides itself after a few seconds ---- */
-  #remote { position: fixed; left: 50%; bottom: 4vmin; z-index: 20; transform: translate(-50%, 3vmin); opacity: 0; pointer-events: none;
+  #remote { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; box-sizing: border-box; bottom: 4vmin; z-index: 20; transform: translateY(3vmin); opacity: 0; pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease; display: flex; flex-direction: column; align-items: center; gap: 1.6vmin;
     background: rgba(12, 10, 10, 0.78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     border-radius: 3vmin; padding: 2.2vmin 2.6vmin; box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset; max-width: 94vw; }
   .lite #remote { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,10,10,0.92); }
-  #remote.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-  #remote .rrow { display: flex; gap: 1.4vmin; justify-content: center; }
+  #remote.show { opacity: 1; transform: none; pointer-events: auto; }
+  #remote .rrow { display: flex; flex-wrap: wrap; gap: 1.4vmin; justify-content: center; }
   #remote button { font: inherit; color: var(--fg); background: rgba(255,255,255,0.07); border: 0; border-radius: 1.6vmin; cursor: pointer;
     outline: none; transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
   #remote .pb { width: 9vmin; height: 9vmin; display: flex; align-items: center; justify-content: center; }
@@ -4619,7 +4619,7 @@
       };
       sr.appendChild(qb); srow.push(qb);
     }
-    host.appendChild(sr); rows.push(srow);
+    host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
     if(screen==='np'&&LYR.want){
       var lr=document.createElement('div'); lr.className='rrow'; var lrow=[];
@@ -4635,6 +4635,24 @@
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
     RM.rows=rows;
+  }
+  // A row too wide for the screen is split into even rows, so the remote's up/down still match what's on screen.
+  function rmFitRow(host,row,btns,rows){
+    var cs=getComputedStyle(host), avail=window.innerWidth*0.94-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    var k=1, n=btns.length; row.style.flexWrap='nowrap';
+    while(k<n&&row.scrollWidth>avail){
+      k++; var per=Math.ceil(n/k);
+      while(row.firstChild) row.removeChild(row.firstChild);
+      for(var i=0;i<per&&i<n;i++) row.appendChild(btns[i]);
+    }
+    row.style.flexWrap='';
+    if(k===1){ rows.push(btns); return; }
+    host.removeChild(row);
+    var per2=Math.ceil(n/k);
+    for(var j=0;j<n;j+=per2){
+      var r=document.createElement('div'); r.className='rrow'; var part=btns.slice(j,j+per2);
+      part.forEach(function(b){ r.appendChild(b); }); host.appendChild(r); rows.push(part);
+    }
   }
   function rmFocusable(r,c){ var b=RM.rows[r]&&RM.rows[r][c]; return b&&!b.disabled; }
   function rmFix(){
