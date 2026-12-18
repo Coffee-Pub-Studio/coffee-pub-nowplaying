@@ -8,6 +8,7 @@
 //   group = the optgroup it sits in on the Settings dropdown.
 //   src   = the file that registers it (NPFrame.register / NPFace.register), loaded on first use. No src = drawn by
 //           the core (index.html).
+//   A bundle's items all take the bundle's name (labels: {"kind:id": "name"} where one needs another).
 //   chimes = (faces) true when the face has clock chimes (Settings shows the chime options for it).
 (function (root) {
   var BUILTIN = [
@@ -19,6 +20,7 @@
     { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
+    { kind: 'face', id: 'halloween', label: 'Halloween', group: 'Analog', src: '/faces/halloween.js', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -33,6 +35,9 @@
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
     { kind: 'frame', id: 'holiday', label: 'Holiday', src: '/frames/holiday.js' },
     { kind: 'frame', id: 'rock', label: 'Rock & Roll', src: '/frames/rock.js' },
+    { kind: 'frame', id: 'funnies', label: 'Sunday Funnies', src: '/frames/funnies.js' },
+    { kind: 'frame', id: 'halloween', label: 'Halloween', src: '/frames/halloween.js' },
+    { kind: 'frame', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -57,6 +62,17 @@
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock'] },
+    { kind: 'bundle', id: 'sunday-funnies', label: 'Sunday Funnies',
+      description: 'A Sunday comics page background, the Sunday Strip and Four Panels clock faces with their cool-jazz chimes, and a comic-panel album art frame with a caption box.',
+      items: ['background:sundayfunnies', 'face:funnies', 'face:panels', 'frame:funnies'],
+      // Two faces: the second gets a suffix so the dropdown can tell them apart.
+      labels: { 'face:panels': 'Sunday Funnies Panels' } },
+    { kind: 'bundle', id: 'halloween', label: 'Halloween',
+      description: 'The haunted-hill Halloween background, a carved jack-o\u2019-lantern clock face with a spooky waltz on the hour, and a cobweb album art frame with a spider.',
+      items: ['background:halloween', 'face:halloween', 'frame:halloween'] },
+    { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland',
+      description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and a frosted ice-blue album art frame with snow and icicles.',
+      items: ['background:winter', 'face:pond', 'frame:winter'] },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;

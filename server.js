@@ -70,7 +70,8 @@ const BUILTIN_ALL = require('./public/themes/builtin.js');
 // Built-in themes (bundles): {id, label, description, items: ["kind:id"]}. Their items are grouped under the theme's name.
 const BUILTIN_BUNDLES = BUILTIN_ALL.filter((x) => x.kind === 'bundle');
 const BUILTIN_THEMES = BUILTIN_ALL.filter((x) => x.kind !== 'bundle').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', file: x.file || x.id, src: '/scenes/' + (x.file || x.id) + '.js' })));
-BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; } }));
+// Every item in a built-in theme takes the theme's name (Thomas), unless the bundle names it otherwise.
+BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; it.label = (bd.labels && bd.labels[k]) || bd.label; } }));
 const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
 let PACKS = [];            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
 let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';

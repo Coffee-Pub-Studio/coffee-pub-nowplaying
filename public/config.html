@@ -102,6 +102,16 @@
   .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
   .chk input{width:18px;height:18px;accent-color:var(--accent);}
+  /* On/off switch (Settings > Themes): <label class="sw"><input type="checkbox"><i></i>Enabled</label> */
+  .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:14px;}
+  .sw input{position:absolute;opacity:0;width:1px;height:1px;}
+  .sw i{position:relative;flex:0 0 auto;width:38px;height:22px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);transition:background .15s,border-color .15s;}
+  .sw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s;}
+  .sw input:checked + i{background:var(--accent);border-color:var(--accent);}
+  .sw input:checked + i::after{transform:translateX(16px);background:#1b1408;}
+  .sw input:focus-visible + i{outline:2px solid var(--accent);outline-offset:2px;}
+  .sw input:disabled + i{opacity:.5;}
+  .sw.sm i{width:30px;height:18px;border-radius:9px;} .sw.sm i::after{width:12px;height:12px;} .sw.sm input:checked + i::after{transform:translateX(12px);}
   button{font:inherit;cursor:pointer;border:none;border-radius:9px;padding:10px 16px;font-weight:600;}
   .btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);}
   .btn:hover{border-color:var(--accent);}
@@ -1229,6 +1239,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(x.kind!=='background'||!x.bundle) return;
     ['.npBg','.amBg'].forEach(function(c){
       var se=tpl.content.querySelector(c), o=se.querySelector('option[value="'+x.id+'"]'); if(!o) return;
+      o.textContent=x.label;
       var g=null; se.querySelectorAll('optgroup').forEach(function(q){ if(q.label===x.group) g=q; });
       if(!g){ g=document.createElement('optgroup'); g.label=x.group; var at=se._thLast||se.querySelector('optgroup[label="Album Art"]'); se.insertBefore(g,at.nextSibling); se._thLast=g; }
       var og=o.parentNode; g.appendChild(o); if(og.tagName==='OPTGROUP'&&!og.children.length) og.remove();
@@ -2186,6 +2197,15 @@ adb install -r NowPlayingTV.apk</code></pre>
   if(!list) return;
   var KIND={background:'Background',face:'Clock face',frame:'Album art frame'};
   function say(t){ msg.textContent=t||''; }
+  // An on/off switch with a text label; onChange(checked).
+  function mkSwitch(on,text,onChange,small,disabled){
+    var lb=document.createElement('label'); lb.className='sw'+(small?' sm':'');
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!on; cb.disabled=!!disabled;
+    lb.appendChild(cb); lb.appendChild(document.createElement('i'));
+    if(text){ var t=document.createElement('span'); t.textContent=text; lb.appendChild(t); }
+    cb.addEventListener('change',function(){ onChange(cb.checked); });
+    lb._cb=cb; return lb;
+  }
   function showErrors(errs){
     if(!errs||!errs.length){ errBox.style.display='none'; errBox.textContent=''; return; }
     errBox.textContent='The pack was not installed. Fix these and try again (you can paste this list back to whoever made it):\n\n- '+errs.join('\n- ');
@@ -2245,9 +2265,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     top.appendChild(t);
     var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;align-items:center';
     if(!pk.error){
-      var tg=document.createElement('label'); tg.style.cssText='display:flex;gap:6px;align-items:center;cursor:pointer';
-      var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!pk.enabled; tg.appendChild(cb); tg.appendChild(document.createTextNode('On'));
-      cb.addEventListener('change',function(){ say('Saving\u2026'); post('/api/themes/state',{id:pk.id,enabled:cb.checked}).then(function(r){ say(r.ok?(cb.checked?pk.name+' is on.':pk.name+' is off. Displays using it show the defaults until it is on again.'):(r.error||'Could not save.')); load(); }); });
+      var tg=mkSwitch(pk.enabled,'Enabled',function(on){ say('Saving\u2026'); post('/api/themes/state',{id:pk.id,enabled:on}).then(function(r){ say(r.ok?(on?pk.name+' is enabled.':pk.name+' is disabled. Displays using it show the defaults until it is enabled again.'):(r.error||'Could not save.')); load(); }); });
       acts.appendChild(tg);
     }
     var apHost=document.createElement('div');
@@ -2303,20 +2321,19 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(!r.ok){ bMsg.textContent=r.error||'Could not save.'; return; }
       renderBuiltin(r.builtin);
       var off=r.builtin.filter(function(x){ return !x.on; }).length;
-      bMsg.textContent='Saved. '+(off?off+' switched off. ':'Everything is on. ')+'Reload this page to update the dropdowns; displays pick it up on their next reload.';
+      bMsg.textContent='Saved. '+(off?off+' switched off. ':'Everything is on. ')+'Reload this page to update the dropdowns; displays pick it up on their next reload.'; say('Saved. Reload this page to update the dropdowns.');
     }).catch(function(){ bMsg.textContent='Could not save. Check the connection.'; });
   }
   function builtinRow(x,showGroup){
-    var lb=document.createElement('label'); lb.style.cssText='display:flex;gap:8px;align-items:flex-start;cursor:'+(x.locked?'default':'pointer');
-    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=x.on; cb.disabled=x.locked; cb.style.marginTop='3px';
-    cb.addEventListener('change',function(){ setBuiltin([{kind:x.kind,id:x.id,enabled:cb.checked}]); });
+    var lb=document.createElement('div'); lb.style.cssText='display:flex;gap:8px;align-items:flex-start';
+    var sw=mkSwitch(x.on,'',function(on){ setBuiltin([{kind:x.kind,id:x.id,enabled:on}]); },true,x.locked); sw.style.marginTop='2px';
     var t=document.createElement('span'); t.textContent=x.label;
     if(showGroup&&x.group){ var g=document.createElement('span'); g.className='dim'; g.textContent=' \u00b7 '+x.group; t.appendChild(g); }
     if(!showGroup){ var kd=document.createElement('span'); kd.className='dim'; kd.textContent=' \u00b7 '+(KIND[x.kind]||x.kind); t.appendChild(kd); }
     if(x.locked){ var d=document.createElement('span'); d.className='dim'; d.textContent=' (default)'; t.appendChild(d); }
     if(x.on&&!(x.kind==='frame'&&x.id==='clean')){ var pv=pvLink(x); pv.style.marginLeft='6px'; pv.style.fontSize='12px'; t.appendChild(pv); }
     if(x.usedBy&&x.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.fontSize='12px'; u.textContent='Picked by '+x.usedBy.join(', '); t.appendChild(u); }
-    lb.appendChild(cb); lb.appendChild(t); return lb;
+    lb.appendChild(sw); lb.appendChild(t); return lb;
   }
   function allLinks(h,items){
     [['All on',true],['All off',false]].forEach(function(a){ var l=document.createElement('a'); l.href='#'; l.textContent=a[0];
@@ -2334,11 +2351,15 @@ adb install -r NowPlayingTV.apk</code></pre>
       var c=document.createElement('div'); c.className='card';
       var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
       var t=document.createElement('div'); var nm=document.createElement('b'); nm.textContent=bd.label; t.appendChild(nm);
-      var by=document.createElement('div'); by.className='dim'; by.style.cssText='display:flex;gap:10px'; by.appendChild(document.createTextNode('Built-in theme')); allLinks(by,items); t.appendChild(by);
+      var by=document.createElement('div'); by.className='dim'; by.textContent='Built-in theme'; t.appendChild(by);
       top.appendChild(t);
       var apHost=document.createElement('div'), live=items.filter(function(x){ return x.on; });
+      var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:12px;align-items:center';
+      // Enabled = the whole theme on or off; each item below still has its own switch.
+      acts.appendChild(mkSwitch(live.length>0,'Enabled',function(on){ setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:on}; })); }));
       if(live.length){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
-        ap.addEventListener('click',function(){ applyPanel({items:live},apHost); }); top.appendChild(ap); }
+        ap.addEventListener('click',function(){ applyPanel({items:live},apHost); }); acts.appendChild(ap); }
+      top.appendChild(acts);
       c.appendChild(top);
       if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; c.appendChild(d); }
       var grid=document.createElement('div'); grid.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:6px';

@@ -3716,6 +3716,8 @@
   // for each song on Now Playing and each time the Clock & Stats screen comes up; Cycle steps through the list in order
   // every npBgCycleMins/amBgCycleMins minutes (on the clock, so every display shows the same one).
   // Built-in backgrounds the admin switched off in Settings > Themes (window.NP_THEMES_OFF): shown as Blurred Album.
+  // Remote menu labels follow the registry (built-in theme items take the theme's name).
+  function bgLabel(o){ var L=window.NP_THEMES||[]; for(var i=0;i<L.length;i++) if(L[i].kind==='background'&&L[i].id===o[0]) return [o[0],L[i].label]; return o; }
   function bgOff(s){ var L=window.NP_THEMES_OFF||[]; for(var i=0;i<L.length;i++) if(L[i].kind==='background'&&L[i].id===s) return true; return false; }
   function isBgId(s){ return !bgOff(s)&&(s==='album'||s==='tiles'||s==='mosaic'||s==='color'||XMAS_SCENES.indexOf(s)>=0||isPat(s)||isPack(s)); }
   function isMix(s){ return s==='random'||s==='cycle'; }
@@ -4155,12 +4157,12 @@
       {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
-      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); })}
+      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); }).map(bgLabel)}
     ],
     am:[
       {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
       {k:'clockFace',label:'Clock Face',opts:themeOpts('face')},
-      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); })}
+      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); }).map(bgLabel)}
     ]
   };
   function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
