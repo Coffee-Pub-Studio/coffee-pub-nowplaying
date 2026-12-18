@@ -237,6 +237,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Weather on the round clock faces: a big temperature on top with the conditions and high/low on a smaller line under it (Panels keeps its one-line caption; Pond, Sunburst and Rock nudged up to fit).
 - Album Covers face is round: the covers sit in a circle behind the hands, inside a frosted glass rim. Clock Fill now shows for this face too, like the other analogue faces.
 - Rock & Roll face: the "Now Playing" and "45 RPM" label text is gone; the record now sits under the weather and the digital time, which show on the label when they are turned on. Sunburst shows them too, inside the inner ring.
 - Flip face: AM/PM is its own flip card, and the four digit cards are always there (a single-digit hour leaves the first card blank, so nothing shifts).
