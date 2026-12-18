@@ -26,6 +26,8 @@
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'city', label: 'Big City', group: 'Landscapes' },
     { id: 'farmland', label: 'Farmland', group: 'Landscapes' },
+    { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
+    { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
