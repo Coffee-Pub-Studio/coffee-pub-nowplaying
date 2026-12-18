@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Remote control popup: on screens with a mouse or keyboard (computers, not Android or TV boxes) a "Config: Settings ↗" button opens Settings in a new tab (sign-in still required).
 - Example theme pack: the Christmas Village theme (village background, Jingle Bells clock face, garland frame) as an uploadable pack in `themes/examples/christmas-village/`. Settings > Themes has a "Download an example" button beside "Copy the AI prompt" that downloads it as `christmas-village.zip`, so people can see a finished pack or give it to an AI assistant as a model.
 
 - Settings > Profile > Theme: every profile can pick a whole theme (built-in themes and switched-on packs) and apply it in one click. Apply sets that profile's clock face (Idle Mode and Now Playing), album art frame and background on both screens, then saves. Each theme shows what it holds, a Preview of the clock (with chimes) and of the album art, and an "In use" badge when the profile is using it. A theme with two of one kind (Sunday Funnies' two faces) lets you pick which. Profiles can sign in and do this themselves; anything can still be changed on its own page afterwards.
