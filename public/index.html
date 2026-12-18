@@ -863,7 +863,6 @@
 
 <script>window.NP_BUILD='__BUILD__';</script>
 <script src="/themes/registry.js?v=__BUILD__"></script>
-<script src="/scenes/manifest.js?v=__BUILD__"></script>
 <script src="/frames/engine.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
@@ -3752,7 +3751,7 @@
     if(!NPFace.has(f)) f='classic';
     if(f===FACE) return;
     var cl=document.documentElement.classList, analog=TIME_FACES.indexOf(f)<0;
-    if(FACE) cl.remove('face-'+FACE); cl.add('face-'+f);
+    if(FACE) cl.remove('face-'+NPFace.cssId(FACE)); cl.add('face-'+NPFace.cssId(f));
     FACE=f;
     cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('clock-tiles', f==='covers');
     if(analog){

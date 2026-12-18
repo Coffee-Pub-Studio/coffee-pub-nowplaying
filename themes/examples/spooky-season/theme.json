@@ -1,0 +1,13 @@
+{
+  "id": "spooky-season",
+  "name": "Spooky Season",
+  "author": "Coffee Pub",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "description": "An example pack: a pumpkin clock face with its own chimes, a cobweb album art frame and a haunted night background.",
+  "items": [
+    { "kind": "face", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js", "chimes": true },
+    { "kind": "frame", "id": "web", "label": "Cobweb", "file": "web.js" },
+    { "kind": "background", "id": "night", "label": "Haunted Night", "file": "night.js" }
+  ]
+}

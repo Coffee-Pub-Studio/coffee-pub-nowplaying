@@ -1,0 +1,170 @@
+// Theme packs: reading a pack's .zip, checking it against the rules every theme must follow, and the CLI checker.
+// A pack is a folder with theme.json and the .js files its items name:
+//
+//   { "id": "spooky", "name": "Spooky Season", "author": "Jane", "version": "1.0.0", "license": "CC-BY-4.0",
+//     "description": "optional", "items": [
+//       { "kind": "background" | "face" | "frame", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js",
+//         "group": "optional dropdown group", "chimes": true /* faces with chime songs */ } ] }
+//
+// Each item's saved id is "<pack>/<item>" (e.g. "spooky/pumpkin"), and its file must register exactly that id:
+// NPScene.register('spooky/pumpkin', ...), NPFace.register('spooky/pumpkin', ...) or NPFrame.register('spooky/pumpkin', ...).
+// In CSS the "/" becomes "--": html.face-spooky--pumpkin, html.af-spooky--pumpkin.
+//
+// The checks are text checks: a guard rail, not a sandbox. Only the admin can install a pack.
+//
+// CLI: node themes.js <pack folder or .zip>   (npm run check-themes -- <path>)
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const LIMITS = { fileBytes: 200 * 1024, packBytes: 1024 * 1024, files: 40, items: 30 };
+const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const FILE_RE = /^[a-z0-9][a-z0-9_-]{0,59}\.js$/;
+const KINDS = { background: 'NPScene', face: 'NPFace', frame: 'NPFrame' };
+// Things a theme may never do: reach the network, read or write the page's storage, run strings as code, or add pages.
+const FORBIDDEN = [
+  [/\bfetch\s*\(/, 'fetch() (no network access)'],
+  [/\bXMLHttpRequest\b/, 'XMLHttpRequest (no network access)'],
+  [/\bWebSocket\b/, 'WebSocket (no network access)'],
+  [/\bEventSource\b/, 'EventSource (no network access)'],
+  [/\bsendBeacon\b/, 'navigator.sendBeacon (no network access)'],
+  [/\bimportScripts\b|\bimport\s*\(|^\s*import\s/m, 'import (a theme is one self-contained file)'],
+  [/\b(localStorage|sessionStorage|indexedDB)\b/, 'browser storage (localStorage, sessionStorage, indexedDB)'],
+  [/\bdocument\s*\.\s*cookie\b/, 'document.cookie'],
+  [/\beval\s*\(/, 'eval()'],
+  [/\bnew\s+Function\b|\bFunction\s*\(/, 'new Function() / Function()'],
+  [/\bset(Timeout|Interval)\s*\(\s*['"`]/, 'setTimeout/setInterval with a string'],
+  [/\bdocument\s*\.\s*write\b/, 'document.write'],
+  [/\b(window\s*\.\s*)?open\s*\(\s*['"`]/, 'window.open'],
+  [/\blocation\s*\.\s*(href|assign|replace|reload)\b|\b(window|document)\s*\.\s*location\b/, 'changing the page location'],
+  [/\bpostMessage\b/, 'postMessage'],
+  [/\bserviceWorker\b/, 'service workers'],
+  [/<\s*script\b/i, '<script> tags'],
+  [/<\s*(iframe|object|embed)\b/i, '<iframe>, <object> or <embed>'],
+  [/\bNP_THEMES\b|\bNP_SCENE_LIST\b/, 'changing the theme registry'],
+  [/@import\b/i, 'CSS @import (embed fonts and images instead)'],
+];
+// URLs: only XML namespaces (needed in SVG data URIs) and data: URIs are allowed.
+// (Checked outside comments.)
+const URL_RE = /\b(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s'"`)]*/gi;
+const URL_OK = /^(?:https?:)?\/\/www\.w3\.org\//i;
+
+// ---- zip --------------------------------------------------------------------------------------------------------
+// Reads a .zip (stored or deflated entries). Returns { files: {name: Buffer} } or throws with a readable message.
+// A zip of the pack folder itself (every entry under one top folder) is unwrapped.
+function unzip(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 22) throw new Error('That is not a .zip file.');
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('That is not a .zip file.');
+  const count = buf.readUInt16LE(eocd + 10), cdOff = buf.readUInt32LE(eocd + 16);
+  if (count > LIMITS.files + 20) throw new Error('The zip has too many files (at most ' + LIMITS.files + ').');
+  const files = {}; let p = cdOff, total = 0;
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('The zip is damaged.');
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), usize = buf.readUInt32LE(p + 24);
+    const nlen = buf.readUInt16LE(p + 28), elen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32), lho = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nlen).toString('utf8').replace(/\\/g, '/');
+    p += 46 + nlen + elen + clen;
+    if (name.endsWith('/')) continue;                                           // folder entry
+    if (/(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/.test(name)) continue;    // OS clutter
+    if (name.startsWith('/') || name.split('/').includes('..')) throw new Error('The zip has an unsafe path: ' + name);
+    total += usize;
+    if (usize > LIMITS.fileBytes * 2 || total > LIMITS.packBytes * 2) throw new Error('The zip is too big unpacked.');
+    if (lho + 30 > buf.length || buf.readUInt32LE(lho) !== 0x04034b50) throw new Error('The zip is damaged.');
+    const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
+    const raw = buf.slice(start, start + csize);
+    let data;
+    if (method === 0) data = raw;
+    else if (method === 8) data = zlib.inflateRawSync(raw, { maxOutputLength: LIMITS.fileBytes * 2 + 1 });
+    else throw new Error('The zip uses a compression this server can\'t read (' + name + '). Save it as a normal .zip.');
+    files[name] = data;
+  }
+  const names = Object.keys(files);
+  const tops = new Set(names.map((x) => x.includes('/') ? x.split('/')[0] : ''));
+  if (tops.size === 1 && !tops.has('')) {
+    const top = [...tops][0] + '/', out = {};
+    names.forEach((x) => { out[x.slice(top.length)] = files[x]; });
+    return { files: out };
+  }
+  return { files };
+}
+
+// ---- checker ----------------------------------------------------------------------------------------------------
+// files = {name: Buffer|string}. Returns { ok, errors: [..], manifest }. Each error says what to change, so it can be
+// pasted back to whoever (or whatever) wrote the pack.
+function checkPack(files, opts) {
+  opts = opts || {};
+  const errors = [], err = (m) => errors.push(m);
+  const str = (b) => Buffer.isBuffer(b) ? b.toString('utf8') : String(b);
+  if (!files['theme.json']) return { ok: false, errors: ['theme.json is missing (it must sit at the top of the pack).'], manifest: null };
+  let m;
+  try { m = JSON.parse(str(files['theme.json'])); } catch (e) { return { ok: false, errors: ['theme.json is not valid JSON: ' + e.message], manifest: null }; }
+  if (!m || typeof m !== 'object') return { ok: false, errors: ['theme.json must be a JSON object.'], manifest: null };
+  if (!ID_RE.test(m.id || '')) err('theme.json "id" must be lowercase letters, digits and dashes (max 40), e.g. "spooky-season".');
+  if (m.id === 'builtin' || (opts.reserved || []).includes(m.id)) err('theme.json "id" "' + m.id + '" is taken; pick another.');
+  ['name', 'author', 'version', 'license'].forEach((k) => { if (typeof m[k] !== 'string' || !m[k].trim()) err('theme.json needs "' + k + '" (text).'); });
+  ['name', 'author', 'version', 'license', 'description'].forEach((k) => { if (typeof m[k] === 'string' && m[k].length > (k === 'description' ? 300 : 60)) err('theme.json "' + k + '" is too long.'); });
+  if (!Array.isArray(m.items) || !m.items.length) err('theme.json needs "items": a list of at least one background, face or frame.');
+  const items = Array.isArray(m.items) ? m.items : [];
+  if (items.length > LIMITS.items) err('A pack can hold at most ' + LIMITS.items + ' items.');
+  const seen = new Set(), used = new Set();
+  items.forEach((it, i) => {
+    const at = 'items[' + i + ']';
+    if (!it || typeof it !== 'object') return err(at + ' must be an object.');
+    if (!KINDS[it.kind]) err(at + ' "kind" must be "background", "face" or "frame".');
+    if (!ID_RE.test(it.id || '')) err(at + ' "id" must be lowercase letters, digits and dashes, e.g. "pumpkin".');
+    else if (seen.has(it.id)) err(at + ' "id" "' + it.id + '" is used twice.');
+    seen.add(it.id);
+    if (typeof it.label !== 'string' || !it.label.trim() || it.label.length > 40) err(at + ' needs a "label" (text, max 40).');
+    if (it.group != null && (typeof it.group !== 'string' || it.group.length > 30)) err(at + ' "group" must be short text.');
+    if (!FILE_RE.test(it.file || '')) return err(at + ' "file" must be a .js file name in the pack, e.g. "pumpkin.js".');
+    if (!files[it.file]) return err(at + ' "file" ' + it.file + ' is not in the pack.');
+    used.add(it.file);
+    const src = str(files[it.file]), full = m.id + '/' + it.id, fn = KINDS[it.kind];
+    if (fn && !new RegExp(fn + '\\.register\\(\\s*[\'"`]' + full.replace(/[/-]/g, '\\$&') + '[\'"`]').test(src))
+      err(it.file + ' must call ' + fn + ".register('" + full + "', ...) for " + at + '.');
+  });
+  let total = 0;
+  Object.keys(files).forEach((name) => {
+    const size = Buffer.isBuffer(files[name]) ? files[name].length : Buffer.byteLength(String(files[name]));
+    total += size;
+    if (name === 'theme.json' || /^(readme|license)(\.(md|txt))?$/i.test(name)) return;
+    if (!FILE_RE.test(name)) return err(name + ': only .js files (lowercase names, no folders) plus theme.json, README and LICENSE may be in a pack. Embed images and fonts as data: URIs.');
+    if (!used.has(name)) err(name + ' is not used by any item in theme.json; remove it.');
+    if (size > LIMITS.fileBytes) err(name + ' is ' + Math.round(size / 1024) + ' KB; the limit is ' + LIMITS.fileBytes / 1024 + ' KB per file.');
+    const src = str(files[name]);
+    FORBIDDEN.forEach(([re, what]) => { const x = re.exec(src); if (x) err(name + ' line ' + lineOf(src, x.index) + ': not allowed: ' + what + '.'); });
+    // URLs in comments are fine (a license link); blank comments out, keeping line numbers.
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/^[ \t]*\/\/.*$/gm, '');
+    let u; URL_RE.lastIndex = 0;
+    while ((u = URL_RE.exec(code))) { if (!URL_OK.test(u[0])) { err(name + ' line ' + lineOf(code, u.index) + ': no outside URLs (' + u[0].slice(0, 60) + '). Embed what you need.'); break; } }
+    try { new (require('vm').Script)(src, { filename: name }); } catch (e) { err(name + ': JavaScript syntax error: ' + e.message); }
+  });
+  if (total > LIMITS.packBytes) err('The pack is ' + Math.round(total / 1024) + ' KB; the limit is ' + LIMITS.packBytes / 1024 + ' KB.');
+  return { ok: !errors.length, errors, manifest: m };
+}
+function lineOf(src, i) { return src.slice(0, i).split('\n').length; }
+
+// Reads a pack folder into {name: Buffer} (top level only).
+function readDir(dir) {
+  const files = {};
+  fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => { if (d.isFile()) files[d.name] = fs.readFileSync(path.join(dir, d.name)); });
+  return files;
+}
+
+module.exports = { unzip, checkPack, readDir, LIMITS, ID_RE };
+
+if (require.main === module) {
+  const target = process.argv[2];
+  if (!target) { console.log('Usage: node themes.js <pack folder or .zip>'); process.exit(2); }
+  let files;
+  try { files = fs.statSync(target).isDirectory() ? readDir(target) : unzip(fs.readFileSync(target)).files; }
+  catch (e) { console.log('Could not read ' + target + ': ' + e.message); process.exit(1); }
+  const r = checkPack(files);
+  if (r.ok) { console.log('OK: ' + r.manifest.name + ' ' + r.manifest.version + ' (' + r.manifest.items.length + ' items) passes every check.'); process.exit(0); }
+  console.log('The pack has ' + r.errors.length + ' problem' + (r.errors.length > 1 ? 's' : '') + ':');
+  r.errors.forEach((e) => console.log(' - ' + e));
+  process.exit(1);
+}

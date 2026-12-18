@@ -1,0 +1,83 @@
+# Themes
+
+Now Playing's look is built from **themes**: backgrounds, analogue clock faces (with their own chime music) and album
+art frames. The built-in ones ship with the app; anyone can add more as a **theme pack**.
+
+## Making a pack (the easy way)
+
+Most packs will be written by an AI assistant:
+
+1. In Settings > Themes, press **Copy the AI prompt** (or open [`public/themes/ai-prompt.md`](public/themes/ai-prompt.md)
+   and copy everything below the `---` line).
+2. Paste it into your AI assistant and say what you want, e.g. "a pack called Spooky Season with a pumpkin clock face
+   that plays a spooky tune on the hour, a cobweb album frame and a haunted night background".
+3. Put the files it writes in one folder named after the pack id (e.g. `spooky-season/`) and zip that folder.
+4. In Settings > Themes press **Add a pack (.zip)**. The pack is checked first; if something is wrong, the page lists
+   what to fix (you can paste that list back to the assistant).
+
+The prompt is the full contract: pack format, every rule, the drawing kits, the chime music kit and a complete example.
+Keep it up to date when an engine changes.
+
+A worked example lives in [`themes/examples/spooky-season/`](themes/examples/spooky-season/): one face with chimes,
+one frame and one background.
+
+## Checking a pack yourself
+
+```sh
+node themes.js path/to/pack-folder     # or a .zip
+npm run check-themes -- path/to/pack-folder
+```
+
+It runs the same checks as the upload.
+
+## How it fits together
+
+| Piece | Where |
+| --- | --- |
+| Theme registry served to the pages as `/themes/registry.js` (`window.NP_THEMES`, `window.NP_SCENE_LIST`) | `server.js` (`loadPacks`, `rebuildThemes`) |
+| Built-in faces and frames | `public/themes/builtin.js` |
+| Built-in backgrounds | `public/scenes/manifest.js` |
+| Background engine (`NPScene.register`) | `public/scenes/engine.js` |
+| Clock face engine (`NPFace.register`) and drawing kit | `public/faces/engine.js` |
+| Album art frame engine (`NPFrame.register`) | `public/frames/engine.js` |
+| Chime music (voices, `Seq`, `NPChimes.kit`) | `public/scenes/chimes.js` |
+| Pack reader and checker (zip, rules, CLI) | `themes.js` |
+| Installed packs | `DATA_DIR/themes/<pack>/`, on/off state in `DATA_DIR/themes/state.json` |
+| Settings > Themes (upload, on/off, remove, copy the prompt) | `public/config.html` (`#themesSec`) |
+
+- Each pack item is saved as `<pack>/<item>` (e.g. `spooky-season/pumpkin`). In CSS classes the `/` becomes `--`
+  (`html.face-spooky-season--pumpkin`, `html.af-spooky-season--web`).
+- A pack's files are served from `/themes/packs/<pack>/<file>.js` only while the pack is installed, passed its checks
+  and is switched on. A switched-off pack still counts as a valid id on the server, so a profile's pick comes back when
+  it is switched on again; displays show the defaults meanwhile.
+- Removing a pack resets any profile using it to the defaults (Classic face, Clean frame, Blurred Album background).
+- Uploading a pack with the same id replaces it (an update).
+
+## The rules
+
+The checker (a text check: a guard rail, not a sandbox; only the admin can install packs) rejects a pack that:
+
+- has anything but `theme.json`, `.js` files, README and LICENSE; goes over 40 files, 30 items, 200 KB a file or 1 MB in
+  all; or has an item whose file does not register its exact `<pack>/<item>` id;
+- reaches the network (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, outside URLs, CSS
+  `@import`), imports code, adds `<script>`/`<iframe>`/`<object>`/`<embed>`, runs strings as code (`eval`,
+  `Function`, string timers), touches storage or cookies, opens windows, changes the location, uses `postMessage` or
+  service workers, or changes the theme registry;
+- is not valid JavaScript.
+
+House rules for everyone, built-in themes included:
+
+- Only original work or public domain. Never bundle copyrighted characters, art, fonts or melodies.
+- Music is synthesised from note lists in the shared voices (no sound files).
+- CSS is scoped to the theme's own class (`html.face-…`, `html.np-std.af-…`) and invented ids and classes are prefixed.
+- Light on the CPU, with less drawing in Lite mode: displays include a Raspberry Pi 3.
+
+## Adding a built-in theme
+
+- Background: one line in `public/scenes/manifest.js` plus `public/scenes/<id>.js` (restart the server).
+- Clock face: one line in `public/themes/builtin.js` (`kind: 'face'`, `src`, `chimes: true`) plus
+  `public/faces/<id>.js` calling `NPFace.register`.
+- Album art frame: one line in `public/themes/builtin.js` (`kind: 'frame'`) plus `public/frames/<id>.js` calling
+  `NPFrame.register`.
+
+Built-in files are not run through the pack checker, but follow the same contracts and house rules.

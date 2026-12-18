@@ -173,6 +173,7 @@
       <a class="navlink" href="#lyrics" data-page="lyrics">Lyrics</a>
       <a class="navlink" href="#spotify" data-page="spotify">Spotify</a>
       <a class="navlink" href="#gcal" data-page="gcal">Google Calendar</a>
+      <a class="navlink" href="#themes" data-page="themes">Themes</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#tools" data-page="tools">Tools</a>
     </div>
@@ -333,6 +334,32 @@
         <a id="toolSp" target="_blank" rel="noopener">Spotify</a><span class="dim">What Spotify reports for this profile right now: playback, the current track and every device it sees</span>
       </div>
       <div class="dim" style="margin-top:12px">Build __BUILD__</div>
+    </div>
+  </section>
+
+  <section class="sec page" id="themesSec" data-page="themes">
+    <h2>Themes</h2>
+    <div class="card">
+      <div class="muted">Theme packs add backgrounds, clock faces and album art frames made by other people. Each one shows up in the
+        matching dropdown, under the pack's name. A pack is a .zip; it is checked before it installs. Only install packs from people
+        you trust: a pack's code runs on your displays.</div>
+      <div class="row" style="margin-top:12px;align-items:center;gap:10px">
+        <label class="btn primary" style="cursor:pointer;padding:9px 14px;border-radius:10px">Add a pack (.zip)<input type="file" id="thFile" accept=".zip,application/zip" style="display:none"></label>
+        <span class="dim" id="thMsg"></span>
+      </div>
+      <pre id="thErr" style="display:none;white-space:pre-wrap;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--danger);color:var(--fg);font-size:12.5px;user-select:text"></pre>
+    </div>
+    <div id="thList"></div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own</div>
+      <div class="muted">Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
+        want (for example, "a pumpkin clock face that plays a spooky tune on the hour"). It writes the files; zip the folder and add it
+        here. The prompt holds every rule a theme follows, so the pack passes the checks.</div>
+      <div class="row" style="margin-top:12px;align-items:center;gap:10px">
+        <button class="btn" type="button" id="thPrompt">Copy the AI prompt</button>
+        <a href="/themes/ai-prompt.md" target="_blank" rel="noopener" style="color:var(--accent)">Open it</a>
+        <span class="dim" id="thPromptMsg"></span>
+      </div>
     </div>
   </section>
 
@@ -1151,7 +1178,6 @@ adb install -r NowPlayingTV.apk</code></pre>
 </template>
 
 <script src="/themes/registry.js?v=__BUILD__"></script>
-<script src="/scenes/manifest.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/widgets/events-settings.js?v=__BUILD__"></script>
 <script>
@@ -1291,7 +1317,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','themes','tvapp','tools'], PROFILE_PAGES=['account','display','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3};
@@ -1341,6 +1367,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#profHead').classList.toggle('on',isProf); $('#profNote').classList.toggle('on',isProf);
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     mtopWhere(p);
+    if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
     if(scroll) window.scrollTo(0,0);
   }
   // Phone top bar: shows where you are; the Menu button slides the left nav in as a drawer.
@@ -2119,6 +2146,89 @@ adb install -r NowPlayingTV.apk</code></pre>
   var src=document.getElementById('frameurl'), dst=document.getElementById('tvFrame');
   function sync(){ dst.textContent=src.textContent||'—'; }
   sync(); new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});
+})();
+
+// Settings > Themes: installed theme packs (admin). Upload a .zip, switch packs on and off, remove them.
+(function(){
+  var list=document.getElementById('thList'), msg=document.getElementById('thMsg'), errBox=document.getElementById('thErr'), file=document.getElementById('thFile');
+  if(!list) return;
+  var KIND={background:'Background',face:'Clock face',frame:'Album art frame'};
+  function say(t){ msg.textContent=t||''; }
+  function showErrors(errs){
+    if(!errs||!errs.length){ errBox.style.display='none'; errBox.textContent=''; return; }
+    errBox.textContent='The pack was not installed. Fix these and try again (you can paste this list back to whoever made it):\n\n- '+errs.join('\n- ');
+    errBox.style.display='';
+  }
+  function post(url,body){ return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}).then(function(r){ return r.json(); }); }
+  function preview(it){
+    if(it.kind==='face') return '/?preview=chime&amview=clock&face='+encodeURIComponent(it.id);
+    if(it.kind==='frame') return '/?artframe='+encodeURIComponent(it.id);
+    return '/?ambg='+encodeURIComponent(it.id)+'&npbg='+encodeURIComponent(it.id);
+  }
+  function card(pk){
+    var c=document.createElement('div'); c.className='card';
+    var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
+    var t=document.createElement('div'); var nm=document.createElement('b'); nm.textContent=pk.name; t.appendChild(nm);
+    var by=document.createElement('div'); by.className='dim'; by.textContent=[pk.version&&('v'+pk.version),pk.author&&('by '+pk.author),pk.license].filter(Boolean).join(' \u00b7 '); t.appendChild(by);
+    top.appendChild(t);
+    var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;align-items:center';
+    if(!pk.error){
+      var tg=document.createElement('label'); tg.style.cssText='display:flex;gap:6px;align-items:center;cursor:pointer';
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!pk.enabled; tg.appendChild(cb); tg.appendChild(document.createTextNode('On'));
+      cb.addEventListener('change',function(){ say('Saving\u2026'); post('/api/themes/state',{id:pk.id,enabled:cb.checked}).then(function(r){ say(r.ok?(cb.checked?pk.name+' is on.':pk.name+' is off. Displays using it show the defaults until it is on again.'):(r.error||'Could not save.')); load(); }); });
+      acts.appendChild(tg);
+    }
+    var rm=document.createElement('button'); rm.className='btn'; rm.type='button'; rm.textContent='Remove';
+    rm.addEventListener('click',function(){
+      var q='Remove '+pk.name+'?'+(pk.usedBy&&pk.usedBy.length?'\n\nUsed by: '+pk.usedBy.join(', ')+'. Those settings go back to the defaults (Classic face, Clean frame, Blurred Album background).':'');
+      if(!confirm(q)) return; say('Removing\u2026');
+      post('/api/themes/remove',{id:pk.id}).then(function(r){ say(r.ok?pk.name+' removed.':(r.error||'Could not remove.')); load(); });
+    });
+    acts.appendChild(rm); top.appendChild(acts); c.appendChild(top);
+    if(pk.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=pk.description; c.appendChild(d); }
+    if(pk.error){ var e=document.createElement('div'); e.className='muted'; e.style.cssText='margin-top:8px;color:var(--danger)'; e.textContent='Not loaded: '+pk.error; c.appendChild(e); }
+    if(pk.items&&pk.items.length){
+      var ul=document.createElement('div'); ul.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:4px';
+      pk.items.forEach(function(it){ var r=document.createElement('div'); r.className='muted';
+        r.appendChild(document.createTextNode((KIND[it.kind]||it.kind)+': '+it.label+' '));
+        if(pk.enabled){ var a=document.createElement('a'); a.href=preview(it); a.target='_blank'; a.rel='noopener'; a.style.color='var(--accent)'; a.textContent='Preview'; r.appendChild(a); }
+        ul.appendChild(r); });
+      c.appendChild(ul);
+    }
+    if(pk.usedBy&&pk.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.marginTop='8px'; u.textContent='In use by '+pk.usedBy.join(', '); c.appendChild(u); }
+    return c;
+  }
+  function load(){
+    fetch('/api/themes',{cache:'no-store',credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(r){
+      if(!r.ok) return;
+      list.innerHTML='';
+      if(!r.canInstall){ var n=document.createElement('div'); n.className='card muted'; n.textContent='Theme packs need a data folder (DATA_DIR) on the server, like the one that keeps your settings.'; list.appendChild(n); file.disabled=true; return; }
+      if(!r.packs.length){ var e=document.createElement('div'); e.className='card muted'; e.textContent='No theme packs yet. Everything built in is always available.'; list.appendChild(e); }
+      r.packs.forEach(function(pk){ list.appendChild(card(pk)); });
+    }).catch(function(){});
+  }
+  file.addEventListener('change',function(){
+    var f=file.files&&file.files[0]; file.value=''; if(!f) return;
+    showErrors(null); say('Checking '+f.name+'\u2026');
+    fetch('/api/themes/upload',{method:'POST',headers:{'Content-Type':'application/zip'},credentials:'same-origin',body:f})
+      .then(function(r){ return r.json(); })
+      .then(function(r){
+        if(r.ok){ say(r.pack.name+' '+(r.updated?'updated':'installed')+'. Its items are in the dropdowns now (reload this page to see them there).'); load(); }
+        else { say(''); showErrors(r.errors||[r.error||'Could not install.']); }
+      }).catch(function(){ say('Upload failed. Check the connection and try again.'); });
+  });
+  // Make your own: copy the paste-in prompt (the part after the --- line) for an AI assistant.
+  var pb=document.getElementById('thPrompt'), pm=document.getElementById('thPromptMsg');
+  if(pb) pb.addEventListener('click',function(){
+    fetch('/themes/ai-prompt.md',{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+      var i=t.indexOf('\n---\n'); if(i>=0) t=t.slice(i+5).replace(/^\s+/,'');
+      function done(){ pm.textContent='Copied. Paste it into your AI assistant.'; }
+      if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t).then(done);
+      var ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){ pm.textContent='Could not copy; use Open it instead.'; } document.body.removeChild(ta);
+    }).catch(function(){ pm.textContent='Could not load the prompt.'; });
+  });
+  window.NPThemesPage={load:load};
 })();
 </script>
 </body>

@@ -1,0 +1,269 @@
+# Make a Now Playing theme pack
+
+Copy everything below the line (---) and paste it into your AI assistant, then say what you want, for example:
+"a pack called Spooky Season with a pumpkin clock face that plays a spooky tune on the hour, and a haunted night
+background".
+
+---
+
+You are helping me make a **theme pack** for Now Playing, a full-screen "now playing" music display (it runs on TVs,
+tablets and Raspberry Pi frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
+music) and **album art frames**. The owner of a Now Playing server uploads the pack as a .zip in Settings > Themes; it
+is checked against the rules below before it installs, so follow them exactly.
+
+If I have not said what I want, ask me first: the pack's name, my name (as author), and which backgrounds, faces and
+frames to make. Then write every file in full. At the end, tell me to put the files in one folder named after the pack
+id, zip that folder, and upload the zip in Settings > Themes.
+
+## 1. Pack layout
+
+A pack is a folder holding `theme.json` plus one .js file per item (optionally README.md and LICENSE). Nothing else:
+no images, fonts, sound files or sub-folders. Embed images and fonts as `data:` URIs inside the .js, or better, draw
+everything in SVG or on a canvas.
+
+`theme.json`:
+
+```json
+{
+  "id": "spooky-season",
+  "name": "Spooky Season",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "description": "One or two sentences (max 300 characters).",
+  "items": [
+    { "kind": "face", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js", "chimes": true },
+    { "kind": "frame", "id": "web", "label": "Cobweb", "file": "web.js" },
+    { "kind": "background", "id": "night", "label": "Haunted Night", "file": "night.js", "group": "Spooky Season" }
+  ]
+}
+```
+
+- `id` (pack and item): lowercase letters, digits and dashes, max 40. File names: lowercase, ending in `.js`.
+- `name`, `author`, `version`, `license`: required text, max 60 characters each. `label`: max 40. `group`
+  (optional, max 30) is the dropdown group; it defaults to the pack name.
+- `"chimes": true` on a face that has chime music.
+- At most 30 items, 40 files, 200 KB per file, 1 MB per pack.
+- Each item's full id is `<pack id>/<item id>`, e.g. `spooky-season/pumpkin`. Its file must register **exactly** that
+  id. In CSS class names the `/` is written `--`: `html.face-spooky-season--pumpkin`, `html.af-spooky-season--web`.
+
+## 2. Rules every theme follows
+
+The checker rejects a pack that breaks any of these:
+
+- No network: no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, and no URLs to other sites
+  anywhere outside comments (only `http://www.w3.org/...` SVG namespaces). No CSS `@import`.
+- One self-contained file per item: no `import`, `importScripts`, `<script>`, `<iframe>`, `<object>`, `<embed>`.
+- No `eval`, `new Function`, `Function(...)`, or `setTimeout`/`setInterval` with a string.
+- No `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `document.write`, `window.open`,
+  `postMessage`, service workers, and never change `location`.
+- Don't touch `NP_THEMES` or `NP_SCENE_LIST`.
+- The file must be valid JavaScript (plain ES5-style functions are safest; some displays are old Android TV WebViews).
+
+House rules (not machine-checked, but follow them):
+
+- **Only original work or public domain.** Never copy copyrighted characters, logos, artwork, fonts or melodies
+  (no film, TV, game or pop-song tunes). Public-domain folk tunes and carols are fine.
+- **Scope your CSS.** Every rule starts with `html.face-<pack>--<item>` (faces) or `html.np-std.af-<pack>--<item>`
+  (frames), and every id or class you invent is prefixed with something unique to your pack, so you never restyle
+  anything else. Keyframe names too.
+- **Be light.** Displays include a Raspberry Pi 3. Draw static things once (SVG), animate a few things, avoid canvas
+  `filter`/`shadowBlur` every frame, avoid creating objects every frame. In Lite mode (`K.lite` / `html.lite`) draw
+  less: fewer particles, no blur.
+- Keep text off the art: the display shows the time, date and weather itself.
+
+## 3. Backgrounds (`"kind": "background"`)
+
+Full-screen scenes behind the now-playing screen and the idle clock. Register a function that builds the scene:
+
+```js
+NPScene.register('spooky-season/night', function (VW, VH, K) {
+  // VW x VH = the screen in "units"; the short side is always 900 units, so layouts work at any size.
+  return {
+    bg: '#1d0f33',                   // optional page colour behind everything
+    defs: '<linearGradient id="ssSky">...</linearGradient>', // optional SVG <defs> content
+    svg: '<rect .../>',              // static SVG markup, painted once, behind everything (viewBox 0 0 VW VH)
+    drawBack: function (c, t, dt, E) {}, // optional canvas just above the svg (moving clouds, water)
+    over: '<path .../>',             // optional static SVG above drawBack (foreground silhouettes)
+    draw: function (c, t, dt, E) {}  // optional canvas on top of the dimming scrim (lights, stars, snow, sparks)
+  };
+});
+```
+
+- Both canvases are cleared and pre-scaled to units every frame; `t` = seconds since start, `dt` = seconds since
+  the last frame. 30 frames a second (18 in Lite); paused while hidden. In "Light performance" mode only one frame is
+  drawn, so the scene must look good still.
+- `E = { key: 'np' | 'am', d: display settings, lite, port (true = portrait), VW, VH }`.
+- `K` kit: `VW, VH, s` (pixels per unit), `port`, `lite`, `rng(seed)` (repeatable random 0-1),
+  `sprite(color, a0, mid)` (a cached soft glow image), `glow(c, x, y, r, color, alpha)` (draws a soft glow),
+  `twinkle(c, list, t)` (twinkling stars: list of `{x, y, r, c}`), `fireworks(o)` (returns `draw(c, t, dt)`;
+  `o = {area:{x,y,w,h}, y0, colors:['#rrggbb'], every:[min,max], size, lite}`; draw it with
+  `c.globalCompositeOperation = 'lighter'`).
+- The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
+- Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
+  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, port, W, H, VW, VH, s}`. Use this only
+  for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers.
+
+## 4. Clock faces (`"kind": "face"`)
+
+Analogue faces for the idle clock. The core turns the hands, runs the second hand, Lite mode, the round frosted
+backing (Clock Fill), the weather and digital time, and plays your chimes. You draw the face:
+
+```js
+NPFace.register('spooky-season/pumpkin', {
+  dial: function (K) { return '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">...</svg>'; },
+  analog: function (K) { return '...hour marks...' + K.handsSteel(); },
+  tick: function (date, K) {},   // optional, every second
+  css: '...',                    // optional, scoped rules
+  snow: { hour: 30, half: 10 },  // optional: flakes over the face during a chime (gold: true for gold sparkles)
+  chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: { gap: 1, fn: fn } }; }
+});
+```
+
+- **dial** (optional): a static layer in `#dial`, a circle (`inset: 8%`, round, frosted by default). The weather and
+  digital time sit on top of it. To draw your own full dial, clear the default look in css:
+  `html.face-<pack>--<item> #dial { inset: 2%; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }`
+- **analog**: SVG content (no `<svg>` wrapper) in a 0-100 box, centre (50, 50), 12 o'clock at the top. It must
+  contain the three hands drawn **pointing at 12**, with ids `hhour`, `hmin`, `hsec`; the core rotates them about
+  (50, 50). Give hour marks `data-h="0"` to `"11"` (0 = 12 o'clock) so chime cues can pulse them.
+- `K` kit (all in the 0-100 box): `pol(r, deg)` -> `[x, y]` on a circle (deg clockwise from 12); `f(n)` rounds to 2
+  decimals for markup; `minuteTicks(r1, r2, color, opacity, width)`; `hourBars(y, hMajor, hMinor, width, fill, edge)`
+  (12 bars with `data-h`); `handsSteel()` (complete steel hour, minute and second hands with a brass cap);
+  `secHand(color)` + `capHub()` (a second hand and cap: `secHand` opens a group that `capHub` closes, so always use
+  them as a pair, after your own hour and minute hands); `defs()` (gradients `gBrass`, `gSteel`, `gCap`, `gBall`,
+  `gBallA` are always available as `url(#gSteel)` etc.); `lite`.
+  Your own hands: `<g class="hlow"><g id="hhour" class="hand">...</g><g id="hmin" class="hand">...</g></g>` then
+  `K.secHand('#ff8264') + K.capHub()`.
+- Your own gradient or element ids must start with a prefix unique to your pack.
+- Weather and digital time: `#aweather` (`.wt` big temperature, `.wsub` details) and `#digital` (`.dtm` time,
+  `.ddt` date). Move or recolour them with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }`.
+- Animation during a chime: the element hit by a cue gets the class `evp` for one animation, so style
+  `html.face-<pack>--<item> #analog .yourmark.evp { animation: ... }`. While any chime plays the page has
+  `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter` (for whole-face motion such as a gentle sway).
+
+### Chime music (how sound works)
+
+No sound files. Every note is synthesised in the browser from a note list, in shared instrument voices, so a song is
+a few lines of code. `C` is the chime kit:
+
+- `var s = new C.Seq();` then:
+  - `s.note(t, voice, note, len, vol, cue)`: play `note` (`'C4'`, `'F#5'`, `'Bb3'`) at `t` seconds for about `len`
+    seconds at `vol` (0.1-0.3 is normal; keep it under 0.4). `cue` is optional (below).
+  - `s.hit(t, drum, vol, len)`: a drum hit.
+  - `s.shake(t, count, gap, vol)`: sleigh-bell jingles.
+  - `s.cue(t, cue)`: an animation cue with no sound.
+  - `return s.done(minSeconds)` at the end of every song.
+- Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
+  `piano`, `bass`, and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
+  `cowbell`. `C.voices` lists them all; `C.n('A4')` gives Hz.
+- `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
+  `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
+- Cues pulse the face in time with the music: `0`-`11` (the mark with that `data-h`), `'all'` (every mark), `'hour'`
+  (the current hour's mark), `'pos'` (a quarter's mark: 3 or 9), `'#yourElementId'` (any element on your face),
+  `'shake'` (a little shake of the whole face).
+- Each song function gets `info = { hour: 1-12, pos: 3 | 9 }`. Return songs for `hour`, `half` and `quarter`.
+  Lengths: hour up to about 40 seconds, half up to about 15, quarter up to about 6.
+- `strike: { gap: seconds, fn: function (s, t) { s.note(t, 'bell', 'E3', 2, 0.25, 'hour'); } }` is one stroke of
+  the hour count; when the owner turns on "Chime the Hour" the core plays it once per hour after your hour song.
+  If your hour song already counts the hour itself, return `ownCount: true` instead.
+- Only original melodies or public-domain tunes.
+
+## 5. Album art frames (`"kind": "frame"`)
+
+Decoration around the album cover on the now-playing screen (Album Cover style). Done mostly with CSS:
+
+```js
+NPFrame.register('spooky-season/web', {
+  css: 'html.np-std.af-spooky-season--web #art-wrap { padding: calc(var(--art) * 0.06); background: #141018; }\n' +
+       'html.np-std.af-spooky-season--web #artph { inset: calc(var(--art) * 0.06); }\n' +
+       'html.np-std.af-spooky-season--web #affront { display: block; inset: 0; }\n',
+  front: function (K) { return '<svg viewBox="0 0 100 100" preserveAspectRatio="none">...</svg>'; }, // optional
+  back: function (K) { return '<svg ...>...</svg>'; }                                                  // optional
+});
+```
+
+- `#art-wrap` is the square the cover sits in; `var(--art)` is its size, so size everything from it. `#art` is the
+  cover image and `#artph` its placeholder: when you add padding, give `#artph` the same inset.
+- `#affront` (over the cover) and `#afback` (under it) are your decoration layers, filled with `front`/`back`
+  markup; they are hidden until your CSS gives them `display: block`. `#afcap` holds the album title as text if you
+  want a caption (Polaroid style). `#art-wrap::before` and `::after` are free for you.
+- Lite mode: add `html.lite.np-std.af-<pack>--<item>` rules that drop blur and heavy shadows.
+- Shared colours you may use: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass),
+  `--woodH` / `--woodV` (walnut grain), `--artglow` (the cover's average colour as `r, g, b`, e.g.
+  `rgba(var(--artglow), 0.5)`).
+- `K = { id, lite, rng(seed) }`.
+
+## 6. A complete example
+
+`spooky-season/night.js`:
+
+```js
+// Haunted Night: a purple sky, a moon and twinkling stars.
+NPScene.register('spooky-season/night', function (VW, VH, K) {
+  var R = K.rng(9), stars = [];
+  for (var i = 0; i < (K.lite ? 40 : 80); i++) stars.push({ x: R() * VW, y: R() * VH * 0.6, r: 1 + R() * 2, c: '#fff6d8' });
+  return {
+    svg: '<rect width="' + VW + '" height="' + VH + '" fill="#1d0f33"/><circle cx="' + (VW * 0.8) + '" cy="160" r="70" fill="#f6efd0"/>',
+    draw: function (c, t) { c.globalCompositeOperation = 'lighter'; K.twinkle(c, stars, t); c.globalCompositeOperation = 'source-over'; }
+  };
+});
+```
+
+`spooky-season/pumpkin.js`:
+
+```js
+NPFace.register('spooky-season/pumpkin', {
+  dial: function (K) {
+    return '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">' +
+      '<circle cx="50" cy="50" r="47" fill="#e8731c" stroke="#9c4710" stroke-width="1.2"/>' +
+      '<path d="M33 80 Q50 91 67 80 Q50 86 33 80Z" fill="#2a1200"/></svg>';
+  },
+  analog: function (K) {
+    var s = K.minuteTicks(42, 45, '#2a1200', 0.8, 0.4);
+    for (var i = 0; i < 12; i++) {
+      var p = K.pol(40, i * 30);
+      s += '<circle class="ssdot" data-h="' + i + '" cx="' + K.f(p[0]) + '" cy="' + K.f(p[1]) + '" r="2.4" fill="#2a1200"/>';
+    }
+    return s + K.handsSteel();
+  },
+  css: 'html.face-spooky-season--pumpkin #dial { inset: 2%; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }\n' +
+       'html.face-spooky-season--pumpkin #analog .ssdot { transform-box: fill-box; transform-origin: 50% 50%; }\n' +
+       'html.face-spooky-season--pumpkin #analog .ssdot.evp { animation: ssglow 1s ease-out 1; }\n' +
+       '@keyframes ssglow { 0% { fill: #2a1200; transform: scale(1); } 25% { fill: #ffd24a; transform: scale(1.5); } 100% { fill: #2a1200; transform: scale(1); } }\n' +
+       'html.face-spooky-season--pumpkin #aweather, html.face-spooky-season--pumpkin #digital { color: #2a1200; text-shadow: none; }\n',
+  snow: { hour: 30, half: 10 },
+  chimes: function (C) {
+    return {
+      hour: function () {
+        var s = new C.Seq();
+        ['E4', 'G4', 'Bb4', 'D5', 'Db5', 'Bb4', 'G4', 'E4'].forEach(function (nt, i) { s.note(i * 0.35, 'vib', nt, 1.6, 0.2, (i * 3) % 12); });
+        s.note(3, 'tower', 'E3', 3, 0.25, 'all');
+        return s.done();
+      },
+      half: function () { var s = new C.Seq(); s.note(0, 'vib', 'D5', 1.6, 0.2, 'all'); s.note(0.4, 'vib', 'Bb4', 2, 0.2, 'all'); return s.done(); },
+      quarter: function () { var s = new C.Seq(); s.note(0, 'glock', 'A5', 1.2, 0.15, 'pos'); return s.done(); },
+      strike: { gap: 1.1, fn: function (s, t) { s.note(t, 'bell', 'E3', 2, 0.25, 'hour'); } }
+    };
+  }
+});
+```
+
+`spooky-season/web.js`:
+
+```js
+NPFrame.register('spooky-season/web', {
+  css: 'html.np-std.af-spooky-season--web #art-wrap { padding: calc(var(--art) * 0.06); background: #141018; border-radius: 1vmin; }\n' +
+       'html.np-std.af-spooky-season--web #artph { inset: calc(var(--art) * 0.06); }\n' +
+       'html.np-std.af-spooky-season--web #affront { display: block; inset: 0; }\n',
+  front: function () {
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0 L30 0 M0 0 L0 30 M0 0 L22 22 M0 12 Q8 8 12 0 M0 22 Q16 16 22 0" stroke="#ddd" stroke-width="0.5" fill="none"/></svg>';
+  }
+});
+```
+
+## 7. Before you hand me the files
+
+Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
+every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
+original or public domain; Lite mode draws less. If I can run Node, tell me I can check the folder with
+`node themes.js <folder>` from the Now Playing source code before uploading.
