@@ -494,13 +494,16 @@
     font-family: 'NP Hand', 'Segoe Print', 'Comic Sans MS', cursive; font-weight: 400; color: #1f1a17; text-shadow: none; }
   html.face-funnies #aweather .wt, html.face-pond #aweather .wt, html.face-panels #aweather .wt { font-weight: 400; }
   html.face-funnies.face-analog #digital { top: 35.5%; font-size: 2.3vmin; }
-  html.face-funnies.face-analog #aweather { top: 61%; max-width: 30%; font-size: 1.75vmin; line-height: 1.15; padding: 0.5vmin 1.4vmin; background: #fffaf0; border: 0.22vmin solid #1f1a17; border-radius: 50%/45%; }
-  html.face-funnies.face-analog #aweather::after { content: ''; position: absolute; left: 44%; bottom: -1.1vmin; width: 1.2vmin; height: 1.2vmin; background: #fffaf0; border-right: 0.22vmin solid #1f1a17; border-bottom: 0.22vmin solid #1f1a17; transform: skewX(-25deg) rotate(45deg); }
+  html.face-funnies.face-analog #aweather { top: 61%; max-width: 30%; font-size: 1.75vmin; line-height: 1.15; padding: 0.5vmin 1.4vmin; background: #fffaf0; border: 0.22vmin solid #1f1a17; border-radius: 2.2vmin; }
+  /* Speech-bubble tail: an ink triangle with a paper triangle inside it, joined to the bubble's edge. */
+  html.face-funnies.face-analog #aweather::before, html.face-funnies.face-analog #aweather::after { content: ''; position: absolute; left: 38%; width: 0; height: 0; border-style: solid; }
+  html.face-funnies.face-analog #aweather::before { bottom: -1.5vmin; border-width: 1.5vmin 0 0 1.5vmin; border-color: #1f1a17 transparent transparent transparent; }
+  html.face-funnies.face-analog #aweather::after { bottom: -1.05vmin; margin-left: 0.22vmin; border-width: 1.1vmin 0 0 1.1vmin; border-color: #fffaf0 transparent transparent transparent; }
   html.face-funnies #aweather.evp { animation: fnpop 0.7s cubic-bezier(.3,1.6,.5,1) 1; }
   @keyframes fnpop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.22) rotate(-3deg); } 100% { transform: translateX(-50%) scale(1); } }
   html.face-pond.face-analog #aweather { top: 15.5%; max-width: 46%; font-size: 1.7vmin; color: #26384a; }
   html.face-pond.face-analog #digital { top: 28.5%; font-size: 2.3vmin; color: #26384a; }
-  html.face-panels.face-analog #aweather { top: 23.5%; max-width: 25%; font-size: 1.3vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; padding: 0.35vmin 0.8vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
+  html.face-panels.face-analog #aweather { top: 18.5%; max-width: none; font-size: 1.1vmin; white-space: nowrap; line-height: 1.1; padding: 0.35vmin 0.8vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
   html.face-panels.face-analog #digital { top: 68%; font-size: 1.9vmin; padding: 0.2vmin 0.9vmin; background: #fffaf0; border: 0.2vmin solid #1f1a17; }
   /* Chime cues: lettering hops, dots swell, the skaters glide round the pond, the panels flash in turn. */
   #analog .fnn, #analog .fnd { transform-box: fill-box; transform-origin: 50% 50%; }

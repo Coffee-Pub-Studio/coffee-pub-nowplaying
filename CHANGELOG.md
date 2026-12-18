@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sunday Funnies faces: the Sunday Strip speech bubble is a rounded box with a proper inked tail; Skating Pond and Four Panels letter their hours in a clean band inside the outer ring (no paper discs or number cards over the rings, panel gutters stop at the panels); Four Panels' weather tag fits on one line without cutting off.
+
 ### Changed
 
 - Digital time on the round clock faces: bigger time with a small AM/PM, and the date on a small line under it (Sunday Strip already shows the date on its dial, Panels keeps its small time box).
