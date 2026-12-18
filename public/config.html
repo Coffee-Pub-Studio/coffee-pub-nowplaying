@@ -1504,8 +1504,12 @@ adb install -r NowPlayingTV.apk</code></pre>
         function mv(d){ var j=i+d; if(j<0||j>=u.players.length) return; var t=u.players[i]; u.players[i]=u.players[j]; u.players[j]=t; renderPlayers(); }
         var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Higher priority'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
         var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Lower priority'; dn.disabled=i===u.players.length-1; dn.onclick=function(){ mv(1); };
-        [up,dn].forEach(function(b){ b.style.cssText='flex:0 0 auto;padding:6px 12px'; });
-        row.appendChild(lb); row.appendChild(up); row.appendChild(dn); box.appendChild(row);
+        var rm=document.createElement('button'); rm.type='button'; rm.className='btn'; rm.textContent='\u2715'; rm.title='Remove this player (it comes back if this profile plays on it again)';
+        rm.onclick=function(){ if(!u.id) return; if(!confirm('Remove '+p.name+' from this profile?\n\nIt comes back on its own if this profile plays on it again.')) return;
+          postJson('/api/players/remove',{user:u.id,id:p.id}).then(function(res){ if(res&&res.ok){ u.players=u.players.filter(function(q){ return q.id!==p.id; }); renderPlayers(); setStatus('Player removed','ok'); } else setStatus((res&&res.error)||'Could not remove that player','err'); }); };
+        if(p.id==='*') rm.style.visibility='hidden';
+        [up,dn,rm].forEach(function(b){ b.style.cssText+=';flex:0 0 auto;padding:6px 12px'; });
+        row.appendChild(lb); row.appendChild(up); row.appendChild(dn); row.appendChild(rm); box.appendChild(row);
       });
       showLegacy();
     }

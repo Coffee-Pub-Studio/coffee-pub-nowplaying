@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A profile with no Plex username no longer picks up everyone's Plex playback (and players) when there is more than one profile. It follows only its own account id if one is set by hand; a server with just one profile still follows every Plex session.
+- Settings > Players: each player has a remove (✕) button. A removed player comes back on its own if that profile plays on it again.
+
 - Profiles are now private from each other. A display shows a profile only if the admin is signed in on it (sees every profile), that profile is signed in on it (sees only itself), Settings > Displays gave it that profile, or it is paired with that profile for remote control. Anyone else opening the link gets a "This screen isn't set up yet" page with a Sign in button, and Now Playing, stats, weather, lyrics and the profile list (remote overlay) are refused. The remote's profile picker lists only the profiles the screen may show. On first start, every display already in Settings > Displays with no profile set is given the profile it was showing, so screens in use keep working.
 
 ### Added
