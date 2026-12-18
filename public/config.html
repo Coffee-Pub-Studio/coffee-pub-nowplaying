@@ -706,6 +706,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="wood">Wooden Frame</option>
             <option value="shadow">Shadow Box</option>
             <option value="polaroid">Polaroid</option>
+            <option value="holiday">Holiday</option>
           </select>
         </div>
         <div class="f npCycleBox" style="flex:0 0 130px;display:none">
@@ -1347,7 +1348,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
     sel('.npInfoPanel',d.npInfoPanel==='glass'?'glass':'none',function(v){ d.npInfoPanel=v; });
     sel('.npLyrics',d.npLyrics==='lines'?'lines':'off',function(v){ d.npLyrics=v==='lines'?'lines':'off'; });
-    sel('.npArtFrame',(['glass','wood','shadow','polaroid'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
+    sel('.npArtFrame',(['glass','wood','shadow','polaroid','holiday'].indexOf(d.npArtFrame)>=0)?d.npArtFrame:'clean',function(v){ d.npArtFrame=v; });
     sel('.npLpBase',(['glass','bronze','wood'].indexOf(d.npLpBase)>=0)?d.npLpBase:'classic',function(v){ d.npLpBase=v; });
     sel('.npStyle',(NP_STYLE_OK.indexOf(d.npStyle)>=0)?d.npStyle:'standard',function(v){ d.npStyle=(NP_STYLE_OK.indexOf(v)>=0)?v:'standard'; showCycle(); });
     num('.npCycle',(d.npCycleSecs!=null?d.npCycleSecs:60),function(v){ var n=parseInt(v,10); d.npCycleSecs=isFinite(n)?Math.max(10,Math.min(3600,n)):60; });

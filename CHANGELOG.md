@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a bow), Next Fact Every, and which kinds of facts to show. The server now
   counts plays by week, month and year in the profile's time zone.
 - Weather can sit in a slot of its own as a big icon and temperature.
+- Holiday album art frame: the cover set in an evergreen garland with red
+  berries, gold baubles, twinkling warm lights and a red bow on top.
 
 ### Fixed
 - Spotify playback that `/me/player` leaves empty (Alexa / Echo playing by

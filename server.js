@@ -136,7 +136,7 @@ function normalizeDisplay(d) {
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
     out.npInfoPanel = ['none', 'glass'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
-    out.npArtFrame = ['clean', 'glass', 'wood', 'shadow', 'polaroid'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
+    out.npArtFrame = ['clean', 'glass', 'wood', 'shadow', 'polaroid', 'holiday'].includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
