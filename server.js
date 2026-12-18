@@ -29,6 +29,7 @@
  *   GET /api/spotify/debug?user= what Spotify reports for a profile right now (admin; for devices that don't show up)
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
+ *   GET /api/calendar?user=, /api/calendar/settings, /calendar/connect ...   Events widget: Google Calendar / iCal (see calendar.js)
  *   GET /healthz              "ok"
  */
 
@@ -37,6 +38,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+const { createCalendar } = require('./calendar');
 
 // ---- Environment (connection + seed values) --------------------------------
 const PORT = parseInt(process.env.PORT || '8097', 10);
@@ -113,7 +115,7 @@ function normPerf(v, legacyLite) {
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
 const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero'];
-const AM_WIDGETS = ['clock', 'facts', 'stats', 'weather', 'none'];
+const AM_WIDGETS = ['clock', 'facts', 'stats', 'weather', 'events', 'none'];
 const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 function defaultDisplay() {
@@ -1715,6 +1717,18 @@ function applyConfigEdit(sess, incoming) {
   return normalizeConfig(next);
 }
 
+// ---- Calendar (Idle Mode Events widget): Google Calendar / iCal, see calendar.js ----
+function profileTz(id) {
+  const cu = cfgUser(id); if (cu && cu.tz) return cu.tz;
+  const r = runtime.get(id); const w = r && r.weather && r.weather.tz;
+  return w || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}
+const calendar = createCalendar({
+  DATA_DIR, cfgUser, users: () => config.users, defaultUserId: () => config.defaultUserId, getSession, pairedDevice, deviceToken, sha256, displays,
+  json, readJson, redirect, isHttps, audit, clientIp, profileTz,
+});
+setInterval(calendar.tick, 30000).unref();
+
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end('bad request'); }
@@ -1722,6 +1736,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
+  if ((p.startsWith('/api/calendar') || p.startsWith('/calendar/')) && await calendar.handle(req, res, u, p)) return;
 
   // ---- sign-in endpoints
   if (p === '/login') {
@@ -2104,6 +2119,19 @@ const server = http.createServer(async (req, res) => {
       try {
         const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'brand', name));
         res.writeHead(200, { 'Content-Type': BRAND[name], 'Cache-Control': 'public, max-age=86400' });
+        return res.end(buf);
+      } catch (e) { /* fall through to 404 */ }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
+  }
+  // Idle Mode widgets and their settings scripts (public/widgets/*.js), versioned like the scenes.
+  if (p.startsWith('/widgets/')) {
+    const name = p.slice(9);
+    if (/^[a-z0-9-]+\.js$/.test(name)) {
+      try {
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'widgets', name));
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
         return res.end(buf);
       } catch (e) { /* fall through to 404 */ }
     }
