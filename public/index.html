@@ -174,8 +174,11 @@
   }
   /* Holiday: the cover set in an evergreen garland with berries, gold baubles, warm lights and a red bow on top.
      The garland is one SVG (holidayFrame()) in #affront, drawn a little past the edges so it looks full. */
+  /* The plate behind the garland is the shared frosted glass, so the background shows through. */
   html.np-std.af-holiday #art-wrap { padding: calc(var(--art) * 0.1); overflow: visible; border-radius: 2vmin;
-    background: radial-gradient(circle at 50% 40%, #1d4a31, #0f2b1c); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), 0 0 12vmin rgba(255,190,110,0.14); }
+    background-color: var(--glass-bg); background-image: var(--glass-sheen); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow), 0 0 12vmin rgba(255,190,110,0.14); }
+  .lite.np-std.af-holiday #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
   html.np-std.af-holiday #art, html.np-std.af-holiday #artph { border-radius: 0.5vmin; box-shadow: 0 0 0 0.35vmin #c9a24a, 0 0.8vmin 2vmin rgba(0,0,0,0.55); }
   html.np-std.af-holiday #artph { inset: calc(var(--art) * 0.1); overflow: hidden; }
   html.np-std.af-holiday #art-wrap::after { display: none; }
