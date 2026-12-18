@@ -518,7 +518,7 @@ function createCalendar(h) {
   function tick() {
     const now = Date.now();
     for (const cu of h.users()) {
-      const r = store.users[cu.id]; if (!r || !normSettings(r.settings).enabled || !hasSource(cu.id)) continue;
+      if (!hasSource(cu.id)) continue; // a connected calendar is kept fresh; the display only asks while a slot shows Events
       const l = lv(cu.id); if (!l.busy && now >= l.nextAt) refresh(cu.id).catch(() => {});
     }
     for (const id of Object.keys(store.users)) if (!h.cfgUser(id)) { delete store.users[id]; live.delete(id); save(); }
@@ -560,7 +560,6 @@ function createCalendar(h) {
     const r = rec(cu.id), l = lv(cu.id), s = r.settings, now = Date.now();
     const tz = h.profileTz(cu.id);
     const base = { tz, now, settings: { style: s.style, range: s.range, max: s.max, bg: s.bg, dots: s.dots, clock24: s.clock24, showAllDay: s.showAllDay } };
-    if (!s.enabled) return Object.assign(base, { status: 'off', events: [] });
     if (!hasSource(cu.id)) return Object.assign(base, { status: 'setup', events: [] });
     const privacy = privacyFor(req, cu);
     if (privacy === 'off') return Object.assign(base, { status: 'hidden', events: [] });
@@ -621,7 +620,7 @@ function createCalendar(h) {
       }
       save(); h.audit(`calendar settings saved for ${cu.id} by ${s.user} ip=${h.clientIp(req)}`);
       lv(cu.id).nextAt = 0;
-      if (r.settings.enabled && hasSource(cu.id)) await Promise.race([refresh(cu.id).catch(() => {}), new Promise((ok) => setTimeout(ok, 8000))]);
+      if (hasSource(cu.id)) await Promise.race([refresh(cu.id).catch(() => {}), new Promise((ok) => setTimeout(ok, 8000))]);
       return h.json(res, settingsView(cu)), true;
     }
     if (p === '/api/calendar/refresh' && req.method === 'POST') {
@@ -658,7 +657,7 @@ function createCalendar(h) {
       const s = h.getSession(req); if (!s) return h.redirect(res, '/login?next=/config'), true;
       const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
       if (!canEdit(s, cu)) { res.writeHead(403); res.end('not allowed'); return true; }
-      if (!ready()) return h.redirect(res, '/config?gcal=nokeys#idle-events'), true;
+      if (!ready()) return h.redirect(res, '/config?gcal=nokeys#calendar'), true;
       const state = crypto.randomBytes(18).toString('base64url'), redir = redirectUri(req);
       for (const [k, v] of authReqs) if (Date.now() - v.at > 600000) authReqs.delete(k);
       authReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir });
@@ -668,9 +667,9 @@ function createCalendar(h) {
     if (p === '/calendar/callback') {
       const s = h.getSession(req), st = String(u.searchParams.get('state') || ''), ar = authReqs.get(st);
       authReqs.delete(st);
-      if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return h.redirect(res, '/config?gcal=expired#idle-events'), true;
-      if (u.searchParams.get('error') || !u.searchParams.get('code')) return h.redirect(res, '/config?gcal=denied#idle-events'), true;
-      if (!String(u.searchParams.get('scope') || GCAL_SCOPE).split(' ').includes(GCAL_SCOPE)) return h.redirect(res, '/config?gcal=noscope#idle-events'), true;
+      if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return h.redirect(res, '/config?gcal=expired#calendar'), true;
+      if (u.searchParams.get('error') || !u.searchParams.get('code')) return h.redirect(res, '/config?gcal=denied#calendar'), true;
+      if (!String(u.searchParams.get('scope') || GCAL_SCOPE).split(' ').includes(GCAL_SCOPE)) return h.redirect(res, '/config?gcal=noscope#calendar'), true;
       try {
         const d = await tokenCall({ grant_type: 'authorization_code', code: String(u.searchParams.get('code')), redirect_uri: ar.redirect });
         if (!d.refresh_token) throw new Error('Google sent no refresh token');
@@ -678,13 +677,12 @@ function createCalendar(h) {
         r.google = { refreshToken: d.refresh_token, email: '', connectedAt: Date.now(), error: '' };
         l.token = d.access_token; l.tokenExp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
         try { const cals = await googleCalendars(ar.user); l.cals = cals; const pr = cals.find((c) => c.primary); if (pr) r.google.email = pr.id; } catch (e) { /* listed on next refresh */ }
-        r.settings.enabled = true;
         save(); h.audit(`google calendar connected for ${ar.user} by ${s.user} ip=${h.clientIp(req)}`);
         l.nextAt = 0; refresh(ar.user).catch(() => {});
-        return h.redirect(res, '/config?gcal=ok#idle-events'), true;
+        return h.redirect(res, '/config?gcal=ok#calendar'), true;
       } catch (e) {
         console.warn('[nowplaying] google calendar connect failed:', e.message || e);
-        return h.redirect(res, '/config?gcal=failed#idle-events'), true;
+        return h.redirect(res, '/config?gcal=failed#calendar'), true;
       }
     }
     if (p === '/api/calendar/disconnect' && req.method === 'POST') {

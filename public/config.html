@@ -173,6 +173,7 @@
       <a class="navlink" href="#display" data-page="display">Display</a>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
+      <a class="navlink" href="#calendar" data-page="calendar">Calendar</a>
       <div class="navsub">Now Playing</div>
       <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
       <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
@@ -202,6 +203,7 @@
   </div>
 
   <div id="sections"></div>
+  <section class="sec page" id="calSec" data-page="calendar"></section><!-- filled by widgets/events-settings.js -->
   <section class="sec page" id="eventsSec" data-page="idle-events"></section><!-- filled by widgets/events-settings.js -->
   <div class="dim profnote" id="profNote" style="margin-top:6px">Every setting on this page belongs to the profile picked in the menu. Each display uses its own profile's settings.</div>
 
@@ -1153,7 +1155,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats','idle-facts','idle-events'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','tvapp','tools'], PROFILE_PAGES=['account','players','remote','display','timezone','weather','calendar','np-bg','np-layout','np-style','idle-bg','idle-layout','idle-clock','idle-stats','idle-facts','idle-events'];
   var OLD_PAGES={person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3};

@@ -127,7 +127,7 @@
     if (!d || d.status === 'off' || d.status === 'hidden' || d.status === 'unknown') { root.style.display = 'none'; return; }
     root.style.display = '';
     if (d.status === 'locked') { inner.appendChild(el('div', 'npev-note', 'Calendar: give this display its profile in Settings \u203a Displays')); return; }
-    if (d.status === 'setup') { inner.appendChild(el('div', 'npev-note', 'Calendar: connect one in Settings \u203a Idle Mode \u203a Events')); return; }
+    if (d.status === 'setup') { inner.appendChild(el('div', 'npev-note', 'Calendar: connect one in Settings \u203a General \u203a Calendar')); return; }
     var now = Date.now(), st = s.style || 'both';
     if (st === 'ticker') { inner.appendChild(tickerCard(d, now)); return; }
     var nx = nextEvent(d, now);
