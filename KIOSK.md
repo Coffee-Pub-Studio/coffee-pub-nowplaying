@@ -45,7 +45,7 @@ Replace the whole file with one line:
 https://nowplaying.coffeepub.live/?user=<id>&perf=light
 ```
 
-- `<id>` = the profile id for this frame (Settings → Person & Plex → Account). Leave `?user=`
+- `<id>` = the profile id for this frame (Settings → Admin → Profiles & links). Leave `?user=`
   out to show the default profile.
 - `perf=light` = Light performance mode: animated backgrounds hold a still frame. The Pi 3
   is the weakest display in the house, so start here. Settings > Displays can change the
@@ -154,7 +154,7 @@ sudo reboot
 ```
 
 VNC (port 5900) lets you see and click the Pi's screen from your PC with any VNC viewer,
-which is handy for the remote-control pairing code (Settings → Person & Plex → Remote Control).
+which is handy for the remote-control pairing code (Settings → Sources → Remote Control).
 
 ---
 

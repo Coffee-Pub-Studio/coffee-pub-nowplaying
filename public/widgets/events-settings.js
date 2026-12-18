@@ -1,4 +1,4 @@
-/* public/widgets/events-settings.js: General > Calendar (connection, calendars, privacy), Idle Mode > Events (the widget's
+/* public/widgets/events-settings.js: Connections > Calendar (connection, calendars, privacy), Idle Mode > Events (the widget's
  * look) and the admin's Google Calendar page.
  * Kept out of config.html's main script: config.html only adds the two pages' empty sections, their nav links and one
  * call, NPCalSettings.show(profile, me, setStatus), whenever the picked profile changes.
@@ -17,8 +17,8 @@
   function opt(v, label, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   function ago(ms) { if (!ms) return 'never'; var m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; }
 
-  // ---------------- General > Calendar (connection, calendars, privacy) and Idle Mode > Events (the widget's look) ----
-  var HEAD_CAL = '<h2><span class="grp">General</span>Calendar</h2>', HEAD_EV = '<h2><span class="grp">Idle Mode</span>Events</h2>';
+  // ---------------- Connections > Calendar (connection, calendars, privacy) and Idle Mode > Events (the widget's look) ----
+  var HEAD_CAL = '<h2><span class="grp">Connections</span>Calendar</h2>', HEAD_EV = '<h2><span class="grp">Idle Mode</span>Events</h2>';
   function profilePages() {
     var cs = $('#calSec'), es = $('#eventsSec'); if (!cs || !es) return;
     if (!PROF || !PROF.id) { cs.innerHTML = HEAD_CAL + '<div class="card dim">Save this profile first.</div>'; es.innerHTML = HEAD_EV + '<div class="card dim">Save this profile first.</div>'; return; }
@@ -71,7 +71,7 @@
   }
   function drawEvents() {
     var sec = $('#eventsSec'), s = V.settings, h = HEAD_EV;
-    h += '<div class="card"><div class="dim">How the Events widget looks. The slot under Idle Mode &gt; Layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">General &gt; Calendar</a>.</div>' +
+    h += '<div class="card"><div class="dim">How the Events widget looks. The slot under Idle Mode &gt; Layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
       '<div class="row" style="margin-top:14px">' +
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
@@ -139,7 +139,7 @@
     var httpBad = !a.redirectUri && location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     sec.innerHTML = '<h2>Google Calendar</h2><div class="card">' +
       '<div class="muted">Lets each profile connect its Google Calendar for the Idle Mode Events widget. This server uses its own free Google Cloud project, set up once, about 10 minutes. You don\'t need Google\'s app review for a household: people just see a “Google hasn\'t verified this app” screen once when they connect. No Google project? Each profile can paste a private iCal address on its Events page instead.</div>' +
-      '<div class="dim" style="margin-top:8px">' + (a.ready ? 'Ready. ' + ((a.connected || []).length ? (a.connected || []).length + ' profile(s) connected: ' + (a.connected || []).map(function (c) { return esc(c.label) + (c.email ? ' (' + esc(c.email) + ')' : ''); }).join(', ') + '.' : 'No profile connected yet: each person connects on their General › Calendar page.') : 'Not set up yet.') + '</div>' +
+      '<div class="dim" style="margin-top:8px">' + (a.ready ? 'Ready. ' + ((a.connected || []).length ? (a.connected || []).length + ' profile(s) connected: ' + (a.connected || []).map(function (c) { return esc(c.label) + (c.email ? ' (' + esc(c.email) + ')' : ''); }).join(', ') + '.' : 'No profile connected yet: each person connects on their Connections › Calendar page.') : 'Not set up yet.') + '</div>' +
       '<div class="sh">1. The address Google sends people back to</div><div class="urlbar"><code id="gcRedir">' + esc(redir) + '</code><button class="btn ghost" type="button" id="gcCopy">Copy</button></div>' +
       (httpBad ? '<div class="dim" style="color:#e5a54b;margin-top:8px">You opened Settings over plain http. Google only accepts https addresses (or localhost), so open Settings from your https address, or set GOOGLE_REDIRECT_URI on the server.</div>' : '') +
       '<div class="sh">2. Make the Google Cloud project</div><ol class="gsteps dim">' +
@@ -154,7 +154,7 @@
       '<div class="f"><label class="lbl">Client secret</label><input type="password" id="gcSecret" autocomplete="new-password" spellcheck="false" placeholder="' + (a.hasSecret ? 'Saved (paste a new one to replace it)' : '') + '"' + (a.fromEnv ? ' disabled' : '') + '></div>' +
       '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="gcSave"' + (a.fromEnv ? ' disabled' : '') + '>Save</button></div></div>' +
       '<div class="dim" id="gcMsg" style="margin-top:8px">' + (a.fromEnv ? 'Set on the server with GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.' : '') + '</div>' +
-      '<div class="sh">4. Connect each person</div><div class="dim">Each person opens their profile\'s <b>General › Calendar</b> page and presses <b>Connect Google Calendar</b>. On “Google hasn\'t verified this app”, press <b>Advanced</b> › <b>Go to Now Playing</b>, then allow it to see calendars. It only gets read access, and the displays never sign in.</div>' +
+      '<div class="sh">4. Connect each person</div><div class="dim">Each person opens their profile\'s <b>Connections › Calendar</b> page and presses <b>Connect Google Calendar</b>. On “Google hasn\'t verified this app”, press <b>Advanced</b> › <b>Go to Now Playing</b>, then allow it to see calendars. It only gets read access, and the displays never sign in.</div>' +
       '</div>';
     $('#gcCopy').onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(redir); ST('Redirect URI copied', 'ok'); };
     var sv = $('#gcSave'); if (sv) sv.onclick = function () {

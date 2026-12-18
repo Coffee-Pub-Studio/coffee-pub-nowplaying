@@ -17,6 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Weather widget.
 
 ### Changed
+- Settings regrouped. Profile: Account and Display. Sources: Players, Plex,
+  Spotify, ListenBrainz and Remote Control, each source on its own page.
+  Connections (was General): Time Zone, Weather and Calendar. "Now Playing"
+  is now "Now Playing Mode" to match Idle Mode. "Person & Plex" is gone.
+- The sign-in account is no longer tied to a Plex username. Each profile has
+  its own sign-in name (Profile > Account), which starts as the old one (the
+  profile id), so nobody's sign-in changes. Renaming it doesn't change the
+  profile id, so ?user= links, paired displays and Spotify keep working. New
+  profiles get their id from the sign-in name or label, never from Plex.
+
+### Changed
 - Stats is gone from Idle Mode. Its pages are now Fact Cards: the #1 artist,
   song and album (single winners), the play totals, last 30 days, and a small
   "When you listen" heat map. A slot that showed Stats now shows Fact Cards,
