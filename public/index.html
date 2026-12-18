@@ -2822,8 +2822,23 @@
   function lyrShowing(){ return LYR.want&&LYR.lines.length>0&&!!current&&LYR.key===lyrKey(current); }
   // Lyrics on their way for this track (keep the Lyrics slot rather than flash its failover).
   function lyrWaiting(){ if(!LYR.want||!current||!current.title) return false; var k=lyrKey(current); return current.lyrics==='pending'||LYR.loading===k||(current.lyrics==='synced'&&LYR.key!==k); }
+  // Song Info that switches to lyrics can take turns with them (display.npInfoLyrCycle seconds; 0 = lyrics all song).
+  var LYC={sec:0,show:true,timer:0};
+  function lycOn(){ return LYC.sec>0&&!!(NP&&NP.on&&NP.infoLyr); }
+  function lycArm(){
+    clearInterval(LYC.timer); LYC.timer=0; LYC.show=true;
+    if(LYC.sec>0) LYC.timer=setInterval(function(){
+      if(!lycOn()||!lyrShowing()){ if(!LYC.show){ LYC.show=true; lyrApply(); } return; }
+      var info=$('info'); info.style.transition='opacity .45s'; info.style.opacity='0';
+      setTimeout(function(){ LYC.show=!LYC.show; lyrApply(); info.style.opacity=''; setTimeout(function(){ info.style.transition=''; },500); },460);
+    },LYC.sec*1000);
+  }
+  function lycSet(sec){ sec=[15,30,60,120].indexOf(+sec)>=0?+sec:0; if(sec!==LYC.sec){ LYC.sec=sec; lycArm(); } }
   function lyrApply(){
-    var on=lyrShowing(), sp=!!(NP&&NP.on&&NP.split), h=document.documentElement.classList; h.toggle('np-lyr',on&&!sp); h.toggle('np-lyrs',on&&sp);
+    var on=lyrShowing(), sp=!!(NP&&NP.on&&NP.split), h=document.documentElement.classList;
+    if(on&&!sp&&lycOn()&&!LYC.show) on=false;
+    var was=h.contains('np-lyr'); h.toggle('np-lyr',on&&!sp); h.toggle('np-lyrs',on&&sp);
+    if(was!==(on&&!sp)&&NP&&NP.on) requestAnimationFrame(npSize);
     // A Lyrics slot with a failover (display.npLyrFail): the failover widget takes the slot while there are no lyrics.
     if(sp&&NP.fail!=='none'){ var lw=$('lyrw'), fe=$(NP_WIDGET[NP.fail]), s=lw.parentNode;
       if(s&&s.classList&&s.classList.contains('aslot')&&fe&&fe.parentNode===s){
@@ -2833,6 +2848,7 @@
       } }
   }
   function lyrSet(key,lines,src){
+    if(key!==LYR.key&&LYC.sec>0) lycArm();   // each new song starts on its lyrics
     LYR.key=key; LYR.lines=lines||[]; LYR.src=src||''; LYR.cur=-2;
     var box=$('lyr-lines'); if(!box) return;
     box.innerHTML=''; LYR.els=LYR.lines.map(function(l){
@@ -4259,7 +4275,7 @@
     applyAmLayout(d.amLayout, amSl, d.ambientView, amRo);
     applyNpLayout();
     // Lyrics: with a Now Playing layout, on when a slot holds Lyrics; the classic view uses display.npLyrics.
-    LYR.want=LYRICS_ON&&(LYR_FROM_URL?LYR_FROM_URL==='lines':(NP.on?(NP.lyrics||NP.infoLyr):d.npLyrics==='lines')); if(current&&current.title) lyrUpdate(current); else lyrApply();
+    LYR.want=LYRICS_ON&&(LYR_FROM_URL?LYR_FROM_URL==='lines':(NP.on?(NP.lyrics||NP.infoLyr):d.npLyrics==='lines')); lycSet(d.npInfoLyrCycle); if(current&&current.title) lyrUpdate(current); else lyrApply();
     NP_BG=NPBG_FROM_URL||((isBgId(d.npBackground)||isMix(d.npBackground))?d.npBackground:'album');
     // Clock fill (album tiles or frosted glass) is a clock setting; "framed" is the old background name for tiles + blurred album.
     var amb=AMBG_FROM_URL||((d.ambientBackground==='framed'||isBgId(d.ambientBackground)||isMix(d.ambientBackground))?d.ambientBackground:'album');
