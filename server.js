@@ -73,7 +73,7 @@ const BUILTIN_THEMES = BUILTIN_ALL.filter((x) => x.kind !== 'bundle').concat(SCE
 // Every item in a built-in theme takes the theme's name (Thomas), unless the bundle names it otherwise.
 BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; it.label = (bd.labels && bd.labels[k]) || bd.label; } }));
 const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
-let PACKS = [];            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
+let PACKS = [], EXAMPLE_ZIP = null;            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
 let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';
 function packStatePath() { return PACKS_DIR ? path.join(PACKS_DIR, 'state.json') : ''; }
 // state.json: { off: [pack ids switched off], builtinOff: ["kind:id" of built-in items switched off] }
@@ -2527,6 +2527,15 @@ const server = http.createServer(async (req, res) => {
       const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'themes', 'ai-prompt.md'));
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       return res.end(buf);
+    } catch (e) { res.writeHead(404); return res.end('Not found'); }
+  }
+  // The example theme pack (themes/examples/christmas-village, the built-in Christmas Village as a pack), zipped on
+  // first request: Settings > Themes > "Download an example".
+  if (p === '/themes/example.zip') {
+    try {
+      if (!EXAMPLE_ZIP) EXAMPLE_ZIP = PACK_TOOLS.zip(PACK_TOOLS.readDir(path.join(__dirname, 'themes', 'examples', 'christmas-village')), 'christmas-village');
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="christmas-village.zip"', 'Cache-Control': 'no-cache' });
+      return res.end(EXAMPLE_ZIP);
     } catch (e) { res.writeHead(404); return res.end('Not found'); }
   }
   // The theme registry (see THEMES above).
