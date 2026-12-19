@@ -71,8 +71,18 @@ House rules (not machine-checked, but follow them):
   anything else. Keyframe names too.
 - **Go for full detail.** Design for a normal TV or tablet: rich scenes, layered animation and effects are welcome,
   so don't hold back for weak hardware. Just avoid waste (draw static things once, don't create new objects or
-  re-run canvas `filter`/`shadowBlur` every frame). Slow devices turn on Lite mode (`K.lite` / `html.lite`); you may
-  draw less there (fewer particles, no blur), and that is the only place to simplify.
+  re-run canvas `filter`/`shadowBlur` every frame). Slower devices are handled by the Performance setting below,
+  which is the only place to simplify.
+- **Honour the Performance setting.** Every profile has a Performance setting (Settings > Profile > Display), and
+  Settings > Displays can override it per screen (a `?perf=full|balanced|light` link does too):
+  - **Full**: every effect and animation, 30 frames a second. This is what you design for.
+  - **Balanced**: `K.lite` / `E.lite` / `opts.lite` is true and `html` has the class `lite`. The core runs scenes at
+    18 frames a second, drops frosted-glass blur and slows the progress bar and tile swaps. Your part: draw fewer
+    particles, skip blur and heavy shadows (`.lite …` CSS rules), keep the look.
+  - **Light**: everything in Balanced, plus `html` has the class `light` and backgrounds hold still. A drawn scene
+    gets one frame and then stops, so it must look good frozen (no half-faded sprites). An own-DOM scene gets
+    `opts.still` = true: render one good frame and start no timers or animation loops. Stop CSS animations with
+    `html.light …` rules (`animation: none`).
 - Keep text off the art: the display shows the time, date and weather itself.
 
 ## 3. Backgrounds (`"kind": "background"`)
@@ -94,7 +104,7 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
 ```
 
 - Both canvases are cleared and pre-scaled to units every frame; `t` = seconds since start, `dt` = seconds since
-  the last frame. 30 frames a second (18 in Lite); paused while hidden. In "Light performance" mode only one frame is
+  the last frame. 30 frames a second (18 in Balanced); paused while hidden. In Light performance only one frame is
   drawn, so the scene must look good still.
 - `E = { key: 'np' | 'am', d: display settings, lite, port (true = portrait), VW, VH }`.
 - `K` kit: `VW, VH, s` (pixels per unit), `port`, `lite`, `rng(seed)` (repeatable random 0-1),
@@ -104,12 +114,12 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
   `c.globalCompositeOperation = 'lighter'`).
 - The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
 - Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
-  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, port, W, H, VW, VH, s}`. Use this only
+  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this only
   for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers.
 
 ## 4. Clock faces (`"kind": "face"`)
 
-Analogue faces for the idle clock. The core turns the hands, runs the second hand, Lite mode, the round frosted
+Analogue faces for the idle clock. The core turns the hands, runs the second hand, handles the Performance setting, the round frosted
 backing (Clock Fill), the weather and digital time, and plays your chimes. You draw the face:
 
 ```js
@@ -190,7 +200,7 @@ NPFrame.register('spooky-season/web', {
 - `#affront` (over the cover) and `#afback` (under it) are your decoration layers, filled with `front`/`back`
   markup; they are hidden until your CSS gives them `display: block`. `#afcap` holds the album title as text if you
   want a caption (Polaroid style). `#art-wrap::before` and `::after` are free for you.
-- Lite mode: add `html.lite.np-std.af-<pack>--<item>` rules that drop blur and heavy shadows.
+- Balanced and Light: add `html.lite.np-std.af-<pack>--<item>` rules that drop blur and heavy shadows.
 - Shared colours you may use: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass),
   `--woodH` / `--woodV` (walnut grain), `--artglow` (the cover's average colour as `r, g, b`, e.g.
   `rgba(var(--artglow), 0.5)`).
@@ -215,7 +225,7 @@ NPPanel.register('spooky-season/candle', {
 - Set only how it looks: `background`, `border`, `box-shadow`, `backdrop-filter`, a subtle `color`. Never set size,
   padding, position, `border-radius` or `display`: the surface already has its layout (and the clock is round).
 - The text on a panel is white, so keep the panel dark or strongly tinted enough to read white text on.
-- `.np-panel::before` / `::after` are free for a small decoration. `.lite .np-panel` rules for Lite mode (no blur).
+- `.np-panel::before` / `::after` are free for a small decoration. `.lite .np-panel` rules for Balanced and Light (no blur).
 - Shared colours: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass).
 
 ## 7. A complete example
@@ -290,5 +300,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain. If I can run Node, tell me I can check the folder with
+original or public domain; Balanced draws less and Light holds still. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet and only simplify in Lite mode.
+- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet. A new "Honour the Performance setting" rule explains Full / Balanced / Light (where it is set and what each level does) so themes draw less in Balanced and hold still in Light.
 
 ### Added
 
