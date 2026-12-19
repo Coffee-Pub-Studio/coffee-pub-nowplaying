@@ -89,7 +89,7 @@ House rules for everyone, built-in themes included:
 - Only original work or public domain. Never bundle copyrighted characters, art, fonts or melodies.
 - Music is synthesised from note lists in the shared voices (no sound files).
 - CSS is scoped to the theme's own class (`html.face-…`, `html.np-std.af-…`) and invented ids and classes are prefixed.
-- Light on the CPU, with less drawing in Lite mode: displays include a Raspberry Pi 3.
+- Full detail is welcome; avoid waste (don't redraw static things every frame). Slow devices use Lite mode, where a theme may draw less.
 
 ## Adding a built-in theme
 

@@ -7,7 +7,7 @@ background".
 ---
 
 You are helping me make a **theme pack** for Now Playing, a full-screen "now playing" music display (it runs on TVs,
-tablets and Raspberry Pi frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
+tablets and picture frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
 music), **album art frames** and **panels** (the surface behind the clock, song info, lyrics, weather, events and fact
 cards). The owner of a Now Playing server uploads the pack as a .zip in Settings > Themes; it
 is checked against the rules below before it installs, so follow them exactly.
@@ -69,9 +69,10 @@ House rules (not machine-checked, but follow them):
 - **Scope your CSS.** Every rule starts with `html.face-<pack>--<item>` (faces) or `html.np-std.af-<pack>--<item>`
   (frames), and every id or class you invent is prefixed with something unique to your pack, so you never restyle
   anything else. Keyframe names too.
-- **Be light.** Displays include a Raspberry Pi 3. Draw static things once (SVG), animate a few things, avoid canvas
-  `filter`/`shadowBlur` every frame, avoid creating objects every frame. In Lite mode (`K.lite` / `html.lite`) draw
-  less: fewer particles, no blur.
+- **Go for full detail.** Design for a normal TV or tablet: rich scenes, layered animation and effects are welcome,
+  so don't hold back for weak hardware. Just avoid waste (draw static things once, don't create new objects or
+  re-run canvas `filter`/`shadowBlur` every frame). Slow devices turn on Lite mode (`K.lite` / `html.lite`); you may
+  draw less there (fewer particles, no blur), and that is the only place to simplify.
 - Keep text off the art: the display shows the time, date and weather itself.
 
 ## 3. Backgrounds (`"kind": "background"`)
@@ -289,5 +290,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain; Lite mode draws less. If I can run Node, tell me I can check the folder with
+original or public domain. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.

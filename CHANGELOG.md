@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet and only simplify in Lite mode.
+
 ### Added
 
 - Weather widget: an "Also Show" list on its Settings page (Idle Mode and Now Playing each have their own) to add feels like, humidity, wind, barometer (pressure with a rising/falling/steady trend), chance of rain, UV index, sunrise and sunset, air quality (US AQI), cloud cover, visibility and a 5-day forecast under the usual temperature, sky and high/low. The widget shrinks to fit its slot. The clock's weather line is unchanged. All from Open-Meteo, still no API key.
