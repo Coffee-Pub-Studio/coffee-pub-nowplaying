@@ -2073,8 +2073,9 @@
   }
 
   // ---- weather (ambient screen) ----
+  var LAST_WX=null;
   function renderWeather(w){
-    renderWeatherWidget(w);
+    LAST_WX=w; renderWeatherWidget(w);
     if(!w||!w.enabled||w.temp==null){ el.aweather.textContent=''; el.aweather.classList.remove('show'); document.documentElement.classList.remove('has-wx'); return; }
     // Two parts: the temperature (with its icon) and the details. Round faces stack them, a big temperature over a
     // smaller line of details; the time faces and Panels keep it all on one line.
@@ -2083,7 +2084,8 @@
     if(w.text)parts.push(escapeHtml(w.text));
     if(w.hi!=null&&w.lo!=null)parts.push('<span class="whl2">H:'+w.hi+'° L:'+w.lo+'°</span>');
     el.aweather.innerHTML=big+(parts.length?'<span class="wsub">'+parts.map(function(x){return'<span class="wsep">·</span>'+x;}).join('')+'</span>':'');
-    el.aweather.classList.add('show'); document.documentElement.classList.add('has-wx');
+    // has-wx makes room for the weather line on the rect faces: only when this screen's clock shows weather.
+    el.aweather.classList.add('show'); document.documentElement.classList.toggle('has-wx', !document.documentElement.classList.contains('no-weather'));
   }
   async function pollWeather(){
     try{ var r=await fetch(api('/api/weather'),{cache:'no-store',headers:{'X-Device-Token':deviceToken()}}); renderWeather(await r.json()); }catch(e){/* keep last */}
@@ -3909,7 +3911,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,d.showDigital,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -3935,6 +3937,8 @@
     if(EV_FROM_URL){ var tq=EV_FROM_URL; EV_FROM_URL=''; setTimeout(function(){ window.NPChimePreview(tq,null,EV_SOUND); },800); }
     CLOCK_FILL=d.clockFill==='holiday'?'holiday':'frosted'; document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday');
     document.documentElement.classList.toggle('no-digital', d.showDigital===false);
+    // Show weather on the clock: per screen (Idle Mode / Now Playing each have their own).
+    document.documentElement.classList.toggle('no-weather', d.showWeather===false); if(LAST_WX) renderWeather(LAST_WX);
     applyFactSettings(d); applyWxSettings(d);
     EV_OVR=(d!==WD.d&&d.ev)?d.ev:null; if(EVW&&EVW.setOverride) EVW.setOverride(EV_OVR);
   }
@@ -3991,7 +3995,6 @@
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
     setStatOrder(d.statPages);
     var stp=[5,8,10].indexOf(+d.statsTop)>=0?+d.statsTop:10; if(stp!==STAT_TOP){ STAT_TOP=stp; if(typeof pollStats==='function') pollStats(); }
-    document.documentElement.classList.toggle('no-weather', d.showWeather===false);
     // Pause grace (timeout before the clock screen) — config-driven, no URL needed.
     if(!GRACE_FROM_URL){ var g=parseInt(d.pauseGraceMs,10); if(isFinite(g)&&g>=0) PAUSE_GRACE_MS=g; }
     // Performance mode — config-driven; toggle the classes and reset tick rates if it changed.

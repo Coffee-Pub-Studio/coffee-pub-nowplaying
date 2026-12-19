@@ -610,7 +610,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="weather">
     <h2><span class="grp">Connections</span>Weather</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:10px">Where the clock's weather comes from. Turn it on or off for the clock under Idle Mode &gt; Clock.</div>
+      <div class="dim" style="margin-bottom:10px">Where this profile's weather comes from, for the clock and the Weather widget. Whether each clock shows it is set on the Clock page under Idle Mode and Now Playing Mode.</div>
+      <label class="chk" style="margin-bottom:10px"><input type="checkbox" class="wenabled"> Get weather for this profile</label>
       <div class="wfields">
         <div class="row">
           <div class="f">
@@ -1140,7 +1141,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="row" style="margin-top:12px">
         <div class="f" style="display:flex;flex-direction:column;gap:8px">
           <label class="chk"><input type="checkbox" class="showDigital"> Show digital time on analog clocks</label>
-          <label class="chk wenabledBox"><input type="checkbox" class="wenabled"> Show weather on the clock (location in Connections &gt; Weather)</label>
+          <label class="chk"><input type="checkbox" class="showWeather"> Show weather on the clock (location in Connections &gt; Weather)</label>
         </div>
       </div>
     </div>
@@ -1279,10 +1280,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   ['clock','facts','weather'].forEach(function(k){
     var src=tpl.content.querySelector('.wsec[data-w="'+k+'"]'), c=src.cloneNode(true), anc=tpl.content.querySelector('.npwAnchor');
     c.setAttribute('data-page','np-'+k); c.classList.remove('wsec'); c.querySelector('.grp').textContent='Now Playing Mode';
-    var wb=c.querySelector('.wenabledBox'); if(wb) wb.remove();
     anc.parentNode.insertBefore(c,anc);
   });
-  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
+  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','showWeather','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
   var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option:not(.thoff)'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'&&g[1].length; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
@@ -1863,7 +1863,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       pick('clock','.clockFace',CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
-      chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.clockHourCount','clockHourCount',true); chk('.showDigital','showDigital',true);
+      chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.clockHourCount','clockHourCount',true); chk('.showDigital','showDigital',true); chk('.showWeather','showWeather',true);
       q('clock','.chimePreview').addEventListener('click',function(){ openChimePreview(u,o); });
       o.clockFill=o.clockFill==='holiday'?'holiday':'frosted';
       pick('clock','.clockFill',o.clockFill,function(v){ o.clockFill=v==='holiday'?'holiday':'frosted'; });

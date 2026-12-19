@@ -240,7 +240,7 @@ const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 // Now Playing's own copy of the shared widgets' settings (clock, Fact Cards, Weather; Events in .ev). A profile
 // without one starts from its Idle Mode settings.
-const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg'];
+const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'showWeather', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg'];
 function pickNpW(o, ev) {
   const w = {};
   NPW_KEYS.forEach(function (k) { w[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; });
