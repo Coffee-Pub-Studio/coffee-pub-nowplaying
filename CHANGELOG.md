@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Panels: one setting for the surface behind every widget. Clock Fill, the Song Info and Lyrics panels, the Weather and Events backgrounds and the Fact Card background are now all called **Panel**, with the same choices everywhere: Same as profile, None, Frosted Glass, Christmas Village (the red-and-gold present with a bow, formerly "Holiday"). Each profile picks a **Panel Style** on Profile > Theme; every widget follows it unless set on its own, and the Theme page lists those and can make them all follow again. The clock can now have no panel (just the face over the background). Themes can set the panel: Christmas Village now includes its panel. Saved settings keep their look: Frosted Glass picks follow the profile's Frosted Glass style, other picks stay as the widget's own.
+
 - Remote control popup: on screens with a mouse or keyboard (computers, not Android or TV boxes) a "Config: Settings ↗" button opens Settings in a new tab (sign-in still required).
 - Example theme pack: the Christmas Village theme (village background, Jingle Bells clock face, garland frame) as an uploadable pack in `themes/examples/christmas-village/`. Settings > Themes has a "Download an example" button beside "Copy the AI prompt" that downloads it as `christmas-village.zip`, so people can see a finished pack or give it to an AI assistant as a model.
 

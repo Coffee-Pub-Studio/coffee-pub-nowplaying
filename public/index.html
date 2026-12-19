@@ -709,6 +709,8 @@
   #afacts.fholiday .fnum, #afacts.fholiday .fsen i, #afacts.fholiday .fhit, #afacts.fholiday .fcap b { color: var(--holiday-gold); }
   #afacts.fholiday .fbars i, #afacts.fholiday .fsq i, #afacts.fholiday .fprog i { background: var(--holiday-gold); }
   /* Clock Fill = Holiday: the clock's plate becomes the present, with the bow on top (outside the clipped face). */
+  /* Clock panel None: just the face over the background (Album Covers keeps its own glass rim). */
+  html:root.cfill-none:not(.face-covers) #clockface { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
   html:root.cfill-holiday #clockface { background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
   html.cfill-holiday #aleft { position: relative; }
   html.cfill-holiday #aleft::after { content: ''; position: absolute; left: 50%; top: calc(50% - var(--art) / 2); width: calc(var(--art) * 0.24); height: calc(var(--art) * 0.17);
@@ -2354,7 +2356,7 @@
   var WX={style:'stacked',bg:'none'};
   function applyWxSettings(d){
     WX.style=['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked';
-    WX.bg=['none','glass','holiday'].indexOf(d.wxBg)>=0?d.wxBg:'none';
+    WX.bg=panelOf(d.wxBg);
     var b=$('awx'); if(!b) return;
     b.classList.toggle('wx-temp',WX.style==='temp'); b.classList.toggle('wbox',WX.bg!=='none');
     b.classList.toggle('wglass',WX.bg==='glass'); b.classList.toggle('wholiday',WX.bg==='holiday');
@@ -2544,7 +2546,7 @@
   }
   function applyFactSettings(d){
     var st=FACTSTYLE_FROM_URL||(['mix','big','spot','sentence','caption'].indexOf(d.factStyle)>=0?d.factStyle:'mix');
-    var bg=FACTBG_FROM_URL||(['glass','none','holiday'].indexOf(d.factBg)>=0?d.factBg:'glass');
+    var bg=panelOf(FACTBG_FROM_URL||d.factBg);
     var sec=[8,12,20,30,60].indexOf(+d.factRotateSec)>=0?+d.factRotateSec:12;
     var gr=Array.isArray(d.factGroups)?d.factGroups.slice():['tops','plays','streaks','when','discover'];
     var changed=st!==FACTS.style||bg!==FACTS.bg||sec!==FACTS.sec||gr.join()!==FACTS.groups.join();
@@ -3710,6 +3712,11 @@
   var XMAS_RS=0;
   window.addEventListener('resize',function(){ if(!XMAS.on) return; clearTimeout(XMAS_RS); XMAS_RS=setTimeout(function(){ if(XMAS.on){ XMAS.host=null; xmasSetup(XMAS.key,XMAS.scene); } },300); });
   // Which background is showing depends on which screen is up (Now Playing or Clock & Stats).
+  // Panels (the surface behind a widget): each widget's setting is '' = the profile's Panel Style (display.panelStyle),
+  // or its own pick: 'none', 'glass' (Frosted Glass), 'holiday' (the Christmas Village panel). ?panel= forces the style.
+  var PANEL_STYLE='glass', PANEL_FROM_URL=_qp.get('panel')||'', PANELS=['none','glass','holiday'];
+  function panelOf(v){ if(v==null||v==='') v=PANEL_FROM_URL||PANEL_STYLE; if(v==='frosted') v='glass'; return PANELS.indexOf(v)>=0?v:'glass'; }
+  window.NPPanelOf=panelOf;   // widgets/events.js
   var NP_BG='album', AM_BG='album', CLOCK_FILL='tiles', BG_COLOR='#14243b', BG_DIM={np:0.5,am:0.5};
   // Pattern backgrounds (scrolling wrapping paper) live in /scenes/patterns.js; ids are pat-*.
   function isPat(s){ return !!(window.NPPatterns&&NPPatterns.has(s)); }
@@ -3911,7 +3918,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -3935,7 +3942,7 @@
     CLOCK_EVENT=['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';
     setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL);
     if(EV_FROM_URL){ var tq=EV_FROM_URL; EV_FROM_URL=''; setTimeout(function(){ window.NPChimePreview(tq,null,EV_SOUND); },800); }
-    CLOCK_FILL=d.clockFill==='holiday'?'holiday':'frosted'; document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday');
+    CLOCK_FILL=panelOf(d.clockFill); document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday'); document.documentElement.classList.toggle('cfill-none',CLOCK_FILL==='none');
     document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Show weather on the clock: per screen (Idle Mode / Now Playing each have their own).
     document.documentElement.classList.toggle('no-weather', d.showWeather===false); if(LAST_WX) renderWeather(LAST_WX);
@@ -3944,6 +3951,7 @@
   }
   function applyDisplay(d){
     d=d||{};
+    PANEL_STYLE=d.panelStyle||'glass';
     npResolve(d); WD.d=d; applyWidgets(true);
     // Album-art placeholder style — re-render the placeholder if one is currently showing.
     ART_STYLE = ARTSTYLE_FROM_URL || (d.artStyle==='vinyl' ? 'vinyl' : 'monogram');
@@ -3954,8 +3962,8 @@
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
     setProgStyle(PROG_FROM_URL||d.npProgress);
-    var IP=INFOPANEL_FROM_URL||d.npInfoPanel; document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
-    var LP_=['glass','holiday'].indexOf(d.npLyrPanel)>=0?d.npLyrPanel:'none'; document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
+    var IP=panelOf(INFOPANEL_FROM_URL||d.npInfoPanel); document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
+    var LP_=panelOf(d.npLyrPanel); document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
     if(window.NPFrame) NPFrame.apply(AF);   // public/frames/engine.js: html.af-<id> + the frame's own file
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;
@@ -4173,7 +4181,7 @@
       {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']],slots:true},
       {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
       {k:'npArtFrame',label:'Art',opts:themeOpts('frame')},
-      {k:'npInfoPanel',label:'Details',opts:[['none','No Panel'],['glass','Frosted Glass'],['holiday','Holiday']]},
+      {k:'npInfoPanel',label:'Panel',opts:[['','Same as profile'],['none','None'],['glass','Frosted Glass'],['holiday','Christmas Village']]},
       {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
