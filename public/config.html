@@ -2417,7 +2417,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
     var row=document.createElement('div'); row.className='row'; row.style.cssText='gap:12px;flex-wrap:wrap;align-items:flex-end';
     var sels={};
-    [['face','Clock face'],['frame','Album art frame'],['background','Background']].forEach(function(k){
+    [['face','Clock face'],['frame','Album art frame'],['background','Background'],['panel','Panel']].forEach(function(k){
       var its=pk.items.filter(function(x){ return x.kind===k[0]; }); if(!its.length) return;
       var f=document.createElement('div'); f.className='f'; f.style.flex='1 1 180px';
       var l=document.createElement('label'); l.className='lbl'; l.textContent=k[1]; f.appendChild(l);
@@ -2438,7 +2438,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var out=document.createElement('span'); out.className='dim';
     go.addEventListener('click',function(){
       var body={users:ps.value==='all'?'all':[ps.value]};
-      ['face','frame','background'].forEach(function(k){ if(sels[k]&&sels[k].value) body[k]=sels[k].value; });
+      ['face','frame','background','panel'].forEach(function(k){ if(sels[k]&&sels[k].value) body[k]=sels[k].value; });
       out.textContent='Applying\u2026';
       post('/api/themes/apply',body).then(function(r){ out.textContent=r.ok?'Applied to '+r.users.join(', ')+'. Displays switch within a few seconds.':(r.error||'Could not apply.'); });
     });

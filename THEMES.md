@@ -45,6 +45,7 @@ It runs the same checks as the upload.
 | Background engine (`NPScene.register`) | `public/scenes/engine.js` |
 | Clock face engine (`NPFace.register`) and drawing kit | `public/faces/engine.js` |
 | Album art frame engine (`NPFrame.register`) | `public/frames/engine.js` |
+| Panel engine (`NPPanel.register`, CSS on `.np-panel`) | `public/panels/engine.js` |
 | Chime music (voices, `Seq`, `NPChimes.kit`) | `public/scenes/chimes.js` |
 | Pack reader and checker (zip, rules, CLI) | `themes.js` |
 | Installed packs | `DATA_DIR/themes/<pack>/`, on/off state in `DATA_DIR/themes/state.json` |
@@ -97,5 +98,8 @@ House rules for everyone, built-in themes included:
   `public/faces/<id>.js` calling `NPFace.register`.
 - Album art frame: one line in `public/themes/builtin.js` (`kind: 'frame'`) plus `public/frames/<id>.js` calling
   `NPFrame.register`.
+- Panel: one line in `public/themes/builtin.js` (`kind: 'panel'`, `src`) plus `public/panels/<id>.js` calling
+  `NPPanel.register` with CSS on `.np-panel` (looks only: background, border, shadow, blur). Add `panel:<id>` to the
+  theme's bundle so Apply sets it as the profile's Panel Style.
 
 Built-in files are not run through the pack checker, but follow the same contracts and house rules.

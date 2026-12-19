@@ -129,7 +129,8 @@
   function render(root, inner, d) {
     inner.textContent = '';
     var s = (d && d.settings) || {};
-    root.className = 'npev bg-' + (window.NPPanelOf ? window.NPPanelOf(s.bg) : (s.bg === 'none' || s.bg === 'holiday' ? s.bg : 'glass')) + (s.dots === false ? ' nodots' : '');
+    var pnl = window.NPPanelOf ? window.NPPanelOf(s.bg) : (s.bg === 'none' || s.bg === 'holiday' ? s.bg : 'glass');
+    root.className = 'npev bg-' + (window.NPPanel ? window.NPPanel.layout(pnl) : pnl) + (window.NPPanel ? ' ' + window.NPPanel.cls(pnl) : '') + (s.dots === false ? ' nodots' : '');
     if (!d || d.status === 'off' || d.status === 'hidden' || d.status === 'unknown') { root.style.display = 'none'; return; }
     root.style.display = '';
     if (d.status === 'locked') { inner.appendChild(el('div', 'npev-note', 'Calendar: give this display its profile in Settings \u203a Displays')); return; }

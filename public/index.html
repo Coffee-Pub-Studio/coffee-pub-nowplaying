@@ -866,6 +866,7 @@
 <script>window.NP_BUILD='__BUILD__';</script>
 <script src="/themes/registry.js?v=__BUILD__"></script>
 <script src="/frames/engine.js?v=__BUILD__"></script>
+<script src="/panels/engine.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
@@ -2357,10 +2358,10 @@
   var WX={style:'stacked',bg:'none'};
   function applyWxSettings(d){
     WX.style=['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked';
-    WX.bg=panelOf(d.wxBg);
+    WX.pnl=panelOf(d.wxBg); WX.bg=panelLay(WX.pnl);
     var b=$('awx'); if(!b) return;
     b.classList.toggle('wx-temp',WX.style==='temp'); b.classList.toggle('wbox',WX.bg!=='none');
-    b.classList.toggle('wglass',WX.bg==='glass'); b.classList.toggle('wholiday',WX.bg==='holiday');
+    b.classList.toggle('wglass',WX.bg==='glass'); b.classList.toggle('wholiday',WX.bg==='holiday'); panelMark(b,WX.pnl);
     amSize();
   }
   function renderWeatherWidget(w){
@@ -2547,7 +2548,7 @@
   }
   function applyFactSettings(d){
     var st=FACTSTYLE_FROM_URL||(['mix','big','spot','sentence','caption'].indexOf(d.factStyle)>=0?d.factStyle:'mix');
-    var bg=panelOf(FACTBG_FROM_URL||d.factBg);
+    var fpn=panelOf(FACTBG_FROM_URL||d.factBg), bg=panelLay(fpn); panelMark($('afacts'),fpn);
     var sec=[8,12,20,30,60].indexOf(+d.factRotateSec)>=0?+d.factRotateSec:12;
     var gr=Array.isArray(d.factGroups)?d.factGroups.slice():['tops','plays','streaks','when','discover'];
     var changed=st!==FACTS.style||bg!==FACTS.bg||sec!==FACTS.sec||gr.join()!==FACTS.groups.join();
@@ -3716,9 +3717,12 @@
   window.addEventListener('resize',function(){ if(!XMAS.on) return; clearTimeout(XMAS_RS); XMAS_RS=setTimeout(function(){ if(XMAS.on){ XMAS.host=null; xmasSetup(XMAS.key,XMAS.scene); } },300); });
   // Which background is showing depends on which screen is up (Now Playing or Clock & Stats).
   // Panels (the surface behind a widget): each widget's setting is '' = the profile's Panel Style (display.panelStyle),
-  // or its own pick: 'none', 'glass' (Frosted Glass), 'holiday' (the Christmas Village panel). ?panel= forces the style.
-  var PANEL_STYLE='glass', PANEL_FROM_URL=_qp.get('panel')||'', PANELS=['none','glass','holiday'];
-  function panelOf(v){ if(v==null||v==='') v=PANEL_FROM_URL||PANEL_STYLE; if(v==='frosted') v='glass'; return PANELS.indexOf(v)>=0?v:'glass'; }
+  // or its own pick: 'none', 'glass' (Frosted Glass), 'holiday' (the Christmas Village panel) or a theme panel
+  // (public/panels/engine.js: drawn on the Frosted Glass layout, its own look via class pnl-<id>). ?panel= forces the style.
+  var PANEL_STYLE='glass', PANEL_FROM_URL=_qp.get('panel')||'';
+  function panelOf(v){ if(v==null||v==='') v=PANEL_FROM_URL||PANEL_STYLE; if(v==='frosted') v='glass'; return window.NPPanel&&NPPanel.known(v)?v:'glass'; }
+  function panelLay(v){ return window.NPPanel?NPPanel.layout(v):v; }
+  function panelMark(el,v){ if(window.NPPanel) NPPanel.mark(el,v); }
   window.NPPanelOf=panelOf;   // widgets/events.js
   var NP_BG='album', AM_BG='album', CLOCK_FILL='tiles', BG_COLOR='#14243b', BG_DIM={np:0.5,am:0.5};
   // Pattern backgrounds (scrolling wrapping paper) live in /scenes/patterns.js; ids are pat-*.
@@ -3945,7 +3949,7 @@
     CLOCK_EVENT=['15','30','60'].indexOf(String(d.clockEvent))>=0?String(d.clockEvent):'60';
     setFace(FACE_FROM_URL||d.clockFace); setShape(SHAPE_FROM_URL);
     if(EV_FROM_URL){ var tq=EV_FROM_URL; EV_FROM_URL=''; setTimeout(function(){ window.NPChimePreview(tq,null,EV_SOUND); },800); }
-    CLOCK_FILL=panelOf(d.clockFill); document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday'); document.documentElement.classList.toggle('cfill-none',CLOCK_FILL==='none');
+    CLOCK_FILL=panelOf(d.clockFill); document.documentElement.classList.toggle('cfill-holiday',CLOCK_FILL==='holiday'); document.documentElement.classList.toggle('cfill-none',CLOCK_FILL==='none'); panelMark($('clockface'),CLOCK_FILL);
     document.documentElement.classList.toggle('no-digital', d.showDigital===false);
     // Show weather on the clock: per screen (Idle Mode / Now Playing each have their own).
     document.documentElement.classList.toggle('no-weather', d.showWeather===false); if(LAST_WX) renderWeather(LAST_WX);
@@ -3965,8 +3969,8 @@
     document.documentElement.classList.toggle('lp-glass',LP_BASE==='glass'||LP_BASE==='bronze');
     var AF=ARTFRAME_FROM_URL||d.npArtFrame||'clean';
     setProgStyle(PROG_FROM_URL||d.npProgress);
-    var IP=panelOf(INFOPANEL_FROM_URL||d.npInfoPanel); document.documentElement.classList.toggle('info-glass',IP==='glass'||IP==='holiday'); document.documentElement.classList.toggle('info-holiday',IP==='holiday');
-    var LP_=panelOf(d.npLyrPanel); document.documentElement.classList.toggle('lyr-glass',LP_==='glass'); document.documentElement.classList.toggle('lyr-holiday',LP_==='holiday');
+    var IP=panelOf(INFOPANEL_FROM_URL||d.npInfoPanel), IPL=panelLay(IP); document.documentElement.classList.toggle('info-glass',IPL!=='none'); document.documentElement.classList.toggle('info-holiday',IPL==='holiday'); panelMark($('info'),IP);
+    var LP_=panelOf(d.npLyrPanel), LPL=panelLay(LP_); document.documentElement.classList.toggle('lyr-glass',LPL==='glass'); document.documentElement.classList.toggle('lyr-holiday',LPL==='holiday'); panelMark($('lyrw'),LP_);
     if(window.NPFrame) NPFrame.apply(AF);   // public/frames/engine.js: html.af-<id> + the frame's own file
     var wasPIC=NP_PIC, wasTAPE=NP_TAPE, wasTART=NP_TAPE_ART, wasT8=NP_T8, wasCD=NP_CD, wasZN=NP_ZN, wasPH=NP_PH, wasCA=NP_CDART, ns=NP_FROM_URL||d.npStyle;
     if(d.npCyclePool&&d.npCyclePool.length) NP_CYCLE_POOL=d.npCyclePool;

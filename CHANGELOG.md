@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Theme panels: Rock & Roll (black amp tolex, chrome edge, neon-pink glow), Sunday Funnies (inked comic panel with off-register print shadows), Halloween (dark plum with a jack-o'-lantern glow) and Winter Wonderland (frosted ice). Each built-in theme now includes its panel, so Apply sets the profile's Panel Style too. Theme packs can add panels (`"kind": "panel"`, `NPPanel.register` with CSS on `.np-panel`; see `public/panels/engine.js`), covered in the AI prompt, THEMES.md and the Spooky Season example (a new Candlelit panel).
+
 - Panels: one setting for the surface behind every widget. Clock Fill, the Song Info and Lyrics panels, the Weather and Events backgrounds and the Fact Card background are now all called **Panel**, with the same choices everywhere: Same as profile, None, Frosted Glass, Christmas Village (the red-and-gold present with a bow, formerly "Holiday"). Each profile picks a **Panel Style** on Profile > Theme; every widget follows it unless set on its own, and the Theme page lists those and can make them all follow again. The clock can now have no panel (just the face over the background). Themes can set the panel: Christmas Village now includes its panel. Saved settings keep their look: Frosted Glass picks follow the profile's Frosted Glass style, other picks stay as the widget's own.
 
 - Remote control popup: on screens with a mouse or keyboard (computers, not Android or TV boxes) a "Config: Settings ↗" button opens Settings in a new tab (sign-in still required).
