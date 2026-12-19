@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings: a live Preview beside every Now Playing Mode and Idle Mode page. It shows the display with a made-up song (and made-up lyrics) and updates as you change things, before you press Save settings. Switch between Now Playing and Idle, Landscape and Portrait, or hide it. It sits on the right on wide screens and above the settings on narrower ones.
+
 ### Changed
 
 - "Show weather on the clock" is now a setting of each clock, next to "Show digital time", on both Idle Mode > Clock and Now Playing Mode > Clock, so the two screens can differ. Connections > Weather keeps the location and a "Get weather for this profile" switch for the profile as a whole.
