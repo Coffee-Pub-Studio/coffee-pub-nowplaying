@@ -240,7 +240,9 @@ const FACT_STYLES = ['mix', 'big', 'spot', 'sentence', 'caption'];
 const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 // Now Playing's own copy of the shared widgets' settings (clock, Fact Cards, Weather; Events in .ev). A profile
 // without one starts from its Idle Mode settings.
-const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'showWeather', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg'];
+// What the Weather widget can show besides its temperature, condition and high/low (display.wxShow).
+const WX_EXTRAS = ['feels', 'humidity', 'wind', 'pressure', 'rain', 'uv', 'sun', 'aqi', 'clouds', 'visibility', 'forecast'];
+const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'showWeather', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg', 'wxShow'];
 function pickNpW(o, ev) {
   const w = {};
   NPW_KEYS.forEach(function (k) { w[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; });
@@ -258,7 +260,7 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [] };
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
@@ -384,6 +386,8 @@ function normalizeDisplay(d) {
     out.amSlots = out.amLayouts[out.amLayout].slots.slice(); out.amRotate = out.amLayouts[out.amLayout].rotate.map(function (l) { return l.slice(); });
     out.wxStyle = ['stacked', 'row', 'temp'].includes(d.wxStyle) ? d.wxStyle : 'stacked';
     out.wxBg = panelVal(d.wxBg, 'none', legacyPanels);
+    // Weather widget extras (the clock's weather line never shows these), in the fixed order below.
+    out.wxShow = Array.isArray(d.wxShow) ? WX_EXTRAS.filter(function (k) { return d.wxShow.includes(k); }) : [];
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
     out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
     const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
@@ -1713,6 +1717,12 @@ const WMO = {
 };
 function describeCode(c) { return WMO[c] || ['', '🌡️']; }
 
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+function compass(deg) { return typeof deg === 'number' ? COMPASS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16] : ''; }
+function aqiLabel(v) { return v == null ? '' : v <= 50 ? 'Good' : v <= 100 ? 'Moderate' : v <= 150 ? 'Unhealthy for some' : v <= 200 ? 'Unhealthy' : v <= 300 ? 'Very unhealthy' : 'Hazardous'; }
+function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+function rnd(v, dp) { if (num(v) == null) return null; const m = Math.pow(10, dp || 0); return Math.round(v * m) / m; }
+
 async function refreshWeatherFor(userId, force) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
@@ -1720,25 +1730,58 @@ async function refreshWeatherFor(userId, force) {
   if (!w.enabled || typeof w.lat !== 'number' || typeof w.lon !== 'number') { r.weather = { enabled: false }; return; }
   if (!force && Date.now() - (r.weatherAt || 0) < WEATHER_REFRESH_MS && r.weather && r.weather.enabled) return;
   try {
-    const unit = w.unit === 'celsius' ? 'celsius' : 'fahrenheit';
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}` +
-      `&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,apparent_temperature,weather_code` +
-      `&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto`;
+    const unit = w.unit === 'celsius' ? 'celsius' : 'fahrenheit', us = unit === 'fahrenheit';
+    const loc = `latitude=${encodeURIComponent(w.lat)}&longitude=${encodeURIComponent(w.lon)}`;
+    const url = `https://api.open-meteo.com/v1/forecast?${loc}` +
+      '&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility' +
+      '&hourly=pressure_msl&past_hours=3&forecast_hours=1' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&forecast_days=6' +
+      `&temperature_unit=${unit}&wind_speed_unit=${us ? 'mph' : 'kmh'}&timezone=auto`;
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error('weather ' + res.status);
     const d = await res.json();
     const cur = d.current || {};
     const daily = d.daily || {};
+    const day = function (k, i) { return Array.isArray(daily[k]) ? num(daily[k][i]) : null; };
     const [text, icon] = describeCode(cur.weather_code);
+    // Barometer: sea-level pressure (inHg in Fahrenheit profiles, hPa otherwise) and its 3-hour trend.
+    const hp = (d.hourly && Array.isArray(d.hourly.pressure_msl)) ? d.hourly.pressure_msl.filter(function (v) { return num(v) != null; }) : [];
+    const pNow = num(cur.pressure_msl);
+    let trend = '';
+    if (pNow != null && hp.length >= 2) { const dp = pNow - hp[0]; trend = dp >= 1 ? 'rising' : dp <= -1 ? 'falling' : 'steady'; }
+    const forecast = [];
+    for (let i = 1; i < 6; i++) {
+      if (!Array.isArray(daily.time) || !daily.time[i]) break;
+      const fc = describeCode(day('weather_code', i));
+      forecast.push({ date: String(daily.time[i]), icon: fc[1], text: fc[0], hi: rnd(day('temperature_2m_max', i)), lo: rnd(day('temperature_2m_min', i)), rain: day('precipitation_probability_max', i) });
+    }
+    const hhmm = function (k) { const v = Array.isArray(daily[k]) ? daily[k][0] : null; const m = typeof v === 'string' && /T(\d\d:\d\d)/.exec(v); return m ? m[1] : null; };
+    const vis = num(cur.visibility);
+    // Air quality (US AQI) from Open-Meteo's air-quality service; the rest stands without it.
+    let aqi = null;
+    try {
+      const ar = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${loc}&current=us_aqi&timezone=auto`, { headers: { Accept: 'application/json' } });
+      if (ar.ok) { const a = await ar.json(); const v = num(a.current && a.current.us_aqi); if (v != null) aqi = { value: Math.round(v), label: aqiLabel(v) }; }
+    } catch (e) { /* no AQI this time */ }
     r.weather = {
       enabled: true,
       label: w.label || '',
-      unit: unit === 'celsius' ? 'C' : 'F',
+      unit: us ? 'F' : 'C',
       temp: Math.round(cur.temperature_2m),
       feels: cur.apparent_temperature != null ? Math.round(cur.apparent_temperature) : null,
       code: cur.weather_code, text, icon,
       hi: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0]) : null,
       lo: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0]) : null,
+      humidity: rnd(cur.relative_humidity_2m),
+      wind: { speed: rnd(cur.wind_speed_10m), gust: rnd(cur.wind_gusts_10m), dir: compass(num(cur.wind_direction_10m)), unit: us ? 'mph' : 'km/h' },
+      pressure: pNow == null ? null : { value: us ? rnd(pNow * 0.02953, 2) : Math.round(pNow), unit: us ? 'inHg' : 'hPa', trend },
+      rain: day('precipitation_probability_max', 0),
+      uv: rnd(cur.uv_index, 1), uvMax: rnd(day('uv_index_max', 0), 1),
+      sunrise: hhmm('sunrise'), sunset: hhmm('sunset'),
+      clouds: rnd(cur.cloud_cover),
+      visibility: vis == null ? null : { value: us ? rnd(vis / 1609.344, 1) : rnd(vis / 1000, 1), unit: us ? 'mi' : 'km' },
+      aqi,
+      forecast,
       tz: typeof d.timezone === 'string' ? d.timezone : '',
       updatedAt: Date.now(),
     };

@@ -639,9 +639,23 @@
   #awx .wtp { font-size: calc(var(--fu, 6px) * 15); font-weight: 800; line-height: 1; margin-top: calc(var(--fu, 6px) * 2); }
   #awx .wtx { font-size: calc(var(--fu, 6px) * 4.4); margin-top: calc(var(--fu, 6px) * 1.6); color: rgba(239,231,214,0.82); }
   #awx .whl { font-size: calc(var(--fu, 6px) * 3.8); margin-top: calc(var(--fu, 6px) * 0.8); color: rgba(239,231,214,0.62); }
-  #awx.row { flex-direction: row; gap: calc(var(--fu, 6px) * 3); }
+  #awx .wmain { display: flex; flex-direction: column; align-items: center; }
+  #awx.row .wmain { flex-direction: row; gap: calc(var(--fu, 6px) * 3); }
   #awx.row .wi, #awx.row .wtp { font-size: calc(var(--fu, 6px) * 11); margin: 0; }
   #awx.row .wtx, #awx.row .whl { margin: 0; }
+  /* Extras the profile ticked (display.wxShow): a grid of small readings, then the 5-day forecast. */
+  #awx .wext { display: grid; grid-template-columns: repeat(var(--wc, 3), auto); gap: calc(var(--fu, 6px) * 2.2) calc(var(--fu, 6px) * 5); margin-top: calc(var(--fu, 6px) * 4.5); text-align: left; }
+  #awx .wx { display: flex; flex-direction: column; }
+  #awx .wx b { font-size: calc(var(--fu, 6px) * 2.5); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(239,231,214,0.58); white-space: nowrap; }
+  #awx .wx span { font-size: calc(var(--fu, 6px) * 4.4); font-weight: 600; white-space: nowrap; margin-top: calc(var(--fu, 6px) * 0.4); }
+  #awx .wx small { font-size: 0.7em; font-weight: 500; color: rgba(239,231,214,0.7); }
+  #awx .wfc { display: flex; gap: calc(var(--fu, 6px) * 4); margin-top: calc(var(--fu, 6px) * 4.5); padding-top: calc(var(--fu, 6px) * 3.5); border-top: 1px solid rgba(239,231,214,0.18); }
+  #awx .wfd { display: flex; flex-direction: column; align-items: center; gap: calc(var(--fu, 6px) * 0.8); }
+  #awx .wfd b { font-size: calc(var(--fu, 6px) * 2.7); letter-spacing: 0.1em; text-transform: uppercase; color: rgba(239,231,214,0.62); }
+  #awx .wfd i { font-style: normal; font-size: calc(var(--fu, 6px) * 6.5); line-height: 1.1; }
+  #awx .wfd span { font-size: calc(var(--fu, 6px) * 3.4); font-weight: 600; white-space: nowrap; }
+  #awx .wfd span em { font-style: normal; font-weight: 500; color: rgba(239,231,214,0.6); }
+  #awx.wx-temp .wext, #awx.wx-temp .wfc { display: none; }
   /* ---- Fact Cards: one fact at a time. Its background is its own setting (display.factBg: glass | none | holiday). ---- */
   #afacts { --fu: 6px; display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
   #afacts .fcard { position: relative; box-sizing: border-box; max-width: 100%; color: #efe7d6; transition: opacity 0.55s ease; }
@@ -2345,7 +2359,13 @@
           var fu=Math.min(Math.min(w,hh)/100, vmin*0.78);
           c.style.setProperty('--fu',fu.toFixed(2)+'px');
           if(c.id==='afacts') factFit();
-          if(c.id==='awx') c.classList.toggle('row', WX.style==='row'||(WX.style==='stacked'&&w>hh*2.2));
+          if(c.id==='awx'){
+            c.classList.toggle('row', WX.style==='row'||(WX.style==='stacked'&&w>hh*2.2));
+            // With extras ticked the widget can outgrow its slot: shrink it as a whole to fit.
+            c.style.transform='';
+            var ww=c.offsetWidth, wh=c.offsetHeight, k=(ww&&wh)?Math.min(w*0.96/ww, hh*0.94/wh, 1):1;
+            if(k<0.99) c.style.transform='scale('+k.toFixed(3)+')';
+          }
         }
       });
     });
@@ -2355,20 +2375,56 @@
   if(window.ResizeObserver){ try{ new ResizeObserver(function(){ if(NP.on&&$('info').parentNode.classList.contains('aslot')) requestAnimationFrame(npSize); }).observe($('info')); }catch(e){} }
 
   // ---- Weather widget (its own slot widget; the line on the clock face is separate) ----
-  var WX={style:'stacked',bg:'none'};
+  var WX={style:'stacked',bg:'none',show:[]};
   function applyWxSettings(d){
     WX.style=['stacked','row','temp'].indexOf(d.wxStyle)>=0?d.wxStyle:'stacked';
+    var show=Array.isArray(d.wxShow)?d.wxShow.slice():[];
+    if(show.join()!==WX.show.join()){ WX.show=show; renderWeatherWidget(LAST_WX); }
     WX.pnl=panelOf(d.wxBg); WX.bg=panelLay(WX.pnl);
     var b=$('awx'); if(!b) return;
     b.classList.toggle('wx-temp',WX.style==='temp'); b.classList.toggle('wbox',WX.bg!=='none');
     b.classList.toggle('wglass',WX.bg==='glass'); b.classList.toggle('wholiday',WX.bg==='holiday'); panelMark(b,WX.pnl);
     amSize();
   }
+  // Sunrise/sunset come as the location's own "HH:MM"; Fahrenheit profiles read them on a 12-hour clock.
+  function wxTime(t,us){
+    var m=/^(\d\d):(\d\d)$/.exec(t||''); if(!m) return '';
+    if(!us) return m[1]+':'+m[2];
+    var h=+m[1]; return ((h%12)||12)+':'+m[2]+'<small> '+(h<12?'AM':'PM')+'</small>';
+  }
+  function wxExtras(w){
+    var us=w.unit==='F', out=[], E=escapeHtml;
+    function add(l,v){ if(v!=null&&v!=='') out.push('<div class="wx"><b>'+l+'</b><span>'+v+'</span></div>'); }
+    WX.show.forEach(function(k){
+      if(k==='feels'&&w.feels!=null) add('Feels like',E(w.feels)+'°');
+      else if(k==='humidity'&&w.humidity!=null) add('Humidity',E(w.humidity)+'%');
+      else if(k==='wind'&&w.wind&&w.wind.speed!=null) add('Wind',E(w.wind.dir||'')+' '+E(w.wind.speed)+'<small> '+E(w.wind.unit)+'</small>'+(w.wind.gust!=null&&w.wind.gust>w.wind.speed+4?'<small> · gusts '+E(w.wind.gust)+'</small>':''));
+      else if(k==='pressure'&&w.pressure&&w.pressure.value!=null){
+        var tr=w.pressure.trend, arr=tr==='rising'?' ↑':tr==='falling'?' ↓':tr==='steady'?' →':'';
+        add('Barometer',E(us?Number(w.pressure.value).toFixed(2):w.pressure.value)+'<small> '+E(w.pressure.unit)+arr+(tr?' '+E(tr):'')+'</small>');
+      }
+      else if(k==='rain'&&w.rain!=null) add('Chance of rain',E(w.rain)+'%');
+      else if(k==='uv'&&(w.uv!=null||w.uvMax!=null)) add('UV index',E(w.uv!=null?w.uv:'–')+(w.uvMax!=null?'<small> · max '+E(w.uvMax)+'</small>':''));
+      else if(k==='sun'&&(w.sunrise||w.sunset)){ add('Sunrise',wxTime(w.sunrise,us)); add('Sunset',wxTime(w.sunset,us)); }
+      else if(k==='aqi'&&w.aqi) add('Air quality',E(w.aqi.value)+'<small> '+E(w.aqi.label)+'</small>');
+      else if(k==='clouds'&&w.clouds!=null) add('Cloud cover',E(w.clouds)+'%');
+      else if(k==='visibility'&&w.visibility&&w.visibility.value!=null) add('Visibility',E(w.visibility.value)+'<small> '+E(w.visibility.unit)+'</small>');
+    });
+    var html=out.length?'<div class="wext" style="--wc:'+(out.length<=2?out.length:out.length===4?2:3)+'">'+out.join('')+'</div>':'';
+    if(WX.show.indexOf('forecast')>=0&&Array.isArray(w.forecast)&&w.forecast.length){
+      html+='<div class="wfc">'+w.forecast.map(function(f){
+        var dn=/^\d{4}-\d\d-\d\d$/.test(f.date||'')?DOW[new Date(f.date+'T12:00:00Z').getUTCDay()].slice(0,3):'';
+        return '<div class="wfd"><b>'+E(dn)+'</b><i>'+E(f.icon||'')+'</i><span>'+(f.hi!=null?E(f.hi)+'°':'')+(f.lo!=null?' <em>'+E(f.lo)+'°</em>':'')+'</span></div>';
+      }).join('')+'</div>';
+    }
+    return html;
+  }
   function renderWeatherWidget(w){
     var box=$('awx'); if(!box) return;
     if(!w||!w.enabled||w.temp==null){ box.innerHTML=''; return; }
-    box.innerHTML=(w.icon?'<div class="wi">'+escapeHtml(w.icon)+'</div>':'')+'<div class="wtp">'+escapeHtml(w.temp)+'°'+escapeHtml(w.unit||'')+'</div>'+
-      '<div>'+(w.text?'<div class="wtx">'+escapeHtml(w.text)+'</div>':'')+((w.hi!=null&&w.lo!=null)?'<div class="whl">H:'+escapeHtml(w.hi)+'° L:'+escapeHtml(w.lo)+'°</div>':'')+'</div>';
+    box.innerHTML='<div class="wmain">'+(w.icon?'<div class="wi">'+escapeHtml(w.icon)+'</div>':'')+'<div class="wtp">'+escapeHtml(w.temp)+'°'+escapeHtml(w.unit||'')+'</div>'+
+      '<div>'+(w.text?'<div class="wtx">'+escapeHtml(w.text)+'</div>':'')+((w.hi!=null&&w.lo!=null)?'<div class="whl">H:'+escapeHtml(w.hi)+'° L:'+escapeHtml(w.lo)+'°</div>':'')+'</div></div>'+wxExtras(w);
+    if(box.parentNode&&box.parentNode.classList.contains('aslot')) requestAnimationFrame(function(){ amSize(); npSize(); });
   }
 
   // ---- Fact Cards: one fact at a time, rotating. Style (display.factStyle), background (display.factBg: glass,
@@ -3925,7 +3981,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.ev||null]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);

@@ -140,6 +140,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Progress bar and elapsed time no longer jump
 - [x] Horizontal / vertical layout toggle
 - [x] Toggles for weather and digital clock (clock screen)
+- [x] Weather widget extras (display.wxShow): feels like, humidity, wind, barometer + trend, rain chance, UV, sunrise/sunset, AQI, clouds, visibility, 5-day forecast
 - [x] Clock option: no album art background
 
 ## Not yet verified on the real server / iPad
