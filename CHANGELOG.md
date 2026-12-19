@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Weather widget: an "Also Show" list on its Settings page (Idle Mode and Now Playing each have their own) to add feels like, humidity, wind, barometer (pressure with a rising/falling/steady trend), chance of rain, UV index, sunrise and sunset, air quality (US AQI), cloud cover, visibility and a 5-day forecast under the usual temperature, sky and high/low. The widget shrinks to fit its slot. The clock's weather line is unchanged. All from Open-Meteo, still no API key.
 - Settings: a live Preview beside every Now Playing Mode and Idle Mode page. It shows the display with a made-up song (and made-up lyrics) and updates as you change things, before you press Save settings. Switch between Now Playing and Idle, Landscape and Portrait, or hide it. It sits on the right on wide screens and above the settings on narrower ones.
 
 ### Changed

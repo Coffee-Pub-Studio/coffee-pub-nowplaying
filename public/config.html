@@ -1194,7 +1194,9 @@ adb install -r NowPlayingTV.apk</code></pre>
           <select class="wxBg panelSel"></select>
         </div>
       </div>
-      <div class="dim" style="margin-top:10px">How the Weather widget looks in its slot. The location and units are set under Connections &gt; Weather.</div>
+      <label class="lbl" style="margin-top:16px">Also Show</label>
+      <div class="wxShow" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 18px"></div>
+      <div class="dim" style="margin-top:10px">How the Weather widget looks in its slot. It always shows the temperature, the sky and today's high and low; tick anything else you want under them (Temperature Only shows just the temperature). The clock's own weather line doesn't change. The location and units are set under Connections &gt; Weather.</div>
     </div>
   </section>
 
@@ -1312,14 +1314,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     c.setAttribute('data-page','np-'+k); c.classList.remove('wsec'); c.querySelector('.grp').textContent='Now Playing Mode';
     anc.parentNode.insertBefore(c,anc);
   });
-  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','showWeather','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg'];
+  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','showWeather','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg','wxShow'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
   var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option:not(.thoff)'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'&&g[1].length; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1774,6 +1776,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     }
     // Fact Cards: the widget's own settings.
     var FGROUPS=[['tops','Top picks (album of the week, artist of the month, all-time #1s)'],['plays','Play counts (this year, all time, hours, last 30 days)'],['streaks','Streaks and milestones'],['when','When you listen'],['discover','Discoveries (new artists, variety)']];
+    var WXSHOW=[['feels','Feels like'],['humidity','Humidity'],['wind','Wind'],['pressure','Barometer (pressure and trend)'],['rain','Chance of rain'],['uv','UV index'],['sun','Sunrise and sunset'],['aqi','Air quality'],['clouds','Cloud cover'],['visibility','Visibility'],['forecast','5-day forecast']];
     renderLayout();
 
     // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
@@ -1917,6 +1920,15 @@ adb install -r NowPlayingTV.apk</code></pre>
       });
       pick('weather','.wxStyle',['stacked','row','temp'].indexOf(o.wxStyle)>=0?o.wxStyle:'stacked',function(v){ o.wxStyle=v; });
       pick('weather','.wxBg',panelPick(o.wxBg),function(v){ o.wxBg=v; });
+      if(!Array.isArray(o.wxShow)) o.wxShow=[];
+      var wbox=q('weather','.wxShow');
+      WXSHOW.forEach(function(g){
+        var lb=document.createElement('label'); lb.className='chk'; var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=o.wxShow.indexOf(g[0])>=0;
+        cb.addEventListener('change',function(){
+          o.wxShow=WXSHOW.map(function(x){ return x[0]; }).filter(function(k){ return k===g[0]?cb.checked:o.wxShow.indexOf(k)>=0; });
+        });
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+g[1])); wbox.appendChild(lb);
+      });
     }
     bindW(d,'idle-'); bindW(d.npW,'np-');
     // Profile > Theme: pick a whole theme (built-in bundle or pack) and apply its face, frame and backgrounds here.
