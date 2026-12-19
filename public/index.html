@@ -4261,7 +4261,22 @@
       {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); }).map(bgLabel)}
     ]
   };
-  function effD(){ return Object.assign({}, LAST_D||{}, OVR); }
+  // Screens (display.screens + display.schedule, see server.js): the schedule's music and default screens live in the
+  // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the
+  // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (?screen= for now).
+  var SCREEN={pick:(_qp.get('screen')||'').toLowerCase()};
+  var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+  function screenOver(d){
+    if(!d||!SCREEN.pick||!Array.isArray(d.screens)||!d.schedule) return d;
+    var sc=null; d.screens.forEach(function(x){ if(x&&x.id===SCREEN.pick) sc=x; });
+    if(!sc||sc.id===d.schedule.music||sc.id===d.schedule.default) return d;
+    var o=Object.assign({},d), m=!!sc.music;
+    SCREEN_F.forEach(function(f){ if(sc[f[0]]!==undefined) o[m?f[1]:f[2]]=sc[f[0]]; });
+    if(sc.w&&typeof sc.w==='object'){ if(m) o.npW=sc.w; else Object.keys(sc.w).forEach(function(k){ if(k!=='ev') o[k]=sc.w[k]; }); }
+    return o;
+  }
+  function effD(){ return Object.assign({}, screenOver(LAST_D)||{}, OVR); }
   function onAmbientScreen(){ return !el.ambient.classList.contains('hidden-hard'); }
   function notice(msg,ms){
     var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show'); n.classList.toggle('sticky',ms===0);

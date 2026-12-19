@@ -256,6 +256,66 @@ function pickNpW(o, ev) {
   w.ev = out;
   return w;
 }
+// ---- Screens (display.screens) and the schedule that picks one (display.schedule) ----
+// A screen is a saved screen design: a background, a layout shape and a widget per slot, plus the background's own
+// options. Now Playing and Idle used to be the only two; now a profile keeps a list (at most SCREEN_MAX), and each
+// display's schedule says which one shows. The schedule's music screen (shown while music plays) and default screen
+// (shown otherwise) are "linked": their settings live in the old Now Playing (np*) and Idle (am*) keys, which Settings
+// edits and the display reads, so those keys always win for them. Every other screen keeps its own copy here.
+const SCREEN_MAX = 8;
+// [screen field, Now Playing key, Idle key]
+const SCREEN_FIELDS = [
+  ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
+  ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
+  ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim']
+  .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
+const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+// A screen's design read out of a (normalized) display's Now Playing or Idle keys.
+function screenFields(disp, music) {
+  const o = {};
+  SCREEN_FIELDS.forEach(function (f) { o[f[0]] = copyVal(disp[music ? f[1] : f[2]]); });
+  if (music) o.w = copyVal(disp.npW);
+  return o;
+}
+function screenId(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32); }
+function screenName(v, def) { const n = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); return n || def; }
+// An unlinked screen: checked the same way the Now Playing / Idle keys are, by running it through normalizeDisplay.
+function normScreen(sc, d) {
+  const music = !!sc.music, tmp = Object.assign({}, d, { __scr: true });
+  SCREEN_FIELDS.forEach(function (f) { if (sc[f[0]] !== undefined) tmp[music ? f[1] : f[2]] = sc[f[0]]; else delete tmp[music ? f[1] : f[2]]; });
+  if (music) tmp.npW = (sc.w && typeof sc.w === 'object') ? sc.w : undefined;
+  return screenFields(normalizeDisplay(tmp), music);
+}
+// The list and the schedule, after out (the normalized display) has its np*/am* keys. Old profiles get two screens
+// made from those keys and today's rule (music shows Now Playing, otherwise Idle), so nothing on screen changes.
+function normScreens(d, out) {
+  const raw = Array.isArray(d.screens) ? d.screens.filter((x) => x && typeof x === 'object') : [];
+  const list = [], ids = new Set();
+  raw.forEach(function (x) {
+    if (list.length >= SCREEN_MAX) return;
+    let id = screenId(x.id) || screenId(x.name) || 'screen';
+    const base = id; let n = 2; while (ids.has(id)) id = base + '-' + (n++);
+    ids.add(id);
+    list.push({ id: id, name: screenName(x.name, 'Screen'), music: x.music === true, src: x });
+  });
+  if (!list.some((x) => x.music)) list.unshift({ id: ids.has('now-playing') ? 'now-playing-' + Date.now().toString(36) : 'now-playing', name: 'Now Playing', music: true, src: null });
+  if (!list.some((x) => !x.music)) list.push({ id: ids.has('idle') ? 'idle-' + Date.now().toString(36) : 'idle', name: 'Time and Info', music: false, src: null });
+  while (list.length > SCREEN_MAX) list.splice(list.findIndex((x, i) => i > 0 && list.filter((y) => y.music === x.music).length > 1), 1);
+  const sch = (d.schedule && typeof d.schedule === 'object') ? d.schedule : {};
+  const has = (id, music) => list.some((x) => x.id === id && x.music === music);
+  const schedule = {
+    music: has(sch.music, true) ? sch.music : list.find((x) => x.music).id,
+    default: has(sch.default, false) ? sch.default : list.find((x) => !x.music).id,
+  };
+  out.screens = list.map(function (x) {
+    const linked = x.id === schedule.music || x.id === schedule.default;
+    const f = linked ? screenFields(out, x.music) : (x.src ? normScreen(x.src, d) : screenFields(out, x.music));
+    if (x.id === schedule.default && x.src && x.src.w && typeof x.src.w === 'object') f.w = copyVal(x.src.w);
+    return Object.assign({ id: x.id, name: x.name, music: x.music }, f);
+  });
+  out.schedule = schedule;
+}
 function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
@@ -430,7 +490,9 @@ function normalizeDisplay(d) {
       const src = Object.assign({}, d, nw, { __npw: true }); delete src.npW;
       out.npW = pickNpW(normalizeDisplay(src), nw.ev);
     }
+    if (!d.__scr && !d.__npw) normScreens(d, out);
   }
+  if (!out.screens && !(d && (d.__scr || d.__npw))) normScreens({}, out);
   return out;
 }
 let config = { users: [], defaultUserId: null, display: defaultDisplay() };
@@ -2393,7 +2455,7 @@ const server = http.createServer(async (req, res) => {
         const d = Object.assign({}, u.display || {});
         if (face) { d.clockFace = face; d.npW = Object.assign({}, d.npW || {}, { clockFace: face }); }
         if (frame) d.npArtFrame = frame;
-        if (bg) { d.npBackground = bg; d.ambientBackground = bg; }
+        if (bg) { d.npBackground = bg; d.ambientBackground = bg; if (Array.isArray(d.screens)) d.screens = d.screens.map((x) => Object.assign({}, x, { background: bg })); }
         if (panel) d.panelStyle = panel;
         u.display = normalizeDisplay(d);
       }
