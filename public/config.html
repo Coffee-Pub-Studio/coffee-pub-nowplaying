@@ -128,6 +128,9 @@
   .lpick .th{display:flex;gap:3px;width:96px;height:54px;padding:4px;border-radius:6px;background:rgba(0,0,0,.35);}
   .lpick .th i{display:flex;align-items:center;justify-content:center;border:1px dashed rgba(255,255,255,.28);border-radius:3px;font-style:normal;font-size:11px;color:var(--dim);}
   .lpick button.on .th i{border-color:rgba(240,180,41,.6);color:var(--accent);}
+  /* Portrait (preview set to Portrait, or Display > Layout = Vertical): slots stack, so thumbnails and names follow. */
+  html.set-vert .lpick .th{flex-direction:column;width:54px;height:96px;}
+  .sl-v{display:none;} html.set-vert .sl-v{display:inline;} html.set-vert .sl-h{display:none;}
   .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
   .chk input{width:18px;height:18px;accent-color:var(--accent);}
@@ -1082,7 +1085,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     <h2><span class="grp">Idle Mode</span>Layout</h2>
     <div class="card">
       <label class="lbl">Layout</label>
-      <div class="lpick"></div>
+      <div class="lpick alpick"></div>
       <div class="row slotSels" style="margin-top:14px;align-items:flex-start"></div>
       <div class="row rotSecBox" style="margin-top:12px"><div class="f" style="flex:0 0 220px">
         <label class="lbl">Rotate Every</label>
@@ -1416,6 +1419,22 @@ adb install -r NowPlayingTV.apk</code></pre>
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3};
+  // A shape's name: Big Right / Big Left read Big Bottom / Big Top when slots stack in portrait.
+  function shapeName(L){
+    var V={bigright:'Big Bottom',bigleft:'Big Top'}, t=document.createElement('span');
+    if(!V[L[0]]){ t.textContent=L[1]; return t; }
+    var h=document.createElement('span'), v=document.createElement('span');
+    h.className='sl-h'; h.textContent=L[1]; v.className='sl-v'; v.textContent=V[L[0]];
+    t.appendChild(h); t.appendChild(v); return t;
+  }
+  // A slot's name in Settings: "Slot 2 (center)" side by side, "Middle" when stacked in portrait (CSS shows one).
+  function slotTag(n,i,hero,lower){
+    var V=n===3?['Top','Middle','Bottom']:n===2?['Top','Bottom']:['Slot 1'];
+    var t=document.createElement('span'), h=document.createElement('span'), v=document.createElement('span');
+    h.className='sl-h'; h.textContent=(lower?'slot ':'Slot ')+(i+1)+(hero&&i===1&&!lower?' (center)':'');
+    v.className='sl-v'; v.textContent=lower?(n>1?V[i].toLowerCase()+' slot':'slot 1'):V[i];
+    t.appendChild(h); t.appendChild(v); return t;
+  }
   // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
   function amUsed(d){ d=d||{}; var lay=AM_N[d.amLayout]?d.amLayout:(d.ambientView&&d.ambientView!=='both'?'single':'dual');
     var sl=Array.isArray(d.amSlots)?d.amSlots:(d.ambientView&&d.ambientView!=='both'?[d.ambientView]:['clock','facts']), out=[];
@@ -1718,12 +1737,12 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Where else is widget w on screen (another slot, or another slot's rotation)?
     function takenBy(w,i){ for(var j=0;j<AM_N[d.amLayout];j++){ if(j===i) continue; if(d.amSlots[j]===w) return j; if(d.amSlots[j]==='rotate'&&d.amRotate[j].indexOf(w)>=0) return j; } return -1; }
     function renderLayout(){
-      var lp=$('.lpick',node); lp.innerHTML='';
+      var lp=$('.alpick',node); lp.innerHTML='';
       LAYOUTS.forEach(function(L){
         var b=document.createElement('button'); b.type='button'; b.className=d.amLayout===L[0]?'on':'';
         var th=document.createElement('span'); th.className='th';
         L[2].forEach(function(fr,i){ var c=document.createElement('i'); c.style.flex=fr+' 1 0'; c.textContent=String(i+1); th.appendChild(c); });
-        var nm=document.createElement('span'); nm.textContent=L[1];
+        var nm=shapeName(L);
         b.appendChild(th); b.appendChild(nm);
         b.addEventListener('click',function(){
           // Each shape remembers its own slots: keep this one's, bring back the new one's.
@@ -1737,7 +1756,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ss=$('.slotSels',node); ss.innerHTML='';
       for(var i=0;i<AM_N[d.amLayout];i++)(function(i){
         var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
-        var lb=document.createElement('label'); lb.className='lbl'; lb.textContent='Slot '+(i+1)+(d.amLayout==='hero'&&i===1?' (center)':'');
+        var lb=document.createElement('label'); lb.className='lbl'; lb.appendChild(slotTag(AM_N[d.amLayout],i,d.amLayout==='hero'));
         var se=document.createElement('select');
         WIDGETS.forEach(function(w){ var o=document.createElement('option'); o.value=w[0]; o.textContent=w[1]; se.appendChild(o); });
         se.value=d.amSlots[i]||'none';
@@ -1762,7 +1781,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               d.amRotate[i]=ROTW.map(function(x){ return x[0]; }).filter(function(k){ return k===w[0]?cb.checked:d.amRotate[i].indexOf(k)>=0; });
               renderLayout();
             });
-            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1]+(other>=0?' (in slot '+(other+1)+')':''))); box.appendChild(l2);
+            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1])); if(other>=0){ l2.appendChild(document.createTextNode(' (in ')); l2.appendChild(slotTag(AM_N[d.amLayout],other,false,true)); l2.appendChild(document.createTextNode(')')); } box.appendChild(l2);
           });
           if(d.amRotate[i].length<2){ var nt=document.createElement('div'); nt.className='dim'; nt.textContent='Tick two or more.'; box.appendChild(nt); }
           f.appendChild(box);
@@ -1806,7 +1825,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         var b=document.createElement('button'); b.type='button'; b.className=lay===L[0]?'on':'';
         var th=document.createElement('span'); th.className='th';
         L[2].forEach(function(fr,i){ var c=document.createElement('i'); c.style.flex=fr+' 1 0'; c.textContent=String(i+1); th.appendChild(c); });
-        var nm=document.createElement('span'); nm.textContent=L[1];
+        var nm=shapeName(L);
         b.appendChild(th); b.appendChild(nm);
         b.addEventListener('click',function(){
           // Each shape remembers its own slots: keep this one's, bring back the new one's.
@@ -1819,7 +1838,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ss=$('.nslotSels',node); ss.innerHTML='';
       for(var i=0;i<AM_N[lay];i++)(function(i){
         var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
-        var lb=document.createElement('label'); lb.className='lbl'; lb.textContent='Slot '+(i+1)+(lay==='hero'&&i===1?' (center)':'');
+        var lb=document.createElement('label'); lb.className='lbl'; lb.appendChild(slotTag(AM_N[lay],i,lay==='hero'));
         var se=document.createElement('select');
         NPW.forEach(function(w){ var o=document.createElement('option'); o.value=w[0]; o.textContent=w[1]; se.appendChild(o); });
         se.value=npSlots[i]||'none';
@@ -1843,7 +1862,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               npRot[i]=NPROTW.map(function(x){ return x[0]; }).filter(function(k){ return k===w[0]?cb.checked:npRot[i].indexOf(k)>=0; });
               npLay=lay; npCommit(lay); renderNpLayout();
             });
-            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1]+(other>=0?' (in slot '+(other+1)+')':''))); box.appendChild(l2);
+            l2.appendChild(cb); l2.appendChild(document.createTextNode(' '+w[1])); if(other>=0){ l2.appendChild(document.createTextNode(' (in ')); l2.appendChild(slotTag(AM_N[lay],other,false,true)); l2.appendChild(document.createTextNode(')')); } box.appendChild(l2);
           });
           var nt=document.createElement('div'); nt.className='dim'; nt.textContent=npRot[i].length<2?'Tick two or more. Lyrics can\u2019t rotate.':'Lyrics can\u2019t rotate.'; box.appendChild(nt);
           f.appendChild(box);
@@ -2344,6 +2363,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     var dk=$('#pvDock');
     dk.classList.toggle('on',PV.on); $('#main').classList.toggle('haspv',PV.on);
     dk.classList.toggle('shut',PV.shut); dk.classList.toggle('portrait',PV.port);
+    // Layout pickers draw stacked slots when this profile's screens are portrait (Display > Layout) or the preview is.
+    var cu=cur(), ly=cu&&cu.display&&cu.display.layout;
+    document.documentElement.classList.toggle('set-vert',ly==='vertical'||(ly!=='horizontal'&&PV.port));
     $('#pvToggle').textContent=PV.shut?'Show':'Hide';
     document.querySelectorAll('#pvScreen button').forEach(function(x){ x.classList.toggle('on',x.getAttribute('data-s')===PV.screen); });
     document.querySelectorAll('#pvOrient button').forEach(function(x){ x.classList.toggle('on',(x.getAttribute('data-o')==='port')===PV.port); });

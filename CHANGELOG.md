@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Settings: in Portrait (the Preview set to Portrait, or Display > Layout set to Vertical) the Layout pickers draw the slots stacked, name them Top / Middle / Bottom, and call Big Right / Big Left "Big Bottom" / "Big Top", matching how the display already stacks slots on a tall screen.
+
 - "Show weather on the clock" is now a setting of each clock, next to "Show digital time", on both Idle Mode > Clock and Now Playing Mode > Clock, so the two screens can differ. Connections > Weather keeps the location and a "Get weather for this profile" switch for the profile as a whole.
 - A profile with no Plex username no longer picks up everyone's Plex playback (and players) when there is more than one profile. It follows only its own account id if one is set by hand; a server with just one profile still follows every Plex session.
 - Settings > Players: each player has a remove (✕) button. A removed player comes back on its own if that profile plays on it again.
