@@ -8,7 +8,8 @@ background".
 
 You are helping me make a **theme pack** for Now Playing, a full-screen "now playing" music display (it runs on TVs,
 tablets and Raspberry Pi frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
-music) and **album art frames**. The owner of a Now Playing server uploads the pack as a .zip in Settings > Themes; it
+music), **album art frames** and **panels** (the surface behind the clock, song info, lyrics, weather, events and fact
+cards). The owner of a Now Playing server uploads the pack as a .zip in Settings > Themes; it
 is checked against the rules below before it installs, so follow them exactly.
 
 If I have not said what I want, ask me first: the pack's name, my name (as author), and which backgrounds, faces and
@@ -34,7 +35,8 @@ everything in SVG or on a canvas.
   "items": [
     { "kind": "face", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js", "chimes": true },
     { "kind": "frame", "id": "web", "label": "Cobweb", "file": "web.js" },
-    { "kind": "background", "id": "night", "label": "Haunted Night", "file": "night.js", "group": "Spooky Season" }
+    { "kind": "background", "id": "night", "label": "Haunted Night", "file": "night.js", "group": "Spooky Season" },
+    { "kind": "panel", "id": "candle", "label": "Candlelit", "file": "candle.js" }
   ]
 }
 ```
@@ -193,7 +195,29 @@ NPFrame.register('spooky-season/web', {
   `rgba(var(--artglow), 0.5)`).
 - `K = { id, lite, rng(seed) }`.
 
-## 6. A complete example
+## 6. Panels (`"kind": "panel"`)
+
+The surface behind a widget: the clock's round (or rectangular) backing, the Song Info and Lyrics boxes, the Weather
+box, each Fact Card and each Events card. A profile picks one Panel Style and every widget uses it, so one panel
+styles them all. A panel is CSS only, written against the placeholder class `.np-panel` (the display rewrites it to
+every surface):
+
+```js
+NPPanel.register('spooky-season/candle', {
+  css: '.np-panel { background-color: #140c18; background-image: radial-gradient(ellipse at 50% 0%, rgba(255,150,60,0.2), transparent 65%);' +
+       ' -webkit-backdrop-filter: none; backdrop-filter: none; border: 0.2vmin solid rgba(255,170,80,0.6);' +
+       ' box-shadow: 0 0 2vmin rgba(255,150,60,0.35); }\n' +
+       '.lite .np-panel { box-shadow: none; }\n'
+});
+```
+
+- Set only how it looks: `background`, `border`, `box-shadow`, `backdrop-filter`, a subtle `color`. Never set size,
+  padding, position, `border-radius` or `display`: the surface already has its layout (and the clock is round).
+- The text on a panel is white, so keep the panel dark or strongly tinted enough to read white text on.
+- `.np-panel::before` / `::after` are free for a small decoration. `.lite .np-panel` rules for Lite mode (no blur).
+- Shared colours: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass).
+
+## 7. A complete example
 
 `spooky-season/night.js`:
 
@@ -261,7 +285,7 @@ NPFrame.register('spooky-season/web', {
 });
 ```
 
-## 7. Before you hand me the files
+## 8. Before you hand me the files
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is

@@ -21,7 +21,7 @@ const zlib = require('zlib');
 const LIMITS = { fileBytes: 200 * 1024, packBytes: 1024 * 1024, files: 40, items: 30 };
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const FILE_RE = /^[a-z0-9][a-z0-9_-]{0,59}\.js$/;
-const KINDS = { background: 'NPScene', face: 'NPFace', frame: 'NPFrame' };
+const KINDS = { background: 'NPScene', face: 'NPFace', frame: 'NPFrame', panel: 'NPPanel' };
 // Things a theme may never do: reach the network, read or write the page's storage, run strings as code, or add pages.
 const FORBIDDEN = [
   [/\bfetch\s*\(/, 'fetch() (no network access)'],
@@ -113,7 +113,7 @@ function checkPack(files, opts) {
   items.forEach((it, i) => {
     const at = 'items[' + i + ']';
     if (!it || typeof it !== 'object') return err(at + ' must be an object.');
-    if (!KINDS[it.kind]) err(at + ' "kind" must be "background", "face" or "frame".');
+    if (!KINDS[it.kind]) err(at + ' "kind" must be "background", "face", "frame" or "panel".');
     if (!ID_RE.test(it.id || '')) err(at + ' "id" must be lowercase letters, digits and dashes, e.g. "pumpkin".');
     else if (seen.has(it.id)) err(at + ' "id" "' + it.id + '" is used twice.');
     seen.add(it.id);

@@ -57,6 +57,10 @@
     // core for now (index.html + widgets/events.js, from the shared --glass-* / --holiday-* values). "None" is not an item.
     { kind: 'panel', id: 'glass', label: 'Frosted Glass', core: true },
     { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
+    { kind: 'panel', id: 'rock', label: 'Rock & Roll', src: '/panels/rock.js' },
+    { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/panels/funnies.js' },
+    { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },
+    { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/panels/winter.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -65,18 +69,18 @@
       items: ['background:xmas', 'face:xmas', 'frame:holiday', 'panel:holiday'] },
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
-      items: ['background:pat-rock', 'face:rock', 'frame:rock'] },
+      items: ['background:pat-rock', 'face:rock', 'frame:rock', 'panel:rock'] },
     { kind: 'bundle', id: 'sunday-funnies', label: 'Sunday Funnies',
       description: 'A Sunday comics page background, the Sunday Strip and Four Panels clock faces with their cool-jazz chimes, and a comic-panel album art frame with a caption box.',
-      items: ['background:sundayfunnies', 'face:funnies', 'face:panels', 'frame:funnies'],
+      items: ['background:sundayfunnies', 'face:funnies', 'face:panels', 'frame:funnies', 'panel:funnies'],
       // Two faces: the second gets a suffix so the dropdown can tell them apart.
       labels: { 'face:panels': 'Sunday Funnies Panels' } },
     { kind: 'bundle', id: 'halloween', label: 'Halloween',
       description: 'The haunted-hill Halloween background, a carved jack-o\u2019-lantern clock face with a spooky waltz on the hour, and a cobweb album art frame with a spider.',
-      items: ['background:halloween', 'face:halloween', 'frame:halloween'] },
+      items: ['background:halloween', 'face:halloween', 'frame:halloween', 'panel:halloween'] },
     { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland',
       description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and a frosted ice-blue album art frame with snow and icicles.',
-      items: ['background:winter', 'face:pond', 'frame:winter'] },
+      items: ['background:winter', 'face:pond', 'frame:winter', 'panel:winter'] },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
