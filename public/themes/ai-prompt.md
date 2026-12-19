@@ -122,8 +122,60 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
   `c.globalCompositeOperation = 'lighter'`).
 - The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
 - Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
-  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this only
+  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this
   for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers.
+
+### Animated wallpaper and shader backgrounds (like the built-in Lava Lamp)
+
+Both kinds work in a pack. Pick the simplest that does the job:
+
+- **Animated wallpaper** (drifting clouds, water, falling snow, twinkling lights, a slow pan): use the drawn scene
+  above. `drawBack` and `draw` run every frame, so the whole picture can move; the core handles the frame rate,
+  pausing, Lite, Light and dimming for you.
+- **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
+  own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
+  - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
+    ratio (1x, or even half size, in Lite).
+  - Run your own `requestAnimationFrame` loop that skips frames while `document.hidden`, and draws at 30 frames a
+    second (18 when `opts.lite`).
+  - `opts.still` (Light performance): draw one good frame and start no loop.
+  - Dimming: own-DOM scenes get no scrim, so darken your own output by the owner's "Background dimming",
+    `opts.d[opts.key + 'BgDim']` (0 = none, default 0.5; e.g. multiply your colour by `1 - dim * 0.8`).
+  - `update(opts)` is called when settings change without a rebuild: re-read `lite`, `still` and the dim value.
+  - WebGL can be missing or lost: if `getContext('webgl')` returns null, draw a simple 2D-canvas version (slow
+    gradients) instead of a blank screen; listen for `webglcontextlost` (call `preventDefault()`) and rebuild on
+    `webglcontextrestored`.
+  - `unmount()`: cancel the animation frame, remove listeners, release the GL context
+    (`gl.getExtension('WEBGL_lose_context')?.loseContext()`) and empty `host`.
+  - Keep shaders cheap enough for a TV's GPU: a few octaves of noise, no loops over hundreds of items per pixel.
+
+```js
+NPScene.register('my-pack/goo', {
+  mount: function (host, o) {
+    var cv = document.createElement('canvas'), gl = cv.getContext('webgl'), raf = 0, last = 0, t = 0, me = this;
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    host.appendChild(cv); this.cv = cv; this.gl = gl; this.o = o;
+    var k = Math.min(window.devicePixelRatio || 1, o.lite ? 1 : 1.5); cv.width = o.W * k; cv.height = o.H * k;
+    if (!gl) { /* draw a 2D gradient fallback on cv.getContext('2d') and return */ return; }
+    // ... compile a full-screen quad + fragment shader with uniforms u_t, u_res, u_dim ...
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      if (document.hidden) { last = 0; return; }
+      if (ts - last < 1000 / (me.o.lite ? 18 : 30)) return;
+      t += last ? (ts - last) / 1000 : 0; last = ts;
+      // gl.uniform1f(uT, t); gl.uniform1f(uDim, me.o.d[me.o.key + 'BgDim'] ?? 0.5); gl.drawArrays(...);
+    }
+    if (o.still) frame(performance.now()), cancelAnimationFrame(raf); else raf = requestAnimationFrame(frame);
+    this.stop = function () { cancelAnimationFrame(raf); };
+  },
+  update: function (o) { this.o = o; },
+  unmount: function () {
+    if (this.stop) this.stop();
+    var x = this.gl && this.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    if (this.cv) this.cv.remove();
+  }
+});
+```
 
 ## 4. Clock faces (`"kind": "face"`)
 

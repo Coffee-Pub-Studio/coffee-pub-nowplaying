@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet. A new "Honour the Performance setting" rule explains Full / Balanced / Light (where it is set and what each level does) so themes draw less in Balanced and hold still in Light. A new rule says layouts and slots move every widget, so a theme must never assume its background lines up with any widget. New guidance on chimes: a length table (hour 10-30 s, half 4-10 s, quarter 1.5-5 s), "Chime animation" (themed motion such as objects circling the face or a door opening, timed to the music with cues and --ev-dur), "Writing good chimes", and where the digital time and weather sit on a face and how to move or hide them.
+- AI prompt: new "Animated wallpaper and shader backgrounds" section (drawn scenes vs own-DOM WebGL like Lava Lamp, with what an own-DOM scene must handle and a skeleton).
 - Theme-pack chime songs are cut off at 45 s (hour, 60 s with ownCount), 20 s (half) and 8 s (quarter). Built-in faces are unchanged.
 
 ### Added
