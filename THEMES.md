@@ -87,7 +87,9 @@ The checker (a text check: a guard rail, not a sandbox; only the admin can insta
 House rules for everyone, built-in themes included:
 
 - Only original work or public domain. Never bundle copyrighted characters, art, fonts or melodies.
-- Music is synthesised from note lists in the shared voices (no sound files). Hour, half and quarter songs share one short motif, stay gentle and mid-range (the quarter may play four times an hour), keep the mix under about 0.5 volume, and put animation cues on the strong beats so they work with the sound off.
+- Music is synthesised from note lists in the shared voices (no sound files). Chimes are short signals: hour 10-30 s, half 4-10 s, quarter 1.5-5 s (theme-pack songs are cut at 45 / 20 / 8 s). Hour, half and quarter share one motif, stay gentle and mid-range, and keep the mix under about 0.5 volume.
+- Chime animations are themed little shows (objects moving round the face, a door opening to reveal something), timed to the music with cues and `--ev-dur`, and coming back to rest at the end.
+- Faces leave room for the core's digital time and weather (or move them, or opt out with `digital: false` / `weather: false`) and look complete with them turned off.
 - CSS is scoped to the theme's own class (`html.face-…`, `html.np-std.af-…`) and invented ids and classes are prefixed.
 - Never assume the background lines up with any widget (clock, art, song info, lyrics, weather, facts, events): layouts and slots move every one of them, in landscape or portrait. Backgrounds work as a whole picture under anything; faces, frames and panels look right over any background.
 - Full detail is welcome; avoid waste (don't redraw static things every frame). Honour the Performance setting (Full / Balanced / Light, per profile or per display): Balanced (`lite`, `html.lite`) draws fewer particles and no blur; Light (`html.light`, own-DOM `opts.still`) shows one still frame with no animation.

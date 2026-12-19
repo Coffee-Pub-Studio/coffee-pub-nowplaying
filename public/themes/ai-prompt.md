@@ -137,6 +137,8 @@ NPFace.register('spooky-season/pumpkin', {
   tick: function (date, K) {},   // optional, every second
   css: '...',                    // optional, scoped rules
   snow: { hour: 30, half: 10 },  // optional: flakes over the face during a chime (gold: true for gold sparkles)
+  digital: false,                // optional: hide the core's digital time on this face (default: shown)
+  weather: false,                // optional: hide the core's weather on this face (default: shown)
   chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: { gap: 1, fn: fn } }; }
 });
 ```
@@ -156,11 +158,40 @@ NPFace.register('spooky-season/pumpkin', {
   Your own hands: `<g class="hlow"><g id="hhour" class="hand">...</g><g id="hmin" class="hand">...</g></g>` then
   `K.secHand('#ff8264') + K.capHub()`.
 - Your own gradient or element ids must start with a prefix unique to your pack.
-- Weather and digital time: `#aweather` (`.wt` big temperature, `.wsub` details) and `#digital` (`.dtm` time,
-  `.ddt` date). Move or recolour them with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }`.
-- Animation during a chime: the element hit by a cue gets the class `evp` for one animation, so style
+- **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
+  hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
+  of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)
+  sits centred in the lower part (about 63% from the top). The owner can turn each off per profile ("Show digital
+  time", "Show weather on the clock"), so your face must look complete without them. Plan your dial around those
+  two zones: keep busy art, cut-outs and moving objects out of them, or move the text to a clear spot of your
+  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). If text
+  over your face can't work (a busy scene, or the face shows the time its own way), set `digital: false` and/or
+  `weather: false` in the register call and the core hides them on your face whatever the owner picked.
+- Animation hooks during a chime: the element hit by a cue gets the class `evp` for one animation, so style
   `html.face-<pack>--<item> #analog .yourmark.evp { animation: ... }`. While any chime plays the page has
-  `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter` (for whole-face motion such as a gentle sway).
+  `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
+  (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+
+### Chime animation (make it a little show)
+
+The animation is half of a chime, and it also plays with the sound off. Make it interesting and about the theme, not
+a flickering dot or a glow on every hour mark:
+
+- **Things that move.** Objects that travel around or across the face (a sleigh circling the rim, a bat looping past
+  the hands, a train running along the edge), a door or shutters in the dial that open to reveal something (a
+  cuckoo, a dancer, a jack-o'-lantern) and close again, a character that pops up, spins or waves, a curtain, a
+  rising moon, falling leaves. Draw these as extra elements in your `analog` or `dial` markup, hidden or parked
+  until the chime, with ids you can target.
+- **Line it up with the music.** Plan the motion on the song's timeline. Big events (the door opening, the object
+  setting off) start on a note: put a cue `'#yourElementId'` on that note so it gets `evp` at exactly that moment,
+  and give its `.evp` animation a length that matches the phrase. Smaller hits (a mark lighting, a bounce) go on
+  the strong beats with cues `0`-`11`, `'hour'` or `'pos'`. Motion that spans the whole song keys off
+  `html.clock-ev.ev-hour` and `var(--ev-dur)`, with keyframes that come back to rest at 100% so nothing is left
+  half-open when the chime ends.
+- **Scale it.** The hour gets the full show, the half a shorter version, the quarter a small gesture (a peek, a
+  wiggle).
+- Stay inside the face's circle and don't cover the hands for long. Use `.lite` rules to drop blur and heavy
+  shadows from the animation, and stop long-running motion with `html.light` rules.
 
 ### Chime music (how sound works)
 
@@ -183,7 +214,16 @@ a few lines of code. `C` is the chime kit:
   (the current hour's mark), `'pos'` (a quarter's mark: 3 or 9), `'#yourElementId'` (any element on your face),
   `'shake'` (a little shake of the whole face).
 - Each song function gets `info = { hour: 1-12, pos: 3 | 9 }`. Return songs for `hour`, `half` and `quarter`.
-  Lengths: hour up to about 40 seconds, half up to about 15, quarter up to about 6.
+- **Lengths.** A chime is a short signal, not a song to listen to:
+
+  | Song | Aim for | Hard limit |
+  |---|---|---|
+  | hour | 10-30 seconds (plus the hour count) | 45 seconds |
+  | half | 4-10 seconds | 20 seconds |
+  | quarter | 1.5-5 seconds | 8 seconds |
+
+  The core cuts a theme's song off at the hard limit, so anything past it is never heard. With `ownCount: true` the
+  hour limit is 60 seconds, counting included.
 - `strike: { gap: seconds, fn: function (s, t) { s.note(t, 'bell', 'E3', 2, 0.25, 'hour'); } }` is one stroke of
   the hour count; when the owner turns on "Chime the Hour" the core plays it once per hour after your hour song.
   If your hour song already counts the hour itself, return `ownCount: true` instead.
@@ -197,15 +237,15 @@ a few lines of code. `C` is the chime kit:
 - **One idea, three sizes.** Write a short motif (a theme's signature, 4-8 notes) and build all three songs from it:
   the hour song is the full statement, the half is a shorter answer, the quarter is a two- or three-note tag. They
   should sound like the same clock.
-- **Pleasant, not an alarm.** Stay in a comfortable middle range (roughly C3 to C6), pick one key, avoid harsh
-  repeated high notes and sudden loud hits. Let the last note ring out and fade rather than stopping dead.
+- **Pleasant, not an alarm.** Stay in a comfortable middle range (roughly C3 to C6), avoid harsh repeated high
+  notes and sudden loud hits. Let the last note ring out and fade rather than stopping dead.
 - **Keep the mix clean.** A melody voice plus at most one or two supporting parts (bass, a soft chord, light drums).
   Notes that sound together should add up to well under 0.5 volume; lower each voice when you stack them.
 - **Fit the theme.** Choose voices that match it (`tower`/`bell` for a village, `vib`/`marimba`/`piano` for jazz,
   `gtr` + drums for rock, `glock` for a toy or winter feel). Folk-tune style is fine; a recognisable copyrighted
   tune is not.
-- **Make the cues look good silently.** Put cues on the strong beats of the melody so the marks dance in time, and
-  don't rely on the sound to explain the motion.
+- **Write the song and the animation together** (see Chime animation above): cues on the notes where something
+  should happen, so the motion and the music land together.
 - **Hour count.** Make your `strike` a single low, clear stroke (bell or tower) with a `gap` of about 1 second, so
   twelve strokes stay short.
 - Preview each song in Settings > Themes (the Preview button plays the hour, half and quarter) before you ship.
@@ -329,5 +369,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain, and the hour, half and quarter songs share one motif and play gently; Balanced draws less and Light holds still; nothing assumes where any widget sits. If I can run Node, tell me I can check the folder with
+original or public domain, and the hour, half and quarter songs share one motif, stay within the lengths and come with a themed animation in time with the music; the face looks right with and without the digital time and weather (or opts out); Balanced draws less and Light holds still; nothing assumes where any widget sits. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.
