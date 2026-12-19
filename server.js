@@ -74,7 +74,7 @@ const BUILTIN_THEMES = BUILTIN_ALL.filter((x) => x.kind !== 'bundle').concat(SCE
 BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; it.label = (bd.labels && bd.labels[k]) || bd.label; } }));
 const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
 let PACKS = [], EXAMPLE_ZIP = null;            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
-let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], THEMES_JS = '';
+let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], PANEL_IDS = ['glass', 'holiday'], THEMES_JS = '';
 function packStatePath() { return PACKS_DIR ? path.join(PACKS_DIR, 'state.json') : ''; }
 // state.json: { off: [pack ids switched off], builtinOff: ["kind:id" of built-in items switched off] }
 function readPackState() {
@@ -84,7 +84,7 @@ function readPackState() {
 }
 function writePackState(st) { try { fs.mkdirSync(PACKS_DIR, { recursive: true }); fs.writeFileSync(packStatePath(), JSON.stringify(st, null, 2)); } catch (e) { console.warn('[themes] could not save state:', e.message); } }
 // Built-in items the admin can't switch off: the defaults everything falls back to.
-const THEME_LOCKED = ['face:classic', 'frame:clean', 'background:album', 'background:color'];
+const THEME_LOCKED = ['face:classic', 'frame:clean', 'background:album', 'background:color', 'panel:glass'];
 const themeKey = (x) => x.kind + ':' + x.id;
 function loadPacks() {
   PACKS = [];
@@ -109,7 +109,7 @@ function rebuildThemes() {
   const packItems = (on) => [].concat(...PACKS.filter((x) => !on || x.enabled).map((x) => x.items));
   const all = BUILTIN_THEMES.concat(packItems(false));
   const ids = (kind) => all.filter((x) => x.kind === kind).map((x) => x.id);
-  SCENE_IDS = ids('background'); FACE_IDS = ids('face'); FRAME_IDS = ids('frame');
+  SCENE_IDS = ids('background'); FACE_IDS = ids('face'); FRAME_IDS = ids('frame'); PANEL_IDS = ids('panel');
   // Switched-off built-ins stay valid ids (a profile's pick comes back when it is on again) but are not served:
   // displays fall back to the defaults, and Settings lists them as "(off)" (window.NP_THEMES_OFF).
   const bOff = readPackState().builtinOff.filter((k) => !THEME_LOCKED.includes(k));
@@ -249,7 +249,7 @@ function pickNpW(o, ev) {
   if (['both', 'next', 'agenda', 'ticker'].includes(e.style)) out.style = e.style;
   if (['today', '2d', '7d'].includes(e.range)) out.range = e.range;
   if ([3, 4, 5, 6, 8, 10, 12].includes(Number(e.max))) out.max = Number(e.max);
-  if (['glass', 'none', 'holiday'].includes(e.bg)) out.bg = e.bg;
+  if (panelOk(e.bg)) out.bg = e.bg;
   ['dots', 'clock24', 'showAllDay'].forEach(function (k) { if (typeof e[k] === 'boolean') out[k] = e[k]; });
   w.ev = out;
   return w;
@@ -258,11 +258,23 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: 'none', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: 'frosted', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: 'none', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: 'glass', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice() };
+}
+// Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
+// One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
+// = the Christmas Village panel). The profile picks one Panel Style (display.panelStyle); each widget's own setting is
+// '' (same as the profile) or an override. Profiles saved before panels existed (no panelStyle) keep their look: their
+// Frosted Glass widgets follow the profile's new Frosted Glass style, anything else stays as an override.
+function panelOk(v) { return v === 'none' || PANEL_IDS.includes(v); }
+function panelVal(v, legacyDef, legacy) {
+  if (legacy) { if (v == null) v = legacyDef; if (v === 'frosted' || v === 'glass') return ''; }
+  return panelOk(v) ? v : '';
 }
 function normalizeDisplay(d) {
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
+    const legacyPanels = d.panelStyle == null;
+    out.panelStyle = !legacyPanels && panelOk(d.panelStyle) ? d.panelStyle : 'glass';
     const g = parseInt(d.pauseGraceMs, 10);
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
     out.perf = normPerf(d.perf, d.lite) || 'full';
@@ -275,7 +287,7 @@ function normalizeDisplay(d) {
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
     out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
-    out.npInfoPanel = ['none', 'glass', 'holiday'].includes(d.npInfoPanel) ? d.npInfoPanel : 'none';
+    out.npInfoPanel = panelVal(d.npInfoPanel, 'none', legacyPanels);
     out.npProgress = ['wave', 'line', 'dots', 'reflect', 'led', 'pill', 'ruler', 'ring', 'sil'].includes(d.npProgress) ? d.npProgress : 'wave';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
     out.npArtFrame = FRAME_IDS.includes(d.npArtFrame) ? d.npArtFrame : 'clean';
@@ -296,7 +308,7 @@ function normalizeDisplay(d) {
     // Clock Fill styles the other faces' dials (Frosted Glass for now; more styles later). The album tiles became the
     // Album Covers face: an old Album Tiles fill on the Classic face (the old default) moves to Album Covers.
     const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
-    out.clockFill = d.clockFill === 'holiday' ? 'holiday' : 'frosted';
+    out.clockFill = panelVal(d.clockFill === 'tiles' ? 'frosted' : d.clockFill, 'frosted', legacyPanels);
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
     out.clockFace = FACE_IDS.includes(d.clockFace) ? d.clockFace : 'classic';
     if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
@@ -371,7 +383,7 @@ function normalizeDisplay(d) {
     out.amLayouts = shapeSet(d.amLayouts, out.amLayout, out.amSlots, out.amRotate, AM_SHAPE_DEF, AM_WIDGETS, ROT_WIDGETS);
     out.amSlots = out.amLayouts[out.amLayout].slots.slice(); out.amRotate = out.amLayouts[out.amLayout].rotate.map(function (l) { return l.slice(); });
     out.wxStyle = ['stacked', 'row', 'temp'].includes(d.wxStyle) ? d.wxStyle : 'stacked';
-    out.wxBg = ['none', 'glass', 'holiday'].includes(d.wxBg) ? d.wxBg : 'none';
+    out.wxBg = panelVal(d.wxBg, 'none', legacyPanels);
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
     out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
     const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
@@ -396,7 +408,7 @@ function normalizeDisplay(d) {
     out.npLayouts = shapeSet(d.npLayouts, out.npLayout, out.npSlots, out.npRotate, NP_SHAPE_DEF, NP_WIDGETS, NP_ROT_WIDGETS);
     if (out.npLayout) { out.npSlots = out.npLayouts[out.npLayout].slots.slice(); out.npRotate = out.npLayouts[out.npLayout].rotate.map(function (l) { return l.slice(); }); }
     // What a Lyrics slot shows when a track has no lyrics ('' = Song Info if it has no slot of its own, else nothing).
-    out.npLyrPanel = ['glass', 'holiday'].includes(d.npLyrPanel) ? d.npLyrPanel : 'none';
+    out.npLyrPanel = panelVal(d.npLyrPanel, 'none', legacyPanels);
     // Song Info switches to lyrics when a track has them (layouts without a Lyrics slot). Profiles from before it
     // existed get it on when they had lyrics on (classic Lyrics On, or Lyrics saved in a slot).
     // ...and, if set, takes turns between Song Info and the lyrics every so many seconds (0 = lyrics the whole song).
@@ -405,7 +417,7 @@ function normalizeDisplay(d) {
     out.npLyrAlign = ['left', 'center'].includes(d.npLyrAlign) ? d.npLyrAlign : 'auto';
     out.npLyrFail = ['info', 'facts', 'clock', 'weather', 'events', 'none'].includes(d.npLyrFail) ? d.npLyrFail : '';
     out.factStyle = FACT_STYLES.includes(d.factStyle) ? d.factStyle : 'mix';
-    out.factBg = ['glass', 'none', 'holiday'].includes(d.factBg) ? d.factBg : 'glass';
+    out.factBg = panelVal(d.factBg, 'glass', legacyPanels);
     out.factRotateSec = [8, 12, 20, 30, 60].includes(Number(d.factRotateSec)) ? Number(d.factRotateSec) : 12;
     out.factGroups = Array.isArray(d.factGroups) ? FACT_GROUPS.filter(function (g) { return d.factGroups.indexOf(g) >= 0; }) : FACT_GROUPS.slice();
     // Now Playing's copy: its own values where set, the Idle Mode ones otherwise (validated the same way).
@@ -1952,7 +1964,7 @@ function readRaw(req, limit) {
 // A theme pack for Settings > Themes, with the profiles that use something from it.
 // Profiles whose display settings pick a theme item (Now Playing and Idle Mode, incl. Now Playing's own clock copy).
 function themeUsers(kind, id) {
-  const keys = { face: ['clockFace'], frame: ['npArtFrame'], background: ['npBackground', 'ambientBackground'] }[kind] || [];
+  const keys = { face: ['clockFace'], frame: ['npArtFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg'] }[kind] || [];
   return config.users.filter((u) => { const d = u.display || {};
     return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id)); }).map((u) => u.label);
 }
@@ -2330,8 +2342,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/themes/apply') {
       const b = await readJson(req, res); if (!b) return;
       const live = (kind, id) => !!id && THEMES.some((x) => x.kind === kind && x.id === id);
-      const face = live('face', b.face) ? b.face : '', frame = live('frame', b.frame) ? b.frame : '', bg = live('background', b.background) ? b.background : '';
-      if (!face && !frame && !bg) return json(res, { ok: false, error: 'Pick something to apply.' }, 400);
+      const face = live('face', b.face) ? b.face : '', frame = live('frame', b.frame) ? b.frame : '', bg = live('background', b.background) ? b.background : '', panel = live('panel', b.panel) ? b.panel : '';
+      if (!face && !frame && !bg && !panel) return json(res, { ok: false, error: 'Pick something to apply.' }, 400);
       const users = b.users === 'all' ? config.users : config.users.filter((u) => Array.isArray(b.users) && b.users.includes(u.id));
       if (!users.length) return json(res, { ok: false, error: 'Pick at least one profile.' }, 400);
       for (const u of users) {
@@ -2339,10 +2351,11 @@ const server = http.createServer(async (req, res) => {
         if (face) { d.clockFace = face; d.npW = Object.assign({}, d.npW || {}, { clockFace: face }); }
         if (frame) d.npArtFrame = frame;
         if (bg) { d.npBackground = bg; d.ambientBackground = bg; }
+        if (panel) d.panelStyle = panel;
         u.display = normalizeDisplay(d);
       }
       saveConfig(); CONFIG_REV = Date.now().toString(36);
-      audit(`themes applied by ${s.user} to ${users.map((u) => u.id).join(', ')}: ${[face, frame, bg].filter(Boolean).join(', ')}`);
+      audit(`themes applied by ${s.user} to ${users.map((u) => u.id).join(', ')}: ${[face, frame, bg, panel].filter(Boolean).join(', ')}`);
       return json(res, { ok: true, users: users.map((u) => u.label) });
     }
     // Switch built-in items on and off: {items: [{kind, id, enabled}]} (the defaults can't be switched off).

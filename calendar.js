@@ -43,9 +43,10 @@ const COLORS = ['#f4b860', '#7cc4a8', '#8fa8f0', '#e58b9b', '#c49cf0', '#6cc7e0'
 const STYLES = ['next', 'agenda', 'both', 'ticker'];
 const RANGES = ['today', '2d', '7d'];
 const PRIVACY = ['full', 'busy', 'off'];
-const BGS = ['glass', 'none', 'holiday'];
+// Events panel: '' = the profile's Panel Style, or an override ('none', 'glass', a theme panel id).
+const BGS = ['', 'glass', 'none', 'holiday'];
 function defaultSettings() {
-  return { enabled: false, style: 'both', range: '2d', max: 6, bg: 'glass', dots: true, clock24: false, privacy: 'full', hideDeclined: true, showAllDay: true };
+  return { enabled: false, style: 'both', range: '2d', max: 6, bg: '', dots: true, clock24: false, privacy: 'full', hideDeclined: true, showAllDay: true };
 }
 function normSettings(s) {
   const d = defaultSettings(); s = (s && typeof s === 'object') ? s : {};
@@ -54,7 +55,8 @@ function normSettings(s) {
     style: STYLES.includes(s.style) ? s.style : d.style,
     range: RANGES.includes(s.range) ? s.range : d.range,
     max: Math.max(1, Math.min(12, parseInt(s.max, 10) || d.max)),
-    bg: BGS.includes(s.bg) ? s.bg : d.bg,
+    // Saved before panels (no bgV): Frosted Glass was the default, so it now follows the profile's Panel Style.
+    bg: s.bgV == null && (s.bg === 'glass' || s.bg == null) ? '' : (BGS.includes(s.bg) || /^[a-z0-9-]+\/[a-z0-9-]+$/.test(s.bg || '') ? s.bg : d.bg), bgV: 2,
     dots: s.dots == null ? d.dots : !!s.dots,
     clock24: !!s.clock24,
     privacy: PRIVACY.includes(s.privacy) ? s.privacy : d.privacy,

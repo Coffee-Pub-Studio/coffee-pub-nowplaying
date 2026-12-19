@@ -3,7 +3,7 @@
 // the pages as /themes/registry.js (window.NP_THEMES). Every hard-coded list of faces / frames reads that registry:
 // server validation, the Settings dropdowns, the display and the remote overlay.
 //
-// Entry: { kind: 'face' | 'frame' | 'background', id, label, group?, src?, core? }
+// Entry: { kind: 'face' | 'frame' | 'background' | 'panel', id, label, group?, src?, core? }
 //   id    = the saved setting value (display.clockFace / display.npArtFrame); never rename one, saved settings use it.
 //   group = the optgroup it sits in on the Settings dropdown.
 //   src   = the file that registers it (NPFrame.register / NPFace.register), loaded on first use. No src = drawn by
@@ -53,12 +53,16 @@
     { kind: 'background', id: 'pat-waves', label: 'Waves', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-plaid', label: 'Plaid', group: 'Patterns', core: true },
     { kind: 'background', id: 'color', label: 'Solid Colour', group: 'Plain', core: true },
+    // Panels: the surface behind a widget (clock backing, Song Info, Lyrics, Weather, Events, Fact Cards). Drawn by the
+    // core for now (index.html + widgets/events.js, from the shared --glass-* / --holiday-* values). "None" is not an item.
+    { kind: 'panel', id: 'glass', label: 'Frosted Glass', core: true },
+    { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
     { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village',
-      description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, and the Holiday album art frame.',
-      items: ['background:xmas', 'face:xmas', 'frame:holiday'] },
+      description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, the Holiday album art frame, and the red-and-gold present panel with a bow.',
+      items: ['background:xmas', 'face:xmas', 'frame:holiday', 'panel:holiday'] },
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock'] },
