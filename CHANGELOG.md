@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet. A new "Honour the Performance setting" rule explains Full / Balanced / Light (where it is set and what each level does) so themes draw less in Balanced and hold still in Light. A new rule says layouts and slots move every widget, so a theme must never assume its background lines up with any widget.
+- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet. A new "Honour the Performance setting" rule explains Full / Balanced / Light (where it is set and what each level does) so themes draw less in Balanced and hold still in Light. A new rule says layouts and slots move every widget, so a theme must never assume its background lines up with any widget. A new "Writing good chimes" section covers how owners hear chimes, one motif across hour/half/quarter, range, mix volume, voices per theme, silent cues and the hour strike.
 
 ### Added
 

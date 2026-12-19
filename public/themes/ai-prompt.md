@@ -189,6 +189,27 @@ a few lines of code. `C` is the chime kit:
   If your hour song already counts the hour itself, return `ownCount: true` instead.
 - Only original melodies or public-domain tunes.
 
+### Writing good chimes
+
+- **How the owner hears them.** Each profile's Clock settings have "Chime Frequency" (on the hour, hour and half
+  hour, or every quarter hour), "Play Sounds" (off by default), "Play Animations" and "Chime the Hour". So your quarter song may play four times an
+  hour for years, in a living room, and the animation cues also run with the sound off.
+- **One idea, three sizes.** Write a short motif (a theme's signature, 4-8 notes) and build all three songs from it:
+  the hour song is the full statement, the half is a shorter answer, the quarter is a two- or three-note tag. They
+  should sound like the same clock.
+- **Pleasant, not an alarm.** Stay in a comfortable middle range (roughly C3 to C6), pick one key, avoid harsh
+  repeated high notes and sudden loud hits. Let the last note ring out and fade rather than stopping dead.
+- **Keep the mix clean.** A melody voice plus at most one or two supporting parts (bass, a soft chord, light drums).
+  Notes that sound together should add up to well under 0.5 volume; lower each voice when you stack them.
+- **Fit the theme.** Choose voices that match it (`tower`/`bell` for a village, `vib`/`marimba`/`piano` for jazz,
+  `gtr` + drums for rock, `glock` for a toy or winter feel). Folk-tune style is fine; a recognisable copyrighted
+  tune is not.
+- **Make the cues look good silently.** Put cues on the strong beats of the melody so the marks dance in time, and
+  don't rely on the sound to explain the motion.
+- **Hour count.** Make your `strike` a single low, clear stroke (bell or tower) with a `gap` of about 1 second, so
+  twelve strokes stay short.
+- Preview each song in Settings > Themes (the Preview button plays the hour, half and quarter) before you ship.
+
 ## 5. Album art frames (`"kind": "frame"`)
 
 Decoration around the album cover on the now-playing screen (Album Cover style). Done mostly with CSS:
@@ -308,5 +329,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain; Balanced draws less and Light holds still; nothing assumes where any widget sits. If I can run Node, tell me I can check the folder with
+original or public domain, and the hour, half and quarter songs share one motif and play gently; Balanced draws less and Light holds still; nothing assumes where any widget sits. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.
