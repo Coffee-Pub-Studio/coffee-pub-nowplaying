@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Clock faces can opt out of the core's digital time and weather: `digital: false` / `weather: false` in `NPFace.register` hides them on that face (html.face-nodigital / face-noweather).
+- `--ev-dur` (the chime song's length) is set on :root during a chime, so face CSS can run an animation across the whole song.
+
+### Changed
+
+- Theme AI prompt and THEMES.md no longer tell contributors to design for a Raspberry Pi: themes aim for full detail on a normal TV or tablet. A new "Honour the Performance setting" rule explains Full / Balanced / Light (where it is set and what each level does) so themes draw less in Balanced and hold still in Light. A new rule says layouts and slots move every widget, so a theme must never assume its background lines up with any widget. New guidance on chimes: a length table (hour 10-30 s, half 4-10 s, quarter 1.5-5 s), "Chime animation" (themed motion such as objects circling the face or a door opening, timed to the music with cues and --ev-dur), "Writing good chimes", and where the digital time and weather sit on a face and how to move or hide them.
+- AI prompt: new "Animated wallpaper and shader backgrounds" section (drawn scenes vs own-DOM WebGL like Lava Lamp, with what an own-DOM scene must handle and a skeleton).
+- Theme-pack chime songs are cut off at 45 s (hour, 60 s with ownCount), 20 s (half) and 8 s (quarter). Built-in faces are unchanged.
+
+### Added
+
 - Weather widget: an "Also Show" list on its Settings page (Idle Mode and Now Playing each have their own) to add feels like, humidity, wind, barometer (pressure with a rising/falling/steady trend), chance of rain, UV index, sunrise and sunset, air quality (US AQI), cloud cover, visibility and a 5-day forecast under the usual temperature, sky and high/low. The widget shrinks to fit its slot. The clock's weather line is unchanged. All from Open-Meteo, still no API key.
 - Settings: a live Preview beside every Now Playing Mode and Idle Mode page. It shows the display with a made-up song (and made-up lyrics) and updates as you change things, before you press Save settings. Switch between Now Playing and Idle, Landscape and Portrait, or hide it. It sits on the right on wide screens and above the settings on narrower ones.
 

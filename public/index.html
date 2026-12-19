@@ -469,6 +469,7 @@
   .lite .led .lc i { animation: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
+  html.face-nodigital #digital, html.face-noweather #aweather { display: none !important; }
   /* Round faces: the time big, AM/PM small beside it, and the date on a small spaced-out line underneath. */
   #digital .ddt { display: none; }
   html.face-analog #digital { text-align: center; line-height: 1; }
@@ -3830,6 +3831,8 @@
     if(FACE) cl.remove('face-'+NPFace.cssId(FACE)); cl.add('face-'+NPFace.cssId(f));
     FACE=f;
     cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('clock-tiles', f==='covers');
+    // A face file can opt out of the core's digital time and weather (digital:false / weather:false): it shows its own, or none.
+    var fd=NPFace.get(f)||{}; cl.toggle('face-nodigital', analog&&fd.digital===false); cl.toggle('face-noweather', analog&&fd.weather===false);
     if(analog){
       el.analog.innerHTML=buildAnalog(f); el.timeface.innerHTML='';
       var dl=$('dial'); if(dl) dl.innerHTML=NPFace.dial(f);
@@ -3900,6 +3903,7 @@
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
     clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
+    document.documentElement.style.setProperty('--ev-dur',seq.dur.toFixed(2)+'s');   // song length, for face CSS that spans the chime
     cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); void document.documentElement.offsetWidth; cl.add('clock-ev','ev-'+tier);
     var items=el.analog?el.analog.querySelectorAll('[data-h]'):[], byH={};
     for(var i=0;i<items.length;i++) byH[items[i].getAttribute('data-h')]=items[i];

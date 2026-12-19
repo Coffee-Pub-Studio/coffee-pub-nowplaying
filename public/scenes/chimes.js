@@ -112,6 +112,7 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
   // Hour count ("Chime the Hour" in Settings): after the hour tune, one strike per hour in the face's own voice
   // (STRIKE, or a face file's strike), appended after the tune. Faces whose tune counts the hour itself set ownCount.
   var OWN_COUNT={};
+  var MAX_LEN={hour:45,half:20,quarter:8};   // seconds, for theme-pack faces (hour count not included)
   var STRIKE={
     covers:  {gap:0.9, fn:function(s,t){ ['C3','G3','E4'].forEach(function(nt,k){ s.note(t+k*0.03,'epiano',nt,2.2,k?0.1:0.22,k?null:'hour'); }); }}
   };
@@ -119,6 +120,9 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
     var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
     info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3; info.count=info.count!==false;
     var seq=fn(info), st=STRIKE[face];
+    // Theme-pack faces ("pack/item") are capped so a long song can't take over the room: notes past the limit are dropped.
+    if(String(face).indexOf('/')>0&&seq&&seq.ev){ var cap=MAX_LEN[tier]+(tier==='hour'&&OWN_COUNT[face]?15:0);
+      if(seq.dur>cap){ seq={ev:seq.ev.filter(function(e){ return e.t<cap; }),dur:cap}; } }
     if(tier==='hour'&&info.count&&st&&!OWN_COUNT[face]){
       var s=new Seq(), t0=seq.dur+0.5, i; s.ev=seq.ev.slice(); s.end=seq.dur;
       for(i=0;i<info.hour;i++) st.fn(s,t0+i*st.gap);

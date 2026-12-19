@@ -10,9 +10,12 @@
 //     css: '...',                                     // optional: every rule scoped to html.face-<id> or to the face's own ids
 //                                                     // (a theme pack's "pack/item" id is html.face-pack--item)
 //     snow: { hour: 70, half: 24, gold: true, hold: 9 }, // optional: flakes that drift over the face on a chime
+//     digital: false, weather: false,                // optional: hide the core's digital time / weather on this face
 //     chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: {gap, fn}, ownCount: false }; }
 //   });
 //
+// During a chime html has clock-ev + ev-hour|ev-half|ev-quarter and --ev-dur (the song length) is set on :root.
+// Theme-pack faces' songs are capped at hour 45s / half 20s / quarter 8s (chimes.js MAX_LEN).
 // The core does the rest: hand rotation, the second hand, Lite mode, Clock Fill (the round frosted backing), where the
 // weather and digital time sit (tune them with html.face-<id>.face-analog #aweather / #digital rules), chime timing,
 // sound and the "Chime the Hour" count. Chimes: C is NPChimes.kit (see public/scenes/chimes.js): new C.Seq(), C.n(note),

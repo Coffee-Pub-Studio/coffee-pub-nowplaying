@@ -7,7 +7,7 @@ background".
 ---
 
 You are helping me make a **theme pack** for Now Playing, a full-screen "now playing" music display (it runs on TVs,
-tablets and Raspberry Pi frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
+tablets and picture frames). A theme pack adds any mix of **backgrounds**, **clock faces** (with their own chime
 music), **album art frames** and **panels** (the surface behind the clock, song info, lyrics, weather, events and fact
 cards). The owner of a Now Playing server uploads the pack as a .zip in Settings > Themes; it
 is checked against the rules below before it installs, so follow them exactly.
@@ -69,10 +69,29 @@ House rules (not machine-checked, but follow them):
 - **Scope your CSS.** Every rule starts with `html.face-<pack>--<item>` (faces) or `html.np-std.af-<pack>--<item>`
   (frames), and every id or class you invent is prefixed with something unique to your pack, so you never restyle
   anything else. Keyframe names too.
-- **Be light.** Displays include a Raspberry Pi 3. Draw static things once (SVG), animate a few things, avoid canvas
-  `filter`/`shadowBlur` every frame, avoid creating objects every frame. In Lite mode (`K.lite` / `html.lite`) draw
-  less: fewer particles, no blur.
+- **Go for full detail.** Design for a normal TV or tablet: rich scenes, layered animation and effects are welcome,
+  so don't hold back for weak hardware. Just avoid waste (draw static things once, don't create new objects or
+  re-run canvas `filter`/`shadowBlur` every frame). Slower devices are handled by the Performance setting below,
+  which is the only place to simplify.
+- **Honour the Performance setting.** Every profile has a Performance setting (Settings > Profile > Display), and
+  Settings > Displays can override it per screen (a `?perf=full|balanced|light` link does too):
+  - **Full**: every effect and animation, 30 frames a second. This is what you design for.
+  - **Balanced**: `K.lite` / `E.lite` / `opts.lite` is true and `html` has the class `lite`. The core runs scenes at
+    18 frames a second, drops frosted-glass blur and slows the progress bar and tile swaps. Your part: draw fewer
+    particles, skip blur and heavy shadows (`.lite …` CSS rules), keep the look.
+  - **Light**: everything in Balanced, plus `html` has the class `light` and backgrounds hold still. A drawn scene
+    gets one frame and then stops, so it must look good frozen (no half-faded sprites). An own-DOM scene gets
+    `opts.still` = true: render one good frame and start no timers or animation loops. Stop CSS animations with
+    `html.light …` rules (`animation: none`).
 - Keep text off the art: the display shows the time, date and weather itself.
+- **Nothing lines up with anything else.** Every widget can move. Both screens (Now Playing and Idle) use layouts
+  the owner picks (Single, Dual, Big left, Big right, Hero, Triple), made of slots, and the owner chooses what goes in
+  each slot: clock, album art, song info, lyrics, weather, fact cards, events or nothing. Slot sizes change with the
+  layout, and the screen may be landscape or portrait. So a background never knows where any widget will be (the
+  clock is just one example), and a face, frame or panel never knows what is behind it. Don't draw a spot, hole,
+  table, wall, frame or spotlight meant for any widget, and don't put the scene's one important detail where a widget
+  might cover it. Make the background work as a whole picture with anything on top of it anywhere, and make each
+  face, frame and panel look right on its own, at any size, over any background.
 
 ## 3. Backgrounds (`"kind": "background"`)
 
@@ -93,7 +112,7 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
 ```
 
 - Both canvases are cleared and pre-scaled to units every frame; `t` = seconds since start, `dt` = seconds since
-  the last frame. 30 frames a second (18 in Lite); paused while hidden. In "Light performance" mode only one frame is
+  the last frame. 30 frames a second (18 in Balanced); paused while hidden. In Light performance only one frame is
   drawn, so the scene must look good still.
 - `E = { key: 'np' | 'am', d: display settings, lite, port (true = portrait), VW, VH }`.
 - `K` kit: `VW, VH, s` (pixels per unit), `port`, `lite`, `rng(seed)` (repeatable random 0-1),
@@ -103,12 +122,64 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
   `c.globalCompositeOperation = 'lighter'`).
 - The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
 - Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
-  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, port, W, H, VW, VH, s}`. Use this only
+  `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this
   for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers.
+
+### Animated wallpaper and shader backgrounds (like the built-in Lava Lamp)
+
+Both kinds work in a pack. Pick the simplest that does the job:
+
+- **Animated wallpaper** (drifting clouds, water, falling snow, twinkling lights, a slow pan): use the drawn scene
+  above. `drawBack` and `draw` run every frame, so the whole picture can move; the core handles the frame rate,
+  pausing, Lite, Light and dimming for you.
+- **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
+  own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
+  - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
+    ratio (1x, or even half size, in Lite).
+  - Run your own `requestAnimationFrame` loop that skips frames while `document.hidden`, and draws at 30 frames a
+    second (18 when `opts.lite`).
+  - `opts.still` (Light performance): draw one good frame and start no loop.
+  - Dimming: own-DOM scenes get no scrim, so darken your own output by the owner's "Background dimming",
+    `opts.d[opts.key + 'BgDim']` (0 = none, default 0.5; e.g. multiply your colour by `1 - dim * 0.8`).
+  - `update(opts)` is called when settings change without a rebuild: re-read `lite`, `still` and the dim value.
+  - WebGL can be missing or lost: if `getContext('webgl')` returns null, draw a simple 2D-canvas version (slow
+    gradients) instead of a blank screen; listen for `webglcontextlost` (call `preventDefault()`) and rebuild on
+    `webglcontextrestored`.
+  - `unmount()`: cancel the animation frame, remove listeners, release the GL context
+    (`gl.getExtension('WEBGL_lose_context')?.loseContext()`) and empty `host`.
+  - Keep shaders cheap enough for a TV's GPU: a few octaves of noise, no loops over hundreds of items per pixel.
+
+```js
+NPScene.register('my-pack/goo', {
+  mount: function (host, o) {
+    var cv = document.createElement('canvas'), gl = cv.getContext('webgl'), raf = 0, last = 0, t = 0, me = this;
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    host.appendChild(cv); this.cv = cv; this.gl = gl; this.o = o;
+    var k = Math.min(window.devicePixelRatio || 1, o.lite ? 1 : 1.5); cv.width = o.W * k; cv.height = o.H * k;
+    if (!gl) { /* draw a 2D gradient fallback on cv.getContext('2d') and return */ return; }
+    // ... compile a full-screen quad + fragment shader with uniforms u_t, u_res, u_dim ...
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      if (document.hidden) { last = 0; return; }
+      if (ts - last < 1000 / (me.o.lite ? 18 : 30)) return;
+      t += last ? (ts - last) / 1000 : 0; last = ts;
+      // gl.uniform1f(uT, t); gl.uniform1f(uDim, me.o.d[me.o.key + 'BgDim'] ?? 0.5); gl.drawArrays(...);
+    }
+    if (o.still) frame(performance.now()), cancelAnimationFrame(raf); else raf = requestAnimationFrame(frame);
+    this.stop = function () { cancelAnimationFrame(raf); };
+  },
+  update: function (o) { this.o = o; },
+  unmount: function () {
+    if (this.stop) this.stop();
+    var x = this.gl && this.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    if (this.cv) this.cv.remove();
+  }
+});
+```
 
 ## 4. Clock faces (`"kind": "face"`)
 
-Analogue faces for the idle clock. The core turns the hands, runs the second hand, Lite mode, the round frosted
+Analogue faces for the idle clock. The core turns the hands, runs the second hand, handles the Performance setting, the round frosted
 backing (Clock Fill), the weather and digital time, and plays your chimes. You draw the face:
 
 ```js
@@ -118,6 +189,8 @@ NPFace.register('spooky-season/pumpkin', {
   tick: function (date, K) {},   // optional, every second
   css: '...',                    // optional, scoped rules
   snow: { hour: 30, half: 10 },  // optional: flakes over the face during a chime (gold: true for gold sparkles)
+  digital: false,                // optional: hide the core's digital time on this face (default: shown)
+  weather: false,                // optional: hide the core's weather on this face (default: shown)
   chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: { gap: 1, fn: fn } }; }
 });
 ```
@@ -137,11 +210,40 @@ NPFace.register('spooky-season/pumpkin', {
   Your own hands: `<g class="hlow"><g id="hhour" class="hand">...</g><g id="hmin" class="hand">...</g></g>` then
   `K.secHand('#ff8264') + K.capHub()`.
 - Your own gradient or element ids must start with a prefix unique to your pack.
-- Weather and digital time: `#aweather` (`.wt` big temperature, `.wsub` details) and `#digital` (`.dtm` time,
-  `.ddt` date). Move or recolour them with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }`.
-- Animation during a chime: the element hit by a cue gets the class `evp` for one animation, so style
+- **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
+  hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
+  of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)
+  sits centred in the lower part (about 63% from the top). The owner can turn each off per profile ("Show digital
+  time", "Show weather on the clock"), so your face must look complete without them. Plan your dial around those
+  two zones: keep busy art, cut-outs and moving objects out of them, or move the text to a clear spot of your
+  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). If text
+  over your face can't work (a busy scene, or the face shows the time its own way), set `digital: false` and/or
+  `weather: false` in the register call and the core hides them on your face whatever the owner picked.
+- Animation hooks during a chime: the element hit by a cue gets the class `evp` for one animation, so style
   `html.face-<pack>--<item> #analog .yourmark.evp { animation: ... }`. While any chime plays the page has
-  `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter` (for whole-face motion such as a gentle sway).
+  `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
+  (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+
+### Chime animation (make it a little show)
+
+The animation is half of a chime, and it also plays with the sound off. Make it interesting and about the theme, not
+a flickering dot or a glow on every hour mark:
+
+- **Things that move.** Objects that travel around or across the face (a sleigh circling the rim, a bat looping past
+  the hands, a train running along the edge), a door or shutters in the dial that open to reveal something (a
+  cuckoo, a dancer, a jack-o'-lantern) and close again, a character that pops up, spins or waves, a curtain, a
+  rising moon, falling leaves. Draw these as extra elements in your `analog` or `dial` markup, hidden or parked
+  until the chime, with ids you can target.
+- **Line it up with the music.** Plan the motion on the song's timeline. Big events (the door opening, the object
+  setting off) start on a note: put a cue `'#yourElementId'` on that note so it gets `evp` at exactly that moment,
+  and give its `.evp` animation a length that matches the phrase. Smaller hits (a mark lighting, a bounce) go on
+  the strong beats with cues `0`-`11`, `'hour'` or `'pos'`. Motion that spans the whole song keys off
+  `html.clock-ev.ev-hour` and `var(--ev-dur)`, with keyframes that come back to rest at 100% so nothing is left
+  half-open when the chime ends.
+- **Scale it.** The hour gets the full show, the half a shorter version, the quarter a small gesture (a peek, a
+  wiggle).
+- Stay inside the face's circle and don't cover the hands for long. Use `.lite` rules to drop blur and heavy
+  shadows from the animation, and stop long-running motion with `html.light` rules.
 
 ### Chime music (how sound works)
 
@@ -164,11 +266,41 @@ a few lines of code. `C` is the chime kit:
   (the current hour's mark), `'pos'` (a quarter's mark: 3 or 9), `'#yourElementId'` (any element on your face),
   `'shake'` (a little shake of the whole face).
 - Each song function gets `info = { hour: 1-12, pos: 3 | 9 }`. Return songs for `hour`, `half` and `quarter`.
-  Lengths: hour up to about 40 seconds, half up to about 15, quarter up to about 6.
+- **Lengths.** A chime is a short signal, not a song to listen to:
+
+  | Song | Aim for | Hard limit |
+  |---|---|---|
+  | hour | 10-30 seconds (plus the hour count) | 45 seconds |
+  | half | 4-10 seconds | 20 seconds |
+  | quarter | 1.5-5 seconds | 8 seconds |
+
+  The core cuts a theme's song off at the hard limit, so anything past it is never heard. With `ownCount: true` the
+  hour limit is 60 seconds, counting included.
 - `strike: { gap: seconds, fn: function (s, t) { s.note(t, 'bell', 'E3', 2, 0.25, 'hour'); } }` is one stroke of
   the hour count; when the owner turns on "Chime the Hour" the core plays it once per hour after your hour song.
   If your hour song already counts the hour itself, return `ownCount: true` instead.
 - Only original melodies or public-domain tunes.
+
+### Writing good chimes
+
+- **How the owner hears them.** Each profile's Clock settings have "Chime Frequency" (on the hour, hour and half
+  hour, or every quarter hour), "Play Sounds" (off by default), "Play Animations" and "Chime the Hour". So your quarter song may play four times an
+  hour for years, in a living room, and the animation cues also run with the sound off.
+- **One idea, three sizes.** Write a short motif (a theme's signature, 4-8 notes) and build all three songs from it:
+  the hour song is the full statement, the half is a shorter answer, the quarter is a two- or three-note tag. They
+  should sound like the same clock.
+- **Pleasant, not an alarm.** Stay in a comfortable middle range (roughly C3 to C6), avoid harsh repeated high
+  notes and sudden loud hits. Let the last note ring out and fade rather than stopping dead.
+- **Keep the mix clean.** A melody voice plus at most one or two supporting parts (bass, a soft chord, light drums).
+  Notes that sound together should add up to well under 0.5 volume; lower each voice when you stack them.
+- **Fit the theme.** Choose voices that match it (`tower`/`bell` for a village, `vib`/`marimba`/`piano` for jazz,
+  `gtr` + drums for rock, `glock` for a toy or winter feel). Folk-tune style is fine; a recognisable copyrighted
+  tune is not.
+- **Write the song and the animation together** (see Chime animation above): cues on the notes where something
+  should happen, so the motion and the music land together.
+- **Hour count.** Make your `strike` a single low, clear stroke (bell or tower) with a `gap` of about 1 second, so
+  twelve strokes stay short.
+- Preview each song in Settings > Themes (the Preview button plays the hour, half and quarter) before you ship.
 
 ## 5. Album art frames (`"kind": "frame"`)
 
@@ -189,7 +321,7 @@ NPFrame.register('spooky-season/web', {
 - `#affront` (over the cover) and `#afback` (under it) are your decoration layers, filled with `front`/`back`
   markup; they are hidden until your CSS gives them `display: block`. `#afcap` holds the album title as text if you
   want a caption (Polaroid style). `#art-wrap::before` and `::after` are free for you.
-- Lite mode: add `html.lite.np-std.af-<pack>--<item>` rules that drop blur and heavy shadows.
+- Balanced and Light: add `html.lite.np-std.af-<pack>--<item>` rules that drop blur and heavy shadows.
 - Shared colours you may use: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass),
   `--woodH` / `--woodV` (walnut grain), `--artglow` (the cover's average colour as `r, g, b`, e.g.
   `rgba(var(--artglow), 0.5)`).
@@ -214,7 +346,7 @@ NPPanel.register('spooky-season/candle', {
 - Set only how it looks: `background`, `border`, `box-shadow`, `backdrop-filter`, a subtle `color`. Never set size,
   padding, position, `border-radius` or `display`: the surface already has its layout (and the clock is round).
 - The text on a panel is white, so keep the panel dark or strongly tinted enough to read white text on.
-- `.np-panel::before` / `::after` are free for a small decoration. `.lite .np-panel` rules for Lite mode (no blur).
+- `.np-panel::before` / `::after` are free for a small decoration. `.lite .np-panel` rules for Balanced and Light (no blur).
 - Shared colours: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass).
 
 ## 7. A complete example
@@ -289,5 +421,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain; Lite mode draws less. If I can run Node, tell me I can check the folder with
+original or public domain, and the hour, half and quarter songs share one motif, stay within the lengths and come with a themed animation in time with the music; the face looks right with and without the digital time and weather (or opts out); Balanced draws less and Light holds still; nothing assumes where any widget sits. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.
