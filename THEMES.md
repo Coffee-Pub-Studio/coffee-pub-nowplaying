@@ -89,6 +89,7 @@ House rules for everyone, built-in themes included:
 - Only original work or public domain. Never bundle copyrighted characters, art, fonts or melodies.
 - Music is synthesised from note lists in the shared voices (no sound files).
 - CSS is scoped to the theme's own class (`html.face-…`, `html.np-std.af-…`) and invented ids and classes are prefixed.
+- Never assume the background and the clock or album art line up: layouts and slots move every widget, in landscape or portrait. Backgrounds work as a whole picture under anything; faces, frames and panels look right over any background.
 - Full detail is welcome; avoid waste (don't redraw static things every frame). Honour the Performance setting (Full / Balanced / Light, per profile or per display): Balanced (`lite`, `html.lite`) draws fewer particles and no blur; Light (`html.light`, own-DOM `opts.still`) shows one still frame with no animation.
 
 ## Adding a built-in theme

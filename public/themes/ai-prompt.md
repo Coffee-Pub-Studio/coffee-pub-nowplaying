@@ -84,6 +84,14 @@ House rules (not machine-checked, but follow them):
     `opts.still` = true: render one good frame and start no timers or animation loops. Stop CSS animations with
     `html.light …` rules (`animation: none`).
 - Keep text off the art: the display shows the time, date and weather itself.
+- **Nothing lines up with anything else.** Both screens (Now Playing and Idle) use layouts the owner picks: Single,
+  Dual, Big left, Big right, Hero and Triple, each made of slots that hold the clock, album art, song info, lyrics,
+  weather, fact cards or events. The owner chooses what goes in each slot, and the screen may be landscape or
+  portrait. So a background never knows where the clock, the art or any text will be, and a face or frame never
+  knows what is behind it. Don't draw a spot, hole, table, wall, frame or spotlight meant for the clock or the art,
+  and don't put the scene's one important detail in the middle where a widget is likely to cover it. Make the
+  background work as a whole picture with anything on top of it anywhere, and make each face, frame and panel look
+  right on its own over any background.
 
 ## 3. Backgrounds (`"kind": "background"`)
 
@@ -300,5 +308,5 @@ NPFrame.register('spooky-season/web', {
 
 Check each one: the register call uses the exact `<pack id>/<item id>`; every item in theme.json has its file and
 every file is used; the CSS is scoped and the ids are prefixed; no URLs, network calls or storage; the music is
-original or public domain; Balanced draws less and Light holds still. If I can run Node, tell me I can check the folder with
+original or public domain; Balanced draws less and Light holds still; nothing assumes where the clock or art sits. If I can run Node, tell me I can check the folder with
 `node themes.js <folder>` from the Now Playing source code before uploading.
