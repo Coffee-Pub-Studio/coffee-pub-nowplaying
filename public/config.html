@@ -48,6 +48,27 @@
   .profpick .pbtns{display:flex;gap:6px;margin-top:6px;}
   .profpick .pbtns button{flex:1;padding:6px 8px;font-size:12px;white-space:nowrap;}
   .main{flex:1 1 auto;min-width:0;padding:24px 28px 120px;}
+  /* Live preview (Now Playing Mode / Idle Mode pages): the display page in a frame, fed the unsaved settings. */
+  .pvdock{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 auto 14px;max-width:780px;}
+  .pvdock.on{display:block;}
+  .pvdock .pvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pvdock .pvh b{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin-right:auto;}
+  .pvdock .pvseg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;}
+  .pvdock .pvseg button{background:transparent;border:0;color:var(--muted);font-size:12.5px;font-weight:600;padding:6px 10px;cursor:pointer;}
+  .pvdock .pvseg button.on{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent);}
+  .pvdock .pvh .btn.ghost{padding:5px 10px;font-size:12.5px;}
+  .pvdock .pvbox{position:relative;margin-top:10px;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;}
+  .pvdock.portrait .pvbox{aspect-ratio:9/16;width:min(100%,calc(62vh*9/16));margin-left:auto;margin-right:auto;}
+  .pvdock .pvbox iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;}
+  .pvdock.portrait .pvbox iframe{width:1080px;height:1920px;}
+  .pvdock .pvn{margin-top:8px;font-size:12.5px;}
+  .pvdock.shut .pvbox,.pvdock.shut .pvn{display:none;}
+  @media (min-width:1400px){
+    .main.haspv{display:flex;gap:24px;align-items:flex-start;}
+    .main.haspv .wrap{flex:1 1 780px;margin:0;}
+    .main.haspv .pvdock{order:2;flex:0 0 clamp(380px,32vw,620px);position:sticky;top:24px;margin:0;}
+    .main.haspv .pvdock.portrait{flex-basis:clamp(300px,22vw,420px);}
+  }
   .wrap{max-width:780px;margin:0 auto;}
   .page{display:none;}
   .page.on{display:block;}
@@ -242,7 +263,18 @@
   </div>
 </nav>
 
-<main class="main"><div class="wrap">
+<main class="main" id="main">
+<aside class="pvdock" id="pvDock" aria-label="Preview">
+  <div class="pvh">
+    <b>Preview</b>
+    <div class="pvseg" id="pvScreen"><button type="button" data-s="np">Now Playing</button><button type="button" data-s="idle">Idle</button></div>
+    <div class="pvseg" id="pvOrient"><button type="button" data-o="land" title="Landscape (TV, Pi frame)">Landscape</button><button type="button" data-o="port" title="Portrait (iPad, tablet on its side)">Portrait</button></div>
+    <button class="btn ghost" type="button" id="pvToggle">Hide</button>
+  </div>
+  <div class="pvbox" id="pvBox"></div>
+  <div class="dim pvn">Your changes show here straight away, with a made-up song. Your screens only change when you press Save settings.</div>
+</aside>
+<div class="wrap">
   <div id="persistHint" class="hint" style="display:none">
     ⚠️ No <code>DATA_DIR</code> is set, so changes here won't survive a container restart. Set <code>DATA_DIR=/config</code> to persist.
   </div>
@@ -1430,6 +1462,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     mtopWhere(p);
     if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
     if(scroll) window.scrollTo(0,0);
+    if(typeof pvKick==='function') pvKick();
   }
   // Phone top bar: shows where you are; the Menu button slides the left nav in as a drawer.
   function mtopWhere(p){
@@ -2265,6 +2298,62 @@ adb install -r NowPlayingTV.apk</code></pre>
   function dispStart(){ if(ME.role!=='admin'||DISP.timer) return; dispLoad(); DISP.timer=setInterval(dispLoad,10000); }
 
   personSel.addEventListener('change',function(){ state.sel=parseInt(personSel.value,10)||0; render(); });
+
+  // ---- Live preview beside Now Playing Mode and Idle Mode: the display page (/?preview=chime&pvlive=1) in a frame,
+  // drawn at TV size (1920x1080, or 1080x1920 in Portrait) and scaled down. It gets this profile's unsaved display
+  // settings by postMessage on every change, so you see them before saving. The frame never checks in as a display.
+  var PV={on:false,shut:false,port:false,screen:'',auto:'',user:null,frame:null,ready:false,t:0};
+  try{ var pvs=JSON.parse(localStorage.getItem('np-preview')||'{}'); PV.shut=!!pvs.shut; PV.port=!!pvs.port; }catch(e){}
+  function pvSave(){ try{ localStorage.setItem('np-preview',JSON.stringify({shut:PV.shut,port:PV.port})); }catch(e){} }
+  function pvFit(){ var f=PV.frame, b=$('#pvBox'); if(!f||!b.clientWidth) return; f.style.transform='scale('+Math.min(b.clientWidth/(PV.port?1080:1920),b.clientHeight/(PV.port?1920:1080))+')'; }
+  function pvDraft(){
+    var u=cur(); if(!u||!u.display) return null;
+    var d=JSON.parse(JSON.stringify(u.display));
+    // The display reads each shape's own slots (amLayouts/npLayouts); keep the picked shape's entry in step with the
+    // slots being edited, as saving does.
+    if(d.amLayout&&Array.isArray(d.amSlots)){ d.amLayouts=d.amLayouts||{}; d.amLayouts[d.amLayout]={slots:d.amSlots,rotate:d.amRotate||[]}; }
+    if(d.npLayout&&Array.isArray(d.npSlots)){ d.npLayouts=d.npLayouts||{}; d.npLayouts[d.npLayout]={slots:d.npSlots,rotate:d.npRotate||[]}; }
+    return d;
+  }
+  function pvPost(){ if(!PV.frame||!PV.ready) return; try{ PV.frame.contentWindow.postMessage({np:'preview',display:pvDraft(),screen:PV.screen},location.origin); }catch(e){} }
+  function pvLoad(){
+    var b=$('#pvBox'); b.innerHTML=''; PV.frame=null; PV.ready=false;
+    var u=cur(); PV.user=u?u.id:null;
+    if(!PV.on||PV.shut||!u) return;
+    var f=document.createElement('iframe'); f.title='Preview'; f.setAttribute('tabindex','-1');
+    f.src='/?preview=chime&pvlive=1&pvscreen='+PV.screen+(u.id?'&user='+encodeURIComponent(u.id):'');
+    b.appendChild(f); PV.frame=f; pvFit();
+  }
+  window.addEventListener('message',function(e){
+    if(e.origin!==location.origin||!PV.frame||e.source!==PV.frame.contentWindow) return;
+    if(e.data&&e.data.np==='preview-ready'){ PV.ready=true; pvPost(); }
+  });
+  function pvRender(){
+    var dk=$('#pvDock');
+    dk.classList.toggle('on',PV.on); $('#main').classList.toggle('haspv',PV.on);
+    dk.classList.toggle('shut',PV.shut); dk.classList.toggle('portrait',PV.port);
+    $('#pvToggle').textContent=PV.shut?'Show':'Hide';
+    document.querySelectorAll('#pvScreen button').forEach(function(x){ x.classList.toggle('on',x.getAttribute('data-s')===PV.screen); });
+    document.querySelectorAll('#pvOrient button').forEach(function(x){ x.classList.toggle('on',(x.getAttribute('data-o')==='port')===PV.port); });
+  }
+  // Called on every page change and (debounced) after any edit.
+  function pvSync(){
+    var m=/^(np|idle)-/.exec(PAGE||''), on=!!m&&!!cur();
+    if(on&&m[1]!==PV.auto){ PV.auto=m[1]; PV.screen=m[1]; }   // a Now Playing page shows Now Playing, an Idle page Idle
+    var u=cur(), reload=on&&(!PV.on||!PV.frame&&!PV.shut||(u&&u.id)!==PV.user);
+    PV.on=on; pvRender();
+    if(!on){ if(PV.frame){ $('#pvBox').innerHTML=''; PV.frame=null; PV.ready=false; } PV.auto=''; return; }
+    if(reload) pvLoad(); else pvPost();
+    pvFit();
+  }
+  function pvKick(){ clearTimeout(PV.t); PV.t=setTimeout(pvSync,180); }
+  ['input','change','click'].forEach(function(ev){ $('#main').addEventListener(ev,function(e){ if(!$('#pvDock').contains(e.target)) pvKick(); }); });
+  personSel.addEventListener('change',pvKick);
+  $('#save').addEventListener('click',function(){ setTimeout(pvKick,1200); });
+  $('#pvScreen').addEventListener('click',function(e){ var s=e.target.getAttribute('data-s'); if(!s||s===PV.screen) return; PV.screen=s; pvRender(); pvPost(); });
+  $('#pvOrient').addEventListener('click',function(e){ var o=e.target.getAttribute('data-o'); if(!o||(o==='port')===PV.port) return; PV.port=o==='port'; pvSave(); pvRender(); pvLoad(); });
+  $('#pvToggle').addEventListener('click',function(){ PV.shut=!PV.shut; pvSave(); pvRender(); pvLoad(); });
+  if(window.ResizeObserver) new ResizeObserver(pvFit).observe($('#pvBox')); else window.addEventListener('resize',pvFit);
   $('#isDef').addEventListener('change',function(e){ var u=cur(); if(u&&e.target.checked){ state.defaultRef=u; renderTopBar(); } else if(u===state.defaultRef) e.target.checked=true; });
   $('#copy').addEventListener('click',function(){ var u=cur(); if(u&&navigator.clipboard){ navigator.clipboard.writeText(frameUrl(u)); setStatus('Link copied','ok'); } });
   $('#signout').addEventListener('click',function(e){ e.preventDefault(); postJson('/api/logout',{}).then(function(){ location.href='/login'; }); });
