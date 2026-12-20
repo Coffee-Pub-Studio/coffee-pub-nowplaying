@@ -28,9 +28,9 @@
   }
   function status() {
     if (!V.google.connected && !(V.ical || []).length) return 'No calendar connected yet.';
-    return (V.lastRefresh ? V.count + ' event(s) in the next 8 days, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '');
+    return (V.lastRefresh ? V.count + ' event(s) around this month, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '');
   }
-  function draw() { drawCal(); drawEvents(); }
+  function draw() { drawCal(); drawEvents(); drawCalViews(); }
   function drawCal() {
     var sec = $('#calSec'), s = V.settings, g = V.google, h = HEAD_CAL;
     h += '<div class="card"><div class="dim" style="margin-bottom:6px">This profile\'s calendar, for the Events widget (put Events in a slot on a screen\'s Layout, under Screens). You sign in to Google once here; the displays never do.</div>' +
@@ -88,6 +88,38 @@
       '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Changes here save as soon as you make them.</div></div>';
     sec.innerHTML = h; wire(sec, 'ev');
     mountPreview();
+  }
+  // Week and Month calendars: their own widgets ("Week calendar" / "Month calendar" in a slot), one look for every
+  // screen, in its own section (page cal-views) so it shows on any screen whose layout uses either. Saves on change.
+  function drawCalViews() {
+    var sec = $('#cvSec'); if (!sec || !V) return;
+    var s = V.settings, ws = String(s.weekStart || 0), h = '<h2><span class="grp">Widgets</span>Week and Month calendars</h2>';
+    h += '<div class="card"><div class="dim">How the Week calendar and Month calendar widgets look. For a month and today side by side, use a two-slot layout with Month calendar in one slot and Events in the other. Which calendars show is set per screen with Events.</div>' +
+      '<div class="row" style="margin-top:14px">' +
+      '<div class="f" style="flex:0 1 200px"><label class="lbl">Week starts on</label><select data-k="weekStart">' + opt('0', 'Sunday', ws) + opt('1', 'Monday', ws) + '</select></div>' +
+      '<div class="f" style="flex:0 1 240px"><label class="lbl">Week calendar shows</label><select data-k="weekMode">' + opt('next7', 'Today and the next 6 days', s.weekMode || 'next7') + opt('cal', 'This week (' + (ws === '1' ? 'Mon' : 'Sun') + ' to ' + (ws === '1' ? 'Sun' : 'Sat') + ')', s.weekMode || 'next7') + '</select></div>' +
+      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Same as profile', s.calBg == null ? 'same' : s.calBg) + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
+      '</div><div class="row" style="margin-top:12px;gap:22px"><label class="chk"><input type="checkbox" data-k="calTimes"' + (s.calTimes !== false ? ' checked' : '') + '> Show start times</label></div>' +
+      '<div class="sh">Preview</div><div style="display:flex;gap:12px;flex-wrap:wrap">' +
+      '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="cvPrevMonth" style="position:absolute;inset:14px"></div></div>' +
+      '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#2a3b4a,#10121a 70%)"><div id="cvPrevWeek" style="position:absolute;inset:14px"></div></div>' +
+      '</div><div class="dim" data-msg="cv" style="margin-top:6px">Changes here save as soon as you make them.</div></div>';
+    sec.innerHTML = h;
+    var msg = $('[data-msg="cv"]', sec);
+    sec.querySelectorAll('[data-k]').forEach(function (e) {
+      e.addEventListener('change', function () {
+        msg.textContent = 'Saving…';
+        postJson('/api/calendar/settings', collect(sec)).then(function (v) {
+          if (v && v.ok) { V = v; drawCalViews(); var m = $('[data-msg="cv"]'); if (m) m.textContent = 'Saved ✓'; } else msg.textContent = (v && v.error) || 'Could not save';
+        });
+      });
+    });
+    mountCalPreview();
+  }
+  var cvPrev = [];
+  function mountCalPreview() {
+    cvPrev.forEach(function (w) { w.unmount(); }); cvPrev = [];
+    if (window.NPCalView) [['month', '#cvPrevMonth'], ['week', '#cvPrevWeek']].forEach(function (x) { var b = $(x[1]); if (b) cvPrev.push(window.NPCalView.mount(b, { view: x[0], user: PROF.id })); });
   }
   function saveBar(k) {
     return '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" data-save="' + k + '">Save</button><button class="btn ghost" type="button" data-refresh="' + k + '">Refresh now</button>' +

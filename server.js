@@ -189,13 +189,13 @@ const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
-const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'photo', 'none', 'rotate'];
-const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'photo'];
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
 // picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
-const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'photo', 'none', 'rotate'];
-const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'photo'];
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo'];
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
