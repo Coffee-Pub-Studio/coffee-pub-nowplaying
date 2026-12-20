@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rock & Roll face: weather and time moved off the record label onto the vinyl (weather above the label, time and a red date below it) at normal size.
 - Settings > Screens is simpler. The menu lists Screen Settings, Schedule, then every screen: Now Playing, then 1, 2, 3 in the order they show (Screen 1 is the one that shows when nothing else is scheduled; reorder with the arrows). Clicking a screen opens one page with everything for it: background, layout and the settings of each widget it uses. Adding a screen is a name and an Add button (it starts as a big clock). The Now Playing / Idle Mode / Widgets menu groups, the "Start From" list and the Music / Default / Editing tags are gone.
 - Each screen keeps its own widget look (clock face, fact cards, weather), not one look shared by every non-music screen. Events and Photo looks are still shared.
 - Remote Control moved from Sources to Profile.
