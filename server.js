@@ -265,12 +265,13 @@ function pickNpW(o, ev) {
 // (shown otherwise) are "linked": their settings live in the old Now Playing (np*) and Idle (am*) keys, which Settings
 // edits and the display reads, so those keys always win for them. Every other screen keeps its own copy here.
 const SCREEN_MAX = 8;
+const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
 // [screen field, Now Playing key, Idle key]
 const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'EvCals']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'EvCals']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
@@ -432,6 +433,12 @@ function normalizeDisplay(d) {
       out[k + 'PhotoSecs'] = [10, 20, 30, 60, 120, 300, 600].includes(Number(d[k + 'PhotoSecs'])) ? Number(d[k + 'PhotoSecs']) : 30;
       out[k + 'PhotoMotion'] = d[k + 'PhotoMotion'] === 'still' ? 'still' : 'pan';
       out[k + 'PhotoFit'] = d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill';
+      // How many photos at once, how they are laid out (grid = Tiles, mosaic, askew = prints tossed on a table,
+      // strip = side by side), how a photo changes, and the frame ('' = white print for the widget, none behind).
+      out[k + 'PhotoCount'] = PHOTO_COUNTS.includes(Number(d[k + 'PhotoCount'])) ? Number(d[k + 'PhotoCount']) : 1;
+      out[k + 'PhotoArr'] = PHOTO_ARRS.includes(d[k + 'PhotoArr']) ? d[k + 'PhotoArr'] : 'grid';
+      out[k + 'PhotoAnim'] = PHOTO_ANIMS.includes(d[k + 'PhotoAnim']) ? d[k + 'PhotoAnim'] : (out[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
+      out[k + 'PhotoFrame'] = ['print', 'none'].includes(d[k + 'PhotoFrame']) ? d[k + 'PhotoFrame'] : '';
       // Events widget on this screen: only these calendars (keys from calendar.js); empty = every calendar.
       out[k + 'EvCals'] = Array.isArray(d[k + 'EvCals']) ? d[k + 'EvCals'].map(String).filter(function (x, i, a) { return /^[0-9a-f]{10}$/.test(x) && a.indexOf(x) === i; }).slice(0, 40) : [];
     });
