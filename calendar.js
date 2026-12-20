@@ -440,6 +440,8 @@ function createCalendar(h) {
     const d = await gapi(id, '/users/me/calendarList', { maxResults: '100', minAccessRole: 'reader' });
     return (d.items || []).filter((c) => !c.deleted).map((c) => ({ id: str(c.id, 300), summary: str(c.summaryOverride || c.summary || c.id, 120), color: color(c.backgroundColor, 0), primary: !!c.primary }));
   }
+  // Short stable key per calendar, so a screen can pick which calendars its Events widget shows.
+  function ckOf(kind, id) { return crypto.createHash('sha1').update(kind + ':' + id).digest('hex').slice(0, 10); }
   async function googleEvents(id, cal, from, to, s) {
     const out = []; let pageToken = '';
     for (let page = 0; page < 5; page++) {
@@ -455,9 +457,9 @@ function createCalendar(h) {
         if (e.start && e.start.date) {
           const [y, mo, dd] = e.start.date.split('-').map(Number), [y2, mo2, d2] = String((e.end && e.end.date) || e.start.date).split('-').map(Number);
           out.push({ title: str(e.summary || '(No title)', 200), allDay: true, sd: e.start.date, ed: (e.end && e.end.date) || e.start.date,
-            start: zonedToUtc(y, mo, dd, 0, 0, 0, tz), end: zonedToUtc(y2, mo2, d2, 0, 0, 0, tz), priv, cal: cal.summary, color: cal.color, gcal: true });
+            start: zonedToUtc(y, mo, dd, 0, 0, 0, tz), end: zonedToUtc(y2, mo2, d2, 0, 0, 0, tz), priv, cal: cal.summary, ck: ckOf('g', cal.id), color: cal.color, gcal: true });
         } else if (e.start && e.start.dateTime) {
-          out.push({ title: str(e.summary || '(No title)', 200), allDay: false, start: Date.parse(e.start.dateTime), end: Date.parse((e.end && e.end.dateTime) || e.start.dateTime), priv, cal: cal.summary, color: cal.color, gcal: true });
+          out.push({ title: str(e.summary || '(No title)', 200), allDay: false, start: Date.parse(e.start.dateTime), end: Date.parse((e.end && e.end.dateTime) || e.start.dateTime), priv, cal: cal.summary, ck: ckOf('g', cal.id), color: cal.color, gcal: true });
         }
       }
       if (!d.nextPageToken) break; pageToken = d.nextPageToken;
@@ -504,7 +506,7 @@ function createCalendar(h) {
           const ex = expandIcs(await fetchIcal(c.url), { tz: w.tz, from: w.from, to: w.to });
           if (!c.label && ex.calName) { c.label = str(ex.calName, 60); save(); }
           const col = color(c.color, i + 2), lab = c.label || 'Calendar';
-          for (const x of ex.events) { x.cal = lab; x.color = col; delete x.uid; evs.push(x); }
+          for (const x of ex.events) { x.cal = lab; x.ck = ckOf('i', c.id); x.color = col; delete x.uid; evs.push(x); }
           c.error = ''; report.ical.push({ label: lab, events: ex.events.length });
         } catch (e) { c.error = String(e.message || e).slice(0, 200); errs.push((c.label || 'iCal') + ': ' + c.error); report.ical.push({ label: c.label || 'iCal', error: c.error }); }
       }
@@ -549,8 +551,8 @@ function createCalendar(h) {
     return {
       ok: true, user: cu.id, settings: r.settings, tz: h.profileTz(cu.id),
       google: { ready: ready(), connected: !!(g && g.refreshToken), email: (g && g.email) || '', error: (g && g.error) || '',
-        calendars: (l.cals || []).map((c) => Object.assign({}, c, { on: r.cals.length ? r.cals.includes(c.id) : c.primary })) },
-      ical: r.ical.map((c) => ({ id: c.id, label: c.label || '', color: c.color || '', hint: maskUrl(c.url), error: c.error || '' })),
+        calendars: (l.cals || []).map((c) => Object.assign({}, c, { ck: ckOf('g', c.id), on: r.cals.length ? r.cals.includes(c.id) : c.primary })) },
+      ical: r.ical.map((c) => ({ id: c.id, ck: ckOf('i', c.id), label: c.label || '', color: c.color || '', hint: maskUrl(c.url), error: c.error || '' })),
       displays: myDisplays, lastRefresh: l.at || 0, error: l.error || '', count: l.events.length,
     };
   }
@@ -571,7 +573,7 @@ function createCalendar(h) {
     const events = l.events.filter((x) => (x.end > now || (x.start === x.end && x.start >= now - 60000)) && x.start < until && (s.showAllDay || !x.allDay)).slice(0, 60)
       .map((x) => {
         const busy = privacy === 'busy' || x.priv;
-        const o = { title: busy ? 'Busy' : x.title, start: x.start, end: x.end, allDay: !!x.allDay, color: x.color || '', busy: !!busy };
+        const o = { title: busy ? 'Busy' : x.title, start: x.start, end: x.end, allDay: !!x.allDay, color: x.color || '', busy: !!busy, ck: x.ck || '' };
         if (x.allDay) { o.sd = x.sd; o.ed = x.ed; }
         if (!busy) o.cal = x.cal || '';
         return o;

@@ -28,6 +28,8 @@
     { id: 'farmland', label: 'Farmland', group: 'Landscapes' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
+    // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
+    { id: 'photos', label: 'Photos', group: 'Photos' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;

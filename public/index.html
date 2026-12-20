@@ -579,6 +579,8 @@
   .lite .aslot[data-rot] > * { transition: none; }
   /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
   #aevents { position: relative; width: 100%; height: 100%; }
+  /* Photo widget (public/widgets/photos.js): fills its slot, the photo centred in it */
+  #aphoto { position: relative; width: 100%; height: 100%; }
   html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
   html.vert.am-slots #ambient { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--amrows, auto auto); align-content: stretch; }
   /* The clock and the top lists keep their usual size and proportions and are scaled as a whole to fit their slot
@@ -875,7 +877,7 @@
         </div>
       </div>
     </div>
-    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div></div>
+    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aphoto"></div></div>
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
@@ -883,6 +885,7 @@
 <script src="/frames/engine.js?v=__BUILD__"></script>
 <script src="/panels/engine.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
+<script src="/widgets/photos.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script src="/scenes/chimes.js?v=__BUILD__"></script>
@@ -2114,9 +2117,14 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1]};
+  // Corner: one small slot in the bottom-right corner (grid of 3:1 by 2:1, the slot in the last cell).
+  function cornerGrid(box,on){ var v=document.documentElement.classList.contains('vert');
+    box.style.gridTemplateColumns=on?(v?'minmax(0,2fr) minmax(0,1fr)':'minmax(0,3fr) minmax(0,1fr)'):'';
+    box.style.gridTemplateRows=on?(v?'minmax(0,3fr) minmax(0,1fr)':'minmax(0,2fr) minmax(0,1fr)'):'';
+    var s=box.querySelector('.aslot'); if(on&&s){ s.style.gridColumn='2'; s.style.gridRow='2'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
-  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
+  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',photo:'aphoto'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
   var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
   // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
@@ -2151,10 +2159,10 @@
     if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use; AM.rot=lists;
     SHARE.owner='am'; if(npShared()) NP.key='';
     // A single clock (or nothing) keeps exactly its old full-screen look.
-    var legacy=(fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
+    var legacy=(layout!=='corner'&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
     h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
-    ['aleft','aright','afacts','awx','aevents'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    ['aleft','aright','afacts','awx','aevents','aphoto'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     if(legacy){
       amb.insertBefore($('aleft'),park);
@@ -2171,6 +2179,7 @@
         amb.insertBefore(s,park);
       });
     }
+    cornerGrid(amb,layout==='corner'&&!legacy);
     factsRestart();
     eventsSync();
     rotRestart();
@@ -2184,11 +2193,11 @@
   // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
   // No npLayout (older profiles) = the classic view (npView), exactly as before.
   // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
-  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents'};
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',photo:'aphoto'};
   // Lyrics with Song Info on screen too = its own slot (#lyrw, lines only); alone it is Song Info with the lyrics on.
   function npEl(w){ return (w==='lyrics'&&!NP.split)?'info':NP_WIDGET[w]; }
-  var NP_ROTW=['art','info','clock','facts','weather','events'];
-  var SHARED_W=['aleft','afacts','awx','aevents'];
+  var NP_ROTW=['art','info','clock','facts','weather','events','photo'];
+  var SHARED_W=['aleft','afacts','awx','aevents','aphoto'];
   var SHARE={owner:'am'};
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
@@ -2253,7 +2262,7 @@
       [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
       st.insertBefore(art,park); st.insertBefore(info,park); park.appendChild($('lyrw')); npLyrPlace();
-      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows');
+      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,false);
       npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
       return;
     }
@@ -2291,6 +2300,7 @@
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
+    cornerGrid(st,NP.layout==='corner');
     factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }
@@ -2323,6 +2333,22 @@
     var on=usedNow().indexOf('events')>=0&&!!window.NPEvents;
     if(on&&!EVW) EVW=NPEvents.mount($('aevents'),{api:api,token:deviceToken,override:EV_OVR});
     else if(!on&&EVW){ EVW.unmount(); EVW=null; }
+    photoSync();
+  }
+  // Photo widget: mounted only while a slot uses it. Which photos and how long each come from the screen that is up
+  // (its Photos settings, shared with the Photos background); the frame is the widget's own setting.
+  var PHW=null, PHW_KEY='';
+  if(window.NPPhotos) NPPhotos.setEnv({api:api,token:deviceToken});
+  function photoOpts(){
+    var d=effD(), k=onAmbientScreen()?'am':'np';
+    return {set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,frame:d.photoFrame==='none'?'none':'print',lite:LITE};
+  }
+  function photoSync(){
+    var on=usedNow().indexOf('photo')>=0&&!!window.NPPhotos;
+    if(!on){ if(PHW){ PHW.unmount(); PHW=null; PHW_KEY=''; } return; }
+    var o=photoOpts(), key=JSON.stringify(o);
+    if(!PHW){ PHW=NPPhotos.mountWidget($('aphoto'),o); PHW_KEY=key; }
+    else if(key!==PHW_KEY){ PHW_KEY=key; PHW.update(o); }
   }
   // Fit each widget to its slot: the clock scales as a whole; facts and weather size from --fu
   // (1/100 of the slot's short side).
@@ -3985,7 +4011,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4014,7 +4040,12 @@
     // Show weather on the clock: per screen (Idle Mode / Now Playing each have their own).
     document.documentElement.classList.toggle('no-weather', d.showWeather===false); if(LAST_WX) renderWeather(LAST_WX);
     applyFactSettings(d); applyWxSettings(d);
-    EV_OVR=(d!==WD.d&&d.ev)?d.ev:null; if(EVW&&EVW.setOverride) EVW.setOverride(EV_OVR);
+    // Events: Now Playing's own copy of the settings, plus which calendars this screen shows (empty = all).
+    var evc=(onAmbientScreen()?d.amEvCals:d.npEvCals)||[];
+    EV_OVR=(d!==WD.d&&d.ev)?Object.assign({},d.ev):null;
+    if(evc.length){ EV_OVR=EV_OVR||{}; EV_OVR.cals=evc.slice(); }
+    if(EVW&&EVW.setOverride) EVW.setOverride(EV_OVR);
+    if(typeof photoSync==='function') photoSync();
   }
   function applyDisplay(d){
     d=d||{};
@@ -4311,7 +4342,7 @@
   function scrShowing(){ if(!LAST_D||!LAST_D.screens) return ''; var n=scrNow(), playing=!el.stage.classList.contains('hidden-hard');
     return (playing?n.music:n.idle)+'|'+(playing?'music':n.why); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;
