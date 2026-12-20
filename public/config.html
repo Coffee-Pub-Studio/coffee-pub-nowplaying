@@ -315,6 +315,7 @@
   <div id="sections"></div>
   <section class="sec page" id="calSec" data-page="calendar"></section><!-- filled by widgets/events-settings.js -->
   <section class="sec page" id="eventsSec" data-page="idle-events"></section><!-- filled by widgets/events-settings.js -->
+  <section class="sec page" id="evCalsSec" data-page="idle-events"><div class="card amEvCalsBox evcals" style="display:none"></div></section><!-- the screen's calendars (render) -->
   <section class="sec page" id="photoSec" data-page="photos"></section><!-- filled by widgets/photos-settings.js -->
   <div class="dim profnote" id="profNote" style="margin-top:6px">Every setting on this page belongs to the profile picked in the menu. Each display uses its own profile's settings.</div>
 
@@ -894,7 +895,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="npEvCalsBox evcals" style="margin-top:14px;display:none"></div>
       <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own page under Now Playing Mode (Album Art, Song Info, Lyrics, Clock, Fact Cards, Weather, Events). Those pages only appear in the menu when the layout uses them, and they are separate from Idle Mode's, so Now Playing can look different. Lyrics never rotates.</div>
     </div>
   </section>
@@ -1031,6 +1031,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page npwAnchor" data-page="np-events">
     <h2><span class="grp">Now Playing Mode</span>Events</h2>
     <div class="card npEvCard"></div>
+    <div class="card npEvCalsBox evcals" style="display:none"></div>
   </section>
 
   <section class="sec page" data-page="idle-bg">
@@ -1192,7 +1193,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <label class="lbl">Rotate Every</label>
         <select class="amRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
-      <div class="amEvCalsBox evcals" style="margin-top:14px;display:none"></div>
       <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings (Clock, Fact Cards, Events). Rotate lets one slot take turns between several things. Clock, Fact Cards and Events only appear in the menu when they are in the layout.</div>
     </div>
   </section>
@@ -1583,7 +1583,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
   var BG_REFRESH=null;   // the open profile's showBg (Background pages follow the layouts: Photo widget options)
   function updateIdleNav(){ if(BG_REFRESH) try{ BG_REFRESH(); }catch(e){}
-    WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
+    WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); });
+    // On a screen's page, a widget's section appears or goes as soon as the layout gains or drops it.
+    var sc=PAGE&&scrOfPage(PAGE); if(sc){ var secs=scrSecs(sc); document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); }); } }
   var PAGE=null;
   // Each screen has one page (screen-<id>) that shows all its sections together: the Now Playing ones for a music
   // screen, the Idle ones for the others. The old single-section ids (np-layout, idle-clock...) open the screen being
@@ -1828,7 +1830,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Events on this screen: which of the profile's calendars it shows (none ticked = every calendar).
     var EVCAL=null;
     function evCalsBox(k){
-      var box=$('.'+k+'EvCalsBox',node); if(!box) return;
+      var box=k==='am'?$('#evCalsSec .amEvCalsBox'):$('.'+k+'EvCalsBox',node); if(!box) return;
       var on=(k==='np'?npAll(d):amUsed(d)).indexOf('events')>=0; box.style.display=on?'':'none'; if(!on) return;
       if(!Array.isArray(d[k+'EvCals'])) d[k+'EvCals']=[];
       if(!EVCAL){ box.innerHTML='<div class="dim">Loading calendars…</div>'; return; }
@@ -1837,7 +1839,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(list.length<2){ box.innerHTML=''; box.style.display='none'; return; }
       var h='<label class="lbl">Calendars on this screen</label>';
       list.forEach(function(c){ h+='<label class="chk"><input type="checkbox" value="'+esc(c[0])+'"'+(d[k+'EvCals'].indexOf(c[0])>=0?' checked':'')+'> <span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:'+esc(c[2]||'#888')+'"></span> '+esc(c[1])+'</label>'; });
-      box.innerHTML=h+'<div class="dim">None ticked = every calendar. The Events widget keeps its look from its own page.</div>';
+      box.innerHTML=h+'<div class="dim">None ticked = every calendar. Saved with Save settings, for this screen only.</div>';
       [].slice.call(box.querySelectorAll('input')).forEach(function(cb){ cb.addEventListener('change',function(){
         d[k+'EvCals']=[].slice.call(box.querySelectorAll('input')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; }); }); });
     }
