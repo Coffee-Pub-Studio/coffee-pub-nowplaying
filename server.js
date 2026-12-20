@@ -979,7 +979,7 @@ async function buildTrack(m, r, slot) {
   if (m._abs) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', audiobookshelf: true } }; } // read-only source
   if (m._lb) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', listenbrainz: true } }; } // read-only source
   if (m._spotify) {
-    const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
+    const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotifyAcct || m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
     track.canControl = !player.restricted;
     return { track, player };
   }
@@ -1052,11 +1052,20 @@ function spotifyRedirect(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   return (isHttps(req) ? 'https' : 'http') + '://' + host + '/spotify/callback';
 }
-function spotifyConn(userId) { return spotifyStore.users[userId] || null; }
+// spotifyStore.users is keyed by account: a profile's first account uses the profile id as its key; more accounts
+// (family plan: the Echo may be signed in as someone else) use "<profile>~<random>" and carry profile: <profile id>.
+function spotifyConn(key) { return spotifyStore.users[key] || null; }
+function spotifyProfileOf(key) { const c = spotifyStore.users[key]; return (c && c.profile) || key; }
+function spotifyKeys(userId) { return Object.keys(spotifyStore.users).filter((k) => spotifyProfileOf(k) === userId); }
+function spotifyAccounts(userId) { return spotifyKeys(userId).filter((k) => spotifyStore.users[k].refreshToken); }
 // What Settings shows for one profile (no tokens).
 function spotifyInfo(userId) {
-  const c = spotifyConn(userId), l = spotifyLive.get(userId) || {};
-  return { connected: !!(c && c.refreshToken), name: (c && c.name) || '', error: (c && l.error) || '' };
+  const accounts = spotifyKeys(userId).map((k) => {
+    const c = spotifyConn(k), l = spotifyLive.get(k) || {};
+    return { key: k, connected: !!c.refreshToken, name: c.name || '', error: l.error || (!c.refreshToken ? 'Spotify sign-in expired or was revoked. Connect again.' : '') };
+  });
+  const on = accounts.filter((a) => a.connected);
+  return { connected: on.length > 0, name: on.map((a) => a.name).filter(Boolean).join(', '), error: accounts.map((a) => a.error).filter(Boolean).join(' '), accounts };
 }
 async function spotifyTokenCall(params) {
   const a = spotifyApp();
@@ -1095,7 +1104,7 @@ async function spotifyApi(userId, method, apiPath, query) {
   } finally { clearTimeout(t); }
 }
 // One profile's Spotify playback -> a Plex-session-shaped item, or null when nothing is playing.
-function spotifyItem(userId, st) {
+function spotifyItem(key, st) {
   const it = st && st.item;
   if (!it || st.currently_playing_type !== 'track' || it.type !== 'track') return null;
   const dev = st.device || {}, al = it.album || {};
@@ -1103,20 +1112,21 @@ function spotifyItem(userId, st) {
   const devKey = dev.id || slug(dev.name || 'spotify');
   const yr = parseInt(String(al.release_date || '').slice(0, 4), 10);
   return {
-    type: 'track', _spotify: userId,
+    type: 'track', _spotify: spotifyProfileOf(key), _spotifyAcct: key,
     title: it.name || '', grandparentTitle: (it.artists || []).map((a) => a.name).filter(Boolean).join(', '), parentTitle: al.name || '',
     parentYear: isFinite(yr) ? yr : null, duration: it.duration_ms || 0, viewOffset: st.progress_ms || 0,
     thumb: imgs.length ? imgs[0].url : '',
     Player: { machineIdentifier: SPOTIFY_PREFIX + devKey, title: (dev.name || 'Spotify'), product: 'Spotify', platform: dev.type || '', state: st.is_playing ? 'playing' : 'paused', deviceId: dev.id || '', restricted: !!dev.is_restricted },
-    User: { title: (spotifyConn(userId) || {}).name || '' },
+    User: { title: (spotifyConn(key) || {}).name || '' },
     Media: [{ container: 'Spotify' }],
   };
 }
 async function pollSpotifyFor(userId) {
   const l = spotifyLive.get(userId) || {}; spotifyLive.set(userId, l);
   const now = Date.now();
+  if (l.busy && now - (l.busyAt || 0) > 30000) l.busy = false; // a stalled request never blocks this account for good
   if (l.busy || now < (l.nextAt || 0) || now < spotifyBackoffUntil) return;
-  l.busy = true;
+  l.busy = true; l.busyAt = now;
   try {
     const res = await spotifyApi(userId, 'GET', '/me/player', { additional_types: 'track' });
     if (res.status === 204) { l.state = await spotifyCurrentFallback(userId); l.error = ''; }
@@ -1143,15 +1153,33 @@ async function spotifyCurrentFallback(userId, base) {
     return Object.assign({}, cp, { device: (base && base.device) || cp.device || { id: '', name: 'Spotify', type: '' } });
   } catch (e) { return null; }
 }
+// Settings' Test button for one Spotify account: can it read playback? Plain words for the setup guide.
+async function spotifyTestOne(key) {
+  try {
+    const r = await spotifyApi(key, 'GET', '/me/player', { additional_types: 'track' });
+    if (r.status === 204) return { ok: true, message: 'Working. Nothing is playing on Spotify right now; start a song and it shows up.' };
+    if (r.ok) {
+      const st = await r.json().catch(() => ({})), it = st.item || {};
+      return { ok: true, message: it.name ? 'Working. Spotify is ' + (st.is_playing ? 'playing' : 'paused on') + ' "' + it.name + '"' + (st.device && st.device.name ? ' on ' + st.device.name : '') + '.' : 'Working.' };
+    }
+    if (r.status === 403) return { ok: false, message: 'Spotify refused this account. Add its name and Spotify email under User Management in the Spotify app (step 4), and check the app owner still has Premium.' };
+    if (r.status === 429) return { ok: false, message: 'Spotify says to slow down. Try again in a minute.' };
+    return { ok: false, message: 'Spotify answered ' + r.status + '.' };
+  } catch (e) {
+    return { ok: false, message: e.code === 'invalid_grant' ? 'The Spotify sign-in expired or was revoked. Press Connect Spotify again.' : 'Could not reach Spotify: ' + (e.message || e) };
+  }
+}
 function pollSpotify() {
   if (!spotifyReady()) return;
-  for (const u of config.users) { const c = spotifyConn(u.id); if (c && c.refreshToken) pollSpotifyFor(u.id).catch(() => {}); }
+  for (const u of config.users) for (const k of spotifyAccounts(u.id)) pollSpotifyFor(k).catch(() => {});
 }
 function spotifyItemsFor(u) {
-  const c = spotifyConn(u.id); if (!c || !c.refreshToken) return [];
-  const l = spotifyLive.get(u.id); if (!l || !l.state || Date.now() - (l.at || 0) > 120000) return [];
-  const it = spotifyItem(u.id, l.state);
-  return it ? [it] : [];
+  const out = [];
+  for (const k of spotifyAccounts(u.id)) {
+    const l = spotifyLive.get(k); if (!l || !l.state || Date.now() - (l.at || 0) > 120000) continue;
+    const it = spotifyItem(k, l.state); if (it) out.push(it);
+  }
+  return out;
 }
 const SPOTIFY_CMDS = { play: ['PUT', '/me/player/play'], pause: ['PUT', '/me/player/pause'], skipNext: ['POST', '/me/player/next'], skipPrevious: ['POST', '/me/player/previous'] };
 async function sendSpotifyCommand(player, cmd) {
@@ -2402,7 +2430,7 @@ const server = http.createServer(async (req, res) => {
       const incoming = await readJson(req, res); if (!incoming) return;
       try {
         config = applyConfigEdit(s, incoming);
-        if (Object.keys(spotifyStore.users).some((id) => !cfgUser(id))) { for (const id of Object.keys(spotifyStore.users)) if (!cfgUser(id)) delete spotifyStore.users[id]; saveSpotify(); }
+        if (Object.keys(spotifyStore.users).some((k) => !cfgUser(spotifyProfileOf(k)))) { for (const k of Object.keys(spotifyStore.users)) if (!cfgUser(spotifyProfileOf(k))) { delete spotifyStore.users[k]; spotifyLive.delete(k); } saveSpotify(); }
         CONFIG_REV = Date.now().toString(36);
         rebuildRuntime();
         saveConfig();
@@ -2438,7 +2466,10 @@ const server = http.createServer(async (req, res) => {
     if (!spotifyReady()) return redirect(res, '/config?spotify=nokeys#src-spotify');
     const state = crypto.randomBytes(18).toString('base64url'), redir = spotifyRedirect(req);
     for (const [k, v] of spotifyAuthReqs) if (Date.now() - v.at > 600000) spotifyAuthReqs.delete(k);
-    spotifyAuthReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir });
+    // ?add=1 connects one more account to this profile (family plan); ?account=<key> reconnects that one; else the first.
+    const acct = String(u.searchParams.get('account') || ''), add = u.searchParams.get('add') === '1';
+    const key = acct && spotifyProfileOf(acct) === cu.id && spotifyConn(acct) ? acct : add ? cu.id + '~' + crypto.randomBytes(4).toString('hex') : cu.id;
+    spotifyAuthReqs.set(state, { user: cu.id, key, by: s.user, at: Date.now(), redirect: redir });
     const q = new URLSearchParams({ response_type: 'code', client_id: spotifyApp().clientId, scope: SPOTIFY_SCOPES, redirect_uri: redir, state, show_dialog: 'true' });
     return redirect(res, SPOTIFY_ACCOUNTS + '/authorize?' + q.toString());
   }
@@ -2450,10 +2481,19 @@ const server = http.createServer(async (req, res) => {
     try {
       const d = await spotifyTokenCall({ grant_type: 'authorization_code', code: String(u.searchParams.get('code')), redirect_uri: ar.redirect });
       if (!d.refresh_token) throw new Error('Spotify sent no refresh token');
-      spotifyStore.users[ar.user] = { refreshToken: d.refresh_token, name: '', connectedAt: Date.now() };
-      spotifyLive.set(ar.user, { token: d.access_token, tokenExp: Date.now() + (Number(d.expires_in) || 3600) * 1000 });
-      try { const me = await spotifyApi(ar.user, 'GET', '/me'); if (me.ok) { const j = await me.json(); spotifyStore.users[ar.user].name = String(j.display_name || j.id || '').slice(0, 80); } } catch (e) { /* name is optional */ }
-      saveSpotify(); audit(`spotify connected for ${ar.user} by ${s.user} ip=${clientIp(req)}`);
+      const key = ar.key || ar.user;
+      spotifyStore.users[key] = Object.assign({ refreshToken: d.refresh_token, name: '', connectedAt: Date.now() }, key !== ar.user ? { profile: ar.user } : {});
+      spotifyLive.set(key, { token: d.access_token, tokenExp: Date.now() + (Number(d.expires_in) || 3600) * 1000 });
+      try {
+        const me = await spotifyApi(key, 'GET', '/me');
+        if (me.ok) {
+          const j = await me.json(), c = spotifyStore.users[key];
+          c.name = String(j.display_name || j.id || '').slice(0, 80); c.spotifyId = String(j.id || '').slice(0, 80);
+          // The same Spotify account connected twice to one profile: keep only the new connection.
+          if (c.spotifyId) for (const k of spotifyKeys(ar.user)) if (k !== key && spotifyStore.users[k].spotifyId === c.spotifyId) { delete spotifyStore.users[k]; spotifyLive.delete(k); }
+        }
+      } catch (e) { /* name is optional */ }
+      saveSpotify(); audit(`spotify connected for ${ar.user} (${key}) by ${s.user} ip=${clientIp(req)}`);
       return redirect(res, '/config?spotify=ok#src-spotify');
     } catch (e) {
       console.warn('[nowplaying] spotify connect failed:', e.message || e);
@@ -2465,7 +2505,11 @@ const server = http.createServer(async (req, res) => {
     const b = await readJson(req, res); if (!b) return;
     const cu = cfgUser(String(b.user || ''));
     if (!cu || (s.role !== 'admin' && s.user !== cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
-    delete spotifyStore.users[cu.id]; spotifyLive.delete(cu.id); saveSpotify();
+    // account: <key> removes that one account; without it, every Spotify account of this profile.
+    const acct = String(b.account || '');
+    if (acct && spotifyProfileOf(acct) !== cu.id) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    for (const k of acct ? [acct] : spotifyKeys(cu.id)) { delete spotifyStore.users[k]; spotifyLive.delete(k); }
+    saveSpotify();
     audit(`spotify disconnected for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
     return json(res, { ok: true, config: publicConfig(s) });
   }
@@ -2476,20 +2520,28 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/spotify/debug') {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { error: 'Admin sign-in required' }, 401);
     const cu = cfgUser(String(u.searchParams.get('user') || '')); if (!cu) return json(res, { error: 'Unknown profile' }, 404);
-    const c = spotifyConn(cu.id); if (!c || !c.refreshToken) return json(res, { error: 'This profile has no Spotify connected' });
+    const keys = spotifyAccounts(cu.id); if (!keys.length) return json(res, { error: 'This profile has no Spotify connected' });
     const sum = (st) => st ? { is_playing: st.is_playing, currently_playing_type: st.currently_playing_type, private_session: st.device ? st.device.is_private_session : undefined,
       device: st.device ? { id: st.device.id ? 'set' : null, name: st.device.name, type: st.device.type, is_active: st.device.is_active, is_restricted: st.device.is_restricted } : null,
       track: st.item ? { name: st.item.name, type: st.item.type, artists: (st.item.artists || []).map((a) => a.name) } : null, progress_ms: st.progress_ms } : null;
-    const call = async (path) => { try { const r = await spotifyApi(cu.id, 'GET', path, { additional_types: 'track' }); return { status: r.status, body: r.status === 200 ? await r.json().catch(() => null) : null }; } catch (e) { return { error: String(e.message || e) }; } };
-    const pl = await call('/me/player'), cp = await call('/me/player/currently-playing'), dv = await call('/me/player/devices');
-    const l = spotifyLive.get(cu.id) || {}, shown = spotifyItemsFor(cu)[0];
+    const call = async (key, path) => { try { const r = await spotifyApi(key, 'GET', path, { additional_types: 'track' }); return { status: r.status, body: r.status === 200 ? await r.json().catch(() => null) : null }; } catch (e) { return { error: String(e.message || e) }; } };
+    const accounts = [];
+    for (const k of keys) {
+      const pl = await call(k, '/me/player'), cp = await call(k, '/me/player/currently-playing'), dv = await call(k, '/me/player/devices');
+      const l = spotifyLive.get(k) || {};
+      accounts.push({
+        spotifyAccount: spotifyConn(k).name || '',
+        player: { status: pl.status, error: pl.error, state: sum(pl.body) },
+        currentlyPlaying: { status: cp.status, error: cp.error, state: sum(cp.body) },
+        devices: { status: dv.status, list: ((dv.body || {}).devices || []).map((d) => ({ name: d.name, type: d.type, is_active: d.is_active, is_restricted: d.is_restricted, is_private_session: d.is_private_session })) },
+        lastPoll: l.at ? new Date(l.at).toISOString() : null, error: l.error || '',
+      });
+    }
+    const shown = spotifyItemsFor(cu);
     return json(res, {
-      profile: cu.id, spotifyAccount: c.name || '',
-      player: { status: pl.status, error: pl.error, state: sum(pl.body) },
-      currentlyPlaying: { status: cp.status, error: cp.error, state: sum(cp.body) },
-      devices: { status: dv.status, list: ((dv.body || {}).devices || []).map((d) => ({ name: d.name, type: d.type, is_active: d.is_active, is_restricted: d.is_restricted, is_private_session: d.is_private_session })) },
-      server: { lastPoll: l.at ? new Date(l.at).toISOString() : null, error: l.error || '', showing: shown ? { title: shown.title, player: shown.Player.title, id: shown.Player.machineIdentifier } : null,
-        playerRow: shown ? (cu.players || []).find((x) => x.id === shown.Player.machineIdentifier) || 'not in list yet' : null },
+      profile: cu.id, accounts,
+      server: { showing: shown.map((x) => ({ title: x.title, player: x.Player.title, id: x.Player.machineIdentifier, account: (spotifyConn(x._spotifyAcct) || {}).name || '',
+        playerRow: (cu.players || []).find((p) => p.id === x.Player.machineIdentifier) || 'not in list yet' })) },
     });
   }
   if (p === '/api/spotify/test' && req.method === 'POST') {
@@ -2507,21 +2559,14 @@ const server = http.createServer(async (req, res) => {
     }
     const cu = cfgUser(String(b.user || ''));
     if (!cu || (s.role !== 'admin' && s.user !== cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
-    const c = spotifyConn(cu.id);
-    if (!c || !c.refreshToken) return json(res, { ok: false, message: 'Not connected yet. Press Connect Spotify and sign in as ' + (cu.label || cu.id) + '.' });
-    try {
-      const r = await spotifyApi(cu.id, 'GET', '/me/player', { additional_types: 'track' });
-      if (r.status === 204) return json(res, { ok: true, message: 'Working. Nothing is playing on Spotify right now; start a song and it shows up.' });
-      if (r.ok) {
-        const st = await r.json().catch(() => ({})), it = st.item || {};
-        return json(res, { ok: true, message: it.name ? 'Working. Spotify is ' + (st.is_playing ? 'playing' : 'paused on') + ' "' + it.name + '"' + (st.device && st.device.name ? ' on ' + st.device.name : '') + '.' : 'Working.' });
-      }
-      if (r.status === 403) return json(res, { ok: false, message: 'Spotify refused this account. Add its name and Spotify email under User Management in the Spotify app (step 4), and check the app owner still has Premium.' });
-      if (r.status === 429) return json(res, { ok: false, message: 'Spotify says to slow down. Try again in a minute.' });
-      return json(res, { ok: false, message: 'Spotify answered ' + r.status + '.' });
-    } catch (e) {
-      return json(res, { ok: false, message: e.code === 'invalid_grant' ? 'The Spotify sign-in expired or was revoked. Press Connect Spotify again.' : 'Could not reach Spotify: ' + (e.message || e) });
+    const keys = b.account ? [String(b.account)].filter((k) => spotifyProfileOf(k) === cu.id && (spotifyConn(k) || {}).refreshToken) : spotifyAccounts(cu.id);
+    if (!keys.length) return json(res, { ok: false, message: 'Not connected yet. Press Connect Spotify and sign in as ' + (cu.label || cu.id) + '.' });
+    if (keys.length > 1) { // one line per account
+      const parts = []; let ok = true;
+      for (const k of keys) { const r = await spotifyTestOne(k); ok = ok && r.ok; parts.push((spotifyConn(k).name || 'Spotify') + ': ' + r.message); }
+      return json(res, { ok, message: parts.join(' ') });
     }
+    return json(res, await spotifyTestOne(keys[0]));
   }
 
   // ---- ListenBrainz: check a username before saving it (Settings > Players)

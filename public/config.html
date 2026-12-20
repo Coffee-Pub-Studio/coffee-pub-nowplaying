@@ -667,7 +667,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     <h2><span class="grp">Sources</span>Spotify</h2>
     <div class="card spCard">
       <div class="dim spState" style="margin-top:6px"></div>
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn spConnect" type="button">Connect Spotify</button><button class="btn ghost spTest" type="button">Test</button><button class="btn danger spDisconnect" type="button">Disconnect</button></div>
+      <div class="spAccts"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn spConnect" type="button">Connect Spotify</button><button class="btn ghost spTest" type="button">Test</button><button class="btn danger spDisconnect" type="button">Disconnect</button></div>
+      <div class="dim spFamily" style="margin-top:10px;display:none">On a Spotify Family or Duo plan, an Echo or another speaker may be signed in as someone else in the family. Add that account too and this profile shows whichever one is playing. Each account needs its own spot under User Management in the Spotify app (up to 5 in all).</div>
     </div>
   </section>
 
@@ -1806,17 +1808,35 @@ adb install -r NowPlayingTV.apk</code></pre>
 
     // Spotify: connect this person's own account (the admin sets up the app under Admin > Spotify)
     (function(){
-      var sp=u.spotify||{}, st=$('.spState',node), cn=$('.spConnect',node), dc=$('.spDisconnect',node);
+      var sp=u.spotify||{}, st=$('.spState',node), cn=$('.spConnect',node), dc=$('.spDisconnect',node), box=$('.spAccts',node);
+      var accts=sp.accounts||[], many=accts.length>1;
       dc.style.display=sp.connected?'':'none'; $('.spTest',node).style.display=sp.connected?'':'none';
+      dc.textContent=many?'Disconnect all':'Disconnect';
+      $('.spFamily',node).style.display=(sp.connected&&SPOTIFY.ready)?'':'none';
+      box.innerHTML='';
       if(!u.id){ st.textContent='Save this profile first, then connect Spotify.'; cn.style.display='none'; return; }
       if(!SPOTIFY.ready){ st.textContent='Not set up yet. '+(ME.role==='admin'?'Add the Spotify app keys under Admin > Spotify first.':'Ask the admin to set up Spotify.'); cn.style.display='none'; return; }
-      cn.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id); };
-      cn.textContent=sp.connected?'Connect a different account':'Connect Spotify';
-      st.textContent=sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+'. Spotify devices show up under Sources > Players once something plays.'+(sp.error?' Problem: '+sp.error:''))
-        :(sp.error?sp.error:'Not connected. Connecting opens Spotify to sign in; sign in as this person, not as yourself.');
+      cn.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id)+(accts.length?'&add=1':''); };
+      cn.textContent=accts.length?'Add another account':'Connect Spotify';
+      st.textContent=!accts.length?(sp.error?sp.error:'Not connected. Connecting opens Spotify to sign in; sign in as this person, not as yourself.')
+        :many?'Spotify devices from every account below show up under Sources > Players once something plays.'
+        :(sp.connected?('Connected'+(sp.name?' as '+sp.name:'')+'. Spotify devices show up under Sources > Players once something plays.'+(sp.error?' Problem: '+sp.error:'')):(sp.error||'Not connected.'));
+      // One row per account once there are two or more (or the only one needs reconnecting).
+      if(many||(accts.length===1&&!accts[0].connected)) accts.forEach(function(a){
+        var row=document.createElement('div'); row.className='gperson';
+        var nm=document.createElement('span'); nm.className='nm'; nm.textContent=a.name||'Spotify account';
+        var as=document.createElement('span'); as.className='dim st'; as.textContent=a.connected?(a.error?'Problem: '+a.error:'Connected'):(a.error||'Not connected');
+        var rc=document.createElement('button'); rc.type='button'; rc.className='btn ghost'; rc.textContent='Reconnect';
+        rc.onclick=function(){ location.href='/spotify/connect?user='+encodeURIComponent(u.id)+'&account='+encodeURIComponent(a.key); };
+        var rm=document.createElement('button'); rm.type='button'; rm.className='btn ghost'; rm.textContent='Remove';
+        rm.onclick=function(){ if(!confirm('Remove the Spotify account '+(a.name||'')+' from '+personName(u)+'?')) return; postJson('/api/spotify/disconnect',{user:u.id,account:a.key}).then(function(res){ if(res.ok){ adopt(res.config,u.id); render(); setStatus('Spotify account removed','ok'); } else setStatus(res.error||'Could not remove','err'); }); };
+        row.appendChild(nm); row.appendChild(as); row.appendChild(rc); row.appendChild(rm);
+        if(a.connected&&many){ var tb1=document.createElement('button'); tb1.type='button'; tb1.className='btn ghost'; tb1.textContent='Test'; tb1.onclick=function(){ as.textContent='Testing…'; postJson('/api/spotify/test',{user:u.id,account:a.key}).then(function(r){ as.textContent=r.message||r.error||'Could not test'; },function(){ as.textContent='Could not test'; }); }; row.appendChild(tb1); }
+        box.appendChild(row);
+      });
       var tb=$('.spTest',node); tb.style.display=sp.connected?'':'none';
       tb.onclick=function(){ st.textContent='Testing…'; spTest(u.id).then(function(m){ st.textContent=m; }); };
-      dc.onclick=function(){ if(!confirm('Disconnect Spotify from '+personName(u)+'?')) return; postJson('/api/spotify/disconnect',{user:u.id}).then(function(res){ if(res.ok){ adopt(res.config,u.id); render(); setStatus('Spotify disconnected','ok'); } else setStatus(res.error||'Could not disconnect','err'); }); };
+      dc.onclick=function(){ if(!confirm((many?'Disconnect every Spotify account from ':'Disconnect Spotify from ')+personName(u)+'?')) return; postJson('/api/spotify/disconnect',{user:u.id}).then(function(res){ if(res.ok){ adopt(res.config,u.id); render(); setStatus('Spotify disconnected','ok'); } else setStatus(res.error||'Could not disconnect','err'); }); };
     })();
 
     // ListenBrainz: follow a public username (saved with the profile)
