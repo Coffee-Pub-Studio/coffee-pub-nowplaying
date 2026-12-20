@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Connections > Photos says clearly that Google Photos picks are copied onto the server (button: "Upload a copy from Google Photos"), and where Google's Done button is. New Storage line: space this profile's photo copies use, the admin's limit and the server's free disk space. Admin > Photo Folders: "Photo storage limit" per profile (MB, default 2048, 0 = none) covering uploads, Google copies and Apple albums; uploads and copies stop at the limit with a clear message.
 - Admin > Tools: "Plex photos check" (/api/photos/plexdebug) shows what Plex answers for a photo library and how many photos the app finds, to track down libraries that list nothing.
 - Google Photos: when Google refused to start a pick (for example the Photos Picker API not enabled), Settings stayed on "Waiting for your picks…" until the server restarted. It now shows Google's own error with the Pick button again, and a Cancel (Stop while copying) button ends a pick at any time.
 - Plex photo libraries showed "0 photos". The listing now tries Plex's flat photo list, then search, then walks the library's folders and albums, and tells photos from albums by their Media entry. An empty answer is asked again after 2 minutes (not 30), and Settings shows what Plex returned when it finds nothing.
