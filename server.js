@@ -1184,12 +1184,22 @@ async function pollSpotifyFor(userId) {
     else if (res.status === 403) { l.state = null; l.error = 'Spotify refused (403). Check this account is added under User Management in the Spotify app, and that the app owner has Premium.'; }
     else { l.error = 'Spotify answered ' + res.status; }
     l.at = Date.now();
+    spotifyFillName(userId, l).catch(() => {});
     const live = l.state && l.state.is_playing;
     l.nextAt = Date.now() + (live ? SPOTIFY_POLL_MS : SPOTIFY_IDLE_MS);
   } catch (e) {
     if (!l.error) l.error = String(e.message || e);
     l.nextAt = Date.now() + SPOTIFY_IDLE_MS;
   } finally { l.busy = false; }
+}
+// The account's name comes from /me when it connects; if that failed (e.g. not yet under User Management), try again
+// at most hourly so Settings shows a real name instead of "Spotify account".
+async function spotifyFillName(key, l) {
+  const c = spotifyConn(key); if (!c || c.name || Date.now() - (l.meAt || 0) < 3600000) return;
+  l.meAt = Date.now();
+  const me = await spotifyApi(key, 'GET', '/me'); if (!me.ok) return;
+  const j = await me.json().catch(() => ({}));
+  if (j.display_name || j.id) { c.name = String(j.display_name || j.id).slice(0, 80); c.spotifyId = String(j.id || '').slice(0, 80); saveSpotify(); }
 }
 // Some speakers (Alexa / Echo playing Spotify by voice, some Connect speakers) leave /me/player empty (204, or no item)
 // while /me/player/currently-playing still knows the track. Use that, keeping the device from /me/player when there is one.
