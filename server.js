@@ -185,6 +185,8 @@ function normPerf(v, legacyLite) {
 }
 // Screen resolutions a Pi can be set to from Settings > Displays ('' = leave the Pi's own setting alone).
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
+// Screen orientation per display: '' or 'auto' = follow the screen's shape, or side by side / stacked.
+const DISP_LAYOUTS = ['auto', 'horizontal', 'vertical'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
 const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
@@ -1469,7 +1471,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', lyrOff: clampLyrOff(d.lyrOff), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', layout: DISP_LAYOUTS.includes(d.layout) ? d.layout : '', lyrOff: clampLyrOff(d.lyrOff), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -1517,7 +1519,7 @@ function clearlyDisplay(req, hash, serial) {
 // A display that was only ever a passing tab: nothing set on it, no Pi, not paired, seen for under DISPLAY_PROVE_MS.
 // Unset displays also go after 30 days unseen.
 function strayDisplay(d, now) {
-  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.lyrOff || pairedAnywhere(d.hash)) return false;
+  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.layout || d.lyrOff || pairedAnywhere(d.hash)) return false;
   return (d.lastSeen - d.firstSeen) < DISPLAY_PROVE_MS || now - d.lastSeen > 30 * 86400000;
 }
 function pruneDisplays() {
@@ -1553,15 +1555,78 @@ function seeDisplay(req, userId) {
   }
   if (d.user !== (userId || '') || d.ip !== ip || (screen && d.screen !== screen) || (serial && d.serial !== serial)) { d.user = userId || ''; d.ip = ip; if (screen) d.screen = screen; if (serial) d.serial = serial; displaysDirty = true; }
   d.lastSeen = now;
+  // Opening your own profile link while signed in claims a display that has no profile yet (My Displays).
+  if (d.assigned == null && userId) {
+    const s = getSession(req);
+    if (s && s.role === 'user' && s.user === userId) { claimDisplay(d, userId); audit(`display ${id} claimed by ${userId} (own link) ip=${ip}`); }
+  }
   const out = { id, name: d.name || d.autoName };
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
-  if (d.perf) out.perf = d.perf;
+  out.perf = d.perf || 'full';
+  out.layout = d.layout || 'auto';
   out.lyrOff = d.lyrOff || 0;
   out.sched = d.sched || null;
   const shw = String(req.headers['x-display-showing'] || '').slice(0, 80);
   if (shw) showingNow.set(id, shw);
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
+}
+// Give a display to a profile (My Displays). Its own schedule belonged to the old profile's screens, so it goes, and so
+// does any set-up code it was showing.
+function claimDisplay(d, uid) {
+  if (d.assigned !== uid) d.sched = null;
+  d.assigned = uid; d.assignRev = crypto.randomBytes(4).toString('hex'); displaysDirty = true;
+  const code = claimByHash.get(d.hash); if (code) { claimCodes.delete(code); claimByHash.delete(d.hash); }
+}
+// ---- Claim codes: setting up a display without the admin ------------------------
+// A screen that has no profile (the "not set up" page) shows a short code. Typing it into Settings > My Displays
+// links that screen to your profile. Codes live in memory and lapse 15 minutes after the screen stops asking.
+const CLAIM_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CLAIM_TTL = 15 * 60000;
+const claimCodes = new Map(); // code -> { code, hash, autoName, ip, screen, serial, at }
+const claimByHash = new Map(); // token hash -> code
+const claimFails = new Map(); // session user -> { n, since }
+setInterval(() => { const cut = Date.now() - CLAIM_TTL; for (const [k, v] of claimCodes) if (v.at < cut) { claimCodes.delete(k); claimByHash.delete(v.hash); } }, 60000).unref();
+function claimCodeFor(req) {
+  const tok = deviceToken(req); if (!tok) return '';
+  const hash = sha256(tok); let code = claimByHash.get(hash), c = code && claimCodes.get(code);
+  if (!c) {
+    if (claimCodes.size >= 2000) return '';
+    do { code = ''; for (let i = 0; i < 6; i++) code += CLAIM_ABC[crypto.randomInt(CLAIM_ABC.length)]; } while (claimCodes.has(code));
+    c = { code, hash, at: 0 }; claimCodes.set(code, c); claimByHash.set(hash, code);
+  }
+  c.at = Date.now(); c.autoName = autoDisplayName(req); c.ip = clientIp(req);
+  c.screen = String(req.headers['x-display-screen'] || '').replace(/[^\dx]/g, '').slice(0, 11);
+  c.serial = String(req.headers['x-display-serial'] || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 20);
+  return code;
+}
+function claimCodeUse(raw, uid) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const c = claimCodes.get(code);
+  if (!c) return null;
+  claimCodes.delete(code); claimByHash.delete(c.hash);
+  const id = c.hash.slice(0, 12), now = Date.now();
+  let d = displays.get(id);
+  if (!d) {
+    d = { id, hash: c.hash, name: '', autoName: c.autoName || 'Browser', ip: c.ip || '', screen: c.screen || '', user: '', assigned: null, assignRev: '', serial: c.serial || '', perf: null, res: '', layout: '', lyrOff: 0, sched: null, firstSeen: now, lastSeen: c.at || now };
+    displays.set(id, d);
+  }
+  claimDisplay(d, uid);
+  return d;
+}
+// Orientation and Performance used to be profile settings; they belong to each display now. Each known display
+// takes its profile's values once (only if they differ from the defaults).
+function migrateDisplayLook() {
+  const f = DATA_DIR ? path.join(DATA_DIR, 'display-look.v1') : '';
+  if (!f || fs.existsSync(f)) return;
+  let n = 0;
+  for (const d of displays.values()) {
+    const u = cfgUser(d.assigned || d.user), pd = (u && u.display) || {};
+    if (!d.layout && DISP_LAYOUTS.includes(pd.layout) && pd.layout !== 'auto') { d.layout = pd.layout; n++; }
+    const pp = normPerf(pd.perf, pd.lite);
+    if (!d.perf && pp && pp !== 'full') { d.perf = pp; n++; }
+  }
+  if (n) { displaysDirty = true; saveDisplays(); console.log(`[nowplaying] ${n} display setting(s) moved from profiles onto displays`); }
+  try { fs.writeFileSync(f, new Date().toISOString() + '\n'); } catch (e) { /* runs again next start */ }
 }
 // ---- Pi agents (DATA_DIR/agents.json) --------------------------------------------
 // A small script on a Raspberry Pi frame (kiosk/np-agent.sh) checks in every 15 s with its board serial, a random
@@ -1627,11 +1692,13 @@ function cleanStatus(st) {
   return o;
 }
 
-function displayList() {
+// Every display (admin), or only the ones given to one profile (My Displays: no IP, no other profiles' names).
+function displayList(onlyUser) {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
-  return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
-    id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || null, res: d.res || '', lyrOff: d.lyrOff || 0, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+  const all = onlyUser == null;
+  return [...displays.values()].filter((d) => all || d.assigned === onlyUser).sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
+    id: d.id, name: d.name, autoName: d.autoName, ip: all ? d.ip : '', screen: d.screen, user: all || d.user === onlyUser ? d.user : '', userLabel: all || d.user === onlyUser ? label(d.user) : '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || 'full', layout: d.layout || 'auto', res: d.res || '', lyrOff: d.lyrOff || 0, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -2621,19 +2688,38 @@ const server = http.createServer(async (req, res) => {
     }
     return json(res, { ok: false, error: 'Unknown request' }, 404);
   }
+  // Displays: Admin > Displays sees and manages every display; My Displays (any signed-in profile, or the admin with
+  // ?user=) sees only the displays given to that profile, and can claim a new one with the code it shows.
   if (p === '/api/displays' || p.startsWith('/api/displays/')) {
-    const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const admin = s.role === 'admin';
+    let mine = admin ? (u.searchParams.get('user') || null) : s.user;
+    if (mine != null && !cfgUser(mine)) return json(res, { ok: false, error: 'Unknown profile' }, 400);
+    const reply = () => json(res, Object.assign({ ok: true, now: Date.now(), displays: displayList(mine), mine: mine || '' },
+      mine == null ? { profiles: config.users.map((x) => ({ id: x.id, label: x.label })), defaultUserId: config.defaultUserId } : {}));
     if (req.method === 'POST') {
       const b = await readJson(req, res); if (!b) return;
+      if (p === '/api/displays/claim') {
+        if (mine == null) return json(res, { ok: false, error: 'Pick a profile first.' }, 400);
+        const key = s.user || 'admin', f = claimFails.get(key) || { n: 0, since: Date.now() };
+        if (Date.now() - f.since > 10 * 60000) { f.n = 0; f.since = Date.now(); }
+        if (f.n >= 10) return json(res, { ok: false, error: 'Too many wrong codes. Try again in a few minutes.' }, 429);
+        const d = claimCodeUse(b.code, mine);
+        if (!d) { f.n++; claimFails.set(key, f); return json(res, { ok: false, error: 'That code doesn\u2019t match a screen. Check the code on the screen (it changes if the screen was off for a while).' }, 400); }
+        audit(`display ${d.id} claimed for ${mine} by ${s.user} with a code ip=${clientIp(req)}`);
+        return reply();
+      }
       const d = displays.get(String(b.id || ''));
-      if (!d) return json(res, { ok: false, error: 'That display is gone. Reload the list.' }, 404);
+      if (!d || (mine != null && d.assigned !== mine)) return json(res, { ok: false, error: 'That display is gone. Reload the list.' }, 404);
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
         if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
         if (b.sched !== undefined) d.sched = dispSched(b.sched);
-        if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || '(profile)'} by ${s.user}`); }
+        if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || 'full'} by ${s.user}`); }
+        if (b.layout !== undefined) d.layout = DISP_LAYOUTS.includes(b.layout) ? b.layout : '';
         if (b.res !== undefined) { d.res = PI_RES.includes(b.res) ? b.res : ''; audit(`display ${d.id} resolution set to ${d.res || '(Pi default)'} by ${s.user}`); }
         if (b.assigned !== undefined) {
+          if (!admin) return json(res, { ok: false, error: 'Only the admin can move a display to another profile.' }, 403);
           const want = b.assigned === null ? null : String(b.assigned);
           if (want && !cfgUser(want)) return json(res, { ok: false, error: 'Unknown profile' }, 400);
           d.assigned = want; d.assignRev = want === null ? '' : crypto.randomBytes(4).toString('hex');
@@ -2648,13 +2734,17 @@ const server = http.createServer(async (req, res) => {
         if (!AGENT_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
         a.pending = cmd; a.pendingAt = Date.now();
         audit(`pi ${a.serial} (display ${d.id}) command ${cmd} queued by ${s.user} ip=${clientIp(req)}`);
+      } else if (p === '/api/displays/remove' && mine != null) {
+        // My Displays: let go of it (it goes back to the "not set up" screen with a new code). The admin can still see it.
+        d.assigned = null; d.assignRev = ''; d.sched = null; displaysDirty = true;
+        audit(`display ${d.id} removed from ${mine} by ${s.user} ip=${clientIp(req)}`);
       } else if (p === '/api/displays/remove') {
         if (d.serial && agents.has(d.serial)) { agents.delete(d.serial); agentsDirty = true; }
         displays.delete(d.id); identifyUntil.delete(d.id); displaysDirty = true;
         audit(`display ${d.id} forgotten by ${s.user} ip=${clientIp(req)}`);
       } else return json(res, { ok: false, error: 'not found' }, 404);
     }
-    return json(res, { ok: true, now: Date.now(), displays: displayList(), profiles: config.users.map((x) => ({ id: x.id, label: x.label })), defaultUserId: config.defaultUserId });
+    return reply();
   }
   // A display nudging its own lyrics timing from the remote overlay (its device token says which display it is).
   if (p === '/api/display/lyrics-offset' && req.method === 'POST') {
@@ -2679,7 +2769,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/nowplaying') {
     if (!config.users.length) return json(res, { state: 'no-users' });
     const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id);
-    if (!r) { const disp = seeDisplay(req, ''); return json(res, Object.assign({ state: 'locked', build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {})); }
+    if (!r) { const disp = seeDisplay(req, ''), claim = claimCodeFor(req); return json(res, Object.assign({ state: 'locked', build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {}, claim ? { claim } : {})); }
     // ?player=<id>: a display pinned to one player (picked on the remote) shows only that player.
     const want = String(u.searchParams.get('player') || '');
     let out = r.latest;
@@ -2812,6 +2902,7 @@ loadDisplays();
 pruneDisplays();
 migrateDisplayAccess();
 migrateDisplayTz();
+migrateDisplayLook();
 loadAgents();
 loadSpotify();
 if (adminGenerated) console.warn(`[nowplaying] ADMIN_PASSWORD is not set. Temporary admin sign-in for this run: user "${ADMIN_USER}", password "${ADMIN_PASSWORD}" — set ADMIN_PASSWORD to choose your own.`);

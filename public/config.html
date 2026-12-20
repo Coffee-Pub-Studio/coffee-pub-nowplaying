@@ -295,7 +295,7 @@
     <div class="links">
       <div class="navsub">Profile</div>
       <a class="navlink" href="#account" data-page="account">Account</a>
-      <a class="navlink" href="#display" data-page="display">Display</a>
+      <a class="navlink" href="#mydisplays" data-page="mydisplays">My Displays</a>
       <a class="navlink" href="#theme" data-page="theme">Theme</a>
       <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
       <div class="navsub">Sources</div>
@@ -481,10 +481,28 @@
     </div>
   </section>
 
+  <section class="sec page" id="myDispSec" data-page="mydisplays">
+    <h2><span class="grp">Profile</span>My Displays</h2>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Add a Display</div>
+      <div class="dim">Open Now Playing on the new screen (the TV app, a Pi frame or a browser). It shows a 6-character code. Type it here and the screen shows this profile within a few seconds.</div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 1 220px"><label class="lbl">Code on the Screen</label><input type="text" id="claimCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" style="text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace"></div>
+        <div class="f" style="flex:0 0 auto"><button class="btn" id="claimBtn" type="button">Add</button></div>
+      </div>
+      <div class="dim" id="claimMsg" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Your Displays</div>
+      <div id="myDispList"></div>
+      <div class="dim" id="myDispMsg" style="margin-top:10px"></div>
+    </div>
+  </section>
+
   <section class="sec page" id="displaysSec" data-page="displays">
     <h2>Displays</h2>
     <div class="card">
-      <div class="muted">Every screen that has opened Now Playing shows up here, newest first. Pick a profile to switch a display to it remotely (no keyboard or mouse needed on the display). It switches within a few seconds and remembers it. Not sure which one is which? <b>Identify</b> puts its name on its screen for 20 seconds.</div>
+      <div class="muted">Every screen that has opened Now Playing, newest first. Pick a profile to move a display to someone (it switches within a few seconds), or Forget one that's gone. People add their own screens under My Displays with the code a new screen shows.</div>
       <div id="dispList" style="margin-top:6px"></div>
       <div class="dim" id="dispMsg" style="margin-top:10px"></div>
     </div>
@@ -599,6 +617,16 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="dim thOvr" style="margin-top:10px"></div>
     </div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Missing Cover Art</div>
+      <div class="dim">What shows in place of an album cover when a song has none.</div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 1 340px"><select class="artStyle" aria-label="Missing Cover Art">
+          <option value="monogram">Monogram — initials on a gradient</option>
+          <option value="vinyl">Vinyl — record with a label</option>
+        </select></div>
+      </div>
+    </div>
     <div class="thPick"></div>
   </section>
 
@@ -608,6 +636,13 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up on their own pages) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
+    </div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Pause Grace</div>
+      <div class="dim">When the music pauses, keep showing the song this many seconds before the screen moves on.</div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 0 200px"><label class="lbl">Seconds</label><input type="number" class="grace" min="0" max="600" step="1"></div>
+      </div>
     </div>
   </section>
 
@@ -654,43 +689,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="pairPending"></div>
       <div class="pairDevices"></div>
       <div class="dim ctlmsg" style="margin-top:4px"></div>
-    </div>
-  </section>
-
-  <section class="sec page" data-page="display">
-    <h2><span class="grp">Profile</span>Display</h2>
-    <div class="card">
-      <div class="row">
-        <div class="f">
-          <label class="lbl">Layout</label>
-          <select class="layout">
-            <option value="auto">Auto — follow the screen shape</option>
-            <option value="horizontal">Horizontal — side by side</option>
-            <option value="vertical">Vertical — stacked</option>
-          </select>
-        </div>
-        <div class="f">
-          <label class="lbl">Missing Cover Art</label>
-          <select class="artStyle">
-            <option value="monogram">Monogram — initials on a gradient</option>
-            <option value="vinyl">Vinyl — record with a label</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="margin-top:12px;align-items:flex-end">
-        <div class="f" style="flex:0 0 200px">
-          <label class="lbl">Pause Grace (seconds)</label>
-          <input type="number" class="grace" min="0" max="600" step="1">
-        </div>
-        <div class="f" style="flex:0 1 340px">
-          <label class="lbl">Performance</label>
-          <select class="perf">
-            <option value="full">Full: every effect and animation</option>
-            <option value="balanced">Balanced: lighter effects (fewer particles, no glass blur)</option>
-            <option value="light">Light: still backgrounds, for a Pi 3 or Fire tablet</option>
-          </select>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -1551,8 +1549,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
-  var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','mydisplays','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
+  var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1};
   // A shape's name: Big Right / Big Left read Big Bottom / Big Top when slots stack in portrait.
@@ -1646,6 +1644,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     mtopWhere(p);
     if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
+    if((p==='displays'||p==='mydisplays')&&typeof dispLoad==='function'){ if(p==='mydisplays') $('#myDispList').innerHTML=''; dispLoad(); }
     if(scroll) window.scrollTo(0,0);
     if(jump&&secs.indexOf(jump)>0){ var js=document.querySelector('.page.on[data-page="'+jump+'"]'); if(js) setTimeout(function(){ js.scrollIntoView({block:'start'}); },0); }
     if(typeof pvKick==='function') pvKick();
@@ -1918,7 +1917,6 @@ adb install -r NowPlayingTV.apk</code></pre>
     var bgRef=showBg; BG_REFRESH=function(){ bgRef(); evCalsAll(); };
 
     // Now Playing: presentation
-    sel('.layout',(d.layout==='horizontal'||d.layout==='vertical')?d.layout:'auto',function(v){ d.layout=(v==='horizontal'||v==='vertical')?v:'auto'; });
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
     function showCycle(){ var on=(d.npStyle==='cycle'); $('.npCycleBox',node).style.display=on?'':'none'; $('.cycleGrid',node).style.display=on?'':'none'; $('.eraGrid',node).style.display=(d.npStyle==='decade')?'':'none'; $('.npLpBaseBox',node).style.display=(['lp','picture','random','cycle','decade'].indexOf(d.npStyle)>=0)?'':'none'; $('.npArtFrameBox',node).style.display=(['standard','random','cycle','decade'].indexOf(d.npStyle||'standard')>=0)?'':'none'; }
     sel('.npInfoPanel',panelPick(d.npInfoPanel),function(v){ d.npInfoPanel=v; });
@@ -2279,8 +2277,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
     // General (behaviour)
     num('.grace',Math.round((d.pauseGraceMs!=null?d.pauseGraceMs:20000)/1000),function(v){ d.pauseGraceMs=Math.max(0,(parseInt(v,10)||0)*1000); });
-    var pf=$('.perf',node); pf.value=['full','balanced','light'].indexOf(d.perf)>=0?d.perf:(d.lite?'balanced':'full'); delete d.lite;
-    pf.addEventListener('change',function(e){ d.perf=e.target.value; });
+    delete d.lite; // Orientation and Performance are set per display now (My Displays / Admin > Displays)
 
     // Sign-in password (admin sets anyone's; a person changes their own)
     var isAdmin=ME.role==='admin';
@@ -2716,90 +2713,118 @@ adb install -r NowPlayingTV.apk</code></pre>
       }).catch(function(e){ scrRestore(prevEdit); if(!e||e.message!=='auth') setStatus('Save failed (network)','err'); });
   }
 
-  // ---- Displays (admin): every display that checked in; name it, give it a profile, identify it ----
-  var DISP={timer:0,open:{}};
+  // ---- Displays: Admin > Displays (every display) and Profile > My Displays (this profile's displays) ----
+  // Both draw the same compact card: name, profile (admin only), status, Identify, More, Forget/Remove. "More" opens
+  // the rest: orientation, performance, lyrics timing, the display's own schedule and, on a Pi, its controls.
+  var DISP={timer:0,open:{},admin:{box:'#dispList',msg:'#dispMsg',admin:true},mine:{box:'#myDispList',msg:'#myDispMsg',admin:false}};
   function ago(ms){ var s=Math.max(0,Math.round(ms/1000)); if(s<60) return 'just now'; var m=Math.round(s/60); if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<48) return h+' h ago'; return Math.round(h/24)+' days ago'; }
-  function dispRender(d){
-    var box=$('#dispList'); if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)) return; // don't clobber a name being typed
-    if(box.querySelector('details.dsched[open] .own')) return; // don't redraw under someone editing a display's own schedule
+  function dispUrl(sc,path){ var u=cur(); return path+(!sc.admin&&ME.role==='admin'&&u&&u.id?'?user='+encodeURIComponent(u.id):''); }
+  function dispKind(x){ return x.pi?'Raspberry Pi':(x.autoName||'Display'); }
+  function dispShowing(x){
+    var shw=String(x.showing||'').split('|'); if(!shw[0]) return '';
+    var pu=state.users.filter(function(u){ return u.id&&u.id===(x.assigned||x.user); })[0], nm=shw[0];
+    if(pu&&pu.display&&pu.display.screens) pu.display.screens.forEach(function(sc){ if(sc.id===shw[0]) nm=sc.name; });
+    return nm;
+  }
+  function dispRender(d,sc){
+    sc=sc||DISP.admin; var box=$(sc.box); if(!box) return;
+    if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)) return; // don't clobber a name being typed
+    if(box.querySelector('.dmore.on .own')) return; // don't redraw under someone editing a display's own schedule
     box.innerHTML='';
-    if(!(d.displays||[]).length){ box.innerHTML='<div class="dim" style="margin-top:10px">No displays yet. Open the display link on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes of showing Now Playing in a browser.</div>'; return; }
+    if(!(d.displays||[]).length){
+      box.innerHTML=sc.admin?'<div class="dim" style="margin-top:10px">No displays yet. Open Now Playing on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes in a browser.</div>'
+        :'<div class="dim">No displays yet. Add one above with the code it shows.</div>';
+      return; }
     d.displays.forEach(function(x){
-      var on=d.now-x.lastSeen<60000;
-      var r=document.createElement('div'); r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
+      var on=d.now-x.lastSeen<60000, key=(sc.admin?'a:':'m:')+x.id;
+      var r=document.createElement('div'); r.className='dcard'; r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
       r.innerHTML='<div class="row" style="align-items:flex-end"><div class="f"><label class="lbl">Name</label><input type="text" class="dn" maxlength="40"></div>'+
-        '<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>'+
-        '<div class="f" style="flex:0 1 170px"><label class="lbl">Performance</label><select class="dl"><option value="">From link / profile</option><option value="full">Full</option><option value="balanced">Balanced</option><option value="light">Light</option></select></div>'+
-        '<div class="f" style="flex:0 1 220px"><label class="lbl">Lyrics timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
-        '<div style="flex:0 0 auto;display:flex;gap:8px"><button class="btn ghost di" type="button">Identify</button><button class="btn danger dr" type="button">Forget</button></div></div>'+
-        '<div class="dim ds" style="margin-top:8px"></div>';
-      var dn=r.querySelector('.dn'), dp=r.querySelector('.dp');
+        (sc.admin?'<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>':'')+
+        '<div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost di" type="button">Identify</button><button class="btn ghost dmb" type="button" aria-expanded="false">More \u25BE</button><button class="btn danger dr" type="button">'+(sc.admin?'Forget':'Remove')+'</button></div></div>'+
+        '<div class="dim ds" style="margin-top:8px"></div>'+
+        '<div class="dmore" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'+
+          '<div class="row" style="align-items:flex-end">'+
+            '<div class="f" style="flex:0 1 230px"><label class="lbl">Orientation</label><select class="dly"><option value="auto">Auto: follow the screen shape</option><option value="horizontal">Landscape: side by side</option><option value="vertical">Portrait: stacked</option></select></div>'+
+            '<div class="f" style="flex:0 1 260px"><label class="lbl">Performance</label><select class="dl"><option value="full">Full: every effect and animation</option><option value="balanced">Balanced: lighter effects</option><option value="light">Light: still backgrounds (Pi 3, Fire tablet)</option></select></div>'+
+            '<div class="f" style="flex:0 1 240px"><label class="lbl">Lyrics Timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
+          '</div>'+
+          '<div class="dim" style="margin-top:6px">Lyrics timing makes up for speakers that play a little behind (or ahead of) the screen.</div>'+
+        '</div>';
+      var dn=r.querySelector('.dn'), dp=r.querySelector('.dp'), more=r.querySelector('.dmore'), mb=r.querySelector('.dmb');
       dn.value=x.name; dn.placeholder=x.autoName;
-      var opts=[['__none','Not set (shows nothing)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
-      opts.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; dp.appendChild(e); });
-      dp.value=x.assigned==null||x.assigned===''?'__none':x.assigned;
-      r.querySelector('.ds').textContent=(on?'\u25CF Online':'Last seen '+ago(d.now-x.lastSeen))+' \u00b7 showing '+(x.userLabel||'?')+(x.screen?' \u00b7 '+x.screen:'')+(x.ip?' \u00b7 '+x.ip:'')+' \u00b7 '+x.autoName+' \u00b7 id '+x.id;
-      if(on) r.querySelector('.ds').style.color='#43c164';
-      if(x.pi){ // Raspberry Pi helper installed: status, local page and remote buttons
-        var pi=x.pi, st=pi.status||{}, pon=d.now-pi.lastSeen<60000, pb=document.createElement('div');
-        pb.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)';
-        pb.innerHTML='<div class="muted pst"></div><div class="dim ploc" style="margin-top:4px"></div>'+
-          '<div class="dim pitz" style="margin-top:8px"></div>'+
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" data-c="reload">Reload display</button><button class="btn ghost" type="button" data-c="reboot">Reboot</button><button class="btn ghost" type="button" data-c="shutdown">Shut down</button><button class="btn danger" type="button" data-c="wifi-setup">Wi-Fi setup mode</button></div>';
-        var conn={wifi:'Wi-Fi'+(st.ssid?' '+st.ssid:'')+(st.signal!=null?' ('+st.signal+'%)':''),ethernet:'Ethernet',hotspot:'Setup hotspot is open',offline:'Offline'}[st.mode]||'?';
-        var pw=st.throttled==null?'':(st.throttled==='0x0'?'power OK':'under-voltage seen ('+st.throttled+')');
-        pb.querySelector('.pst').textContent='Pi '+(pon?'online':'helper last seen '+ago(d.now-pi.lastSeen))+' \u00b7 '+conn+(st.temp!=null?' \u00b7 '+st.temp+'\u00b0C':'')+(pw?' \u00b7 '+pw:'')+(st.uptime!=null?' \u00b7 up '+(st.uptime/3600).toFixed(1)+' h':'')+(st.tz?' \u00b7 '+st.tz:'')+(pi.pending?' \u00b7 sending '+pi.pending+'\u2026':'');
-        if(st.ip&&st.localCode){ var lk='http://'+st.ip+'/np/'; pb.querySelector('.ploc').innerHTML='Local page (same network): <a target="_blank" rel="noopener" style="color:var(--accent)"></a> \u00b7 code <b style="color:var(--fg);letter-spacing:.08em"></b>';
-          pb.querySelector('.ploc a').href=lk; pb.querySelector('.ploc a').textContent=lk; pb.querySelector('.ploc b').textContent=st.localCode; }
-        var rs=document.createElement('div'); rs.className='row'; rs.style.cssText='margin-top:8px;align-items:flex-end';
-        rs.innerHTML='<div class="f" style="flex:0 1 260px"><label class="lbl">Screen resolution</label><select class="pres"><option value="">Leave as set up on the Pi</option><option value="1920x1080">1080p (1920 \u00d7 1080)</option><option value="1600x900">900p (1600 \u00d7 900)</option><option value="1280x720">720p (1280 \u00d7 720), lightest</option></select></div><div class="dim" style="flex:1 1 200px;padding-bottom:9px"></div>';
-        var prs=rs.querySelector('.pres'); prs.value=x.res||'';
-        rs.lastChild.textContent='Now '+(st.res?st.res.replace('x',' \u00d7 '):'unknown')+'. Changing it reboots the Pi once (about a minute).';
-        prs.addEventListener('change',function(){ if(prs.value&&!confirm('Set this Pi to '+prs.options[prs.selectedIndex].text+'?\n\nIt reboots to apply it (about a minute).')){ prs.value=x.res||''; return; }
-          dispPost('/api/displays/update',{id:x.id,res:prs.value},prs.value?'Resolution saved. The Pi picks it up within 15 seconds and reboots.':'Resolution left to the Pi.'); });
-        pb.insertBefore(rs,pb.querySelector('.pitz'));
-        pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s Connections > Time Zone)';
-        pb.querySelectorAll('button[data-c]').forEach(function(bt){ bt.addEventListener('click',function(){
-          var c=bt.getAttribute('data-c');
-          if(c==='reboot'&&!confirm('Reboot this Pi? It is back in about a minute.')) return;
-          if(c==='shutdown'&&!confirm('Shut down this Pi?\n\nIt stays off until someone unplugs it and plugs it back in.')) return;
-          if(c==='wifi-setup'&&!confirm('Forget all Wi-Fi on this Pi and open the NowPlaying-Setup hotspot?\n\nIt goes offline until someone near it joins NowPlaying-Setup from a phone and picks a network.')) return;
-          dispPost('/api/displays/command',{id:x.id,cmd:c},'Sent. The Pi picks it up within 15 seconds.');
-        }); });
-        r.appendChild(pb);
+      if(dp){
+        var opts=[['__none','Not set (shows a set-up code)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
+        opts.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; dp.appendChild(e); });
+        dp.value=x.assigned==null||x.assigned===''?'__none':x.assigned;
       }
-      dispSchedUi(r,x);
+      var shName=dispShowing(x), ds=r.querySelector('.ds');
+      ds.textContent=(on?'\u25CF Online':'Offline \u00b7 last seen '+ago(d.now-x.lastSeen))+(on&&shName?' \u00b7 showing '+shName:'')+(x.name?' \u00b7 '+dispKind(x):'')+(sc.admin&&x.assigned==null?' \u00b7 no profile yet':'');
+      if(on) ds.style.color='#43c164';
+      function setMore(open){ more.style.display=open?'':'none'; more.classList.toggle('on',open); mb.textContent=open?'Less \u25B4':'More \u25BE'; mb.setAttribute('aria-expanded',open?'true':'false'); DISP.open[key]=open; }
+      mb.addEventListener('click',function(){ setMore(!more.classList.contains('on')); });
+      var post=function(url,body,msg){ dispPost(url,body,msg,sc); };
+      if(x.pi) dispPiUi(more,x,d,post);
+      dispSchedUi(more,x,sc);
+      setMore(!!DISP.open[key]);
+      var dly=r.querySelector('.dly'); dly.value=x.layout||'auto';
+      dly.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,layout:dly.value},'Orientation saved. The display switches within a few seconds.'); });
       var lyo=r.querySelector('.lyo'), lyv=r.querySelector('.lyv');
       var lyLbl=function(){ var v=parseFloat(lyo.value)||0; lyv.textContent=(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1)+'s'+(v>0?' (later)':v<0?' (earlier)':''); };
       lyo.value=((x.lyrOff||0)/1000).toFixed(1); lyLbl();
       lyo.addEventListener('input',lyLbl);
-      lyo.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,lyrOff:Math.round(parseFloat(lyo.value)*1000)},'Lyrics timing saved. The display picks it up within a few seconds.'); });
-      var dl=r.querySelector('.dl'); dl.value=x.perf||'';
-      dl.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,perf:dl.value||null},'Performance saved. The display reloads within a few seconds.'); });
-      dn.addEventListener('change',function(){ dispPost('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
-      dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; dispPost('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display shows nothing unless it is paired or signed in.'); });
-      r.querySelector('.di').addEventListener('click',function(){ dispPost('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
-      r.querySelector('.dr').addEventListener('click',function(){ if(confirm('Forget '+(x.name||x.autoName)+'? It reappears if it opens Now Playing again.')) dispPost('/api/displays/remove',{id:x.id},'Forgotten.'); });
+      lyo.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,lyrOff:Math.round(parseFloat(lyo.value)*1000)},'Lyrics timing saved. The display picks it up within a few seconds.'); });
+      var dl=r.querySelector('.dl'); dl.value=x.perf||'full';
+      dl.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,perf:dl.value},'Performance saved. The display reloads within a few seconds.'); });
+      dn.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
+      if(dp) dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; post('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display shows a set-up code.'); });
+      r.querySelector('.di').addEventListener('click',function(){ post('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
+      r.querySelector('.dr').addEventListener('click',function(){
+        var nm=x.name||x.autoName;
+        if(sc.admin){ if(confirm('Forget '+nm+'? It reappears if it opens Now Playing again.')) post('/api/displays/remove',{id:x.id},'Forgotten.'); }
+        else if(confirm('Remove '+nm+' from this profile?\n\nIt stops showing this profile\u2019s music and shows a set-up code instead.')) post('/api/displays/remove',{id:x.id},'Removed. The display shows a set-up code within a few seconds.');
+      });
       box.appendChild(r);
     });
   }
-  // A display's own schedule (or the profile's), plus what it says it is showing now.
-  function dispSchedUi(r,x){
+  // Raspberry Pi helper installed: status, local page, resolution and remote buttons (inside More).
+  function dispPiUi(more,x,d,post){
+    var pi=x.pi, st=pi.status||{}, pon=d.now-pi.lastSeen<60000, pb=document.createElement('div');
+    pb.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
+    pb.innerHTML='<div class="sh" style="margin:0 0 6px;padding:0;border:0">Raspberry Pi</div><div class="muted pst"></div><div class="dim ploc" style="margin-top:4px"></div>'+
+      '<div class="dim pitz" style="margin-top:8px"></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" data-c="reload">Reload display</button><button class="btn ghost" type="button" data-c="reboot">Reboot</button><button class="btn ghost" type="button" data-c="shutdown">Shut down</button><button class="btn danger" type="button" data-c="wifi-setup">Wi-Fi setup mode</button></div>';
+    var conn={wifi:'Wi-Fi'+(st.ssid?' '+st.ssid:'')+(st.signal!=null?' ('+st.signal+'%)':''),ethernet:'Ethernet',hotspot:'Setup hotspot is open',offline:'Offline'}[st.mode]||'';
+    var pw=st.throttled==null?'':(st.throttled==='0x0'?'power OK':'low power seen');
+    pb.querySelector('.pst').textContent=(pon?'Online':'Last checked in '+ago(d.now-pi.lastSeen))+(conn?' \u00b7 '+conn:'')+(st.temp!=null?' \u00b7 '+st.temp+'\u00b0C':'')+(pw?' \u00b7 '+pw:'')+(pi.pending?' \u00b7 sending '+pi.pending+'\u2026':'');
+    if(st.ip&&st.localCode){ var lk='http://'+st.ip+'/np/'; pb.querySelector('.ploc').innerHTML='On the same Wi-Fi: <a target="_blank" rel="noopener" style="color:var(--accent)"></a> \u00b7 code <b style="color:var(--fg);letter-spacing:.08em"></b>';
+      pb.querySelector('.ploc a').href=lk; pb.querySelector('.ploc a').textContent=lk; pb.querySelector('.ploc b').textContent=st.localCode; }
+    var rs=document.createElement('div'); rs.className='row'; rs.style.cssText='margin-top:8px;align-items:flex-end';
+    rs.innerHTML='<div class="f" style="flex:0 1 260px"><label class="lbl">Screen Resolution</label><select class="pres"><option value="">Leave as set up on the Pi</option><option value="1920x1080">1080p (1920 \u00d7 1080)</option><option value="1600x900">900p (1600 \u00d7 900)</option><option value="1280x720">720p (1280 \u00d7 720), lightest</option></select></div><div class="dim" style="flex:1 1 200px;padding-bottom:9px"></div>';
+    var prs=rs.querySelector('.pres'); prs.value=x.res||'';
+    rs.lastChild.textContent='Now '+(st.res?st.res.replace('x',' \u00d7 '):'unknown')+'. Changing it restarts the Pi once (about a minute).';
+    prs.addEventListener('change',function(){ if(prs.value&&!confirm('Set this Pi to '+prs.options[prs.selectedIndex].text+'?\n\nIt restarts to apply it (about a minute).')){ prs.value=x.res||''; return; }
+      post('/api/displays/update',{id:x.id,res:prs.value},prs.value?'Resolution saved. The Pi picks it up within 15 seconds and restarts.':'Resolution left to the Pi.'); });
+    pb.insertBefore(rs,pb.querySelector('.pitz'));
+    pb.querySelector('.pitz').textContent='Time zone: '+((x.effTz||'').replace(/_/g,' ')||'not set')+' (from the profile\u2019s Connections > Time Zone)';
+    pb.querySelectorAll('button[data-c]').forEach(function(bt){ bt.addEventListener('click',function(){
+      var c=bt.getAttribute('data-c');
+      if(c==='reboot'&&!confirm('Restart this Pi? It is back in about a minute.')) return;
+      if(c==='shutdown'&&!confirm('Shut down this Pi?\n\nIt stays off until someone unplugs it and plugs it back in.')) return;
+      if(c==='wifi-setup'&&!confirm('Forget all Wi-Fi on this Pi and open the NowPlaying-Setup hotspot?\n\nIt goes offline until someone near it joins NowPlaying-Setup from a phone and picks a network.')) return;
+      post('/api/displays/command',{id:x.id,cmd:c},'Sent. The Pi picks it up within 15 seconds.');
+    }); });
+    more.appendChild(pb);
+  }
+  // A display's own schedule, or the profile's (inside More).
+  function dispSchedUi(more,x,sc){
     var pu=state.users.filter(function(u){ return u.id&&u.id===(x.assigned||x.user); })[0], pd=pu&&pu.display;
-    var box=document.createElement('details'); box.className='dsched'; box.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)';
-    if(DISP.open[x.id]) box.open=true;
-    box.addEventListener('toggle',function(){ DISP.open[x.id]=box.open; });
-    var sm=document.createElement('summary'); sm.style.cssText='cursor:pointer;font-weight:600';
-    var shw=String(x.showing||'').split('|'), shName=shw[0];
-    if(pd&&pd.screens) pd.screens.forEach(function(sc){ if(sc.id===shw[0]) shName=sc.name; });
-    var why={music:'music is playing',remote:'picked on its remote','time block':'time block','default':'default screen'}[shw[1]]||'';
-    sm.textContent='Schedule: '+(x.sched?'own schedule':'same as profile')+(shw[0]?' \u00b7 showing '+shName+(why?' ('+why+')':''):'');
-    box.appendChild(sm); r.appendChild(box);
-    if(!pd||!Array.isArray(pd.screens)){ var n=document.createElement('div'); n.className='dim'; n.style.marginTop='8px'; n.textContent='Give this display a profile (and save that profile once) to set its schedule.'; box.appendChild(n); return; }
-    var body=document.createElement('div'); body.style.marginTop='10px'; box.appendChild(body);
-    var mode=document.createElement('select'); mode.innerHTML='<option value="profile">Same as the profile ('+(pu.label||pu.id).replace(/[<>&"]/g,'')+')</option><option value="own">Its own schedule</option>';
+    var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
+    box.innerHTML='<div class="sh" style="margin:0 0 6px;padding:0;border:0">Schedule</div>'; more.appendChild(box);
+    if(!pd||!Array.isArray(pd.screens)){ var n=document.createElement('div'); n.className='dim'; n.textContent='Give this display a profile (and save that profile once) to set its schedule.'; box.appendChild(n); return; }
+    var body=document.createElement('div'); box.appendChild(body);
+    var mode=document.createElement('select'); mode.innerHTML='<option value="profile">The profile\u2019s schedule ('+(pu.label||pu.id).replace(/[<>&"]/g,'')+')</option><option value="own">Its own schedule</option>';
     mode.value=x.sched?'own':'profile';
-    var save=function(){ postJson('/api/displays/update',{id:x.id,sched:sch}).then(function(res){ $('#dispMsg').textContent=res.ok?'Schedule saved. The display picks it up within a few seconds.':(res.error||'Something went wrong'); }); };
+    var save=function(){ postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,sched:sch}).then(function(res){ $(sc.msg).textContent=res.ok?'Schedule saved. The display picks it up within a few seconds.':(res.error||'Something went wrong'); }); };
     var sch=x.sched?JSON.parse(JSON.stringify(x.sched)):null;
     function drawOwn(){ body.querySelectorAll('.own').forEach(function(e){ e.remove(); }); if(!sch) return;
       var w=document.createElement('div'); w.className='own';
@@ -2807,7 +2832,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var psets=pd.sets||[];
       var od=w.querySelector('.odef'); psets.forEach(function(t){ var o=document.createElement('option'); o.value=t.id; o.textContent=t.name; od.appendChild(o); });
       od.value=psets.some(function(t){ return t.id===sch.set; })?sch.set:pd.schedule.set; sch.set=od.value; od.addEventListener('change',function(){ sch.set=od.value; save(); });
-      var om=w.querySelector('.omus'); pd.screens.forEach(function(sc){ if(!sc.music) return; var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; om.appendChild(o); });
+      var om=w.querySelector('.omus'); pd.screens.forEach(function(s2){ if(!s2.music) return; var o=document.createElement('option'); o.value=s2.id; o.textContent=s2.name; om.appendChild(o); });
       om.value=sch.music||pd.schedule.music; sch.music=om.value; om.addEventListener('change',function(){ sch.music=om.value; save(); });
       schedEditor(w.querySelector('.oed'),sch,psets,save);
       body.appendChild(w); }
@@ -2819,9 +2844,26 @@ adb install -r NowPlayingTV.apk</code></pre>
     var mf=document.createElement('div'); mf.className='f'; mf.style.maxWidth='360px'; mf.appendChild(ml); mf.appendChild(mode); body.appendChild(mf);
     drawOwn();
   }
-  function dispPost(url,body,msg){ $('#dispMsg').textContent=''; postJson(url,body).then(function(res){ if(res.ok){ if(document.activeElement) document.activeElement.blur(); dispRender(res); $('#dispMsg').textContent=msg; } else $('#dispMsg').textContent=res.error||'Something went wrong'; }); }
-  function dispLoad(){ fetch('/api/displays',{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){ if(res.ok) dispRender(res); }).catch(function(){}); }
-  function dispStart(){ if(ME.role!=='admin'||DISP.timer) return; dispLoad(); DISP.timer=setInterval(dispLoad,10000); }
+  function dispPost(url,body,msg,sc){ sc=sc||DISP.admin; $(sc.msg).textContent=''; postJson(dispUrl(sc,url),body).then(function(res){ if(res.ok){ if(document.activeElement) document.activeElement.blur(); dispRender(res,sc); $(sc.msg).textContent=msg; } else $(sc.msg).textContent=res.error||'Something went wrong'; }); }
+  function dispLoad(){
+    [DISP.admin,DISP.mine].forEach(function(sc){
+      if(PAGE!==(sc.admin?'displays':'mydisplays')||(sc.admin&&ME.role!=='admin')) return;
+      fetch(dispUrl(sc,'/api/displays'),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){ if(res.ok) dispRender(res,sc); }).catch(function(){});
+    });
+  }
+  function dispStart(){ if(DISP.timer) return; dispLoad(); DISP.timer=setInterval(dispLoad,10000); }
+  // Add a display with the code it shows.
+  function claimDisplay(){
+    var inp=$('#claimCode'), code=String(inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(code.length!==6){ $('#claimMsg').textContent='The code has 6 letters and numbers.'; return; }
+    $('#claimMsg').textContent='Adding\u2026';
+    postJson(dispUrl(DISP.mine,'/api/displays/claim'),{code:code}).then(function(res){
+      if(res.ok){ inp.value=''; dispRender(res,DISP.mine); $('#claimMsg').textContent='Added. The screen shows this profile within a few seconds. Give it a name below.'; }
+      else $('#claimMsg').textContent=res.error||'Something went wrong';
+    });
+  }
+  $('#claimBtn').addEventListener('click',claimDisplay);
+  $('#claimCode').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); claimDisplay(); } });
 
   personSel.addEventListener('change',function(){ state.sel=parseInt(personSel.value,10)||0; render(); });
 
@@ -2835,6 +2877,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function pvDraft(){
     var u=cur(); if(!u||!u.display) return null;
     var d=JSON.parse(JSON.stringify(u.display));
+    d.layout='auto'; // the preview follows its own Landscape/Portrait switch
     // The display reads each shape's own slots (amLayouts/npLayouts); keep the picked shape's entry in step with the
     // slots being edited, as saving does.
     if(d.amLayout&&Array.isArray(d.amSlots)){ d.amLayouts=d.amLayouts||{}; d.amLayouts[d.amLayout]={slots:d.amSlots,rotate:d.amRotate||[]}; }
@@ -2858,9 +2901,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     var dk=$('#pvDock');
     dk.classList.toggle('on',PV.on); $('#main').classList.toggle('haspv',PV.on);
     dk.classList.toggle('shut',PV.shut); dk.classList.toggle('portrait',PV.port);
-    // Layout pickers draw stacked slots when this profile's screens are portrait (Display > Layout) or the preview is.
-    var cu=cur(), ly=cu&&cu.display&&cu.display.layout;
-    document.documentElement.classList.toggle('set-vert',ly==='vertical'||(ly!=='horizontal'&&PV.port));
+    // Layout pickers draw stacked slots when the preview is portrait (orientation is set per display now).
+    document.documentElement.classList.toggle('set-vert',PV.port);
     $('#pvToggle').textContent=PV.shut?'Show':'Hide';
     document.querySelectorAll('#pvScreen button').forEach(function(x){ x.classList.toggle('on',x.getAttribute('data-s')===PV.screen); });
     document.querySelectorAll('#pvOrient button').forEach(function(x){ x.classList.toggle('on',(x.getAttribute('data-o')==='port')===PV.port); });
