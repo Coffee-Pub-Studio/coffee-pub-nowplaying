@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Spotify: a profile can connect more than one Spotify account (Sources > Spotify > Add another account), for Family plans where an Echo or speaker is signed in as another family member. Whichever account is playing shows; play/pause/skip go to that account. Each account has Reconnect / Remove / Test; the admin Spotify check lists every account. A stalled Spotify request no longer blocks polling for good.
+
 ### Changed
 
 - Remote overlay: the Player button is back (pin this display to one player, or Auto), and a new Screen button steps through every screen (any set) and back to Schedule. Shown with 2+ screens; Screen Set still needs 2+ sets.
