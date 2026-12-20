@@ -2502,6 +2502,20 @@ const server = http.createServer(async (req, res) => {
     return json(res, out, out.ok ? 200 : 502);
   }
   // ---- Settings > Players: forget a player (it comes back if this profile plays on it again)
+  // Live state of a profile's players for Settings > Players: which one the displays show and what each is playing.
+  if (p === '/api/players/status' && req.method === 'GET') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const cu = cfgUser(String(u.searchParams.get('user') || ''));
+    if (!cu || !(s.role === 'admin' || s.user === cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    const rt = runtime.get(cu.id) || {}, act = rt.activePlayers || {}, out = {};
+    for (const x of rt.mine || []) {
+      const id = (x.Player || {}).machineIdentifier; if (!id || out[id]) continue;
+      out[id] = { state: act[id] || 'playing', title: String(x.title || '').slice(0, 120), artist: String(x.grandparentTitle || x.originalTitle || '').slice(0, 120) };
+    }
+    const onId = (rt.player || {}).id || '';
+    const anyShowing = !!onId && !(cu.players || []).some((q) => q.id === onId && q.follow && q.id !== ANY_PLAYER);
+    return json(res, { ok: true, players: out, showing: onId, anyShowing });
+  }
   if (p === '/api/players/remove' && req.method === 'POST') {
     const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
     const b = await readJson(req, res); if (!b) return;
