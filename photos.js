@@ -205,7 +205,9 @@ function createPhotos(h) {
     const old = picks.get(id); if (old && old.timer) clearTimeout(old.timer);
     const P = { state: 'picking', token, exp: Date.now() + expiresIn * 1000, copied: 0, total: 0, error: '', at: Date.now(), pickerUri: '', session: '' };
     picks.set(id, P);
-    const d = await gp('POST', '/sessions', token, {});
+    let d;
+    try { d = await gp('POST', '/sessions', token, {}); }
+    catch (e) { P.state = 'error'; P.token = ''; P.error = 'Google Photos said: ' + String(e.message || e); throw e; }
     P.session = d.id; P.pickerUri = d.pickerUri || '';
     const every = Math.max(3, Math.min(30, secs(d.pollingConfig && d.pollingConfig.pollInterval, 5))) * 1000;
     const until = Math.min(P.exp - 120000, Date.now() + secs(d.pollingConfig && d.pollingConfig.timeoutIn, 1800) * 1000);
@@ -479,6 +481,13 @@ function createPhotos(h) {
       store.folders = next; save();
       for (const f of next) { folderCache.delete(f.id); await folderPhotos(f).catch(() => {}); }
       return h.json(res, view()), true;
+    }
+    if (p === '/api/photos/google/cancel' && req.method === 'POST') {
+      const s = h.getSession(req); const b = await h.readJson(req, res); if (!b) return true;
+      const cu = h.cfgUser(String(b.user || '')); if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
+      const P = picks.get(cu.id);
+      if (P) { if (P.timer) clearTimeout(P.timer); if (P.session && P.token) gp('DELETE', '/sessions/' + encodeURIComponent(P.session), P.token).catch(() => {}); P.token = ''; picks.delete(cu.id); }
+      return h.json(res, Object.assign({ ok: true }, pickView(cu.id))), true;
     }
     if (p === '/api/photos/google') {
       const s = h.getSession(req); const cu = h.cfgUser(String(u.searchParams.get('user') || ''));

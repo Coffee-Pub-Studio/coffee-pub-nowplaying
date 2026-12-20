@@ -67,8 +67,8 @@
     if (!V.googleReady) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first (and enable the Google Photos Picker API there).' : 'The admin needs to set up Google sign-in first.') + '</div>';
     else {
       h += '<div class="dim">Pick photos in Google Photos and they are copied into the uploaded photos below. Google only lets apps see photos you pick, so pick again to add more.</div><div class="row" style="align-items:center;gap:10px;margin-top:8px">';
-      if (g.state === 'picking') h += '<button class="btn" type="button" id="phGOpen" data-u="' + esc(g.pickerUri) + '">Open Google Photos</button><span class="dim">Waiting for your picks… Press Done in Google Photos when finished.</span>';
-      else if (g.state === 'copying') h += '<span class="dim">Copying ' + g.copied + ' of ' + g.total + '…</span>';
+      if (g.state === 'picking') h += '<button class="btn" type="button" id="phGOpen" data-u="' + esc(g.pickerUri) + '">Open Google Photos</button><span class="dim">Waiting for your picks… Press Done in Google Photos when finished.</span><button class="btn ghost" type="button" id="phGCancel">Cancel</button>';
+      else if (g.state === 'copying') h += '<span class="dim">Copying ' + g.copied + ' of ' + g.total + '…</span><button class="btn ghost" type="button" id="phGCancel">Stop</button>';
       else h += '<button class="btn" type="button" id="phGPick">Pick from Google Photos</button>' +
         (g.state === 'done' ? '<span class="dim">Copied ' + g.copied + ' photo' + (g.copied === 1 ? '' : 's') + '.' + (g.error ? ' ' + esc(g.error) : '') + '</span>' : g.state === 'error' ? '<span class="dim" style="color:#e5a54b">' + esc(g.error) + '</span>' : '');
       h += '</div>';
@@ -114,6 +114,9 @@
     var gpk = $('#phGPick', sec); if (gpk) gpk.addEventListener('click', function () { location.href = '/calendar/connect?for=photos&user=' + encodeURIComponent(PROF.id); });
     // Google's picker page, in a new tab (/autoclose closes it when the person presses Done).
     var gop = $('#phGOpen', sec); if (gop) gop.addEventListener('click', function () { var u = gop.getAttribute('data-u'); if (/^https:\/\//.test(u)) window.open(u.replace(/\/$/, '') + '/autoclose', '_blank', 'noopener'); });
+    var gcx = $('#phGCancel', sec); if (gcx) gcx.addEventListener('click', function () {
+      postJson('/api/photos/google/cancel', { user: PROF.id }).then(function (v) { if (V) V.google = (v && v.ok) ? v : { state: 'idle' }; if (GW) { clearTimeout(GW); GW = 0; } draw(); ST('Cancelled'); });
+    });
     // While a Google pick is on, watch it.
     var gs = (V.google || {}).state;
     if ((gs === 'picking' || gs === 'copying') && !GW) GW = setTimeout(function watch() {
@@ -177,7 +180,7 @@
 
   // Back from Google's sign-in: ?gphotos=ok|denied|expired|failed|nokeys|noscope
   var GQ = { ok: ['Signed in to Google. Now press Open Google Photos and pick.', 'ok'], denied: ['Google sign-in was cancelled', 'err'], expired: ['Google sign-in took too long; try again', 'err'],
-    failed: ['Google Photos did not start. Is the Google Photos Picker API enabled (Admin › Google Calendar, step 2)?', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
+    failed: ['Google Photos did not start. The reason is under Google Photos below.', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
     noscope: ['Google did not give access to pick photos; try again', 'err'] };
   var pending = new URLSearchParams(location.search).get('gphotos');
   if (pending) history.replaceState(null, '', location.pathname + location.hash);
