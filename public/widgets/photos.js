@@ -71,6 +71,8 @@
     '.npph .tl{position:absolute;box-sizing:border-box;perspective:1400px}' +
     '.npph.r .tl{overflow:hidden}' +
     '.npph .pf{position:absolute;box-sizing:border-box;overflow:hidden;backface-visibility:hidden;will-change:transform,opacity}' +
+    // .pi clips the photo inside the frame, so the slow pan-and-zoom never spills over a border.
+    '.npph .pf .pi{position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit}' +
     '.npph .pf img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}' +
     '.npph .pf .bk{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(30px) brightness(.55)}' +
     '.npph .pf.fitin img{position:relative;object-fit:contain}' +
@@ -78,16 +80,16 @@
     '.npph .pf{padding:var(--pb,0);padding-bottom:var(--pbb,var(--pb,0))}' +
     '.npph.none:not(.bg) .pf{box-shadow:0 .6vmin 2vmin rgba(0,0,0,.4)}' +
     '.npph.soft .pf{border-radius:var(--rad,10px);box-shadow:0 .5vmin 1.6vmin rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}' +
-    '.npph.soft .pf img{border-radius:inherit}' +
+    '.npph.soft .pf .pi{border-radius:inherit}' +
     '.npph.line .pf{background:#0d0f13;border-radius:calc(var(--rad,10px)*.35);box-shadow:0 .5vmin 1.6vmin rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.09)}' +
-    '.npph.line .pf img{border-radius:calc(var(--rad,10px)*.2)}' +
+    '.npph.line .pf .pi{border-radius:calc(var(--rad,10px)*.2)}' +
     '.npph.polaroid .pf{background:linear-gradient(170deg,#fdfcf8 0%,#f3f0e8 60%,#ebe7dd 100%);border-radius:2px;box-shadow:0 .25vmin .5vmin rgba(0,0,0,.35),0 1.4vmin 3.2vmin rgba(0,0,0,.42)}' +
-    '.npph.polaroid .pf img{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);outline:1px solid rgba(0,0,0,.12);outline-offset:-1px;filter:saturate(1.04) contrast(1.02)}' +
+    '.npph.polaroid .pf .pi{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);outline:1px solid rgba(0,0,0,.12);outline-offset:-1px;filter:saturate(1.04) contrast(1.02)}' +
     '.npph.glass .pf{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08)),var(--glass-bg,rgba(255,255,255,.1));-webkit-backdrop-filter:blur(var(--glass-blur,14px)) saturate(1.3);backdrop-filter:blur(var(--glass-blur,14px)) saturate(1.3);border-radius:var(--rad,10px);box-shadow:var(--glass-shadow,0 1vmin 3vmin rgba(0,0,0,.35)),inset 0 0 0 1px rgba(255,255,255,.22)}' +
     '.npph.glass.lite .pf{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.16)}' +
-    '.npph.glass .pf img{border-radius:calc(var(--rad,10px)*.55)}' +
+    '.npph.glass .pf .pi{border-radius:calc(var(--rad,10px)*.55)}' +
     '.npph.mat .pf{background:#f2eee6;border:var(--mb,4px) solid #16130f;box-shadow:0 .8vmin 2.4vmin rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.15)}' +
-    '.npph.mat .pf img{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 calc(var(--mb,4px)*.6) #e6e0d4,0 0 0 calc(var(--mb,4px)*.6 + 1px) rgba(0,0,0,.12)}' +
+    '.npph.mat .pf .pi{outline:1px solid rgba(0,0,0,.25);box-shadow:0 0 0 calc(var(--mb,4px)*.6 + 1px) #e6e0d4,0 0 0 calc(var(--mb,4px)*.6 + 2px) rgba(0,0,0,.12)}' +
     '.npph .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(255,255,255,.75);font:500 calc(var(--fu,8px)*4)/1.3 system-ui,sans-serif;padding:8%}' +
     '.npph.bg .pmsg{align-items:flex-end;padding-bottom:6vh;font-size:2.2vmin;color:rgba(255,255,255,.6)}' +
     '@keyframes npzA{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.15) translate(-2.5%,-1.5%)}}' +
@@ -201,7 +203,8 @@
       var q = O(), a = IN[q.anim] || IN.fade, dur = a[2], old = t.cur;
       var pf = document.createElement('div'); pf.className = 'pf'; pf._p = p;
       if (q.fit === 'fit' && q.bg && q.n === 1 && q.frame === 'none' && !q.lite) { var bk = document.createElement('div'); bk.className = 'bk'; bk.style.backgroundImage = 'url("' + p.url + '")'; pf.appendChild(bk); }
-      var im = document.createElement('img'); im.alt = ''; im.src = p.url; pf.appendChild(im);
+      var pi = document.createElement('div'); pi.className = 'pi';
+      var im = document.createElement('img'); im.alt = ''; im.src = p.url; pi.appendChild(im); pf.appendChild(pi);
       if (q.anim === 'zoom' && !q.lite) im.style.animation = 'npz' + 'ABCD'.charAt(W.kb++ % 4) + ' ' + (q.secs * q.n + 4) + 's ease-in-out forwards';
       t.el.appendChild(pf); fitPf(t, pf); t.cur = pf;
       if (q.arr === 'askew') t.el.style.zIndex = String(++W.z);
