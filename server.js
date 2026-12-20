@@ -1641,7 +1641,7 @@ function seeDisplay(req, userId) {
   out.layout = d.layout || 'auto';
   out.lyrOff = d.lyrOff || 0;
   out.sched = d.sched || null;
-  const shw = String(req.headers['x-display-showing'] || '').slice(0, 80);
+  const shw = String(req.headers['x-display-showing'] || '').slice(0, 120);
   if (shw) showingNow.set(id, shw);
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
