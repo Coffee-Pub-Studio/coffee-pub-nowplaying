@@ -205,6 +205,20 @@
   .geo-results button:hover{border-color:var(--accent);}
   .srcic{display:inline-flex;width:20px;height:20px;flex:0 0 20px;color:var(--muted);}
   .srcic svg{width:100%;height:100%;display:block;}
+  /* Settings > Players: the player the displays show stands out; playing / paused badges update live. */
+  .plrow{transition:background .25s,border-color .25s,box-shadow .25s}
+  .plrow.pl-on{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 1px var(--accent) inset}
+  .plrow.pl-on.pl-paused{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+  .plbadge{display:none;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 9px;vertical-align:1px;white-space:nowrap}
+  .plbadge.on{display:inline-block;background:var(--accent);color:#000}
+  .plbadge.play{display:inline-block;border:1px solid var(--accent);color:var(--accent)}
+  .plbadge.pause{display:inline-block;border:1px solid var(--line);color:var(--muted)}
+  .plbadge .eq{display:inline-flex;gap:2px;align-items:flex-end;height:9px;margin-right:5px;vertical-align:0}
+  .plbadge .eq i{width:2px;background:currentColor;animation:pleq .9s ease-in-out infinite}
+  .plbadge .eq i:nth-child(2){animation-delay:-.3s}.plbadge .eq i:nth-child(3){animation-delay:-.6s}
+  @keyframes pleq{0%,100%{height:3px}50%{height:9px}}
+  .pltrack{display:none;font-size:13px;margin-top:3px}
+  .plrow.pl-live .pltrack{display:block}
   .gdot{display:inline-block;width:1.4em;color:var(--dim);}
   .gdot.ok{color:#4cc38a;}
   .gdot.warn{color:#e5a54b;}
@@ -591,7 +605,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="players">
     <h2><span class="grp">Sources</span>Players</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up on their own pages) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. Displays can also be pinned to one player from their remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up on their own pages) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
     </div>
@@ -1692,19 +1706,48 @@ adb install -r NowPlayingTV.apk</code></pre>
       any:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" opacity=".6"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>'
     };
     var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',any:'Any source'};
+    // Live: every few seconds while this page is open, ask which player the displays show and what each one plays.
+    var PL_ROWS={}, PL_LIVE=null;
+    function paintPlayers(){
+      var L=PL_LIVE||{players:{},showing:'',anyShowing:false};
+      if(!PL_LIVE) (u.players||[]).forEach(function(p){ if(p.active) L.players[p.id]={state:'playing'}; if(p.showing&&p.id!=='*') L.showing=p.id; else if(p.showing) L.anyShowing=true; });
+      Object.keys(PL_ROWS).forEach(function(id){
+        var R=PL_ROWS[id], x=L.players[id], on=id==='*'?false:L.showing===id, paused=!!(x&&x.state==='paused');
+        R.row.classList.toggle('pl-on',on); R.row.classList.toggle('pl-paused',on&&paused); R.row.classList.toggle('pl-live',!!(x&&x.title));
+        if(id==='*'){ R.bd.className='plbadge'+(L.anyShowing?' pause':''); R.bd.textContent=L.anyShowing?'Showing through this row':''; return; }
+        R.bd.className='plbadge'+(on?' on':x?(paused?' pause':' play'):'');
+        R.bd.innerHTML=''; if(!on&&!x) return;
+        if(x&&!paused){ var eq=document.createElement('span'); eq.className='eq'; eq.innerHTML='<i></i><i></i><i></i>'; R.bd.appendChild(eq); }
+        R.bd.appendChild(document.createTextNode(on?(paused?'On screen · Paused':'On screen · Playing'):(paused?'Paused':'Playing · not shown')));
+        R.tr.textContent=x&&x.title?'♪ '+x.title+(x.artist?' — '+x.artist:''):'';
+      });
+    }
+    function pollPlayers(){
+      if(!node.isConnected){ clearInterval(pollPlayers.t); return; }
+      if(!u.id||document.hidden) return;
+      fetch('/api/players/status?user='+encodeURIComponent(u.id),{credentials:'same-origin',cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+        if(!j||!j.ok) return; PL_LIVE=j; paintPlayers();
+      }).catch(function(){});
+    }
+    pollPlayers.t=setInterval(pollPlayers,4000); setTimeout(pollPlayers,300);
     function renderPlayers(){
-      var box=$('.playerList',node); box.innerHTML=''; u.players=u.players||[];
+      var box=$('.playerList',node); box.innerHTML=''; u.players=u.players||[]; PL_ROWS={};
       if(!u.players.some(function(p){ return p.id==='*'; })) u.players.push({id:'*',name:'Any other player',follow:!u.players.some(function(p){ return p.follow; })&&!u.playerName});
       if(!u.players.some(function(p){ return p.id!=='*'; })){ var e=document.createElement('div'); e.className='dim'; e.textContent='No players seen yet. Play something in Plexamp (or any Plex app) as this person and it will show up here.'; box.appendChild(e); }
       u.players.forEach(function(p,i){
-        var row=document.createElement('div'); row.className='row'; row.style.cssText='align-items:center;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:nowrap';
+        var row=document.createElement('div'); row.className='row plrow'; row.style.cssText='align-items:center;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:nowrap';
         var lb=document.createElement('label'); lb.className='chk'; lb.style.flex='1 1 auto';
         var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!p.follow; cb.addEventListener('change',function(){ p.follow=cb.checked; showLegacy(); });
         var nm=document.createElement('span'); nm.innerHTML='<b></b> <span class="dim"></span>';
-        if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'+(p.showing?' · on screen now':''); row.style.borderStyle='dashed'; }
-        else { nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+' — '+(p.showing?'on screen now':(p.active?'playing now':ago(p.lastSeen))); }
+        var nw=document.createElement('span'); nw.style.cssText='display:flex;flex-direction:column;min-width:0';
+        var bd=document.createElement('span'); bd.className='plbadge';
+        var tr=document.createElement('span'); tr.className='pltrack';
+        if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'; row.style.borderStyle='dashed'; }
+        else { nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+(p.active||p.showing?'':' — '+ago(p.lastSeen)); }
+        nm.insertBefore(bd,nm.childNodes[1]); nw.appendChild(nm); nw.appendChild(tr);
+        PL_ROWS[p.id]={row:row,bd:bd,tr:tr,p:p};
         var src=playerSource(p), ic=document.createElement('span'); ic.className='srcic'; ic.title=SRC_NAME[src]; ic.innerHTML=SRC_ICON[src];
-        lb.appendChild(cb); lb.appendChild(ic); lb.appendChild(nm);
+        lb.appendChild(cb); lb.appendChild(ic); lb.appendChild(nw);
         function mv(d){ var j=i+d; if(j<0||j>=u.players.length) return; var t=u.players[i]; u.players[i]=u.players[j]; u.players[j]=t; renderPlayers(); }
         var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Higher priority'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
         var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Lower priority'; dn.disabled=i===u.players.length-1; dn.onclick=function(){ mv(1); };
@@ -1715,7 +1758,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         [up,dn,rm].forEach(function(b){ b.style.cssText+=';flex:0 0 auto;padding:6px 12px'; });
         row.appendChild(lb); row.appendChild(up); row.appendChild(dn); row.appendChild(rm); box.appendChild(row);
       });
-      showLegacy();
+      paintPlayers(); showLegacy();
     }
     function showLegacy(){
       var lg=$('.playerLegacy',node), on=u.playerName&&!(u.players||[]).some(function(p){ return p.follow&&p.id!=='*'; });
