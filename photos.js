@@ -81,21 +81,57 @@ function createPhotos(h) {
     if (!/^\/library\//.test(src)) return null;
     return { id: 'p-' + String(m.ratingKey).replace(/[^0-9]/g, ''), src, w: Number(md.width) || 0, h: Number(md.height) || 0, date: String(m.originallyAvailableAt || '').slice(0, 10) };
   }
+  // A Plex photo library's photos. Plex libraries differ in what answers: try the flat photo listing, then search,
+  // then walk the library's folders and albums. c.how / c.error say what was tried (shown in Settings).
   async function plexPhotos(key) {
     let c = plexCache.get(key);
-    if (c && (c.busy || Date.now() - c.at < PLEX_TTL_MS)) return c.busy ? (c.items.length ? c.items : c.busy) : c.items;
-    c = c || { at: 0, items: [], error: '' }; plexCache.set(key, c);
+    const ttl = c && c.items.length ? PLEX_TTL_MS : 2 * 60 * 1000;   // an empty answer is asked again soon
+    if (c && (c.busy || Date.now() - c.at < ttl)) return c.busy ? (c.items.length ? c.items : c.busy) : c.items;
+    c = c || { at: 0, items: [], error: '', how: '' }; plexCache.set(key, c);
     c.busy = (async () => {
-      const items = [];
-      try {
-        for (let start = 0; start < MAX_PLEX; start += PLEX_PAGE) {
-          const d = await plexJson(`/library/sections/${encodeURIComponent(key)}/all?type=13&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${PLEX_PAGE}`);
+      const items = [], seen = new Set(), notes = [];
+      function add(m) {
+        // A photo has a Media entry; albums (also type "photo" in some Plex versions) don't.
+        const t = String(m.type || ''); if ((t && t !== 'photo') || !Array.isArray(m.Media) || !m.Media.length) return false;
+        const it = plexItem(m); if (!it || it.id === 'p-' || seen.has(it.id)) return false;
+        seen.add(it.id); items.push(it); return true;
+      }
+      async function paged(base, label) {
+        let n = 0, other = 0;
+        for (let start = 0; start < MAX_PLEX && items.length < MAX_PLEX; start += PLEX_PAGE) {
+          const d = await plexJson(base + (base.includes('?') ? '&' : '?') + `X-Plex-Container-Start=${start}&X-Plex-Container-Size=${PLEX_PAGE}`);
           const mc = d.MediaContainer || {}, list = mc.Metadata || [];
-          for (const m of list) { const it = plexItem(m); if (it && it.id !== 'p-') items.push(it); }
-          if (list.length < PLEX_PAGE) break;
+          for (const m of list) { if (add(m)) n++; else other++; }
+          if (list.length < PLEX_PAGE || (mc.totalSize != null && start + list.length >= Number(mc.totalSize))) break;
         }
-        c.items = items; c.error = '';
-      } catch (e) { c.error = String(e.message || e); }
+        notes.push(label + ': ' + n + (other ? ' (+' + other + ' other)' : ''));
+        return n;
+      }
+      // Folders and albums, depth first, at most 400 Plex calls.
+      async function walk(rootPath) {
+        let calls = 0, n = 0;
+        const queue = [rootPath];
+        while (queue.length && calls < 400 && items.length < MAX_PLEX) {
+          const pth = queue.shift(); calls++;
+          let d; try { d = await plexJson(pth); } catch (e) { continue; }
+          const mc = d.MediaContainer || {};
+          for (const m of (mc.Metadata || []).concat(mc.Directory || [])) {
+            const t = String(m.type || '');
+            if (Array.isArray(m.Media) && m.Media.length) { if (add(m)) n++; }
+            else if (m.key && /^\/library\//.test(String(m.key)) && (t === 'photoalbum' || t === 'photo' || !t || m.leafCount != null || /\/children$/.test(String(m.key)))) queue.push(String(m.key));
+          }
+        }
+        notes.push('folders: ' + n + ' (' + calls + ' calls)');
+        return n;
+      }
+      const sec = '/library/sections/' + encodeURIComponent(key);
+      try {
+        if (!(await paged(sec + '/all?type=13', 'all?type=13'))) {
+          if (!(await paged(sec + '/search?type=13', 'search?type=13'))) await walk(sec + '/all');
+        }
+        c.items = items; c.how = notes.join(', ');
+        c.error = items.length ? '' : 'Plex returned no photos (' + c.how + ')';
+      } catch (e) { c.error = String(e.message || e); c.how = notes.join(', '); }
       c.at = Date.now();
       return c.items;
     })().finally(() => { c.busy = null; });
@@ -479,7 +515,7 @@ function createPhotos(h) {
         const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
         if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
         await libraries(u.searchParams.get('refresh') === '1');
-        const r = rec(cu.id); for (const k of r.plex) { const c = plexCache.get(k); if (!c || !c.at) await plexPhotos(k); }
+        const r = rec(cu.id); for (const k of r.plex) await plexPhotos(k);
         for (const f of foldersFor(cu.id)) if (r.folders.includes(f.id)) { const c = folderCache.get(f.id); if (!c || !c.at) await folderPhotos(f); }
         return h.json(res, settingsView(cu)), true;
       }
