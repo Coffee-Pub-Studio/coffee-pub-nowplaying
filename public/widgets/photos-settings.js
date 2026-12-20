@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  var PROF = null, ST = function () {}, V = null, WAIT = [], busy = false;
+  var PROF = null, ST = function () {}, V = null, WAIT = [], busy = false, ME = { role: 'user' }, GW = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function getJson(url) { return fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }); }
   function postJson(url, body) {
@@ -17,7 +17,9 @@
   var HEAD = '<h2><span class="grp">Connections</span>Photos</h2>';
 
   function show(u, me, setStatus) {
-    ST = setStatus || ST;
+    ST = setStatus || ST; ME = me || ME;
+    if (ME.role === 'admin') adminFolders();
+    if (pending && GQ[pending]) { var m = GQ[pending]; pending = null; setTimeout(function () { ST(m[0], m[1]); }, 60); }
     var sec = $('#photoSec'); if (!sec) return;
     if (!u || !u.id) { PROF = null; V = null; sec.innerHTML = HEAD + '<div class="card dim">Save this profile first.</div>'; return; }
     if (PROF && PROF.id === u.id && V) { PROF = u; draw(); return; }
@@ -45,6 +47,32 @@
       return '<label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" data-lib="' + esc(l.key) + '"' + (l.on ? ' checked' : '') + '> ' + esc(l.title) +
         (l.on && l.count != null ? ' <span class="dim">(' + l.count + ' photo' + (l.count === 1 ? '' : 's') + ')</span>' : '') + (l.error ? ' <span class="dim" style="color:#e5a54b">' + esc(l.error) + '</span>' : '') + '</label>';
     }).join('');
+    // Folders on the server (the admin adds them under Admin > Photo Folders).
+    h += '<div class="sh">Folders on the server</div>';
+    if (!(V.folders || []).length) h += '<div class="dim">None for this profile. ' + (ME.role === 'admin' ? 'Add one under <a href="#photofolders" style="color:var(--accent)">Admin &gt; Photo Folders</a>.' : 'The admin can share a photo folder from the server with this profile.') + '</div>';
+    else h += V.folders.map(function (f) {
+      return '<label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" data-fold="' + esc(f.id) + '"' + (f.on ? ' checked' : '') + '> ' + esc(f.name) +
+        (f.on && f.count != null ? ' <span class="dim">(' + f.count + ' photo' + (f.count === 1 ? '' : 's') + ')</span>' : '') + (f.on && f.error ? ' <span class="dim" style="color:#e5a54b">' + esc(f.error) + '</span>' : '') + '</label>';
+    }).join('');
+    // Apple iCloud Shared Albums
+    h += '<div class="sh">Apple shared albums</div><div class="dim">In the Photos app, open a Shared Album › People › turn on <b>Public Website</b> › Share Link, and paste that link here. Copies of its photos are kept on this server and checked every hour. (This uses iCloud\'s web page, which Apple doesn\'t officially offer to other apps, so it may stop working if Apple changes it.)</div>';
+    h += (V.apple || []).map(function (a) {
+      return '<div class="gperson" data-al="' + esc(a.id) + '"><span class="st"><b>' + esc(a.name) + '</b> <span class="dim">' + (a.busy ? 'copying…' : a.count + ' photo' + (a.count === 1 ? '' : 's')) + '</span>' + (a.error ? ' <span class="dim" style="color:#e5a54b">' + esc(a.error) + '</span>' : '') + '</span>' +
+        '<button class="btn ghost" type="button" data-alsync="1">Check now</button><button class="btn danger" type="button" data-alrm="1">Remove</button></div>';
+    }).join('');
+    if (V.canUpload) h += '<div class="row" style="align-items:flex-end;margin-top:10px"><div class="f"><label class="lbl">Shared album link</label><input type="text" id="phApple" placeholder="https://www.icloud.com/sharedalbum/#B0aB…" autocomplete="off" spellcheck="false"></div><div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="phAppleAdd">Add album</button></div></div>';
+    // Google Photos: pick, then copied into the uploads
+    h += '<div class="sh">Google Photos</div>';
+    var g = V.google || { state: 'idle' };
+    if (!V.googleReady) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first (and enable the Google Photos Picker API there).' : 'The admin needs to set up Google sign-in first.') + '</div>';
+    else {
+      h += '<div class="dim">Pick photos in Google Photos and they are copied into the uploaded photos below. Google only lets apps see photos you pick, so pick again to add more.</div><div class="row" style="align-items:center;gap:10px;margin-top:8px">';
+      if (g.state === 'picking') h += '<button class="btn" type="button" id="phGOpen" data-u="' + esc(g.pickerUri) + '">Open Google Photos</button><span class="dim">Waiting for your picks… Press Done in Google Photos when finished.</span>';
+      else if (g.state === 'copying') h += '<span class="dim">Copying ' + g.copied + ' of ' + g.total + '…</span>';
+      else h += '<button class="btn" type="button" id="phGPick">Pick from Google Photos</button>' +
+        (g.state === 'done' ? '<span class="dim">Copied ' + g.copied + ' photo' + (g.copied === 1 ? '' : 's') + '.' + (g.error ? ' ' + esc(g.error) : '') + '</span>' : g.state === 'error' ? '<span class="dim" style="color:#e5a54b">' + esc(g.error) + '</span>' : '');
+      h += '</div>';
+    }
     h += '<div class="sh">Uploaded photos</div>';
     if (!V.canUpload) h += '<div class="dim">Uploads need a data folder (DATA_DIR) on the server.</div>';
     else {
@@ -66,6 +94,38 @@
         postJson('/api/photos/settings', { user: PROF.id, plex: keys }).then(function (v) { if (v && v.ok) { V = v; draw(); flush(); ST('Saved'); } else ST((v && v.error) || 'Could not save'); });
       });
     });
+    [].slice.call(sec.querySelectorAll('input[data-fold]')).forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var ids = [].slice.call(sec.querySelectorAll('input[data-fold]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-fold'); });
+        ST('Saving…');
+        postJson('/api/photos/settings', { user: PROF.id, folders: ids }).then(function (v) { if (v && v.ok) { V = v; draw(); flush(); ST('Saved'); } else ST((v && v.error) || 'Could not save'); });
+      });
+    });
+    var aa = $('#phAppleAdd', sec); if (aa) aa.addEventListener('click', function () {
+      var url = ($('#phApple', sec) || {}).value || ''; if (!url.trim()) return;
+      aa.disabled = true; ST('Reading the album…');
+      postJson('/api/photos/apple', { user: PROF.id, url: url.trim() }).then(function (v) { aa.disabled = false; if (v && v.ok) { V = v; draw(); flush(); ST('Album added'); } else ST((v && v.error) || 'Could not add', 'err'); });
+    });
+    [].slice.call(sec.querySelectorAll('[data-al]')).forEach(function (row) {
+      var id = row.getAttribute('data-al');
+      $('[data-alsync]', row).addEventListener('click', function () { ST('Checking the album…'); postJson('/api/photos/apple/sync', { user: PROF.id, id: id }).then(function (v) { if (v && v.ok) { V = v; draw(); ST('Album checked'); } else ST((v && v.error) || 'Could not check', 'err'); }); });
+      $('[data-alrm]', row).addEventListener('click', function () { postJson('/api/photos/apple/remove', { user: PROF.id, id: id }).then(function (v) { if (v && v.ok) { V = v; draw(); flush(); ST('Album removed'); } else ST((v && v.error) || 'Could not remove', 'err'); }); });
+    });
+    var gpk = $('#phGPick', sec); if (gpk) gpk.addEventListener('click', function () { location.href = '/calendar/connect?for=photos&user=' + encodeURIComponent(PROF.id); });
+    // Google's picker page, in a new tab (/autoclose closes it when the person presses Done).
+    var gop = $('#phGOpen', sec); if (gop) gop.addEventListener('click', function () { var u = gop.getAttribute('data-u'); if (/^https:\/\//.test(u)) window.open(u.replace(/\/$/, '') + '/autoclose', '_blank', 'noopener'); });
+    // While a Google pick is on, watch it.
+    var gs = (V.google || {}).state;
+    if ((gs === 'picking' || gs === 'copying') && !GW) GW = setTimeout(function watch() {
+      GW = 0; if (!PROF) return;
+      getJson('/api/photos/google?user=' + encodeURIComponent(PROF.id)).then(function (g) {
+        if (!g || !V) return;
+        var was = (V.google || {}).state; V.google = g;
+        if (g.state === 'done' && was !== 'done') return load();
+        if (g.state !== was || g.state === 'copying') draw();
+        if (g.state === 'picking' || g.state === 'copying') GW = setTimeout(watch, 3000);
+      }).catch(function () {});
+    }, 3000);
     var uu = $('#phUseUp', sec); if (uu) uu.addEventListener('change', function () {
       postJson('/api/photos/settings', { user: PROF.id, uploads: uu.checked }).then(function (v) { if (v && v.ok) { V = v; ST('Saved'); } else ST((v && v.error) || 'Could not save'); });
     });
@@ -115,10 +175,63 @@
     next();
   }
 
+  // Back from Google's sign-in: ?gphotos=ok|denied|expired|failed|nokeys|noscope
+  var GQ = { ok: ['Signed in to Google. Now press Open Google Photos and pick.', 'ok'], denied: ['Google sign-in was cancelled', 'err'], expired: ['Google sign-in took too long; try again', 'err'],
+    failed: ['Google Photos did not start. Is the Google Photos Picker API enabled (Admin › Google Calendar, step 2)?', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
+    noscope: ['Google did not give access to pick photos; try again', 'err'] };
+  var pending = new URLSearchParams(location.search).get('gphotos');
+  if (pending) history.replaceState(null, '', location.pathname + location.hash);
+
+  // ---- Admin > Photo Folders: folders under PHOTOS_ROOT shared with profiles ----
+  var AF = null;
+  function adminFolders() {
+    var sec = $('#photoFoldersSec'); if (!sec) return;
+    var head = '<h2><span class="grp">Admin</span>Photo Folders</h2>';
+    if (!AF) sec.innerHTML = head + '<div class="card dim">Loading…</div>';
+    getJson('/api/photos/folders').then(function (v) { if (v && v.ok) { AF = v; drawFolders(); } else sec.innerHTML = head + '<div class="card dim">' + esc((v && v.error) || 'Could not load') + '</div>'; })
+      .catch(function () { sec.innerHTML = head + '<div class="card dim">Could not load</div>'; });
+  }
+  function drawFolders() {
+    var sec = $('#photoFoldersSec'); if (!sec || !AF) return;
+    var h = '<h2><span class="grp">Admin</span>Photo Folders</h2><div class="card"><div class="dim">Photo folders on the server, for the Photos background and the Photo widget. Map a share into the app at <code>' + esc(AF.root) + '</code> (for example <code>- /share/Photos:' + esc(AF.root) + ':ro</code> under volumes in Container Station), then add folders here and pick which profiles may use each. Each profile turns its folders on under Connections › Photos. Photos are sent full size, so very large originals load slowly on a Pi.</div>';
+    if (!AF.rootOk) h += '<div class="dim" style="color:#e5a54b;margin-top:10px">' + esc(AF.root) + ' is not mapped in this app yet.</div>';
+    h += '<div id="pfList" style="margin-top:10px">' + AF.folders.map(function (f) { return folderRow(f); }).join('') + '</div>';
+    if (AF.rootOk) h += '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f"><label class="lbl">Add a folder</label><select id="pfNew"><option value="">Pick a folder…</option><option value="">(' + esc(AF.root) + ' itself)</option>' +
+      AF.dirs.map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + '</option>'; }).join('') + '</select></div><div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="pfAdd">Add</button></div></div>';
+    h += '<div class="row" style="margin-top:12px"><button class="btn" type="button" id="pfSave">Save folders</button><span class="dim" id="pfMsg"></span></div></div>';
+    sec.innerHTML = h;
+    var add = $('#pfAdd', sec); if (add) add.addEventListener('click', function () {
+      var sel = $('#pfNew', sec), rel = sel.value; if (sel.selectedIndex === 0) return;
+      AF.folders.push({ id: '', name: rel ? rel.split('/').pop() : 'Photos', path: rel, users: AF.profiles.map(function (x) { return x.id; }) }); collect(true); drawFolders();
+    });
+    [].slice.call(sec.querySelectorAll('[data-pfrm]')).forEach(function (b) { b.addEventListener('click', function () { collect(); AF.folders.splice(+b.getAttribute('data-pfrm'), 1); drawFolders(); }); });
+    $('#pfSave', sec).addEventListener('click', function () {
+      collect(); $('#pfMsg', sec).textContent = 'Saving and reading the folders…';
+      postJson('/api/photos/folders', { folders: AF.folders }).then(function (v) { if (v && v.ok) { AF = v; drawFolders(); ST('Photo folders saved'); if (PROF) load(); } else { var m = $('#pfMsg'); if (m) m.textContent = (v && v.error) || 'Could not save'; } });
+    });
+  }
+  function folderRow(f, i) {
+    i = AF.folders.indexOf(f);
+    return '<div class="pfrow" data-pf="' + i + '" style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="align-items:flex-end"><div class="f"><label class="lbl">Name</label><input type="text" data-k="name" maxlength="60" value="' + esc(f.name) + '"></div>' +
+      '<div class="f"><label class="lbl">Folder</label><div class="dim" style="padding:10px 0">' + esc(AF.root + (f.path ? '/' + f.path : '')) + (f.count != null ? ' · ' + f.count + ' photos' : '') + (f.error ? ' <span style="color:#e5a54b">' + esc(f.error) + '</span>' : '') + '</div></div>' +
+      '<div class="f" style="flex:0 0 auto"><button class="btn danger" type="button" data-pfrm="' + i + '">Remove</button></div></div>' +
+      '<div class="dim" style="margin-top:4px">Profiles: ' + AF.profiles.map(function (pr) { return '<label class="chk" style="display:inline-flex;margin-right:12px"><input type="checkbox" data-u="' + esc(pr.id) + '"' + ((f.users || []).indexOf(pr.id) >= 0 ? ' checked' : '') + '> ' + esc(pr.label) + '</label>'; }).join('') + '</div></div>';
+  }
+  function collect(skipLast) {
+    var sec = $('#photoFoldersSec'); if (!sec || !AF) return;
+    [].slice.call(sec.querySelectorAll('.pfrow')).forEach(function (row) {
+      var f = AF.folders[+row.getAttribute('data-pf')]; if (!f) return;
+      f.name = $('[data-k="name"]', row).value;
+      f.users = [].slice.call(row.querySelectorAll('input[data-u]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-u'); });
+    });
+  }
+
   // ---- The "Photos" choice on the Background pages ----
   function sets() {
     var out = [['all', 'All photos'], ['uploads', 'Uploaded photos']];
     if (V) V.libraries.forEach(function (l) { if (l.on) out.push(['plex-' + l.key, 'Plex: ' + l.title]); });
+    if (V) (V.folders || []).forEach(function (f) { if (f.on) out.push(['folder-' + f.id, 'Folder: ' + f.name]); });
+    if (V) (V.apple || []).forEach(function (a) { out.push(['apple-' + a.id, 'Apple: ' + a.name]); });
     return out;
   }
   function fillSets(sel, value) {

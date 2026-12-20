@@ -240,6 +240,7 @@
       <a class="navlink" href="#lyrics" data-page="lyrics">Lyrics</a>
       <a class="navlink" href="#spotify" data-page="spotify">Spotify</a>
       <a class="navlink" href="#gcal" data-page="gcal">Google Calendar</a>
+      <a class="navlink" href="#photofolders" data-page="photofolders">Photo Folders</a>
       <a class="navlink" href="#themes" data-page="themes">Themes</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#tools" data-page="tools">Tools</a>
@@ -350,6 +351,7 @@
   </section>
 
   <section class="sec page" id="gcalSec" data-page="gcal"></section><!-- filled by widgets/events-settings.js -->
+  <section class="sec page" id="photoFoldersSec" data-page="photofolders"></section><!-- filled by widgets/photos-settings.js -->
 
   <section class="sec page" id="spotifySec" data-page="spotify">
     <h2>Spotify</h2>
@@ -1532,7 +1534,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1};

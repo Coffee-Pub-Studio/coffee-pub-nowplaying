@@ -34,6 +34,8 @@ const GOOGLE_TOKEN = process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.
 const GOOGLE_REVOKE = process.env.GOOGLE_REVOKE_URL || 'https://oauth2.googleapis.com/revoke';
 const GCAL_API = process.env.GOOGLE_CALENDAR_API_URL || 'https://www.googleapis.com/calendar/v3';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+// Google Photos Picker (photos.js): a one-off sign-in with this scope, through the same Google app and callback.
+const GPHOTOS_SCOPE = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
 const REFRESH_MS = Math.max(120000, parseInt(process.env.CALENDAR_REFRESH_MS || '600000', 10)); // 10 min (+ jitter)
 const ICAL_REFRESH_MS = Math.max(300000, parseInt(process.env.ICAL_REFRESH_MS || '900000', 10)); // 15 min
 const WINDOW_DAYS = 8;          // today + the next 7 days
@@ -661,16 +663,34 @@ function createCalendar(h) {
       const s = h.getSession(req); if (!s) return h.redirect(res, '/login?next=/config'), true;
       const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
       if (!canEdit(s, cu)) { res.writeHead(403); res.end('not allowed'); return true; }
-      if (!ready()) return h.redirect(res, '/config?gcal=nokeys#calendar'), true;
+      const forPhotos = u.searchParams.get('for') === 'photos' && !!photoHook;
+      if (!ready()) return h.redirect(res, forPhotos ? '/config?gphotos=nokeys#photos' : '/config?gcal=nokeys#calendar'), true;
       const state = crypto.randomBytes(18).toString('base64url'), redir = redirectUri(req);
       for (const [k, v] of authReqs) if (Date.now() - v.at > 600000) authReqs.delete(k);
-      authReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir });
-      const q = new URLSearchParams({ response_type: 'code', client_id: app().clientId, scope: GCAL_SCOPE, redirect_uri: redir, state, access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'false' });
+      authReqs.set(state, { user: cu.id, by: s.user, at: Date.now(), redirect: redir, kind: forPhotos ? 'photos' : 'cal' });
+      // Photos: no refresh token kept; the picked photos are copied right away while the hour-long access token lasts.
+      const q = new URLSearchParams(forPhotos
+        ? { response_type: 'code', client_id: app().clientId, scope: GPHOTOS_SCOPE, redirect_uri: redir, state, access_type: 'online', prompt: 'select_account', include_granted_scopes: 'false' }
+        : { response_type: 'code', client_id: app().clientId, scope: GCAL_SCOPE, redirect_uri: redir, state, access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'false' });
       return h.redirect(res, GOOGLE_AUTH + '?' + q.toString()), true;
     }
     if (p === '/calendar/callback') {
       const s = h.getSession(req), st = String(u.searchParams.get('state') || ''), ar = authReqs.get(st);
       authReqs.delete(st);
+      if (ar && ar.kind === 'photos') {
+        if (!s || ar.by !== s.user || Date.now() - ar.at > 600000) return h.redirect(res, '/config?gphotos=expired#photos'), true;
+        if (u.searchParams.get('error') || !u.searchParams.get('code')) return h.redirect(res, '/config?gphotos=denied#photos'), true;
+        try {
+          const d = await tokenCall({ grant_type: 'authorization_code', code: String(u.searchParams.get('code')), redirect_uri: ar.redirect });
+          if (!String(d.scope || GPHOTOS_SCOPE).split(' ').includes(GPHOTOS_SCOPE)) return h.redirect(res, '/config?gphotos=noscope#photos'), true;
+          await photoHook(ar.user, d.access_token, Number(d.expires_in) || 3600);
+          h.audit(`google photos picker started for ${ar.user} by ${s.user} ip=${h.clientIp(req)}`);
+          return h.redirect(res, '/config?gphotos=ok#photos'), true;
+        } catch (e) {
+          console.warn('[nowplaying] google photos sign-in failed:', e.message || e);
+          return h.redirect(res, '/config?gphotos=failed#photos'), true;
+        }
+      }
       if (!s || !ar || ar.by !== s.user || Date.now() - ar.at > 600000) return h.redirect(res, '/config?gcal=expired#calendar'), true;
       if (u.searchParams.get('error') || !u.searchParams.get('code')) return h.redirect(res, '/config?gcal=denied#calendar'), true;
       if (!String(u.searchParams.get('scope') || GCAL_SCOPE).split(' ').includes(GCAL_SCOPE)) return h.redirect(res, '/config?gcal=noscope#calendar'), true;
@@ -703,7 +723,8 @@ function createCalendar(h) {
     return false;
   }
 
-  return { handle, tick, adminView, refresh, _store: () => store };
+  let photoHook = null;
+  return { handle, tick, adminView, refresh, _store: () => store, googleReady: () => ready(), setPhotoHook: (f) => { photoHook = f; } };
 }
 
 module.exports = { createCalendar, expandIcs, parseRrule, zonedToUtc, normSettings };

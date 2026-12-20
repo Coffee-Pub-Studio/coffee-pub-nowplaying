@@ -425,7 +425,7 @@ function normalizeDisplay(d) {
       out[k + 'BgDim'] = isFinite(bd) && d[k + 'BgDim'] !== null && d[k + 'BgDim'] !== '' ? Math.max(0, Math.min(1, bd)) : 0.5;
       // Photos background and Photo widget (photos.js): which photos ('all', 'uploads', 'plex-<library key>'),
       // seconds per photo, slow pan-and-zoom or still, fill the screen or fit the whole photo.
-      out[k + 'PhotoSet'] = /^(all|uploads|plex-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
+      out[k + 'PhotoSet'] = /^(all|uploads|(plex|folder|apple)-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
       out[k + 'PhotoSecs'] = [10, 20, 30, 60, 120, 300, 600].includes(Number(d[k + 'PhotoSecs'])) ? Number(d[k + 'PhotoSecs']) : 30;
       out[k + 'PhotoMotion'] = d[k + 'PhotoMotion'] === 'still' ? 'still' : 'pan';
       out[k + 'PhotoFit'] = d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill';
@@ -2171,7 +2171,8 @@ const calendar = createCalendar({
 });
 setInterval(calendar.tick, 30000).unref();
 // ---- Photos (Photos background, Photo widget): Plex photo libraries + uploads, see photos.js ----
-const photos = createPhotos({ DATA_DIR, cfgUser, getSession, pickViewId, json, readJson, sameOrigin, plexFetch, hasPlex: () => HAS_PLEX });
+const photos = createPhotos({ DATA_DIR, cfgUser, getSession, pickViewId, json, readJson, sameOrigin, plexFetch, hasPlex: () => HAS_PLEX, users: () => config.users, googleReady: () => calendar.googleReady() });
+calendar.setPhotoHook((id, token, expiresIn) => photos.startPick(id, token, expiresIn));
 
 const server = http.createServer(async (req, res) => {
   let u;

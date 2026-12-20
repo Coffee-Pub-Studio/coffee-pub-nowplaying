@@ -17,7 +17,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
 - [x] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
 - [ ] Photos: check against a real Plex photo library (section listing type=13 and /photo/:/transcode are unverified) and on the Shield/Pi (pan-and-zoom smoothness)
-- [ ] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
+- [x] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
+- [ ] Photos: try a real Google Photos pick (enable the Photos Picker API in the Cloud project) and a real iCloud shared album link (unofficial endpoints, unverified)
 
 ## Now Playing designs
 - [x] Rotating LP view

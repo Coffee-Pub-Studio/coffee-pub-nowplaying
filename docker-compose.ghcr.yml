@@ -25,6 +25,8 @@ services:
       - "8099:8097"   # host 8099 (8097 was already in use on this QNAP)
     volumes:
       - /share/appdata/coffee-pub-nowplaying:/config   # stats cache only (optional)
+      # Optional: photo folders for the Photos background (Admin > Photo Folders). Read-only is enough.
+      # - /share/Photos:/photos:ro
     environment:
       - PLEX_BASE_URL=http://10.10.10.XX:32400   # <-- your Plex server's LAN IP
       - PLEX_TOKEN=PASTE_TOKEN_HERE              # <-- his Plex token
