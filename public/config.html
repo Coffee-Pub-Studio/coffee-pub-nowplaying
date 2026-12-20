@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
 <link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-<title>Settings · __BUILD__</title>
+<title>Mantel Settings · __BUILD__</title>
 <style>
   :root{ --bg:#0c0c0f; --panel:#17171c; --panel2:#1f1f26; --fg:#fff; --muted:rgba(255,255,255,.62);
          --dim:rgba(255,255,255,.4); --accent:#f0b429; --line:rgba(255,255,255,.1); --danger:#e5484d; }
@@ -270,7 +270,7 @@
 </div>
 <div class="navscrim" id="navScrim"></div>
 <nav class="side" id="side">
-  <div class="brand"><img src="/brand/mark-dark.svg" alt="">Now Playing</div>
+  <div class="brand"><img src="/brand/mark-dark.svg" alt="">Mantel</div>
   <div id="who" class="dim" style="display:none"><span id="whoTxt"></span> · <a href="#" id="signout" style="color:var(--accent)">Sign out</a></div>
 
   <div class="navgroup" id="navAdmin" style="display:none">
@@ -393,7 +393,7 @@
       <ol class="gsteps dim">
         <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and sign in with the Spotify account that has Premium. The first time, accept the developer terms.</li>
         <li>Press <b>Create app</b>.</li>
-        <li><b>App name</b> and <b>App description</b>: anything, for example “Now Playing”.</li>
+        <li><b>App name</b> and <b>App description</b>: anything, for example “Mantel”.</li>
         <li><b>Redirect URIs</b>: paste the address from step 1 exactly and press <b>Add</b>.</li>
         <li>Under “Which API/SDKs are you planning to use?”, tick <b>Web API</b>.</li>
         <li>Tick the terms box and press <b>Save</b>.</li>
@@ -491,7 +491,7 @@
     <h2><span class="grp">Profile</span>My Displays</h2>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Add a Display</div>
-      <div class="dim">Open Now Playing on the new screen (the TV app, a Pi frame or a browser). It shows a 6-character code. Type it here and the screen shows this profile within a few seconds.</div>
+      <div class="dim">Open Mantel on the new screen (the TV app, a Pi frame or a browser). It shows a 6-character code. Type it here and the screen shows this profile within a few seconds.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f" style="flex:0 1 220px"><label class="lbl">Code on the Screen</label><input type="text" id="claimCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" style="text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace"></div>
         <div class="f" style="flex:0 0 auto"><button class="btn" id="claimBtn" type="button">Add</button></div>
@@ -508,7 +508,7 @@
   <section class="sec page" id="displaysSec" data-page="displays">
     <h2>Displays</h2>
     <div class="card">
-      <div class="muted">Every screen that has opened Now Playing, newest first. Pick a profile to move a display to someone (it switches within a few seconds), or Forget one that's gone. People add their own screens under My Displays with the code a new screen shows.</div>
+      <div class="muted">Every screen that has opened Mantel, newest first. Pick a profile to move a display to someone (it switches within a few seconds), or Forget one that's gone. People add their own screens under My Displays with the code a new screen shows.</div>
       <div id="dispList" style="margin-top:6px"></div>
       <div class="dim" id="dispMsg" style="margin-top:10px"></div>
     </div>
@@ -517,7 +517,7 @@
   <section class="sec tvapp page" id="tvapp" data-page="tvapp">
     <h2>Android TV app</h2>
     <div class="card">
-      <div class="cardhead" style="margin-bottom:8px"><span class="nm">Now Playing for Android TV</span>
+      <div class="cardhead" style="margin-bottom:8px"><span class="nm">Mantel for Android TV</span>
         <a class="btn primary" id="tvApkLink" href="/tv" style="text-decoration:none;font-size:14px;display:inline-block;padding:8px 14px;border-radius:9px;font-weight:600;flex:0 0 auto">Download APK</a></div>
       <div class="muted">A small full-screen app for an NVIDIA Shield, Chromecast with Google TV or any Android TV box. It shows the same display as a tablet, stays awake and reconnects on its own, and the TV remote works as the remote control. Server updates show up on the TV without reinstalling.</div>
       <div class="urlbar"><span class="dim" style="flex:0 0 auto">Short link</span><code id="tvShort">/tv</code><button class="btn ghost" id="tvCopy" type="button">Copy link</button></div>
@@ -554,7 +554,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       <details open>
         <summary>3. First launch</summary>
         <ol class="steps">
-          <li>Open <b>Now Playing</b> from the apps row (add it to your favourites to keep it handy).</li>
+          <li>Open <b>Mantel</b> from the apps row (add it to your favourites to keep it handy).</li>
           <li>It asks for the display address. Enter the frame link of the profile it should show (shown at the top of each profile page): <code id="tvFrame">—</code></li>
           <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
         </ol>
@@ -572,7 +572,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       <details>
         <summary>Updating and troubleshooting</summary>
         <ul class="steps">
-          <li>To update, install the new APK the same way: it goes over the top and keeps your address. Apps installed before mid-December 2026 were signed differently, so if the TV says <b>App not installed</b>, uninstall Now Playing once (<b>Settings → Apps</b>) and install again.</li>
+          <li>To update, install the new APK the same way: it goes over the top and keeps your address. Apps installed before mid-December 2026 were signed differently, so if the TV says <b>App not installed</b>, uninstall the app once (it may still be called Now Playing) (<b>Settings → Apps</b>) and install again.</li>
           <li>A blank or “can't reach” screen usually means the address is wrong or the TV can't reach this server. Press Back → Change address and check it opens in a browser.</li>
           <li>Plain <code>http://</code> addresses on your home network work too, e.g. <code>http://192.168.1.20:8099/?user=dad</code>.</li>
         </ul>
@@ -592,7 +592,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="account">
     <h2><span class="grp">Profile</span>Account</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:10px">This account only signs in to Now Playing. It isn't tied to Plex, Spotify or ListenBrainz: those are set up under Sources.</div>
+      <div class="dim" style="margin-bottom:10px">This account only signs in to Mantel. It isn't tied to Plex, Spotify or ListenBrainz: those are set up under Sources.</div>
       <div class="row">
         <div class="f"><label class="lbl">Name / label (shown to you)</label><input type="text" class="label" placeholder="e.g. Dad" autocomplete="off"></div>
         <div class="f"><label class="lbl">Sign-in name</label><input type="text" class="login" placeholder="e.g. dad" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
@@ -696,7 +696,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="dim">Show the audiobook or podcast this profile is listening to in Audiobookshelf, chapter by chapter, with the cover and how much of the book is left. Use this profile's own Audiobookshelf server and its own Audiobookshelf user (needs Audiobookshelf 2.26 or newer). Audiobookshelf only says what's playing, so there's no pause or skip from here. Books played offline from a download on a phone only show up once the phone syncs.</div>
       <ol class="gsteps dim" style="margin-top:10px">
         <li>In Audiobookshelf, signed in as an admin, open <b>Settings &gt; Users &gt; API Keys</b> and press <b>Add API Key</b>.</li>
-        <li>Give it a name (for example &ldquo;Now Playing&rdquo;), pick <b>this person's</b> Audiobookshelf user under <b>Act as user</b>, and leave it never expiring.</li>
+        <li>Give it a name (for example &ldquo;Mantel&rdquo;), pick <b>this person's</b> Audiobookshelf user under <b>Act as user</b>, and leave it never expiring.</li>
         <li>Copy the key (Audiobookshelf shows it only once) and paste it below with the address you open Audiobookshelf at.</li>
       </ol>
       <div class="row" style="align-items:flex-end;margin-top:10px">
@@ -2848,7 +2848,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(box.querySelector('.dmore.on .own')) return; // don't redraw under someone editing a display's own schedule
     box.innerHTML='';
     if(!(d.displays||[]).length){
-      box.innerHTML=sc.admin?'<div class="dim" style="margin-top:10px">No displays yet. Open Now Playing on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes in a browser.</div>'
+      box.innerHTML=sc.admin?'<div class="dim" style="margin-top:10px">No displays yet. Open Mantel on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes in a browser.</div>'
         :'<div class="dim">No displays yet. Add one above with the code it shows.</div>';
       return; }
     d.displays.forEach(function(x){
@@ -2897,7 +2897,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       r.querySelector('.di').addEventListener('click',function(){ post('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
       r.querySelector('.dr').addEventListener('click',function(){
         var nm=x.name||x.autoName;
-        if(sc.admin){ if(confirm('Forget '+nm+'? It reappears if it opens Now Playing again.')) post('/api/displays/remove',{id:x.id},'Forgotten.'); }
+        if(sc.admin){ if(confirm('Forget '+nm+'? It reappears if it opens Mantel again.')) post('/api/displays/remove',{id:x.id},'Forgotten.'); }
         else if(confirm('Remove '+nm+' from this profile?\n\nIt stops showing this profile\u2019s music and shows a set-up code instead.')) post('/api/displays/remove',{id:x.id},'Removed. The display shows a set-up code within a few seconds.');
       });
       box.appendChild(r);

@@ -1002,7 +1002,7 @@ let controlSeq = 0;
 const CONTROL_CLIENT_ID = 'coffee-pub-nowplaying';
 async function sendPlayerCommand(player, cmd) {
   const qs = `type=music&commandID=${++controlSeq}`;
-  const headers = { Accept: 'application/json', 'X-Plex-Token': PLEX_TOKEN, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Now Playing', 'X-Plex-Device-Name': 'Now Playing display' };
+  const headers = { Accept: 'application/json', 'X-Plex-Token': PLEX_TOKEN, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Mantel', 'X-Plex-Device-Name': 'Mantel display' };
   const tries = [`${PLEX_BASE_URL}/player/playback/${cmd}?${qs}`];
   if (player.address && player.local) {
     for (const port of [...new Set([player.port, 32500].filter(Boolean))]) tries.push(`http://${player.address.includes(':') ? '[' + player.address + ']' : player.address}:${port}/player/playback/${cmd}?${qs}`);

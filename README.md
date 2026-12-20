@@ -1,4 +1,6 @@
-# Plex Now-Playing Frame
+# Coffee Pub Mantel
+
+(Formerly Now Playing. The repository, Docker image and addresses keep the old name for now.)
 
 A tiny, zero-dependency service that shows what **one** Plex user is currently
 listening to (their Plexamp playback), on a wall-mounted tablet or Android panel.
