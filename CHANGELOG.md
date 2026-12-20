@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Audiobookshelf books flipped to paused (and off the screen) between the phone app's reports: some apps (Absorb on iPhone) report less often than every 45 s. Each session's reporting rhythm is now learned from its syncs (a book counts as playing for 1.5x its gap + 15 s, up to 6 min). New GET /api/abs/debug?user= shows what the server sees.
+- The remote overlay no longer rebuilds on every poll, which made its buttons flicker while focused.
 - Settings > Displays / My Displays say why a display isn't following the music: pinned to one player with the remote's Player button, a screen picked with the remote's Screen button (music doesn't take over until Screen is back on Schedule), or a time block that doesn't interrupt for music. A display pinned to a player the profile no longer lists goes back to Auto.
 - Audiobookshelf covers: a session synced from a phone's download can come without its book's id; the book is now found among the user's items in progress, and the cover shows whenever the book has one. Test on Sources > Audiobookshelf now says whether covers come through.
 - Connections > Photos says clearly that Google Photos picks are copied onto the server (button: "Upload a copy from Google Photos"), and where Google's Done button is. New Storage line: space this profile's photo copies use, the admin's limit and the server's free disk space. Admin > Photo Folders: "Photo storage limit" per profile (MB, default 2048, 0 = none) covering uploads, Google copies and Apple albums; uploads and copies stop at the limit with a clear message.

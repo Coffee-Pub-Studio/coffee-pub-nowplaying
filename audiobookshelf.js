@@ -28,6 +28,11 @@ const POLL_MS = 5000;              // while listening
 const OPEN_MS = 8000;              // paused (so a resume shows quickly)
 const IDLE_MS = 20000;             // nothing open
 const STILL_MS = 45000;            // no movement for this long = paused (apps sync every few seconds while playing)
+const STILL_MAX_MS = 6 * 60000;    // ... but some apps (Absorb on iPhone) sync less often: learn each session's rhythm, up to this
+// How long a session may go quiet and still count as playing: 45 s, or longer for an app seen syncing less often
+// (1.5 x its last gap between syncs + 15 s).
+const dropFor = (o) => Math.max(DROP_MS, (o.gap || 0) * 3);
+const stillFor = (o) => Math.min(STILL_MAX_MS, Math.max(STILL_MS, (o.gap || 0) * 1.5 + 15000));
 const DROP_MS = 10 * 60000;        // paused this long = stopped
 const FRESH_MS = 60000;            // first sight: counts as playing if Audiobookshelf heard from the app this recently
 const ITEM_TTL_MS = 60 * 60000;    // chapters cache
@@ -116,11 +121,17 @@ function createAbs(h) {
         for (const s of list) {
           const ct = Number(s.currentTime) || 0, tl = Number(s.timeListening) || 0, o = l.seen.get(s.id);
           if (!o) l.seen.set(s.id, { ct, tl, changedAt: Math.abs(Date.now() - (Number(s.updatedAt) || 0)) < FRESH_MS ? Date.now() : 0 });
-          else if (o.ct !== ct || o.tl !== tl) { o.ct = ct; o.tl = tl; o.changedAt = Date.now(); }
+          else if (o.ct !== ct || o.tl !== tl) {
+            // A sync whose position moved about as far as the clock (up to 3x speed) since the last one = played all along:
+            // remember that gap as this app's rhythm. A seek or a resume after a pause doesn't count.
+            const gap = o.changedAt ? Date.now() - o.changedAt : 0, moved = (ct - o.ct) * 1000;
+            if (gap > 0 && moved > gap * 0.5 && moved < gap * 3.2 + 5000) o.gap = gap;
+            o.ct = ct; o.tl = tl; o.changedAt = Date.now();
+          }
         }
         for (const id of l.seen.keys()) if (!list.some((s) => s.id === id)) l.seen.delete(id);
         for (const s of list) {
-          const o = l.seen.get(s.id); if (!o || Date.now() - o.changedAt >= DROP_MS) continue;
+          const o = l.seen.get(s.id); if (!o || Date.now() - o.changedAt >= dropFor(o)) continue;
           s._item = await itemIdFor(c, s);
           const inf = await itemInfo(c, s._item, s);
           s._chapters = inf.chapters; s._cover = !!(s._item && (inf.cover || s.coverPath));
@@ -131,8 +142,9 @@ function createAbs(h) {
     } catch (e) { l.error = String(e.message || e); }
     finally {
       l.busy = false;
-      const quiet = l.sessions.reduce((m, s) => { const o = l.seen.get(s.id); return o ? Math.min(m, Date.now() - o.changedAt) : m; }, Infinity);
-      l.nextAt = Date.now() + (quiet < STILL_MS ? POLL_MS : quiet < DROP_MS ? OPEN_MS : IDLE_MS);
+      const quiet = l.sessions.reduce((m, s) => { const o = l.seen.get(s.id); return o ? Math.min(m, Date.now() - o.changedAt - dropFor(o) + DROP_MS) : m; }, Infinity);
+      const anyLive = l.sessions.some((s) => { const o = l.seen.get(s.id); return o && Date.now() - o.changedAt < stillFor(o); });
+      l.nextAt = Date.now() + (anyLive ? POLL_MS : quiet < DROP_MS ? OPEN_MS : IDLE_MS);
     }
   }
   function poll() { for (const u of h.users()) if (conn(u.id)) pollFor(u).catch(() => {}); }
@@ -147,12 +159,12 @@ function createAbs(h) {
   function itemFor(u, l, s) {
     const o = l.seen.get(s.id); if (!o) return null;
     const still = Date.now() - o.changedAt;
-    if (still > DROP_MS) return null;
-    const playing = still < STILL_MS;
+    if (still > dropFor(o)) return null;
+    const playing = still < stillFor(o);
     const md = s.mediaMetadata || {}, pod = s.mediaType === 'podcast';
     const dur = Math.max(0, Number(s.duration) || 0);
     // Between syncs the app keeps playing: move the position on ourselves (capped).
-    let pos = (Number(s.currentTime) || 0) + (playing ? Math.min(still, 30000) / 1000 : 0);
+    let pos = (Number(s.currentTime) || 0) + (playing ? Math.min(still, stillFor(o)) / 1000 : 0);
     if (dur) pos = Math.min(dur, pos);
     const chs = (s._chapters || []).filter((x) => x && isFinite(x.start) && isFinite(x.end) && x.end > x.start).sort((a, b) => a.start - b.start);
     let ci = -1; for (let i = 0; i < chs.length; i++) if (chs[i].start <= pos + 0.001) ci = i;
@@ -226,6 +238,19 @@ function createAbs(h) {
   }
 
   async function handle(req, res, u, p) {
+    if (p === '/api/abs/debug' && req.method === 'GET') {   // what the server sees right now, for working out timing problems
+      const s = h.getSession(req), cu = h.cfgUser(String(u.searchParams.get('user') || ''));
+      if (!s || !cu || !(s.role === 'admin' || s.user === cu.id)) { h.json(res, { ok: false, error: 'Sign in as this profile or the admin' }, 403); return true; }
+      const l = live.get(cu.id) || { sessions: [], seen: new Map() }, now = Date.now();
+      h.json(res, { ok: true, now, connected: !!conn(cu.id), error: l.error || '', polledSecAgo: l.at ? Math.round((now - l.at) / 1000) : null,
+        sessions: (l.sessions || []).map((x) => { const o = l.seen.get(x.id) || {};
+          return { title: x.displayTitle, device: devName(x.deviceInfo), libraryItemId: x.libraryItemId || null, item: x._item || null, cover: !!x._cover, chapters: (x._chapters || []).length,
+            currentTime: x.currentTime, timeListening: x.timeListening, updatedSecAgo: Math.round((now - (Number(x.updatedAt) || 0)) / 1000),
+            quietSec: o.changedAt ? Math.round((now - o.changedAt) / 1000) : null, syncGapSec: o.gap ? Math.round(o.gap / 1000) : null,
+            playingIfQuietUnderSec: Math.round(stillFor(o) / 1000), state: o.changedAt && now - o.changedAt < stillFor(o) ? 'playing' : (o.changedAt && now - o.changedAt < dropFor(o) ? 'paused' : 'stopped') }; }),
+        shown: itemsFor(cu).map((x) => ({ title: x.title, chapter: x.parentTitle, state: x.Player.state, player: x.Player.title })) });
+      return true;
+    }
     if (!['/api/abs/connect', '/api/abs/test', '/api/abs/disconnect'].includes(p)) return false;
     if (req.method !== 'POST') { h.json(res, { ok: false, error: 'POST only' }, 405); return true; }
     const s = h.getSession(req); if (!s) { h.json(res, { ok: false, error: 'Sign in first' }, 401); return true; }

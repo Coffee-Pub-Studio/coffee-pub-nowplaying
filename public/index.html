@@ -4201,7 +4201,8 @@
       }
       if(d.state==='locked'){ showLocked(d.display,d.claim); return; }
       if(LOCKED){ location.reload(); return; } // this display was just given a profile (or signed in): start fresh
-      NP_LAST=d; if(rmShown()) rmRender();
+      // Rebuild the open remote only when what it shows changed: rebuilding on every poll made the buttons flicker.
+      var rmk=[d.state,d.title,d.canControl,d.player].join('|'); NP_LAST=d; if(rmShown()&&rmk!==RM.key){ RM.key=rmk; rmRender(); }
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk();
       if(scrHold()&&(d.state==='playing'||d.state==='buffering'||d.state==='paused')){ pauseStart=0; showPauseTag(false); showAmbient(); return; }
