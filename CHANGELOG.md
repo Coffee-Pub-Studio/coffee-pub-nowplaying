@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Settings > Screens is simpler. The menu lists Screen Settings, Schedule, then every screen: Now Playing, then 1, 2, 3 in the order they show (Screen 1 is the one that shows when nothing else is scheduled; reorder with the arrows). Clicking a screen opens one page with everything for it: background, layout and the settings of each widget it uses. Adding a screen is a name and an Add button (it starts as a big clock). The Now Playing / Idle Mode / Widgets menu groups, the "Start From" list and the Music / Default / Editing tags are gone.
+- Each screen keeps its own widget look (clock face, fact cards, weather), not one look shared by every non-music screen. Events and Photo looks are still shared.
+- Remote Control moved from Sources to Profile.
+
 ### Fixed
 
 - Connections > Photos says clearly that Google Photos picks are copied onto the server (button: "Upload a copy from Google Photos"), and where Google's Done button is. New Storage line: space this profile's photo copies use, the admin's limit and the server's free disk space. Admin > Photo Folders: "Photo storage limit" per profile (MB, default 2048, 0 = none) covering uploads, Google copies and Apple albums; uploads and copies stop at the limit with a clear message.

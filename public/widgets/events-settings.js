@@ -33,7 +33,7 @@
   function draw() { drawCal(); drawEvents(); }
   function drawCal() {
     var sec = $('#calSec'), s = V.settings, g = V.google, h = HEAD_CAL;
-    h += '<div class="card"><div class="dim" style="margin-bottom:6px">This profile\'s calendar, for the Events widget (put Events in a slot under Idle Mode &gt; Layout; its look is under Idle Mode &gt; Events). You sign in to Google once here; the displays never do.</div>' +
+    h += '<div class="card"><div class="dim" style="margin-bottom:6px">This profile\'s calendar, for the Events widget (put Events in a slot on a screen\'s Layout, under Screens). You sign in to Google once here; the displays never do.</div>' +
       '<div class="sh">Google Calendar</div>';
     if (!g.ready) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in once under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first. Or use an iCal address below.' : 'The admin needs to set up Google sign-in first. You can use an iCal address below meanwhile.') + '</div>';
     else if (!g.connected) h += '<div class="gperson" style="border-top:0"><span class="dim st">' + esc(g.error || 'Not connected.') + '</span><button class="btn" type="button" id="evConnect">Connect Google Calendar</button></div>';
@@ -71,7 +71,7 @@
   }
   function drawEvents() {
     var sec = $('#eventsSec'), s = V.settings, h = HEAD_EV;
-    h += '<div class="card"><div class="dim">How the Events widget looks. The slot under Idle Mode &gt; Layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
+    h += '<div class="card"><div class="dim">How the Events widget looks. This look is shared by every screen except Now Playing. The layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
       '<div class="row" style="margin-top:14px">' +
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
