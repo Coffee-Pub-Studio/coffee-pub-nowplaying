@@ -1002,7 +1002,7 @@
     var v=Math.min(window.innerWidth,window.innerHeight)*(LIGHT?1:Math.min(2,window.devicePixelRatio||1))*(LIGHT?0.7:0.9);
     return Math.max(400,Math.min(1600,Math.round(v/200)*200));
   }
-  function artUrl(t,size) { if(/^data:image\//.test(t||'')) return t; /* the Settings preview's sample cover */ return '/art?path=' + encodeURIComponent(t) + '&w=' + artPx(size); }
+  function artUrl(t,size) { if(/^(data:image\/|blob:)/.test(t||'')) return t;   /* blob: = one of the profile's photos (photoPool) */ /* the Settings preview's sample cover */ return '/art?path=' + encodeURIComponent(t) + '&w=' + artPx(size); }
 
   // ---- generated "no album art" placeholder (monogram | vinyl) ----
   function monoInitials(name){
@@ -2103,7 +2103,7 @@
         statTree(el.topArtists,(s.topArtists||[]).slice(0,STAT_TOP),'artist');
         statTree(el.topTracks,(s.topTracks||[]).slice(0,STAT_TOP),'track');
         statTree(el.topAlbums,(s.topAlbums||[]).slice(0,STAT_TOP),'album');
-        MOSAIC_POOLS = s.mosaicPools || {}; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
+        MOSAIC_POOLS = s.mosaicPools || {}; if(PHOTO_POOL.urls.length) MOSAIC_POOLS.photos=PHOTO_POOL.urls; MOSAIC_BASE = s.mosaic || []; reshuffleMosaic();
         ['np','am'].forEach(function(k){ if(!TILE_LISTS[k].length){ TILE_LISTS[k]=tilePick(TILE_CFG[k].art); if(SAVER.on&&SAVER.key===k){ if(SAVER.mode==='mosaic') SAVER.list=TILE_LISTS[k]; else saverBuild(TILE_LISTS[k]); } } });
         var act=s.activity, hasHeat=renderHeat(act), hasDays=renderDays(act);
         setPages({'pg-artists':!!(s.topArtists&&s.topArtists.length),'pg-tracks':!!(s.topTracks&&s.topTracks.length),'pg-albums':!!(s.topAlbums&&s.topAlbums.length),'pg-activity':(hasHeat||hasDays),'pg-totals':renderTotals(s.totals,act)});
@@ -3998,6 +3998,34 @@
   };
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
+  // "Your photos" for the album-art tiles (Sliding Tiles, Cover Mosaic, the Album Covers clock): up to 48 of the
+  // profile's photos (All photos), loaded small as blob URLs into MOSAIC_POOLS.photos, refreshed every 30 minutes.
+  // Until they arrive the tiles show Most Played.
+  var PHOTO_POOL={urls:[],held:[],busy:false,at:0};
+  function photoPoolWanted(){ return CLOCK_ART==='photos'||TILE_CFG.np.art==='photos'||TILE_CFG.am.art==='photos'; }
+  function photoPoolLoad(){
+    if(!window.NPPhotos||PHOTO_POOL.busy||!photoPoolWanted()) return;
+    if(PHOTO_POOL.urls.length&&Date.now()-PHOTO_POOL.at<30*60000) return;
+    PHOTO_POOL.busy=true;
+    var f=NPPhotos.feed('all'), got=[], ids={}, tries=0;
+    (function next(){
+      if(got.length>=48||tries>=64){ return done(); }
+      tries++;
+      f.next(LITE?320:480).then(function(p){
+        if(!p) return done();
+        if(ids[p.id]){ p.done(); return done(); }   // went all the way round: that's every photo
+        ids[p.id]=1; got.push(p); next();
+      });
+    })();
+    function done(){
+      PHOTO_POOL.busy=false; PHOTO_POOL.at=Date.now(); if(!got.length) return;
+      var old=PHOTO_POOL.held; PHOTO_POOL.held=got; PHOTO_POOL.urls=got.map(function(p){ return p.url; }); MOSAIC_POOLS.photos=PHOTO_POOL.urls;
+      ['np','am'].forEach(function(k){ if(TILE_CFG[k].art==='photos') tileRefresh(k,!!old.length); });
+      if(CLOCK_ART==='photos') reshuffleMosaic(!!old.length);
+      setTimeout(function(){ old.forEach(function(p){ p.done(); }); },60000);   // the old ones may still be fading out
+    }
+  }
+  setInterval(photoPoolLoad,60000);
   function reshuffleMosaic(ease){
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
     var seen={}, a=pool.filter(function(u){ if(!u||seen[u]) return false; seen[u]=1; return true; }); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
@@ -4055,7 +4083,7 @@
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
-    var ca=(d.clockArt==='recent'||d.clockArt==='library')?d.clockArt:'top';
+    var ca=(d.clockArt==='recent'||d.clockArt==='library'||d.clockArt==='photos')?d.clockArt:'top';
     var cm=[1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0;
     if(CLOCK_ART_TIMER){ clearInterval(CLOCK_ART_TIMER); CLOCK_ART_TIMER=0; }
     // Change on the real clock: every N minutes counted from local midnight (1 min = as the minute hand ticks over,
@@ -4069,6 +4097,7 @@
       }, 1000);
     }
     if(ca!==CLOCK_ART){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
+    photoPoolLoad();
     EV_SOUND=d.clockEventSound===true; EV_COUNT=d.clockHourCount!==false;
     // Old configs: 'off' meant no clock event at all.
     EV_ANIM=d.clockEvent==='off'?false:d.clockEventAnim!==false; if(d.clockEvent==='off') EV_SOUND=false;
@@ -4130,7 +4159,7 @@
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
     ['np','am'].forEach(function(k){
       var art=d[k+'TilesArt'], mins=+d[k+'TilesMins'], sp=d[k+'TilesSpeed'];
-      var nc={art:(art==='recent'||art==='library')?art:'top', mins:[1,5,10,15,30,45,60].indexOf(mins)>=0?mins:0, speed:TILE_SPEED_MS[sp]?sp:'normal'};
+      var nc={art:(art==='recent'||art==='library'||art==='photos')?art:'top', mins:[1,5,10,15,30,45,60].indexOf(mins)>=0?mins:0, speed:TILE_SPEED_MS[sp]?sp:'normal'};
       var artChanged=nc.art!==TILE_CFG[k].art; TILE_CFG[k]=nc; TILE_SLOTS[k]=tileSlot(k);
       if(artChanged&&TILE_LISTS[k].length) tileRefresh(k,false);
       var bdv=+d[k+'BgDim']; BG_DIM[k]=(d[k+'BgDim']!=null&&isFinite(bdv))?Math.max(0,Math.min(1,bdv)):0.5;
@@ -4138,6 +4167,7 @@
       var bm=+d[k+'BgCycleMins']; BG_MIX[k].pool=Array.isArray(d[k+'BgPool'])?d[k+'BgPool']:[]; BG_MIX[k].mins=[1,5,10,15,30,60].indexOf(bm)>=0?bm:10;
       XMAS_CFG[k]={snow:XMAS_SNOW[d[k+'XmasSnow']]!=null?d[k+'XmasSnow']:'normal', extras:d[k+'XmasExtras']!==false, santa:XSANTA[d[k+'XmasSanta']]?d[k+'XmasSanta']:'off'};
     });
+    photoPoolLoad();
     applyBg();
     var rs=parseInt(d.statsRotateSec,10); if(isFinite(rs)&&rs>=0){ rotMs=rs*1000; setupRotation(true); }
     setStatOrder(d.statPages);
