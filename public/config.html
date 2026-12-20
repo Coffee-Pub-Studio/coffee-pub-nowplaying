@@ -854,6 +854,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="top">Most Played</option>
             <option value="recent">Recently Played</option>
             <option value="library">Random from Library</option>
+            <option value="photos">Your Photos</option>
           </select>
         </div>
         <div class="f">
@@ -1134,6 +1135,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="top">Most Played</option>
             <option value="recent">Recently Played</option>
             <option value="library">Random from Library</option>
+            <option value="photos">Your Photos</option>
           </select>
         </div>
         <div class="f">
@@ -1314,6 +1316,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             <option value="top">Most Played</option>
             <option value="recent">Recently Played</option>
             <option value="library">Random from Library</option>
+            <option value="photos">Your Photos</option>
           </select>
         </div>
         <div class="f">
@@ -2029,7 +2032,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
     ['np','am'].forEach(function(k){
-      sel('.'+k+'TilesArt',(d[k+'TilesArt']==='recent'||d[k+'TilesArt']==='library')?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
+      sel('.'+k+'TilesArt',['recent','library','photos'].indexOf(d[k+'TilesArt'])>=0?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
       sel('.'+k+'TilesMins',[0,1,5,10,15,30,45,60].indexOf(+d[k+'TilesMins'])>=0?+d[k+'TilesMins']:0,function(v){ d[k+'TilesMins']=+v||0; });
       var bd=Math.round((d[k+'BgDim']!=null?d[k+'BgDim']:0.5)*100), be=$('.'+k+'BgDim',node); be.value=bd; $('.'+k+'BgDimPct',node).textContent=bd;
       be.addEventListener('input',function(e){ d[k+'BgDim']=(parseInt(e.target.value,10)||0)/100; $('.'+k+'BgDimPct',node).textContent=e.target.value; });
@@ -2316,7 +2319,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.clockHourCount','clockHourCount',true); chk('.showDigital','showDigital',true); chk('.showWeather','showWeather',true);
       q('clock','.chimePreview').addEventListener('click',function(){ openChimePreview(u,o); });
       pick('clock','.clockFill',panelPick(o.clockFill),function(v){ o.clockFill=v; });
-      pick('clock','.clockArt',(o.clockArt==='recent'||o.clockArt==='library')?o.clockArt:'top',function(v){ o.clockArt=(v==='recent'||v==='library')?v:'top'; });
+      pick('clock','.clockArt',['recent','library','photos'].indexOf(o.clockArt)>=0?o.clockArt:'top',function(v){ o.clockArt=['recent','library','photos'].indexOf(v)>=0?v:'top'; });
       pick('clock','.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+o.clockArtMins)>=0?+o.clockArtMins:0,function(v){ o.clockArtMins=+v||0; });
       pick('clock','.tiles',[1,9,25].indexOf(+o.tiles)>=0?+o.tiles:9,function(v){ o.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
       var oc=q('clock','.overlayColor'); oc.value=o.overlayColor||'#000000'; oc.addEventListener('input',function(e){ o.overlayColor=e.target.value||'#000000'; });

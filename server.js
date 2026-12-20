@@ -460,7 +460,7 @@ function normalizeDisplay(d) {
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
-    out.clockArt = (d.clockArt === 'recent' || d.clockArt === 'library') ? d.clockArt : 'top';
+    out.clockArt = ['recent', 'library', 'photos'].includes(d.clockArt) ? d.clockArt : 'top';
     out.npView = (d.npView === 'art' || d.npView === 'details') ? d.npView : 'both';
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
@@ -490,7 +490,7 @@ function normalizeDisplay(d) {
     // Sliding tiles: own art source, refresh and speed for each screen (np = Now Playing, am = Clock & Stats).
     ['np', 'am'].forEach(function (k) {
       const art = d[k + 'TilesArt'], mins = Number(d[k + 'TilesMins']), sp = d[k + 'TilesSpeed'];
-      out[k + 'TilesArt'] = (art === 'recent' || art === 'library') ? art : 'top';
+      out[k + 'TilesArt'] = ['recent', 'library', 'photos'].includes(art) ? art : 'top';
       out[k + 'TilesMins'] = [0, 1, 5, 10, 15, 30, 45, 60].includes(mins) ? mins : 0;
       out[k + 'TilesSpeed'] = ['slow', 'normal', 'fast'].includes(sp) ? sp : 'normal';
       // Christmas Village: snowfall amount and the extras (chimney smoke, shooting stars).
