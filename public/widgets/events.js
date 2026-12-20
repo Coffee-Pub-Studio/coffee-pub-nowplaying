@@ -179,7 +179,13 @@
     }
     // opts.override: settings that win over the profile's (Now Playing's own copy of the Events settings).
     var ovr = opts.override || null;
-    function draw(d) { render(root, inner, (ovr && d) ? Object.assign({}, d, { settings: Object.assign({}, d.settings || {}, ovr) }) : d); }
+    // ovr.cals (calendar keys) = show only those calendars; empty or missing = all.
+    function draw(d) {
+      if (!(ovr && d)) return render(root, inner, d);
+      var cals = Array.isArray(ovr.cals) && ovr.cals.length ? ovr.cals : null;
+      var evs = cals && Array.isArray(d.events) ? d.events.filter(function (x) { return !x.ck || cals.indexOf(x.ck) >= 0; }) : d.events;
+      render(root, inner, Object.assign({}, d, { events: evs, settings: Object.assign({}, d.settings || {}, ovr) }));
+    }
     if (opts.data) { data = opts.data; draw(data); size(); } else poll();
     drawT = setInterval(function () { if (data) { draw(data); size(); } }, 30000); // "in 12 min", Now highlight
     return {

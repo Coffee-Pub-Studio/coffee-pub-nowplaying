@@ -39,6 +39,7 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 const { createCalendar } = require('./calendar');
+const { createPhotos } = require('./photos');
 
 // ---- Environment (connection + seed values) --------------------------------
 const PORT = parseInt(process.env.PORT || '8097', 10);
@@ -185,21 +186,22 @@ function normPerf(v, legacyLite) {
 // Screen resolutions a Pi can be set to from Settings > Displays ('' = leave the Pi's own setting alone).
 const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
-const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple'];
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
-const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'none', 'rotate'];
-const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events'];
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'photo', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'photo'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
 // picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
-const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'none', 'rotate'];
-const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events'];
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'photo', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'photo'];
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
-const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3 };
-const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'] };
-const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'] };
+// corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 1 };
+const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'] };
+const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'] };
 // One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
 function shapeSlots(shape, sl, rot, widgets, rotW) {
   const n = LAYOUT_N[shape], seen = new Set(), outRot = [[], [], []];
@@ -268,7 +270,7 @@ const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'EvCals']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
@@ -421,7 +423,17 @@ function normalizeDisplay(d) {
       // Background dimming, 0..1 (0.5 = the original look).
       const bd = Number(d[k + 'BgDim']);
       out[k + 'BgDim'] = isFinite(bd) && d[k + 'BgDim'] !== null && d[k + 'BgDim'] !== '' ? Math.max(0, Math.min(1, bd)) : 0.5;
+      // Photos background and Photo widget (photos.js): which photos ('all', 'uploads', 'plex-<library key>'),
+      // seconds per photo, slow pan-and-zoom or still, fill the screen or fit the whole photo.
+      out[k + 'PhotoSet'] = /^(all|uploads|plex-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
+      out[k + 'PhotoSecs'] = [10, 20, 30, 60, 120, 300, 600].includes(Number(d[k + 'PhotoSecs'])) ? Number(d[k + 'PhotoSecs']) : 30;
+      out[k + 'PhotoMotion'] = d[k + 'PhotoMotion'] === 'still' ? 'still' : 'pan';
+      out[k + 'PhotoFit'] = d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill';
+      // Events widget on this screen: only these calendars (keys from calendar.js); empty = every calendar.
+      out[k + 'EvCals'] = Array.isArray(d[k + 'EvCals']) ? d[k + 'EvCals'].map(String).filter(function (x, i, a) { return /^[0-9a-f]{10}$/.test(x) && a.indexOf(x) === i; }).slice(0, 40) : [];
     });
+    // Photo widget's own look: a white print border with a shadow, or the bare photo.
+    out.photoFrame = d.photoFrame === 'none' ? 'none' : 'print';
     if (Array.isArray(d.npCyclePool)) {
       const pool = NP_CYCLE_STYLES.filter(function (s) { return d.npCyclePool.indexOf(s) >= 0; });
       out.npCyclePool = pool.length ? pool : NP_CYCLE_STYLES.slice();
@@ -2158,6 +2170,8 @@ const calendar = createCalendar({
   json, readJson, redirect, isHttps, audit, clientIp, profileTz,
 });
 setInterval(calendar.tick, 30000).unref();
+// ---- Photos (Photos background, Photo widget): Plex photo libraries + uploads, see photos.js ----
+const photos = createPhotos({ DATA_DIR, cfgUser, getSession, pickViewId, json, readJson, sameOrigin, plexFetch, hasPlex: () => HAS_PLEX });
 
 const server = http.createServer(async (req, res) => {
   let u;
@@ -2167,6 +2181,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
   if ((p.startsWith('/api/calendar') || p.startsWith('/calendar/')) && await calendar.handle(req, res, u, p)) return;
+  if ((p.startsWith('/api/photos') || p === '/api/photo') && await photos.handle(req, res, u, p)) return;
 
   // ---- sign-in endpoints
   if (p === '/login') {
