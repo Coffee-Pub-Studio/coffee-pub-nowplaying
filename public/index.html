@@ -922,10 +922,10 @@
   // (Not in the Settings preview frames: they always show the profile being edited.)
   try{ var _pp=localStorage.getItem('np-profile'); if(!_qp.get('preview')&&_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
   var PROFILES=[];
-  // Player picked from the remote overlay (per profile, on this display): '' = Auto, follow the profile's player list.
+  // The display follows the profile's player list (Settings). The remote's old Player picker is gone, so a pin it left
+  // behind is cleared rather than kept with no way to change it.
   var PLAYERS=[], PLAYER='';
-  function playerKey(){ return 'np-player:'+(USER||'default'); }
-  try{ PLAYER=localStorage.getItem(playerKey())||''; }catch(e){}
+  try{ for(var _pk=localStorage.length-1;_pk>=0;_pk--){ var _k=localStorage.key(_pk); if(_k&&_k.indexOf('np-player:')===0) localStorage.removeItem(_k); } }catch(e){}
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -4242,7 +4242,7 @@
 
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
-  // Top row sends play/pause/next/prev to the person's Plex player; the second row changes this screen's look.
+  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme and Screen Set, then lyrics timing.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4283,27 +4283,34 @@
     next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
-  var NP_STYLE_OPTS=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']];
-  // Choices for a theme item kind ('face' | 'frame'), from the theme registry (/themes/registry.js).
-  function themeOpts(kind){ return (window.NP_THEMES||[]).filter(function(x){ return x.kind===kind; }).map(function(x){ return [x.id,x.label]; }); }
+  // The remote is for couch changes only: playback, Lyrics, lyrics timing, Theme and Screen Set. Every other look
+  // (layout, style, frame, panel, progress, background, player, profile) is set once in Settings.
   var SETTINGS={
     np:[
-      {k:'npView',label:'View',opts:[['both','Art + Details'],['art','Art Only'],['details','Details Only']],classic:true},
-      {k:'npLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']],slots:true},
-      {k:'npStyle',label:'Style',opts:NP_STYLE_OPTS},
-      {k:'npArtFrame',label:'Art',opts:themeOpts('frame')},
-      {k:'npInfoPanel',label:'Panel',opts:[['','Same as profile'],['none','None'],['glass','Frosted Glass'],['holiday','Christmas Village']]},
-      {k:'npProgress',label:'Progress',opts:[['wave','Waveform'],['line','Hairline'],['dots','Dots'],['reflect','Reflected Wave'],['led','LED Meter'],['pill','Pill'],['ruler','Tape Ruler'],['ring','Ring'],['sil','Silhouette']]},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
-      {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true},
-      {k:'npBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); }).map(bgLabel)}
+      {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true}
     ],
-    am:[
-      {k:'amLayout',label:'Layout',opts:[['single','Single'],['dual','Dual'],['bigright','Big Right'],['bigleft','Big Left'],['hero','Hero Center'],['triple','Triple']]},
-      {k:'clockFace',label:'Clock Face',opts:themeOpts('face')},
-      {k:'ambientBackground',label:'Background',opts:[['album','Blurred Album'],['tiles','Sliding Tiles'],['mosaic','Cover Mosaic'],['xmas','Christmas Village'],['fireside','Fireside'],['aurora','Northern Lights'],['window','Window View']].concat(window.NPPatterns?NPPatterns.list:[],PACK_OPTS,[['color','Solid Colour'],['random','Random'],['cycle','Cycle']]).filter(function(o){ return !bgOff(o[0]); }).map(bgLabel)}
-    ]
+    am:[]
   };
+  // Theme: a whole theme (built-in or pack: background + clock face + album art frame + panel) picked on the remote.
+  // Like the other remote changes it lasts on this display until the page reloads and never touches saved settings.
+  var THEME_PICK='';
+  function themeSetsLive(){ return (window.NP_THEME_SETS||[]).filter(function(t){ return t&&t.items&&t.items.length; }); }
+  function themeItems(t,kind){ return t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(function(k){ return k.slice(kind.length+1); }); }
+  // The theme the saved settings already match (same test as Settings > Theme's "In use"), or null.
+  function themeInUse(d){ var r=null; themeSetsLive().forEach(function(t){ if(r) return;
+    var ok=function(kind,v){ var l=themeItems(t,kind); return !l.length||l.indexOf(v)>=0; };
+    if(ok('face',d.clockFace)&&ok('frame',d.npArtFrame)&&ok('panel',d.panelStyle||'glass')&&ok('background',d.npBackground)&&ok('background',d.ambientBackground)) r=t; });
+    return r; }
+  function themeOver(o){
+    var t=null; themeSetsLive().forEach(function(x){ if(x.id===THEME_PICK) t=x; }); if(!t) return o;
+    var one=function(kind,cur){ var l=themeItems(t,kind); return l.length?(l.indexOf(cur)>=0?cur:l[0]):null; };
+    var f=one('face',o.clockFace), fr=one('frame',o.npArtFrame), bg=one('background',o.ambientBackground), pn=one('panel',o.panelStyle||'glass');
+    if(f){ o.clockFace=f; o.npW=Object.assign({},o.npW||{},{clockFace:f}); }
+    if(fr) o.npArtFrame=fr;
+    if(bg){ o.npBackground=bg; o.ambientBackground=bg; }
+    if(pn) o.panelStyle=pn;
+    return o; }
   // Screens (display.screens + display.schedule, see server.js): the schedule's music and default screens live in the
   // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the
   // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (?screen= for now).
@@ -4381,7 +4388,7 @@
     overOne(o,d,n.music,true); overOne(o,d,n.idle,false);
     return o;
   }
-  function effD(){ return Object.assign({}, screenOver(LAST_D)||{}, OVR); }
+  function effD(){ return themeOver(Object.assign({}, screenOver(LAST_D)||{}, OVR)); }
   function onAmbientScreen(){ return !el.ambient.classList.contains('hidden-hard'); }
   function notice(msg,ms){
     var n=$('notice'); if(!n) return; n.textContent=msg; n.classList.add('show'); n.classList.toggle('sticky',ms===0);
@@ -4426,6 +4433,17 @@
       b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
       sr.appendChild(b); srow.push(b);
     });
+    // Theme: cycles through the themes; the first press starts from the one in use. "Saved" = back to the settings.
+    var TS=themeSetsLive();
+    if(TS.length){
+      var base=screenOver(LAST_D)||{}, own=themeInUse(Object.assign({},base,OVR));
+      var to=TS.map(function(t){ return [t.id,t.label]; }); if(!own) to.push(['','Saved']);
+      var cur=THEME_PICK||(own?own.id:''), ti=0; to.forEach(function(o,i){ if(o[0]===cur) ti=i; });
+      var tb=document.createElement('button'); tb.className='sb';
+      tb.innerHTML='<span class="k">Theme</span><span class="v"></span>'; tb.querySelector('.v').textContent=to[ti][1];
+      tb._act=function(){ var nx=to[(ti+1)%to.length][0]; THEME_PICK=(own&&nx===own.id)?'':nx; applyDisplay(effD()); rmRender(); };
+      sr.appendChild(tb); srow.push(tb);
+    }
     // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
     // plays, the default screen otherwise); a picked screen stays until changed back.
     var LD=LAST_D||{};
@@ -4437,44 +4455,6 @@
       scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
       scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
       sr.appendChild(scb); srow.push(scb);
-    }
-    // Profile: whose listening this display follows. Presses cycle the choice; it applies (and reloads) after a short pause.
-    if(PROFILES.length>1){
-      var curId=RM.pendingProfile||USER||(PROFILES[0]&&PROFILES[0].id), pi=0;
-      PROFILES.forEach(function(x,i){ if(x.id===curId) pi=i; });
-      var pb=document.createElement('button'); pb.className='sb';
-      pb.innerHTML='<span class="k">Profile</span><span class="v"></span>'; pb.querySelector('.v').textContent=PROFILES[pi].label;
-      pb._act=function(){
-        var nx=PROFILES[(pi+1)%PROFILES.length]; RM.pendingProfile=nx.id; rmRender();
-        clearTimeout(RM.profTimer);
-        RM.profTimer=setTimeout(function(){
-          var id=RM.pendingProfile; RM.pendingProfile=null; if(!id||id===USER) { rmRender(); return; }
-          try{ if(id===(_qp.get('user')||'')) localStorage.removeItem('np-profile'); else localStorage.setItem('np-profile',id); }catch(e){}
-          notice('Switching to '+nx.label+'\u2026'); setTimeout(function(){ location.reload(); },600);
-        },1500);
-      };
-      sr.appendChild(pb); srow.push(pb);
-    }
-    // Player: Auto (the profile's player list) or pin this display to one player. Applies right away.
-    if(PLAYERS.length){
-      var popts=[{id:'',name:'Auto'}].concat(PLAYERS), qi=0;
-      popts.forEach(function(x,i){ if(x.id===PLAYER) qi=i; });
-      if(PLAYER&&!qi) popts.push({id:PLAYER,name:'Unknown player'}), qi=popts.length-1;
-      var qb=document.createElement('button'); qb.className='sb';
-      qb.innerHTML='<span class="k">Player</span><span class="v"></span>'; qb.querySelector('.v').textContent=popts[qi].name;
-      qb._act=function(){
-        var nx=popts[(qi+1)%popts.length]; PLAYER=nx.id;
-        try{ if(PLAYER) localStorage.setItem(playerKey(),PLAYER); else localStorage.removeItem(playerKey()); }catch(e){}
-        rmRender(); clearTimeout(RM.plTimer); RM.plTimer=setTimeout(function(){ poll(); },700);
-      };
-      sr.appendChild(qb); srow.push(qb);
-    }
-    // Settings: only on screens with a mouse or keyboard (a computer), never on Android / TV boxes. Sign-in still applies.
-    if(rmHasDesk()){
-      var cb=document.createElement('button'); cb.className='sb';
-      cb.innerHTML='<span class="k">Config</span><span class="v">Settings \u2197</span>';
-      cb._act=function(){ var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; };
-      sr.appendChild(cb); srow.push(cb);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
@@ -4493,14 +4473,10 @@
     host.appendChild(note);
     RM.rows=rows;
   }
-  function rmHasDesk(){
-    if(/Android|CrKey|AFT|BRAVIA|SmartTV|Tizen|Web0S|webOS|AppleTV/i.test(navigator.userAgent||'')) return false;
-    try{ return matchMedia('(any-pointer: fine)').matches||matchMedia('(any-hover: hover)').matches; }catch(e){ return false; }
-  }
   // A row too wide for the screen is split into even rows, so the remote's up/down still match what's on screen.
   function rmFitRow(host,row,btns,rows){
     var cs=getComputedStyle(host), avail=window.innerWidth*0.94-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-    var k=1, n=btns.length; row.style.flexWrap='nowrap';
+    var k=1, n=btns.length; if(!n){ host.removeChild(row); return; } row.style.flexWrap='nowrap';
     while(k<n&&row.scrollWidth>avail){
       k++; var per=Math.ceil(n/k);
       while(row.firstChild) row.removeChild(row.firstChild);
