@@ -14,6 +14,7 @@
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
       .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Network error' }; });
   }
+  function size(b) { b = Number(b) || 0; var K = 1024, M = K * K, G = M * K, T = G * K; return b >= T ? (b / T).toFixed(1) + ' TB' : b >= G ? (b / G).toFixed(1) + ' GB' : b >= M ? (b / M).toFixed(1) + ' MB' : Math.max(0, Math.round(b / K)) + ' KB'; }
   var HEAD = '<h2><span class="grp">Connections</span>Photos</h2>';
 
   function show(u, me, setStatus) {
@@ -66,10 +67,10 @@
     var g = V.google || { state: 'idle' };
     if (!V.googleReady) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first (and enable the Google Photos Picker API there).' : 'The admin needs to set up Google sign-in first.') + '</div>';
     else {
-      h += '<div class="dim">Pick photos in Google Photos and they are copied into the uploaded photos below. Google only lets apps see photos you pick, so pick again to add more.</div><div class="row" style="align-items:center;gap:10px;margin-top:8px">';
-      if (g.state === 'picking') h += '<button class="btn" type="button" id="phGOpen" data-u="' + esc(g.pickerUri) + '">Open Google Photos</button><span class="dim">Waiting for your picks… Press Done in Google Photos when finished.</span>';
-      else if (g.state === 'copying') h += '<span class="dim">Copying ' + g.copied + ' of ' + g.total + '…</span>';
-      else h += '<button class="btn" type="button" id="phGPick">Pick from Google Photos</button>' +
+      h += '<div class="dim"><b>This copies photos onto this server.</b> The photos you pick in Google Photos are saved here as uploaded photos (made smaller, 2560 pixels on the long side) and use space on the server (see Storage below). It has to copy them: Google only lets an app see the photos you pick, and only for about an hour. Your photos in Google Photos are not changed. To add more later, do it again.</div><div class="row" style="align-items:center;gap:10px;margin-top:8px">';
+      if (g.state === 'picking') h += '<button class="btn" type="button" id="phGOpen" data-u="' + esc(g.pickerUri) + '">Open Google Photos</button><span class="dim">Waiting for your picks. In Google Photos, tick the photos, then press <b>Done</b> at the top right. Inside an album, press ← first to get back to where Done is.</span><button class="btn ghost" type="button" id="phGCancel">Cancel</button>';
+      else if (g.state === 'copying') h += '<span class="dim">Copying ' + g.copied + ' of ' + g.total + '…</span><button class="btn ghost" type="button" id="phGCancel">Stop</button>';
+      else h += '<button class="btn" type="button" id="phGPick">Upload a copy from Google Photos</button>' +
         (g.state === 'done' ? '<span class="dim">Copied ' + g.copied + ' photo' + (g.copied === 1 ? '' : 's') + '.' + (g.error ? ' ' + esc(g.error) : '') + '</span>' : g.state === 'error' ? '<span class="dim" style="color:#e5a54b">' + esc(g.error) + '</span>' : '');
       h += '</div>';
     }
@@ -78,8 +79,17 @@
     else {
       h += '<label class="chk" style="margin-bottom:10px"><input type="checkbox" id="phUseUp"' + (V.uploads ? ' checked' : '') + '> Include them in “All photos”</label>' +
         '<div class="row" style="align-items:center;gap:10px"><button class="btn" type="button" id="phAdd">Add photos…</button><input type="file" id="phFiles" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple style="display:none">' +
-        '<span class="dim" id="phProg">' + V.files.length + ' uploaded. Photos are shrunk to 2560 pixels before they are sent.</span></div>' +
+        '<span class="dim" id="phProg">' + V.files.length + ' uploaded. Photos are made smaller (2560 pixels) before they are sent, and a copy is kept on the server.</span></div>' +
         '<div class="phgrid">' + V.files.slice().reverse().map(thumb).join('') + '</div>';
+    }
+    // Storage: what this profile's copies use on the server, and what is left.
+    var st = V.storage;
+    if (st) {
+      h += '<div class="sh">Storage</div><div class="dim">This profile\'s photo copies on the server use <b style="color:var(--text)">' + size(st.used) + '</b>' +
+        ' (uploaded and from Google: ' + size(st.uploads) + ' in ' + st.uploadCount + ' photo' + (st.uploadCount === 1 ? '' : 's') + (st.appleCount ? '; Apple shared albums: ' + size(st.apple) + ' in ' + st.appleCount : '') + ').' +
+        (st.cap ? ' Limit set by the admin: <b style="color:var(--text)">' + size(st.cap) + '</b>' + (st.used >= st.cap ? ' <span style="color:#e5a54b">(full: delete some photos to add more)</span>' : ' (' + size(Math.max(0, st.cap - st.used)) + ' left)') + '.' : '') +
+        (st.free != null ? ' Free space on the server\'s data disk: <b style="color:var(--text)">' + size(st.free) + '</b> of ' + size(st.total) + '.' : '') +
+        ' Plex libraries and server folders are not copied and use no extra space.</div>';
     }
     h += '</div>';
     sec.innerHTML = h;
@@ -114,6 +124,9 @@
     var gpk = $('#phGPick', sec); if (gpk) gpk.addEventListener('click', function () { location.href = '/calendar/connect?for=photos&user=' + encodeURIComponent(PROF.id); });
     // Google's picker page, in a new tab (/autoclose closes it when the person presses Done).
     var gop = $('#phGOpen', sec); if (gop) gop.addEventListener('click', function () { var u = gop.getAttribute('data-u'); if (/^https:\/\//.test(u)) window.open(u.replace(/\/$/, '') + '/autoclose', '_blank', 'noopener'); });
+    var gcx = $('#phGCancel', sec); if (gcx) gcx.addEventListener('click', function () {
+      postJson('/api/photos/google/cancel', { user: PROF.id }).then(function (v) { if (V) V.google = (v && v.ok) ? v : { state: 'idle' }; if (GW) { clearTimeout(GW); GW = 0; } draw(); ST('Cancelled'); });
+    });
     // While a Google pick is on, watch it.
     var gs = (V.google || {}).state;
     if ((gs === 'picking' || gs === 'copying') && !GW) GW = setTimeout(function watch() {
@@ -177,7 +190,7 @@
 
   // Back from Google's sign-in: ?gphotos=ok|denied|expired|failed|nokeys|noscope
   var GQ = { ok: ['Signed in to Google. Now press Open Google Photos and pick.', 'ok'], denied: ['Google sign-in was cancelled', 'err'], expired: ['Google sign-in took too long; try again', 'err'],
-    failed: ['Google Photos did not start. Is the Google Photos Picker API enabled (Admin › Google Calendar, step 2)?', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
+    failed: ['Google Photos did not start. The reason is under Google Photos below.', 'err'], nokeys: ['Set up Admin › Google Calendar first', 'err'],
     noscope: ['Google did not give access to pick photos; try again', 'err'] };
   var pending = new URLSearchParams(location.search).get('gphotos');
   if (pending) history.replaceState(null, '', location.pathname + location.hash);
@@ -199,12 +212,22 @@
     if (AF.rootOk) h += '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f"><label class="lbl">Add a folder</label><select id="pfNew"><option value="">Pick a folder…</option><option value="">(' + esc(AF.root) + ' itself)</option>' +
       AF.dirs.map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + '</option>'; }).join('') + '</select></div><div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="pfAdd">Add</button></div></div>';
     h += '<div class="row" style="margin-top:12px"><button class="btn" type="button" id="pfSave">Save folders</button><span class="dim" id="pfMsg"></span></div></div>';
+    // Storage limit for copies (uploads, Google Photos picks, Apple shared albums), per profile.
+    h += '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Photo storage limit</div><div class="dim">The most space each profile\'s photo copies may use on the server: uploaded photos, photos copied from Google Photos and Apple shared albums. Plex libraries and the folders above are not copied and don\'t count. 0 = no limit.</div>' +
+      '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f" style="flex:0 0 200px"><label class="lbl">Limit per profile (MB)</label><input type="number" id="pfCap" min="0" step="100" value="' + esc(AF.capMB) + '"></div>' +
+      '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="pfCapSave">Save limit</button></div></div>' +
+      '<div class="dim" style="margin-top:8px">In use now: ' + (AF.usage || []).map(function (x) { return esc(x.label) + ' ' + size(x.used); }).join(' · ') + '</div></div>';
     sec.innerHTML = h;
     var add = $('#pfAdd', sec); if (add) add.addEventListener('click', function () {
       var sel = $('#pfNew', sec), rel = sel.value; if (sel.selectedIndex === 0) return;
       AF.folders.push({ id: '', name: rel ? rel.split('/').pop() : 'Photos', path: rel, users: AF.profiles.map(function (x) { return x.id; }) }); collect(true); drawFolders();
     });
     [].slice.call(sec.querySelectorAll('[data-pfrm]')).forEach(function (b) { b.addEventListener('click', function () { collect(); AF.folders.splice(+b.getAttribute('data-pfrm'), 1); drawFolders(); }); });
+    $('#pfCapSave', sec).addEventListener('click', function () {
+      var v = parseInt($('#pfCap', sec).value, 10); if (!(v >= 0)) { ST('The limit must be a number of MB (0 = no limit)', 'err'); return; }
+      collect();
+      postJson('/api/photos/folders', { capMB: v }).then(function (r) { if (r && r.ok) { var keep = AF.folders; AF = r; AF.folders = keep; drawFolders(); ST('Photo storage limit saved'); if (PROF) load(); } else ST((r && r.error) || 'Could not save', 'err'); });
+    });
     $('#pfSave', sec).addEventListener('click', function () {
       collect(); $('#pfMsg', sec).textContent = 'Saving and reading the folders…';
       postJson('/api/photos/folders', { folders: AF.folders }).then(function (v) { if (v && v.ok) { AF = v; drawFolders(); ST('Photo folders saved'); if (PROF) load(); } else { var m = $('#pfMsg'); if (m) m.textContent = (v && v.error) || 'Could not save'; } });

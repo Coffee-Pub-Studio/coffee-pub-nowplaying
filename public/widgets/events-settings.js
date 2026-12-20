@@ -30,10 +30,10 @@
     if (!V.google.connected && !(V.ical || []).length) return 'No calendar connected yet.';
     return (V.lastRefresh ? V.count + ' event(s) around this month, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '');
   }
-  function draw() { drawCal(); drawEvents(); }
+  function draw() { drawCal(); drawEvents(); drawCalViews(); }
   function drawCal() {
     var sec = $('#calSec'), s = V.settings, g = V.google, h = HEAD_CAL;
-    h += '<div class="card"><div class="dim" style="margin-bottom:6px">This profile\'s calendar, for the Events widget (put Events in a slot under Idle Mode &gt; Layout; its look is under Idle Mode &gt; Events). You sign in to Google once here; the displays never do.</div>' +
+    h += '<div class="card"><div class="dim" style="margin-bottom:6px">This profile\'s calendar, for the Events widget (put Events in a slot on a screen\'s Layout, under Screens). You sign in to Google once here; the displays never do.</div>' +
       '<div class="sh">Google Calendar</div>';
     if (!g.ready) h += '<div class="dim">' + (ME.role === 'admin' ? 'Set up Google sign-in once under <a href="#gcal" style="color:var(--accent)">Admin &gt; Google Calendar</a> first. Or use an iCal address below.' : 'The admin needs to set up Google sign-in first. You can use an iCal address below meanwhile.') + '</div>';
     else if (!g.connected) h += '<div class="gperson" style="border-top:0"><span class="dim st">' + esc(g.error || 'Not connected.') + '</span><button class="btn" type="button" id="evConnect">Connect Google Calendar</button></div>';
@@ -71,7 +71,7 @@
   }
   function drawEvents() {
     var sec = $('#eventsSec'), s = V.settings, h = HEAD_EV;
-    h += '<div class="card"><div class="dim">How the Events widget looks. The slot under Idle Mode &gt; Layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
+    h += '<div class="card"><div class="dim">How the Events widget looks. This look is shared by every screen except Now Playing. Which calendars this screen shows is just below. Connecting calendars and privacy are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
       '<div class="row" style="margin-top:14px">' +
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
@@ -83,21 +83,43 @@
       '<label class="chk"><input type="checkbox" data-k="showAllDay"' + (s.showAllDay ? ' checked' : '') + '> All-day events</label>' +
       '</div>' +
       '<div class="sh">Preview</div><div id="evPrev" style="position:relative;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="evPrevBox" style="position:absolute;inset:24px 18%"></div></div>' +
-      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Save to update it.</div></div>' +
-      // Week and Month calendars: their own widgets (pick "Week calendar" / "Month calendar" for a slot), one look here.
-      '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Week and Month calendars</div>' +
-      '<div class="dim">Pick <b>Week calendar</b> or <b>Month calendar</b> for a slot under Layout. For a month and today side by side, use a two-slot layout with Month calendar in one slot and Events in the other.</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" data-refresh="ev">Refresh now</button>' +
+      '<span class="dim" data-msg="ev">' + status() + '</span></div>' +
+      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Changes here save as soon as you make them.</div></div>';
+    sec.innerHTML = h; wire(sec, 'ev');
+    mountPreview();
+  }
+  // Week and Month calendars: their own widgets ("Week calendar" / "Month calendar" in a slot), one look for every
+  // screen, in its own section (page cal-views) so it shows on any screen whose layout uses either. Saves on change.
+  function drawCalViews() {
+    var sec = $('#cvSec'); if (!sec || !V) return;
+    var s = V.settings, ws = String(s.weekStart || 0), h = '<h2><span class="grp">Widgets</span>Week and Month calendars</h2>';
+    h += '<div class="card"><div class="dim">How the Week calendar and Month calendar widgets look. For a month and today side by side, use a two-slot layout with Month calendar in one slot and Events in the other. Which calendars show is set per screen with Events.</div>' +
       '<div class="row" style="margin-top:14px">' +
-      '<div class="f" style="flex:0 1 200px"><label class="lbl">Week starts on</label><select data-k="weekStart">' + opt('0', 'Sunday', String(s.weekStart || 0)) + opt('1', 'Monday', String(s.weekStart || 0)) + '</select></div>' +
-      '<div class="f" style="flex:0 1 240px"><label class="lbl">Week calendar shows</label><select data-k="weekMode">' + opt('next7', 'Today and the next 6 days', s.weekMode || 'next7') + opt('cal', 'This week (' + (String(s.weekStart) === '1' ? 'Mon' : 'Sun') + ' to ' + (String(s.weekStart) === '1' ? 'Sun' : 'Sat') + ')', s.weekMode || 'next7') + '</select></div>' +
-      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Same as profile', s.calBg || 'same') + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
+      '<div class="f" style="flex:0 1 200px"><label class="lbl">Week starts on</label><select data-k="weekStart">' + opt('0', 'Sunday', ws) + opt('1', 'Monday', ws) + '</select></div>' +
+      '<div class="f" style="flex:0 1 240px"><label class="lbl">Week calendar shows</label><select data-k="weekMode">' + opt('next7', 'Today and the next 6 days', s.weekMode || 'next7') + opt('cal', 'This week (' + (ws === '1' ? 'Mon' : 'Sun') + ' to ' + (ws === '1' ? 'Sun' : 'Sat') + ')', s.weekMode || 'next7') + '</select></div>' +
+      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Same as profile', s.calBg == null ? 'same' : s.calBg) + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
       '</div><div class="row" style="margin-top:12px;gap:22px"><label class="chk"><input type="checkbox" data-k="calTimes"' + (s.calTimes !== false ? ' checked' : '') + '> Show start times</label></div>' +
       '<div class="sh">Preview</div><div style="display:flex;gap:12px;flex-wrap:wrap">' +
       '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="cvPrevMonth" style="position:absolute;inset:14px"></div></div>' +
       '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#2a3b4a,#10121a 70%)"><div id="cvPrevWeek" style="position:absolute;inset:14px"></div></div>' +
-      '</div></div>' + saveBar('ev');
-    sec.innerHTML = h; wire(sec, 'ev');
-    mountPreview();
+      '</div><div class="dim" data-msg="cv" style="margin-top:6px">Changes here save as soon as you make them.</div></div>';
+    sec.innerHTML = h;
+    var msg = $('[data-msg="cv"]', sec);
+    sec.querySelectorAll('[data-k]').forEach(function (e) {
+      e.addEventListener('change', function () {
+        msg.textContent = 'Saving…';
+        postJson('/api/calendar/settings', collect(sec)).then(function (v) {
+          if (v && v.ok) { V = v; drawCalViews(); var m = $('[data-msg="cv"]'); if (m) m.textContent = 'Saved ✓'; } else msg.textContent = (v && v.error) || 'Could not save';
+        });
+      });
+    });
+    mountCalPreview();
+  }
+  var cvPrev = [];
+  function mountCalPreview() {
+    cvPrev.forEach(function (w) { w.unmount(); }); cvPrev = [];
+    if (window.NPCalView) [['month', '#cvPrevMonth'], ['week', '#cvPrevWeek']].forEach(function (x) { var b = $(x[1]); if (b) cvPrev.push(window.NPCalView.mount(b, { view: x[0], user: PROF.id })); });
   }
   function saveBar(k) {
     return '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" data-save="' + k + '">Save</button><button class="btn ghost" type="button" data-refresh="' + k + '">Refresh now</button>' +
@@ -135,7 +157,7 @@
         });
       });
     });
-    $('[data-save="' + k + '"]', sec).onclick = function () {
+    var sv = $('[data-save="' + k + '"]', sec); if (sv) sv.onclick = function () {
       msg.textContent = 'Saving…';
       postJson('/api/calendar/settings', collect(sec)).then(function (v) {
         if (v && v.ok) { V = v; draw(); ST((k === 'cal' ? 'Calendar' : 'Events') + ' settings saved ✓', 'ok'); }
@@ -151,10 +173,7 @@
     if (preview) { preview.unmount(); preview = null; }
     var box = $('#evPrevBox'); if (!box || !window.NPEvents) return;
     preview = window.NPEvents.mount(box, { user: PROF.id });
-    cvPrev.forEach(function (w) { w.unmount(); }); cvPrev = [];
-    if (window.NPCalView) [['month', '#cvPrevMonth'], ['week', '#cvPrevWeek']].forEach(function (x) { var b = $(x[1]); if (b) cvPrev.push(window.NPCalView.mount(b, { view: x[0], user: PROF.id })); });
   }
-  var cvPrev = [];
 
   // ---------------- Admin > Google Calendar ----------------
   function adminPage() {

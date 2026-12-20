@@ -58,6 +58,14 @@
   .thp .thi{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
   .thp .thi select{max-width:260px}
   .thp .tha{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  /* A screen's page: every section for that screen shows at once, under one heading (scr-head). */
+  .scrnum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;background:var(--panel2);color:var(--fg);font-weight:700;font-size:13px;flex:0 0 auto;}
+  .scrnum.np{background:var(--accent);color:#000;font-size:12px;}
+  .navlink .nnum{display:inline-block;min-width:18px;color:var(--dim);font-weight:700;}
+  .main.scrpage .page:not(.scrhead) > h2:first-child .grp{display:none;}
+  .main.scrpage .page.on:not(.scrhead){margin-top:26px;}
+  .main.scrpage .page:not(.scrhead) > h2:first-child{font-size:17px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .scrhead h2 .scrTitle{font-size:inherit;}
   .page > h2:first-child .grp{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:700;margin-bottom:2px;}
   .profpick{padding:0 4px 8px;}
   .profpick select{padding:8px 10px;font-size:14px;}
@@ -261,39 +269,21 @@
       <a class="navlink" href="#account" data-page="account">Account</a>
       <a class="navlink" href="#display" data-page="display">Display</a>
       <a class="navlink" href="#theme" data-page="theme">Theme</a>
+      <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
       <div class="navsub">Sources</div>
       <a class="navlink" href="#players" data-page="players">Players</a>
       <a class="navlink" href="#src-plex" data-page="src-plex">Plex</a>
       <a class="navlink" href="#src-spotify" data-page="src-spotify">Spotify</a>
       <a class="navlink" href="#src-lb" data-page="src-lb">ListenBrainz</a>
-      <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
       <div class="navsub">Connections</div>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
       <a class="navlink" href="#calendar" data-page="calendar">Calendar</a>
       <a class="navlink" href="#photos" data-page="photos">Photos</a>
       <div class="navsub">Screens</div>
-      <a class="navlink" href="#screens" data-page="screens">All Screens</a>
-      <a class="navlink" href="#schedule" data-page="schedule">Schedule</a>
-      <div class="navsub" id="navNpName">Now Playing</div>
-      <a class="navlink" href="#np-bg" data-page="np-bg">Background</a>
-      <a class="navlink" href="#np-layout" data-page="np-layout">Layout</a>
-      <a class="navlink" href="#np-art" data-page="np-art">Album Art</a>
-      <a class="navlink" href="#np-info" data-page="np-info">Song Info</a>
-      <a class="navlink" href="#np-lyrics" data-page="np-lyrics">Lyrics</a>
-      <a class="navlink" href="#np-clock" data-page="np-clock">Clock</a>
-      <a class="navlink" href="#np-facts" data-page="np-facts">Fact Cards</a>
-      <a class="navlink" href="#np-weather" data-page="np-weather">Weather</a>
-      <a class="navlink" href="#np-events" data-page="np-events">Events</a>
-      <div class="navsub" id="navIdleName">Time and Info</div>
-      <a class="navlink" href="#idle-bg" data-page="idle-bg">Background</a>
-      <a class="navlink" href="#idle-layout" data-page="idle-layout">Layout</a>
-      <div class="navsub">Widgets</div>
-      <a class="navlink" href="#idle-clock" data-page="idle-clock">Clock</a>
-      <a class="navlink" href="#idle-facts" data-page="idle-facts">Fact Cards</a>
-      <a class="navlink" href="#idle-weather" data-page="idle-weather">Weather</a>
-      <a class="navlink" href="#idle-events" data-page="idle-events">Events</a>
-      <a class="navlink" href="#idle-photo" data-page="idle-photo">Photo</a>
+      <a class="navlink" href="#screens" data-page="screens">Screen Settings</a>
+      <a class="navlink" href="#schedule" data-page="schedule" id="navSched">Schedule</a>
+      <!-- one link per screen goes here (scrNav): Now Playing, then 1, 2, 3 in the order they show -->
     </div>
   </div>
 </nav>
@@ -325,13 +315,15 @@
   <div id="sections"></div>
   <section class="sec page" id="calSec" data-page="calendar"></section><!-- filled by widgets/events-settings.js -->
   <section class="sec page" id="eventsSec" data-page="idle-events"></section><!-- filled by widgets/events-settings.js -->
+  <section class="sec page" id="cvSec" data-page="cal-views"></section><!-- Week and Month calendars' look, filled by widgets/events-settings.js -->
+  <section class="sec page" id="evCalsSec" data-page="idle-events"><div class="card amEvCalsBox evcals" style="display:none"></div></section><!-- the screen's calendars (render) -->
   <section class="sec page" id="photoSec" data-page="photos"></section><!-- filled by widgets/photos-settings.js -->
   <div class="dim profnote" id="profNote" style="margin-top:6px">Every setting on this page belongs to the profile picked in the menu. Each display uses its own profile's settings.</div>
 
   <section class="sec page" id="lyricsSec" data-page="lyrics">
     <h2>Lyrics</h2>
     <div class="card">
-      <div class="muted">Timed lyrics in place of the track details, the current line highlighted as the song plays. Each profile puts Lyrics in a slot under Now Playing Mode &gt; Layout. No lyrics come with this app: they are looked up while a song plays, from the source picked here, and kept only on this server.</div>
+      <div class="muted">Timed lyrics in place of the track details, the current line highlighted as the song plays. Each profile puts Lyrics in a slot on its Now Playing screen (Screens &gt; Now Playing &gt; Layout). No lyrics come with this app: they are looked up while a song plays, from the source picked here, and kept only on this server.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f"><label class="lbl">Lyrics source</label>
           <select id="lyrProvider">
@@ -412,6 +404,7 @@
         <a href="/api/accounts" target="_blank" rel="noopener">Plex accounts and ids</a><span class="dim">Every Plex account the server can see, and which one each profile matched</span>
         <a href="/api/displays" target="_blank" rel="noopener">Displays</a><span class="dim">Every display that has checked in, as JSON</span>
         <a href="/api/config" target="_blank" rel="noopener">Display settings</a><span class="dim">The settings the screens load (no accounts or secrets)</span>
+        <a href="/api/photos/plexdebug" target="_blank" rel="noopener">Plex photos check</a><span class="dim">What Plex answers for your photo library (first library; add ?key=&lt;library number&gt; for another), and how many photos the app finds</span>
         <a href="/healthz" target="_blank" rel="noopener">Health check</a><span class="dim">Says “ok” when the server is up</span>
       </div>
       <div class="sh">For profile: <span id="toolProf"></span></div>
@@ -628,7 +621,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="remote">
-    <h2><span class="grp">Sources</span>Remote Control</h2>
+    <h2><span class="grp">Profile</span>Remote Control</h2>
     <div class="card">
       <div class="dim" style="margin-bottom:8px">Displays that may send play, pause, next and previous to the player this profile follows. Press a playback button on a display (Select on the TV remote) and it shows a 4-digit code here to approve.</div>
       <div class="pairPending"></div>
@@ -707,36 +700,40 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="screens">
-    <h2><span class="grp">Screens</span>All Screens</h2>
+    <h2><span class="grp">Screens</span>Screen Settings</h2>
     <div class="card">
+      <label class="lbl">Your Screens</label>
       <div class="scList"></div>
+      <div class="dim" style="margin-top:10px">Now Playing shows while music plays. Screen 1 shows the rest of the time. Screens 2 and up show when the Schedule or the remote picks them. Use the arrows to change the order.</div>
     </div>
     <div class="card">
       <label class="lbl">Add a Screen</label>
       <div class="row" style="align-items:flex-end">
-        <div class="f"><label class="lbl">Start From</label><select class="scTpl"></select></div>
-        <div class="f"><label class="lbl">Name</label><input type="text" class="scNewName" maxlength="40" placeholder="e.g. Family Calendar"></div>
-        <div class="f" style="flex:0 0 auto"><button class="btn primary scAdd" type="button">Add Screen</button></div>
+        <div class="f"><input type="text" class="scNewName" maxlength="40" placeholder="Name it, e.g. Family Calendar" aria-label="New screen name"></div>
+        <div class="f" style="flex:0 0 auto"><button class="btn primary scAdd" type="button">Add</button></div>
       </div>
       <div class="dim scMax" style="margin-top:10px"></div>
     </div>
-    <div class="dim">A screen is a saved screen design: a background, a layout and what goes in each slot. Music screens can hold Album Art, Song Info and Lyrics and show while music plays. The Schedule page picks which screen shows when, and the remote on each display can switch screens. Changes here are saved with Save settings.</div>
   </section>
 
   <section class="sec page" data-page="schedule">
     <h2><span class="grp">Screens</span>Schedule</h2>
     <div class="card">
-      <div class="row">
-        <div class="f"><label class="lbl">Default Screen</label><select class="schDefault"></select></div>
+      <div class="dim schRule">Screen 1 shows whenever no time block is running. When music starts, Now Playing takes over, then the display goes back after the pause grace.</div>
+      <div class="row schMusicRow" style="margin-top:12px">
         <div class="f"><label class="lbl">When Music Plays, Show</label><select class="schMusic"></select></div>
       </div>
-      <div class="dim" style="margin-top:10px">The default screen shows whenever no time block is running. When music starts, the display switches to the music screen, then goes back after the pause grace.</div>
     </div>
     <div class="card">
       <label class="lbl">Time Blocks</label>
       <div class="schEd"></div>
-      <div class="dim" style="margin-top:10px">A time block shows its screens instead of the default, taking turns if you pick more than one. Times follow the profile's time zone; a block that ends before it starts runs past midnight. Tick Don't interrupt for music to keep the block's screen up while music plays. Each display can also have its own schedule under Admin &gt; Displays.</div>
+      <div class="dim" style="margin-top:10px">A time block shows its screens instead of Screen 1, taking turns if you pick more than one. Times follow the profile's time zone; a block that ends before it starts runs past midnight. Tick Don't interrupt for music to keep the block's screen up while music plays. Each display can also have its own schedule under Admin &gt; Displays.</div>
     </div>
+  </section>
+
+  <section class="sec page scrhead" data-page="scr-head">
+    <h2><span class="grp scrNum">Screen</span><span class="scrTitle">Screen</span></h2>
+    <div class="dim scrNote">Everything on this page is for this screen only.</div>
   </section>
 
   <section class="sec page" data-page="np-bg">
@@ -899,7 +896,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <select class="npRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
       <div class="dim npClassicNote" style="margin-top:10px;color:var(--accent)"></div>
-      <div class="npEvCalsBox evcals" style="margin-top:14px;display:none"></div>
       <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own page under Now Playing Mode (Album Art, Song Info, Lyrics, Clock, Fact Cards, Weather, Events). Those pages only appear in the menu when the layout uses them, and they are separate from Idle Mode's, so Now Playing can look different. Lyrics never rotates.</div>
     </div>
   </section>
@@ -1036,6 +1032,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page npwAnchor" data-page="np-events">
     <h2><span class="grp">Now Playing Mode</span>Events</h2>
     <div class="card npEvCard"></div>
+    <div class="card npEvCalsBox evcals" style="display:none"></div>
   </section>
 
   <section class="sec page" data-page="idle-bg">
@@ -1197,7 +1194,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         <label class="lbl">Rotate Every</label>
         <select class="amRotateSec"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </div></div>
-      <div class="amEvCalsBox evcals" style="margin-top:14px;display:none"></div>
       <div class="dim" style="margin-top:10px">Pick a shape, then what goes in each slot. A slot is only a place on the screen: whatever you put in it is centred there and keeps its own look from its own settings (Clock, Fact Cards, Events). Rotate lets one slot take turns between several things. Clock, Fact Cards and Events only appear in the menu when they are in the layout.</div>
     </div>
   </section>
@@ -1535,7 +1531,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1};
@@ -1578,12 +1574,16 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(AM_N[d.npLayout]&&np.indexOf('lyrics')>=0&&['clock','facts','weather','events','info'].indexOf(d.npLyrFail)>=0&&np.indexOf(d.npLyrFail)<0) np.push(d.npLyrFail);
     return np; }
   function idleShows(p){ var u=cur(), d=(u&&u.display)||{}, m;
-    var np=npAll(d), lay=!!AM_N[d.npLayout];
-    // Events' page also holds the Week and Month calendars' look (one for every screen).
-    if(p==='idle-events'){ var iu=scrIdleUsed(d); return iu.indexOf('events')>=0||['week','month'].some(function(w){ return iu.indexOf(w)>=0||np.indexOf(w)>=0||scrUsedAny(u,w); }); }
-    if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return scrIdleUsed(d).indexOf(m[1])>=0;
-    // The Photo widget has one look for every screen: its page shows when any screen uses it.
-    if(p==='idle-photo') return scrIdleUsed(d).indexOf('photo')>=0||np.indexOf('photo')>=0||scrUsedAny(u,'photo');
+    var np=npAll(d), lay=!!AM_N[d.npLayout], am=amUsed(d);
+    // Week and Month calendars: one look for every screen (its own section, page cal-views).
+    function cv(list){ return list.indexOf('week')>=0||list.indexOf('month')>=0; }
+    if(p==='cal-views') return cv(am);
+    if(p==='np-cal-views') return lay&&cv(np);
+    // Events also holds which calendars the screen shows: shown for the Week and Month calendars too.
+    if(p==='idle-events') return am.indexOf('events')>=0||cv(am);
+    if(p==='np-events') return lay&&(np.indexOf('events')>=0||cv(np));
+    if((m=/^idle-(clock|facts|weather|events|photo)$/.exec(p))) return am.indexOf(m[1])>=0;
+    if(p==='np-photo') return np.indexOf('photo')>=0;
     if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
     if(p==='np-info') return np.indexOf('info')>=0||np.indexOf('lyrics')>=0;
@@ -1592,23 +1592,38 @@ adb install -r NowPlayingTV.apk</code></pre>
   var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
   var BG_REFRESH=null;   // the open profile's showBg (Background pages follow the layouts: Photo widget options)
   function updateIdleNav(){ if(BG_REFRESH) try{ BG_REFRESH(); }catch(e){}
-    WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); }); }
+    WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); });
+    // On a screen's page, a widget's section appears or goes as soon as the layout gains or drops it.
+    var sc=PAGE&&scrOfPage(PAGE); if(sc){ var secs=scrSecs(sc); document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); }); } }
   var PAGE=null;
-  function pageOk(p){ return (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
+  // Each screen has one page (screen-<id>) that shows all its sections together: the Now Playing ones for a music
+  // screen, the Idle ones for the others. The old single-section ids (np-layout, idle-clock...) open the screen being
+  // edited and scroll to that section.
+  var SCR_SECS={np:['scr-head','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','cal-views','idle-photo'],
+    am:['scr-head','idle-bg','idle-layout','idle-clock','idle-weather','idle-facts','idle-events','cal-views','idle-photo']};
+  function scrOfPage(p){ var m=/^screen-(.+)$/.exec(p||''), u=cur(), d=u&&u.display; return m&&scrOk(d)?scrGet(d,m[1]):null; }
+  function scrSecs(sc){ return SCR_SECS[sc.music?'np':'am'].filter(function(x){ return x==='scr-head'||(x==='idle-photo'&&sc.music?idleShows('np-photo'):x==='cal-views'&&sc.music?idleShows('np-cal-views'):idleShows(x)); }); }
+  function pageOk(p){ return !!scrOfPage(p) || (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
     if(OLD_PAGES[p]) p=OLD_PAGES[p];
     updateIdleNav();
-    if(!pageOk(p) && /^idle-/.test(p||'')) p='idle-layout';
-    if(!pageOk(p) && /^np-/.test(p||'')) p='np-layout';
+    var u0=cur(), e0=u0&&u0.display&&scrEdit(u0), jump='';
+    if(e0&&/^(np|idle)-/.test(p||'')){ jump=p; p='screen-'+(/^np-/.test(p)?e0.music:e0.idle); }
+    var sc=scrOfPage(p);
+    // Opening a screen that isn't loaded into the pages yet: swap it in and draw the pages again (render calls back here).
+    if(sc&&sc.id!==e0.music&&sc.id!==e0.idle){ scrSwap(u0,sc.id); PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){} render(); if(scroll) window.scrollTo(0,0); return; }
     if(!pageOk(p)){ var last=''; try{ last=localStorage.getItem('np-settings-page')||''; }catch(e){} last=OLD_PAGES[last]||last; p=pageOk(last)?last:(ME.role==='admin'?'displays':'account'); }
     PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){}
-    var isProf=PROFILE_PAGES.indexOf(p)>=0;
-    document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',e.getAttribute('data-page')===p); });
+    var isProf=PROFILE_PAGES.indexOf(p)>=0||!!sc, secs=sc?scrSecs(sc):[p];
+    document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); });
+    $('#main').classList.toggle('scrpage',!!sc); if(sc) scrHead(sc);
+    if(jump) history.replaceState(null,'','#'+p);
     $('#profHead').classList.toggle('on',isProf); $('#profNote').classList.toggle('on',isProf);
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     mtopWhere(p);
     if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
     if(scroll) window.scrollTo(0,0);
+    if(jump&&secs.indexOf(jump)>0){ var js=document.querySelector('.page.on[data-page="'+jump+'"]'); if(js) setTimeout(function(){ js.scrollIntoView({block:'start'}); },0); }
     if(typeof pvKick==='function') pvKick();
   }
   // Phone top bar: shows where you are; the Menu button slides the left nav in as a drawer.
@@ -1824,7 +1839,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Events on this screen: which of the profile's calendars it shows (none ticked = every calendar).
     var EVCAL=null;
     function evCalsBox(k){
-      var box=$('.'+k+'EvCalsBox',node); if(!box) return;
+      var box=k==='am'?$('#evCalsSec .amEvCalsBox'):$('.'+k+'EvCalsBox',node); if(!box) return;
       var uw=(k==='np'?npAll(d):amUsed(d)), on=['events','week','month'].some(function(w){ return uw.indexOf(w)>=0; }); box.style.display=on?'':'none'; if(!on) return;
       if(!Array.isArray(d[k+'EvCals'])) d[k+'EvCals']=[];
       if(!EVCAL){ box.innerHTML='<div class="dim">Loading calendars…</div>'; return; }
@@ -1833,7 +1848,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(list.length<2){ box.innerHTML=''; box.style.display='none'; return; }
       var h='<label class="lbl">Calendars on this screen</label>';
       list.forEach(function(c){ h+='<label class="chk"><input type="checkbox" value="'+esc(c[0])+'"'+(d[k+'EvCals'].indexOf(c[0])>=0?' checked':'')+'> <span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:'+esc(c[2]||'#888')+'"></span> '+esc(c[1])+'</label>'; });
-      box.innerHTML=h+'<div class="dim">None ticked = every calendar. The Events widget keeps its look from its own page.</div>';
+      box.innerHTML=h+'<div class="dim">None ticked = every calendar. Saved with Save settings, for this screen only.</div>';
       [].slice.call(box.querySelectorAll('input')).forEach(function(cb){ cb.addEventListener('change',function(){
         d[k+'EvCals']=[].slice.call(box.querySelectorAll('input')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; }); }); });
     }
@@ -2190,12 +2205,12 @@ adb install -r NowPlayingTV.apk</code></pre>
       var F=[['style','Style',[['both','Next up + Agenda'],['next','Next up'],['agenda','Agenda'],['ticker','One line']]],['range','Show',[['today','Today'],['2d','Today and tomorrow'],['7d','Next 7 days']]],
         ['max','Most Events',[3,4,5,6,8,10,12].map(function(n){ return [String(n),String(n)]; })],['bg','Panel',PANEL_OPTS],
         ['dots','Calendar Colour Dots',OO],['clock24','24-Hour Times',OO],['showAllDay','All-Day Events',OO]];
-      var intro=document.createElement('div'); intro.className='dim'; intro.textContent='How the Events widget looks on the Now Playing screen. Anything left on \u201cSame as Idle Mode\u201d follows Idle Mode > Events. Which calendars it shows, and privacy, are under Connections > Calendar.'; box.appendChild(intro);
+      var intro=document.createElement('div'); intro.className='dim'; intro.textContent='How the Events widget looks on the Now Playing screen. Anything left on \u201cSame as other screens\u201d follows the Events look your other screens use. Which calendars it shows, and privacy, are under Connections > Calendar.'; box.appendChild(intro);
       var row=document.createElement('div'); row.className='row'; row.style.marginTop='14px'; box.appendChild(row);
       F.forEach(function(f){
         var w=document.createElement('div'); w.className='f'; w.style.flex='0 1 200px';
         var lb=document.createElement('label'); lb.className='lbl'; lb.textContent=f[1];
-        var se=document.createElement('select'); [['','Same as Idle Mode']].concat(f[2]).forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; se.appendChild(o); });
+        var se=document.createElement('select'); [['','Same as other screens']].concat(f[2]).forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; se.appendChild(o); });
         se.value=ev[f[0]]===undefined?'':String(ev[f[0]]);
         se.addEventListener('change',function(){ var v=se.value; if(v==='') delete ev[f[0]]; else ev[f[0]]=f[0]==='max'?+v:(v==='true'?true:v==='false'?false:v); });
         w.appendChild(lb); w.appendChild(se); row.appendChild(w);
@@ -2348,14 +2363,6 @@ adb install -r NowPlayingTV.apk</code></pre>
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
     .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   var SCR_MAX=8;
-  var SCR_TPL=[
-    {id:'time-info',name:'Time and Info',music:false,f:{layout:'hero',slots:['weather','clock','events'],rotate:[[],[],[]]}},
-    {id:'family-calendar',name:'Family Calendar',music:false,f:{layout:'bigleft',slots:['month','events','none'],rotate:[[],[],[]],background:'farmland'}},
-    {id:'photo-frame',name:'Photo Frame',music:false,f:{layout:'corner',slots:['clock','none','none'],rotate:[[],[],[]],background:'photos'}},
-    {id:'listening-stats',name:'Listening Stats',music:false,f:{layout:'dual',slots:['facts','clock','none'],rotate:[[],[],[]]}},
-    {id:'clock',name:'Big Clock',music:false,f:{layout:'single',slots:['clock','none','none'],rotate:[[],[],[]]}},
-    {id:'now-playing',name:'Now Playing',music:true,f:{}},
-    {id:'blank',name:'Blank',music:false,f:{layout:'single',slots:['none','none','none'],rotate:[[],[],[]]}}];
   function scrClone(v){ return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
   function scrOk(d){ return d&&Array.isArray(d.screens)&&d.screens.length&&d.schedule; }
   function scrGet(d,id){ var r=null; (d.screens||[]).forEach(function(x){ if(x.id===id) r=x; }); return r; }
@@ -2367,10 +2374,11 @@ adb install -r NowPlayingTV.apk</code></pre>
   function scrOut(d,id,music){ var sc=scrGet(d,id); if(!sc) return;
     SCR_F.forEach(function(f){ sc[f[0]]=scrClone(d[music?f[1]:f[2]]); });
     if(d[music?'npLayout':'amLayout']&&Array.isArray(d[music?'npSlots':'amSlots'])){ sc.layouts=sc.layouts||{}; sc.layouts[sc.layout]={slots:scrClone(sc.slots),rotate:scrClone(sc.rotate||[])}; }
-    if(music) sc.w=scrClone(d.npW); }
+    if(music) sc.w=scrClone(d.npW); else { sc.w={}; NPW_KEYS.forEach(function(k){ sc.w[k]=scrClone(d[k]); }); } }
   function scrIn(d,id,music){ var sc=scrGet(d,id); if(!sc) return;
     SCR_F.forEach(function(f){ if(sc[f[0]]!==undefined) d[music?f[1]:f[2]]=scrClone(sc[f[0]]); });
-    if(music&&sc.w) d.npW=scrClone(sc.w); }
+    if(music&&sc.w) d.npW=scrClone(sc.w);
+    else if(sc.w) NPW_KEYS.forEach(function(k){ if(sc.w[k]!==undefined) d[k]=scrClone(sc.w[k]); }); }
   // Store what the pages are editing back into its screen (call before reading or changing d.screens).
   function scrSync(u){ var e=scrEdit(u); if(!e) return; scrOut(u.display,e.music,true); scrOut(u.display,e.idle,false); }
   function scrSwap(u,id){ var d=u.display, sc=scrGet(d,id), e=scrEdit(u); if(!sc||!e) return;
@@ -2381,71 +2389,82 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(x.music!==d.schedule.music) scrIn(d,x.music,true); if(x.idle!==d.schedule.default) scrIn(d,x.idle,false); }); }
   function scrNewId(d,name){ var b=String(name||'screen').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'screen', id=b, n=2;
     while(scrGet(d,id)) id=b+'-'+(n++); return id; }
-  function scrUsedOf(sc){ return amUsed({amLayout:sc.layout,amSlots:sc.slots,amRotate:sc.rotate,ambientView:sc.view}); }
-  function scrUsedAny(u,w){ var d=u&&u.display; return !!(d&&(d.screens||[]).some(function(sc){ return sc.layout&&scrUsedOf(sc).indexOf(w)>=0; })); }
-  // Widget pages (Clock, Fact Cards, Weather, Events) are shared by every screen that isn't a music screen.
-  function scrIdleUsed(d){ var out=amUsed(d).slice(), e=(cur()&&cur()._edit)||{};
-    (d.screens||[]).forEach(function(sc){ if(!sc.music&&sc.id!==e.idle) scrUsedOf(sc).forEach(function(w){ if(out.indexOf(w)<0) out.push(w); }); });
-    return out; }
-  function scrNames(u){ var d=u&&u.display, e=u&&scrEdit(u);
-    var np=e&&scrGet(d,e.music), am=e&&scrGet(d,e.idle);
-    $('#navNpName').textContent=np?np.name:'Now Playing Mode'; $('#navIdleName').textContent=am?am.name:'Idle Mode';
-    return {np:np?np.name:'Now Playing Mode', am:am?am.name:'Idle Mode'}; }
+  // Screen numbers: Now Playing (the music screen) has none; the others count 1, 2, 3 in list order, and Screen 1 is
+  // the one that shows when nothing else is scheduled (schedule.default always follows it).
+  function scrIdle(d){ return (d.screens||[]).filter(function(x){ return !x.music; }); }
+  function scrFix(d){ var f=scrIdle(d)[0]; if(f) d.schedule.default=f.id; }
+  function scrLabel(d,sc){ var i=scrIdle(d).indexOf(sc); return sc.music?'':String(i+1); }
+  // Left nav: a link per screen under Screens.
+  function scrNav(u){
+    document.querySelectorAll('.side .scrlink').forEach(function(a){ a.remove(); });
+    var d=u&&u.display; if(!scrOk(d)) return;
+    var at=$('#navSched'), list=d.screens.filter(function(x){ return x.music; }).concat(scrIdle(d));
+    list.forEach(function(sc){
+      var a=document.createElement('a'); a.className='navlink scrlink'; a.href='#screen-'+sc.id; a.setAttribute('data-page','screen-'+sc.id);
+      var n=scrLabel(d,sc);
+      if(n){ var b=document.createElement('span'); b.className='nnum'; b.textContent=n+'.'; a.appendChild(b); a.appendChild(document.createTextNode(' ')); }
+      a.appendChild(document.createTextNode(sc.name||'Screen'));
+      a.addEventListener('click',function(ev){ ev.preventDefault(); var p=a.getAttribute('data-page'); if(location.hash!=='#'+p) history.replaceState(null,'','#'+p); showPage(p,true); setNav(false); });
+      at.parentNode.insertBefore(a,at.nextSibling); at=a;
+    });
+    if(PAGE) document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===PAGE); });
+  }
+  // The heading on a screen's page.
+  function scrHead(sc){ var h=document.querySelector('.page[data-page="scr-head"]'), d=cur().display; if(!h||!sc) return;
+    $('.scrNum',h).textContent=sc.music?'Plays with music':'Screen '+scrLabel(d,sc); $('.scrTitle',h).textContent=sc.name;
+    $('.scrNote',h).textContent='Everything on this page is for this screen only. '+(sc.music?'It shows while music plays.':
+      scrLabel(d,sc)==='1'?'It shows whenever nothing else is scheduled.':'The Schedule or the remote decides when it shows.'); }
   function scrBind(node,u){
-    var d=u.display, nm=scrNames(u);
-    // Page headings: the screen being edited; the shared widget pages are "Widgets".
-    node.querySelectorAll('.page').forEach(function(pg){ var g=pg.querySelector('h2 .grp'), p=pg.getAttribute('data-page')||''; if(!g) return;
-      if(/^np-/.test(p)) g.textContent=nm.np; else if(p==='idle-bg'||p==='idle-layout') g.textContent=nm.am; else if(/^idle-/.test(p)) g.textContent='Widgets'; });
-    var list=$('.scList',node), tplSel=$('.scTpl',node), sDef=$('.schDefault',node), sMus=$('.schMusic',node);
+    var d=u.display;
+    var list=$('.scList',node), sMus=$('.schMusic',node);
     if(!scrOk(d)){ list.innerHTML='<div class="dim">Save settings first.</div>'; $('.scAdd',node).disabled=true; return; }
-    var e=scrEdit(u);
+    scrFix(d); scrNav(u);
+    var e=scrEdit(u), np=scrGet(d,e.music), am=scrGet(d,e.idle);
+    node.querySelectorAll('.page').forEach(function(pg){ var g=pg.querySelector('h2 .grp'), p=pg.getAttribute('data-page')||''; if(!g||p==='scr-head') return;
+      if(/^np-/.test(p)) g.textContent=np?np.name:'Now Playing'; else if(/^idle-/.test(p)) g.textContent=am?am.name:'Screen 1'; });
     function redraw(){ render(); }
-    function tag(t,on){ var x=document.createElement('span'); x.className='sctag'+(on?' on':''); x.textContent=t; return x; }
-    function btn(t,fn,dis){ var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=t; b.disabled=!!dis; b.addEventListener('click',fn); return b; }
-    d.screens.forEach(function(sc,i){
+    function btn(t,fn,dis,tip){ var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=t; b.disabled=!!dis; if(tip) b.title=tip; b.addEventListener('click',fn); return b; }
+    function go(sc){ var pg='screen-'+sc.id; history.replaceState(null,'','#'+pg); showPage(pg,true); }
+    var idle=scrIdle(d), musics=d.screens.filter(function(x){ return x.music; });
+    musics.concat(idle).forEach(function(sc){
       var row=document.createElement('div'); row.className='scrow';
+      var num=document.createElement('span'); num.className='scrnum'+(sc.music?' np':''); num.textContent=sc.music?'\u266a':scrLabel(d,sc);
+      num.title=sc.music?'Plays with music':'Screen '+scrLabel(d,sc);
       var nmIn=document.createElement('input'); nmIn.type='text'; nmIn.maxLength=40; nmIn.className='scname'; nmIn.value=sc.name; nmIn.setAttribute('aria-label','Screen name');
-      nmIn.addEventListener('input',function(){ sc.name=nmIn.value; scrNames(u); });
+      nmIn.addEventListener('input',function(){ sc.name=nmIn.value; scrNav(u); });
       nmIn.addEventListener('change',function(){ if(!sc.name.trim()) sc.name='Screen'; redraw(); });
-      var tags=document.createElement('div'); tags.className='sctags';
-      if(sc.music) tags.appendChild(tag('Music',false));
-      if(sc.id===d.schedule.default) tags.appendChild(tag('Default',true));
-      if(sc.id===d.schedule.music) tags.appendChild(tag('Plays with music',true));
-      var editing=sc.id===e.music||sc.id===e.idle;
-      if(editing) tags.appendChild(tag('Editing',false));
       var bs=document.createElement('div'); bs.className='scbtns';
-      bs.appendChild(btn('Edit',function(){ scrSwap(u,sc.id); var pg=sc.music?'np-layout':'idle-layout'; history.replaceState(null,'','#'+pg); PAGE=pg; redraw(); window.scrollTo(0,0); }));
-      bs.appendChild(btn('Duplicate',function(){ scrSync(u); var c=scrClone(sc); c.name=(sc.name+' copy').slice(0,40); c.id=scrNewId(d,c.name); d.screens.splice(i+1,0,c); redraw(); }, d.screens.length>=SCR_MAX));
-      bs.appendChild(btn('\u2191',function(){ d.screens.splice(i-1,0,d.screens.splice(i,1)[0]); redraw(); }, i===0));
-      bs.appendChild(btn('\u2193',function(){ d.screens.splice(i+1,0,d.screens.splice(i,1)[0]); redraw(); }, i===d.screens.length-1));
-      var linked=sc.id===d.schedule.default||sc.id===d.schedule.music;
-      var del=btn('Delete',function(){ if(!confirm('Delete the screen "'+sc.name+'"?')) return;
+      bs.appendChild(btn('Edit',function(){ go(sc); }));
+      if(!sc.music){
+        var k=idle.indexOf(sc);
+        // Moving swaps places with the neighbouring numbered screen; Now Playing never moves.
+        function move(dir){ scrSync(u); var o=idle[k+dir], i=d.screens.indexOf(sc), j=d.screens.indexOf(o); d.screens[i]=o; d.screens[j]=sc; scrFix(d); redraw(); }
+        bs.appendChild(btn('\u2191',function(){ move(-1); },k===0,'Move up'));
+        bs.appendChild(btn('\u2193',function(){ move(1); },k===idle.length-1,'Move down'));
+      }
+      var only=sc.music?(sc.id===d.schedule.music):idle.length<2;
+      bs.appendChild(btn('Delete',function(){ if(!confirm('Delete the screen "'+sc.name+'"?')) return;
+        scrSync(u); d.screens.splice(d.screens.indexOf(sc),1); scrFix(d);
         if(sc.id===e.music){ e.music=d.schedule.music; scrIn(d,e.music,true); } if(sc.id===e.idle){ e.idle=d.schedule.default; scrIn(d,e.idle,false); }
-        d.screens.splice(i,1); redraw(); }, linked);
-      if(linked) del.title='The schedule uses this screen. Pick another on the Schedule page first.';
-      bs.appendChild(del);
-      row.appendChild(nmIn); row.appendChild(tags); row.appendChild(bs); list.appendChild(row);
+        setStatus('Deleted "'+sc.name+'". Press Save settings to keep the change.',''); redraw(); }, only,
+        only?(sc.music?'Now Playing is always there.':'You always have at least one screen besides Now Playing.'):''));
+      row.appendChild(num); row.appendChild(nmIn); row.appendChild(bs); list.appendChild(row);
     });
-    tplSel.innerHTML='';
-    d.screens.forEach(function(sc){ var o=document.createElement('option'); o.value='copy:'+sc.id; o.textContent='A copy of '+sc.name; tplSel.appendChild(o); });
-    SCR_TPL.forEach(function(t){ var o=document.createElement('option'); o.value='tpl:'+t.id; o.textContent=t.name+(t.music?' (music)':''); tplSel.appendChild(o); });
-    tplSel.value='tpl:time-info';
     var full=d.screens.length>=SCR_MAX; $('.scAdd',node).disabled=full; $('.scMax',node).textContent=full?'A profile can keep up to '+SCR_MAX+' screens.':'';
-    $('.scAdd',node).addEventListener('click',function(){
-      scrSync(u); var v=tplSel.value, nmv=$('.scNewName',node).value.trim(), sc;
-      if(v.indexOf('copy:')===0){ var src=scrGet(d,v.slice(5)); if(!src) return; sc=scrClone(src); sc.name=nmv||(src.name+' copy'); }
-      else { var t=SCR_TPL.filter(function(x){ return 'tpl:'+x.id===v; })[0]; if(!t) return;
-        var base=scrGet(d,t.music?d.schedule.music:d.schedule.default); sc=scrClone(base); sc.music=t.music;
-        Object.keys(t.f).forEach(function(k){ sc[k]=scrClone(t.f[k]); }); if(t.f.layout){ sc.layouts=sc.layouts||{}; sc.layouts[t.f.layout]={slots:scrClone(t.f.slots),rotate:scrClone(t.f.rotate)}; }
-        sc.name=nmv||t.name; }
-      sc.name=sc.name.slice(0,40); sc.id=scrNewId(d,sc.name); d.screens.push(sc);
+    // A new screen starts as a big clock on Screen 1's background; its own page is where you make it yours.
+    function add(){
+      var nmv=$('.scNewName',node).value.trim(); if(!nmv){ $('.scNewName',node).focus(); setStatus('Type a name for the new screen first.','err'); return; }
+      scrSync(u); var sc=scrClone(scrGet(d,d.schedule.default)); sc.music=false;
+      sc.layout='single'; sc.slots=['clock','none','none']; sc.rotate=[[],[],[]]; sc.layouts={single:{slots:['clock','none','none'],rotate:[[],[],[]]}};
+      sc.name=nmv.slice(0,40); sc.id=scrNewId(d,sc.name); d.screens.push(sc);
       setStatus('Added "'+sc.name+'". Press Save settings to keep it.','');
-      redraw();
-    });
-    function fill(sel,music,val){ sel.innerHTML=''; d.screens.forEach(function(sc){ if(!!sc.music!==music) return; var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; sel.appendChild(o); }); sel.value=val; }
-    fill(sDef,false,d.schedule.default); fill(sMus,true,d.schedule.music);
+      go(sc);
+    }
+    $('.scAdd',node).addEventListener('click',add);
+    $('.scNewName',node).addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add(); } });
+    sMus.innerHTML=''; musics.forEach(function(sc){ var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; sMus.appendChild(o); }); sMus.value=d.schedule.music;
+    $('.schMusicRow',node).style.display=musics.length>1?'':'none';
     schedEditor($('.schEd',node),d.schedule,d.screens,function(){});
-    sDef.addEventListener('change',function(){ d.schedule.default=sDef.value; redraw(); });
     sMus.addEventListener('change',function(){ d.schedule.music=sMus.value; redraw(); });
   }
   function updateWCurrent(node,u){
@@ -2736,7 +2755,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   // Called on every page change and (debounced) after any edit.
   function pvSync(){
-    var m=/^(np|idle)-/.exec(PAGE||''), on=!!m&&!!cur();
+    var sc=scrOfPage(PAGE), m=sc?[0,sc.music?'np':'idle']:null, on=!!m&&!!cur();
     if(on&&m[1]!==PV.auto){ PV.auto=m[1]; PV.screen=m[1]; }   // a Now Playing page shows Now Playing, an Idle page Idle
     var u=cur(), reload=on&&(!PV.on||!PV.frame&&!PV.shut||(u&&u.id)!==PV.user);
     PV.on=on; pvRender();

@@ -47,6 +47,11 @@ function createPhotos(h) {
   try { if (file && fs.existsSync(file)) store = JSON.parse(fs.readFileSync(file, 'utf8')) || store; } catch (e) { console.warn('[photos] could not read photos.json:', e.message); }
   if (!store.users || typeof store.users !== 'object') store.users = {};
   if (!Array.isArray(store.folders)) store.folders = [];
+  // Admin's limit on the space each profile's photo copies (uploads, Google picks, Apple albums) may use. 0 = no limit.
+  if (!(Number(store.capMB) >= 0)) store.capMB = 2048;
+  const capBytes = () => Number(store.capMB) > 0 ? Number(store.capMB) * 1048576 : 0;
+  function full(id, extra) { const c = capBytes(); return c > 0 && storageOf(id).used + (extra || 0) > c; }
+  const FULL_MSG = () => 'This profile has reached its photo storage limit (' + store.capMB + ' MB, set by the admin under Admin › Photo Folders). Delete some photos first.';
   function save() {
     if (!file) return;
     try { fs.writeFileSync(file + '.tmp', JSON.stringify(store, null, 2)); fs.renameSync(file + '.tmp', file); } catch (e) { console.warn('[photos] could not save:', e.message); }
@@ -205,7 +210,9 @@ function createPhotos(h) {
     const old = picks.get(id); if (old && old.timer) clearTimeout(old.timer);
     const P = { state: 'picking', token, exp: Date.now() + expiresIn * 1000, copied: 0, total: 0, error: '', at: Date.now(), pickerUri: '', session: '' };
     picks.set(id, P);
-    const d = await gp('POST', '/sessions', token, {});
+    let d;
+    try { d = await gp('POST', '/sessions', token, {}); }
+    catch (e) { P.state = 'error'; P.token = ''; P.error = 'Google Photos said: ' + String(e.message || e); throw e; }
     P.session = d.id; P.pickerUri = d.pickerUri || '';
     const every = Math.max(3, Math.min(30, secs(d.pollingConfig && d.pollingConfig.pollInterval, 5))) * 1000;
     const until = Math.min(P.exp - 120000, Date.now() + secs(d.pollingConfig && d.pollingConfig.timeoutIn, 1800) * 1000);
@@ -236,6 +243,7 @@ function createPhotos(h) {
       fs.mkdirSync(dir, { recursive: true });
       for (const m of items) {
         if (r.files.length >= MAX_UPLOADS) { P.error = 'Stopped at ' + MAX_UPLOADS + ' photos.'; break; }
+        if (full(id)) { P.error = 'Stopped: ' + FULL_MSG(); break; }
         try {
           const res = await fetch(m.mediaFile.baseUrl + '=w2560-h2560', { headers: { Authorization: 'Bearer ' + P.token } });
           if (!res.ok) continue;
@@ -302,10 +310,12 @@ function createPhotos(h) {
         const have = new Map((al.items || []).map((x) => [x.guid, x]));
         const need = want.filter((x) => !have.has(x.guid));
         const dir = appleDir(id, al); fs.mkdirSync(dir, { recursive: true });
-        for (let i = 0; i < need.length; i += 25) {
+        let capHit = false;
+        for (let i = 0; i < need.length && !capHit; i += 25) {
           const part = need.slice(i, i + 25);
           const u2 = await applePost(al, 'webasseturls', { photoGuids: part.map((x) => x.guid) });
           for (const x of part) {
+            if (full(id)) { capHit = true; break; }
             const loc = (u2.items || {})[x.ck]; if (!loc || !loc.url_location) continue;
             try {
               const res = await fetch('https://' + loc.url_location + loc.url_path); if (!res.ok) continue;
@@ -319,7 +329,7 @@ function createPhotos(h) {
         // Photos taken out of the album go here too.
         const keepG = new Set(want.map((x) => x.guid));
         for (const [g, x] of have) if (!keepG.has(g)) { try { fs.unlinkSync(path.join(dir, x.id + '.' + x.ext)); } catch (e) { /* gone */ } have.delete(g); }
-        al.items = [...have.values()]; al.error = ''; al.at = Date.now();
+        al.items = [...have.values()]; al.error = capHit ? 'Not all copied: ' + FULL_MSG() : ''; al.at = Date.now();
       } catch (e) { al.error = String(e.message || e).slice(0, 200); al.at = Date.now(); }
       save();
     })().finally(() => appleBusy.delete(key));
@@ -356,6 +366,18 @@ function createPhotos(h) {
     }
     return out;
   }
+  // Space used by a profile's copies (uploads + Google picks, Apple albums) and free space on the data disk.
+  function storageOf(id) {
+    const r = rec(id), dir = dirFor(id), sz = (f) => { try { return fs.statSync(f).size; } catch (e) { return 0; } };
+    let uploads = 0, apple = 0, appleCount = 0;
+    if (dir) {
+      r.files.forEach((f) => { uploads += sz(path.join(dir, f.id + '.' + f.ext)); });
+      r.apple.forEach((al) => (al.items || []).forEach((x) => { apple += sz(path.join(dir, 'apple-' + al.id, x.id + '.' + x.ext)); appleCount++; }));
+    }
+    let free = null, total = null;
+    try { if (h.DATA_DIR && fs.statfsSync) { const s2 = fs.statfsSync(h.DATA_DIR); free = s2.bavail * s2.bsize; total = s2.blocks * s2.bsize; } } catch (e) { /* unknown */ }
+    return { used: uploads + apple, uploads, uploadCount: r.files.length, apple, appleCount, free, total, cap: capBytes() };
+  }
   function settingsView(cu) {
     const r = rec(cu.id);
     return {
@@ -368,6 +390,7 @@ function createPhotos(h) {
       files: r.files.map((f) => ({ id: f.id, w: f.w, h: f.h, name: f.name || '', at: f.at || 0 })),
       folders: foldersFor(cu.id).map((f) => { const c = folderCache.get(f.id); return { id: f.id, name: f.name, on: r.folders.includes(f.id), count: c ? c.items.length : null, error: c ? c.error : '' }; }),
       googleReady: !!(h.googleReady && h.googleReady()), google: pickView(cu.id),
+      storage: storageOf(cu.id),
       apple: r.apple.map((al) => ({ id: al.id, name: al.name || 'Shared album', count: (al.items || []).length, error: al.error || '', at: al.at || 0, busy: appleBusy.has(cu.id + '/' + al.id) })),
     };
   }
@@ -459,12 +482,30 @@ function createPhotos(h) {
       }
       res.writeHead(404); res.end('no photo'); return true;
     }
+    // Admin only: what Plex answers for a photo library (shapes only, no pictures), to see why a library lists nothing.
+    if (p === '/api/photos/plexdebug') {
+      const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
+      const out = { libraries: await libraries(true), cache: [...plexCache.entries()].map(([k, c]) => ({ key: k, count: c.items.length, error: c.error, how: c.how || '', at: c.at })), tries: [] };
+      const key = String(u.searchParams.get('key') || (out.libraries[0] || {}).key || '');
+      const sec = '/library/sections/' + encodeURIComponent(key);
+      for (const q of [sec + '/all?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/search?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/all?X-Plex-Container-Start=0&X-Plex-Container-Size=5']) {
+        try {
+          const d = await plexJson(q), mc = d.MediaContainer || {};
+          const shape = (m) => ({ type: m.type, key: m.key, ratingKey: m.ratingKey, hasMedia: Array.isArray(m.Media) ? m.Media.length : 0, part: !!(m.Media && m.Media[0] && m.Media[0].Part && m.Media[0].Part[0] && m.Media[0].Part[0].key), leafCount: m.leafCount, childCount: m.childCount });
+          out.tries.push({ q: q.replace(/X-Plex-Container-[^&]*&?/g, ''), size: mc.size, totalSize: mc.totalSize, viewGroup: mc.viewGroup, metadata: (mc.Metadata || []).slice(0, 3).map(shape), directory: (mc.Directory || []).slice(0, 3).map(shape), keys: Object.keys(mc) });
+        } catch (e) { out.tries.push({ q, error: String(e.message || e) }); }
+      }
+      plexCache.delete(key); out.now = (await plexPhotos(key)).length; out.after = { error: (plexCache.get(key) || {}).error, how: (plexCache.get(key) || {}).how };
+      return h.json(res, out), true;
+    }
     if (p === '/api/photos/folders') {
       const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
-      const view = () => ({ ok: true, root: PHOTOS_ROOT, rootOk: !!rootReal(), dirs: listDirs(), profiles: h.users().map((x) => ({ id: x.id, label: x.label })),
+      const view = () => ({ ok: true, capMB: Number(store.capMB) || 0, usage: h.users().map((x) => ({ id: x.id, label: x.label, used: storageOf(x.id).used })), root: PHOTOS_ROOT, rootOk: !!rootReal(), dirs: listDirs(), profiles: h.users().map((x) => ({ id: x.id, label: x.label })),
         folders: store.folders.map((f) => { const c = folderCache.get(f.id); return Object.assign({}, f, { count: c ? c.items.length : null, error: c ? c.error : (folderDir(f) ? '' : 'Not found') }); }) });
       if (req.method !== 'POST') return h.json(res, view()), true;
       const b = await h.readJson(req, res); if (!b) return true;
+      if (b.capMB != null) { const c = Math.round(Number(b.capMB)); if (!(c >= 0 && c <= 10000000)) return h.json(res, { ok: false, error: 'The limit must be a number of MB (0 = no limit).' }, 400), true; store.capMB = c; save(); }
+      if (!Array.isArray(b.folders)) return h.json(res, view()), true;
       const ids = new Set(h.users().map((x) => x.id)), next = [];
       for (const it of (Array.isArray(b.folders) ? b.folders : []).slice(0, 30)) {
         if (!it || typeof it !== 'object') continue;
@@ -479,6 +520,13 @@ function createPhotos(h) {
       store.folders = next; save();
       for (const f of next) { folderCache.delete(f.id); await folderPhotos(f).catch(() => {}); }
       return h.json(res, view()), true;
+    }
+    if (p === '/api/photos/google/cancel' && req.method === 'POST') {
+      const s = h.getSession(req); const b = await h.readJson(req, res); if (!b) return true;
+      const cu = h.cfgUser(String(b.user || '')); if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
+      const P = picks.get(cu.id);
+      if (P) { if (P.timer) clearTimeout(P.timer); if (P.session && P.token) gp('DELETE', '/sessions/' + encodeURIComponent(P.session), P.token).catch(() => {}); P.token = ''; picks.delete(cu.id); }
+      return h.json(res, Object.assign({ ok: true }, pickView(cu.id))), true;
     }
     if (p === '/api/photos/google') {
       const s = h.getSession(req); const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
@@ -537,8 +585,10 @@ function createPhotos(h) {
       if (!file) return h.json(res, { ok: false, error: 'Uploads need a data folder (DATA_DIR) on the server.' }, 400), true;
       const r = rec(cu.id);
       if (r.files.length >= MAX_UPLOADS) return h.json(res, { ok: false, error: 'This profile already has ' + MAX_UPLOADS + ' photos. Delete some first.' }, 400), true;
+      if (full(cu.id)) return h.json(res, { ok: false, error: FULL_MSG() }, 400), true;
       let buf; try { buf = await readRaw(req, MAX_UPLOAD_BYTES); } catch (e) { return h.json(res, { ok: false, error: 'That photo is too big (12 MB at most).' }, 413), true; }
       const ext = sniff(buf); if (!ext) return h.json(res, { ok: false, error: 'Only JPEG, PNG or WebP photos.' }, 415), true;
+      if (full(cu.id, buf.length)) return h.json(res, { ok: false, error: FULL_MSG() }, 400), true;
       const id = 'u-' + crypto.randomBytes(5).toString('hex'), dir = dirFor(cu.id);
       try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, id + '.' + ext), buf); }
       catch (e) { return h.json(res, { ok: false, error: 'Could not save the photo: ' + e.message }, 500), true; }
