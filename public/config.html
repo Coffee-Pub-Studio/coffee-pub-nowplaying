@@ -654,8 +654,17 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-plex">
     <h2><span class="grp">Sources</span>Plex</h2>
-    <div class="card">
-      <div class="dim" style="margin-bottom:10px">Which Plex user's plays this profile follows. Leave the username empty to follow whoever plays on the server's Plex.</div>
+    <div class="card pxCard">
+      <div class="lbl" style="font-size:15px;margin-bottom:6px">This profile's own Plex</div>
+      <div class="dim">Sign in with this person's Plex account and pick their server. Then what's playing, listening stats, album tiles, the cover mosaic, Plex lyrics and Plex photos all come from that server. Without it, this profile uses the shared Plex server below.</div>
+      <div class="dim pxState" style="margin-top:10px"></div>
+      <div class="pxServers" style="display:none;margin-top:10px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pxSignIn" type="button">Sign in with Plex</button><button class="btn ghost pxPick" type="button">Change server</button><button class="btn ghost pxTest" type="button">Test</button><button class="btn danger pxOff" type="button">Disconnect</button></div>
+      <div class="dim pxMsg" style="margin-top:8px"></div>
+    </div>
+    <div class="card pxShared">
+      <div class="lbl" style="font-size:15px;margin-bottom:6px">Shared Plex server</div>
+      <div class="dim pxSharedNote" style="margin-bottom:10px">Which Plex user's plays this profile follows on the server set up for everyone. Leave the username empty to follow whoever plays on it.</div>
       <div class="row">
         <div class="f"><label class="lbl">Plex username (must match exactly)</label><input type="text" class="plexUsername" placeholder="their Plex username" autocomplete="off" spellcheck="false"></div>
       </div>
@@ -1545,7 +1554,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},plex:u.plex||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -1864,6 +1873,62 @@ adb install -r NowPlayingTV.apk</code></pre>
         postJson('/api/listenbrainz/check',{name:n}).then(function(r){ msg.textContent=(r.message||r.error||'Could not check')+((r.ok&&n!==lb.name)?' Save to start following.':''); },function(){ msg.textContent='Could not check'; });
       };
       showState();
+    })();
+
+    // Plex: this profile's own Plex account and server (signed in through Plex's own page; the token stays on the server)
+    (function(){
+      var px=u.plex||{}, st=$('.pxState',node), msg=$('.pxMsg',node), list=$('.pxServers',node), sIn=$('.pxSignIn',node), pick=$('.pxPick',node), tb=$('.pxTest',node), off=$('.pxOff',node), polling=0;
+      function render(){
+        sIn.textContent=px.signedIn?'Sign in again':'Sign in with Plex';
+        pick.style.display=px.signedIn?'':'none'; tb.style.display=px.connected?'':'none'; off.style.display=px.signedIn?'':'none';
+        $('.pxSharedNote',node).textContent=px.connected?'Not used while this profile has its own Plex above.':(px.shared===false?'No shared Plex server is set up on this install, so sign in above to use Plex.':'Which Plex user\u2019s plays this profile follows on the server set up for everyone. Leave the username empty to follow whoever plays on it.');
+        if(!u.id){ st.textContent='Save this profile first, then sign in with Plex.'; return; }
+        if(!px.signedIn){ st.textContent='Not signed in. '+(px.shared===false?'':'Using the shared Plex server.'); return; }
+        var t='Signed in as '+(px.account||px.username||'Plex user')+'. ';
+        if(px.connected&&px.server) t+='Using \u201c'+px.server.name+'\u201d'+(px.server.relay?' through Plex\u2019s relay':px.server.local?' on the home network':'')+'.';
+        else t+='Pick a server to use.';
+        if(px.error) t+=' Problem: '+px.error;
+        st.textContent=t;
+        if(px.servers&&(!px.connected||list.style.display!=='none')) showServers();
+      }
+      function showServers(){
+        list.innerHTML=''; list.style.display='';
+        var ss=px.servers||[];
+        if(!ss.length){ list.textContent='This Plex account has no servers.'; return; }
+        ss.forEach(function(sv){
+          var b=document.createElement('button'); b.type='button'; b.className='btn'+(px.server&&px.server.id===sv.id?'':' ghost'); b.style.margin='0 8px 8px 0';
+          b.textContent=sv.name+(sv.owned?'':' (shared with you)')+(sv.online?'':' \u00b7 offline');
+          b.onclick=function(){ msg.textContent='Trying \u201c'+sv.name+'\u201d\u2026'; postJson('/api/plex/server',{user:u.id,id:sv.id}).then(function(r){ done(r); if(r&&r.saved) list.style.display='none'; render(); }); };
+          list.appendChild(b);
+        });
+      }
+      function done(r){ if(r&&r.info){ var sh=px.shared; u.plex=px=r.info; px.shared=sh; } msg.textContent=(r&&(r.message||r.error))||''; render(); }
+      sIn.onclick=function(){
+        if(!u.id){ render(); return; }
+        var win=window.open('about:blank','plexauth','width=800,height=730');
+        msg.textContent='Opening Plex\u2026';
+        postJson('/api/plex/pin',{user:u.id}).then(function(r){
+          if(!r||!r.ok){ if(win) win.close(); done(r); return; }
+          if(win) win.location.href=r.authUrl; else window.open(r.authUrl,'_blank');
+          msg.innerHTML=''; msg.appendChild(document.createTextNode('Sign in on the Plex page that opened. This page carries on by itself once you have. '));
+          var a=document.createElement('a'); a.href=r.authUrl; a.target='_blank'; a.rel='noopener'; a.textContent='Open it again'; msg.appendChild(a);
+          var mine=++polling, tries=0;
+          (function check(){
+            if(mine!==polling) return;
+            if(++tries>300){ msg.textContent='Stopped waiting for Plex. Press Sign in with Plex to try again.'; return; }
+            postJson('/api/plex/pin/check',{user:u.id,id:r.id}).then(function(c){
+              if(mine!==polling) return;
+              if(c&&c.done){ polling++; try{ if(win&&!win.closed) win.close(); }catch(e){} done(c); return; }
+              if(c&&c.ok===false&&c.message){ done(c); return; }
+              setTimeout(check,2000);
+            });
+          })();
+        });
+      };
+      pick.onclick=function(){ msg.textContent='Asking Plex for your servers\u2026'; postJson('/api/plex/servers',{user:u.id}).then(function(r){ done(r); if(r&&r.ok){ msg.textContent='Pick the server to use:'; showServers(); } }); };
+      tb.onclick=function(){ msg.textContent='Testing\u2026'; postJson('/api/plex/test',{user:u.id}).then(done); };
+      off.onclick=function(){ if(!confirm('Disconnect '+personName(u)+'\u2019s own Plex? This profile goes back to the shared Plex server.')) return; polling++; postJson('/api/plex/disconnect',{user:u.id}).then(function(r){ list.style.display='none'; done(r); }); };
+      render();
     })();
 
     // Audiobookshelf: this profile's own server and API key (kept on the server, never shown again)
