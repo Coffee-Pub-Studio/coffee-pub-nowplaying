@@ -40,7 +40,9 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 ## Calendar (Events widget)
 - [x] Google Calendar sign-in per profile + private iCal addresses, gated /api/calendar, privacy modes
 - [x] Settings: Idle Mode > Events (widget look, privacy, calendars) and Admin > Google Calendar setup guide
-- [ ] Place the Events widget in an Idle Mode slot (after the slot layouts land)
+- [x] Place the Events widget in an Idle Mode slot (after the slot layouts land)
+- [x] Week calendar and Month calendar widgets (Month + Day = Month calendar + Events in two slots)
+- [ ] Check Week/Month on the Pi and Shield (frame rate, text size from across the room)
 - [ ] Verify with a real Google Cloud project (Thomas: create it, paste keys) and on the Shield / Pi
 
 ## Spotify

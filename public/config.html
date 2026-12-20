@@ -1362,6 +1362,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
 <script src="/themes/registry.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
+<script src="/widgets/calview.js?v=__BUILD__"></script>
 <script src="/widgets/events-settings.js?v=__BUILD__"></script>
 <script src="/widgets/photos-settings.js?v=__BUILD__"></script>
 <script>
@@ -1577,8 +1578,10 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(AM_N[d.npLayout]&&np.indexOf('lyrics')>=0&&['clock','facts','weather','events','info'].indexOf(d.npLyrFail)>=0&&np.indexOf(d.npLyrFail)<0) np.push(d.npLyrFail);
     return np; }
   function idleShows(p){ var u=cur(), d=(u&&u.display)||{}, m;
-    if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return scrIdleUsed(d).indexOf(m[1])>=0;
     var np=npAll(d), lay=!!AM_N[d.npLayout];
+    // Events' page also holds the Week and Month calendars' look (one for every screen).
+    if(p==='idle-events'){ var iu=scrIdleUsed(d); return iu.indexOf('events')>=0||['week','month'].some(function(w){ return iu.indexOf(w)>=0||np.indexOf(w)>=0||scrUsedAny(u,w); }); }
+    if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return scrIdleUsed(d).indexOf(m[1])>=0;
     // The Photo widget has one look for every screen: its page shows when any screen uses it.
     if(p==='idle-photo') return scrIdleUsed(d).indexOf('photo')>=0||np.indexOf('photo')>=0||scrUsedAny(u,'photo');
     if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
@@ -1822,7 +1825,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var EVCAL=null;
     function evCalsBox(k){
       var box=$('.'+k+'EvCalsBox',node); if(!box) return;
-      var on=(k==='np'?npAll(d):amUsed(d)).indexOf('events')>=0; box.style.display=on?'':'none'; if(!on) return;
+      var uw=(k==='np'?npAll(d):amUsed(d)), on=['events','week','month'].some(function(w){ return uw.indexOf(w)>=0; }); box.style.display=on?'':'none'; if(!on) return;
       if(!Array.isArray(d[k+'EvCals'])) d[k+'EvCals']=[];
       if(!EVCAL){ box.innerHTML='<div class="dim">Loading calendars…</div>'; return; }
       var list=[]; ((EVCAL.google||{}).calendars||[]).forEach(function(c){ if(c.on&&c.ck) list.push([c.ck,c.summary,c.color]); });
@@ -1879,8 +1882,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Clock & Stats
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
     var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]],['triple','Triple',[1,1,1]],['corner','Corner',[1]]];
-    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
-    var ROTW=WIDGETS.slice(0,5);
+    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
+    var ROTW=WIDGETS.slice(0,7);
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
     if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'facts','weather']:['clock','facts','weather'];
     (function(){ var seen={}; d.amSlots=d.amSlots.map(function(w){ w=w==='stats'?'facts':w; if(w!=='none'&&w!=='rotate'){ if(seen[w]) return 'none'; seen[w]=1; } return w; }); })();
@@ -1956,8 +1959,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
     // rotates. Lyrics without a Song Info slot falls back to Song Info; with one, it stays empty when there are none. With no npLayout the
     // profile keeps its classic view: the picker shows that view's shape, and nothing is saved until it is changed.
-    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
-    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['photo','Photo']];
+    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
+    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo']];
     var npSlots=Array.isArray(d.npSlots)?d.npSlots.slice(0,3):npClassicSlots(d), npRot=Array.isArray(d.npRotate)?d.npRotate.map(function(l){ return Array.isArray(l)?l.slice():[]; }):[];
     while(npSlots.length<3) npSlots.push('none'); while(npRot.length<3) npRot.push([]);
     var npLay=AM_N[d.npLayout]?d.npLayout:'';
@@ -2347,7 +2350,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var SCR_MAX=8;
   var SCR_TPL=[
     {id:'time-info',name:'Time and Info',music:false,f:{layout:'hero',slots:['weather','clock','events'],rotate:[[],[],[]]}},
-    {id:'family-calendar',name:'Family Calendar',music:false,f:{layout:'single',slots:['events','none','none'],rotate:[[],[],[]],background:'farmland'}},
+    {id:'family-calendar',name:'Family Calendar',music:false,f:{layout:'bigleft',slots:['month','events','none'],rotate:[[],[],[]],background:'farmland'}},
     {id:'photo-frame',name:'Photo Frame',music:false,f:{layout:'corner',slots:['clock','none','none'],rotate:[[],[],[]],background:'photos'}},
     {id:'listening-stats',name:'Listening Stats',music:false,f:{layout:'dual',slots:['facts','clock','none'],rotate:[[],[],[]]}},
     {id:'clock',name:'Big Clock',music:false,f:{layout:'single',slots:['clock','none','none'],rotate:[[],[],[]]}},

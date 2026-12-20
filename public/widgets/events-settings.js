@@ -28,7 +28,7 @@
   }
   function status() {
     if (!V.google.connected && !(V.ical || []).length) return 'No calendar connected yet.';
-    return (V.lastRefresh ? V.count + ' event(s) in the next 8 days, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '');
+    return (V.lastRefresh ? V.count + ' event(s) around this month, checked ' + ago(V.lastRefresh) + '.' : '') + (V.error ? ' Problem: ' + esc(V.error) : '');
   }
   function draw() { drawCal(); drawEvents(); }
   function drawCal() {
@@ -83,7 +83,19 @@
       '<label class="chk"><input type="checkbox" data-k="showAllDay"' + (s.showAllDay ? ' checked' : '') + '> All-day events</label>' +
       '</div>' +
       '<div class="sh">Preview</div><div id="evPrev" style="position:relative;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="evPrevBox" style="position:absolute;inset:24px 18%"></div></div>' +
-      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Save to update it.</div></div>' + saveBar('ev');
+      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Save to update it.</div></div>' +
+      // Week and Month calendars: their own widgets (pick "Week calendar" / "Month calendar" for a slot), one look here.
+      '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Week and Month calendars</div>' +
+      '<div class="dim">Pick <b>Week calendar</b> or <b>Month calendar</b> for a slot under Layout. For a month and today side by side, use a two-slot layout with Month calendar in one slot and Events in the other.</div>' +
+      '<div class="row" style="margin-top:14px">' +
+      '<div class="f" style="flex:0 1 200px"><label class="lbl">Week starts on</label><select data-k="weekStart">' + opt('0', 'Sunday', String(s.weekStart || 0)) + opt('1', 'Monday', String(s.weekStart || 0)) + '</select></div>' +
+      '<div class="f" style="flex:0 1 240px"><label class="lbl">Week calendar shows</label><select data-k="weekMode">' + opt('next7', 'Today and the next 6 days', s.weekMode || 'next7') + opt('cal', 'This week (' + (String(s.weekStart) === '1' ? 'Mon' : 'Sun') + ' to ' + (String(s.weekStart) === '1' ? 'Sun' : 'Sat') + ')', s.weekMode || 'next7') + '</select></div>' +
+      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Same as profile', s.calBg || 'same') + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
+      '</div><div class="row" style="margin-top:12px;gap:22px"><label class="chk"><input type="checkbox" data-k="calTimes"' + (s.calTimes !== false ? ' checked' : '') + '> Show start times</label></div>' +
+      '<div class="sh">Preview</div><div style="display:flex;gap:12px;flex-wrap:wrap">' +
+      '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="cvPrevMonth" style="position:absolute;inset:14px"></div></div>' +
+      '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#2a3b4a,#10121a 70%)"><div id="cvPrevWeek" style="position:absolute;inset:14px"></div></div>' +
+      '</div></div>' + saveBar('ev');
     sec.innerHTML = h; wire(sec, 'ev');
     mountPreview();
   }
@@ -139,7 +151,10 @@
     if (preview) { preview.unmount(); preview = null; }
     var box = $('#evPrevBox'); if (!box || !window.NPEvents) return;
     preview = window.NPEvents.mount(box, { user: PROF.id });
+    cvPrev.forEach(function (w) { w.unmount(); }); cvPrev = [];
+    if (window.NPCalView) [['month', '#cvPrevMonth'], ['week', '#cvPrevWeek']].forEach(function (x) { var b = $(x[1]); if (b) cvPrev.push(window.NPCalView.mount(b, { view: x[0], user: PROF.id })); });
   }
+  var cvPrev = [];
 
   // ---------------- Admin > Google Calendar ----------------
   function adminPage() {

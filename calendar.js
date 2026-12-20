@@ -48,7 +48,8 @@ const PRIVACY = ['full', 'busy', 'off'];
 // Events panel: '' = the profile's Panel Style, or an override ('none', 'glass', a theme panel id).
 const BGS = ['', 'glass', 'none', 'holiday'];
 function defaultSettings() {
-  return { enabled: false, style: 'both', range: '2d', max: 6, bg: '', dots: true, clock24: false, privacy: 'full', hideDeclined: true, showAllDay: true };
+  return { enabled: false, style: 'both', range: '2d', max: 6, bg: '', dots: true, clock24: false, privacy: 'full', hideDeclined: true, showAllDay: true,
+    weekStart: 0, weekMode: 'next7', calBg: 'same', calTimes: true };
 }
 function normSettings(s) {
   const d = defaultSettings(); s = (s && typeof s === 'object') ? s : {};
@@ -64,6 +65,12 @@ function normSettings(s) {
     privacy: PRIVACY.includes(s.privacy) ? s.privacy : d.privacy,
     hideDeclined: s.hideDeclined == null ? d.hideDeclined : !!s.hideDeclined,
     showAllDay: s.showAllDay == null ? d.showAllDay : !!s.showAllDay,
+    // Week and Month calendars: first day of the week (0 = Sunday, 1 = Monday), panel ('same' = the Events panel), times.
+    weekStart: String(s.weekStart) === '1' ? 1 : 0,
+    // Week calendar: 'next7' = today and the next six days; 'cal' = the calendar week holding today.
+    weekMode: s.weekMode === 'cal' ? 'cal' : 'next7',
+    calBg: BGS.includes(s.calBg) || /^[a-z0-9-]+\/[a-z0-9-]+$/.test(s.calBg || '') ? s.calBg : 'same',
+    calTimes: s.calTimes == null ? d.calTimes : !!s.calTimes,
   };
 }
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
@@ -101,6 +108,8 @@ function zonedToUtc(y, mo, d, h, mi, s, tz) {
   return Math.max(a, b);               // skipped hour (clocks go forward): later, like calendar apps
 }
 function dayKey(y, mo, d) { return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+// The span the Week/Month calendars can show: a week before the 1st of today's month to 7 weeks after it.
+function grid(t) { return { from: addDays(t.y, t.mo, 1, -7), to: addDays(t.y, t.mo, 1, 49) }; }
 function todayIn(tz, now) { const p = partsIn(now, tz); return { y: p.y, mo: p.mo, d: p.d }; }
 function addDays(y, mo, d, n) { const t = new Date(Date.UTC(y, mo - 1, d + n)); return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate() }; }
 
@@ -484,8 +493,10 @@ function createCalendar(h) {
   // ---- Refresh one profile ----
   function windowFor(id, now) {
     const tz = h.profileTz(id), t = todayIn(tz, now);
-    const e = addDays(t.y, t.mo, t.d, WINDOW_DAYS);
-    return { tz, from: zonedToUtc(t.y, t.mo, t.d, 0, 0, 0, tz), to: zonedToUtc(e.y, e.mo, e.d, 0, 0, 0, tz) };
+    // Today + the next 7 days for Events, widened to the whole month grid (and the next month's first weeks) for the
+    // Week and Month calendars: from a week before the 1st of this month to seven weeks after it.
+    const g = grid(t), e = addDays(t.y, t.mo, t.d, WINDOW_DAYS), ee = e.y * 400 + e.mo * 32 + e.d > g.to.y * 400 + g.to.mo * 32 + g.to.d ? e : g.to;
+    return { tz, from: zonedToUtc(g.from.y, g.from.mo, g.from.d, 0, 0, 0, tz), to: zonedToUtc(ee.y, ee.mo, ee.d, 0, 0, 0, tz) };
   }
   async function refresh(id, why) {
     const cu = h.cfgUser(id); if (!cu) return null;
@@ -562,17 +573,20 @@ function createCalendar(h) {
   function adminView() { const a = app(); return { ready: ready(), fromEnv: a.fromEnv, clientId: a.fromEnv ? '' : store.google.clientId, hasSecret: !!store.google.clientSecret, redirectUri: process.env.GOOGLE_REDIRECT_URI || '' }; }
 
   // What a display gets.
-  function feed(req, cu) {
+  function feed(req, cu, u) {
     const r = rec(cu.id), l = lv(cu.id), s = r.settings, now = Date.now();
     const tz = h.profileTz(cu.id);
-    const base = { tz, now, settings: { style: s.style, range: s.range, max: s.max, bg: s.bg, dots: s.dots, clock24: s.clock24, showAllDay: s.showAllDay } };
+    const base = { tz, now, settings: { style: s.style, range: s.range, max: s.max, bg: s.bg, dots: s.dots, clock24: s.clock24, showAllDay: s.showAllDay,
+      weekStart: s.weekStart, weekMode: s.weekMode, calBg: s.calBg, calTimes: s.calTimes } };
+    // ?view=grid: the Week and Month calendars want every event of the month grid, past days included, not the range.
+    const gridView = u && u.searchParams.get('view') === 'grid';
     if (!hasSource(cu.id)) return Object.assign(base, { status: 'setup', events: [] });
     const privacy = privacyFor(req, cu);
     if (privacy === 'off') return Object.assign(base, { status: 'hidden', events: [] });
     if (!l.at && !l.busy) refresh(cu.id).catch(() => {});
     const t = todayIn(tz, now), days = s.range === 'today' ? 1 : s.range === '2d' ? 2 : 7, e = addDays(t.y, t.mo, t.d, days);
-    const until = zonedToUtc(e.y, e.mo, e.d, 0, 0, 0, tz);
-    const events = l.events.filter((x) => (x.end > now || (x.start === x.end && x.start >= now - 60000)) && x.start < until && (s.showAllDay || !x.allDay)).slice(0, 60)
+    const until = zonedToUtc(e.y, e.mo, e.d, 0, 0, 0, tz), gw = gridView ? windowFor(cu.id, now) : null;
+    const events = l.events.filter((x) => (gw ? x.end > gw.from && x.start < gw.to : (x.end > now || (x.start === x.end && x.start >= now - 60000)) && x.start < until) && (s.showAllDay || !x.allDay)).slice(0, gw ? 600 : 60)
       .map((x) => {
         const busy = privacy === 'busy' || x.priv;
         const o = { title: busy ? 'Busy' : x.title, start: x.start, end: x.end, allDay: !!x.allDay, color: x.color || '', busy: !!busy, ck: x.ck || '' };
@@ -589,7 +603,7 @@ function createCalendar(h) {
       const id = String(u.searchParams.get('user') || '');
       const cu = h.cfgUser(id) || (id ? null : h.cfgUser(h.defaultUserId())); if (!cu) return h.json(res, { status: 'unknown' }, 404), true;
       if (!allowed(req, cu)) return h.json(res, { status: 'locked', events: [] }, 403), true;
-      return h.json(res, feed(req, cu)), true;
+      return h.json(res, feed(req, cu, u)), true;
     }
     if (p === '/api/calendar/settings') {
       const s = h.getSession(req); if (!s) return h.json(res, { ok: false, error: 'Sign in first' }, 401), true;
@@ -637,7 +651,7 @@ function createCalendar(h) {
       const rep = await refresh(cu.id, 'test').catch((e) => ({ error: String(e.message || e) }));
       const v = settingsView(cu), l = lv(cu.id), next = l.events.find((x) => x.end > Date.now());
       v.report = rep;
-      v.message = l.error ? 'Problem: ' + l.error : `Found ${l.events.length} event(s) in the next ${WINDOW_DAYS} days.` + (next ? ` Next: ${next.title}.` : '');
+      v.message = l.error ? 'Problem: ' + l.error : `Found ${l.events.length} event(s) around this month.` + (next ? ` Next: ${next.title}.` : '');
       return h.json(res, v), true;
     }
     if (p === '/api/calendar/app' && req.method !== 'POST') {
