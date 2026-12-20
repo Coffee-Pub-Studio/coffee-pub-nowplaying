@@ -51,6 +51,11 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Count Spotify plays in stats / tiles / mosaic (own play log; Spotify only returns the last 50 plays)
 - [x] Guided Spotify setup in Settings (steps, Save and test, per-profile Connect/Test)
 
+## Audiobookshelf
+- [x] Per-profile server + API key, books/podcasts chapter by chapter, cover art, book progress (audiobookshelf.js)
+- [ ] Verify on a real server: how quickly the phone apps' syncs show up, pause detection, podcasts
+- [ ] Maybe: a separate "Book" layout/screen if books should look different from music
+
 ## ListenBrainz
 - [x] Follow a public ListenBrainz username per profile (playing-now), art via Spotify oEmbed / Cover Art Archive
 - [ ] Verify with a real ListenBrainz account linked to Spotify (how late does playing-now show?)

@@ -80,6 +80,9 @@
     background: rgba(255,255,255,0.04); justify-self: center; align-self: center; position: relative;
   }
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Not-square covers (audiobooks): whole cover, centred over a blurred, darkened copy that fills the square. */
+  #art-wrap.art-odd:not(.lpmode)::before { content: ''; position: absolute; inset: -8%; background: var(--artsrc) center / cover no-repeat; filter: blur(2.6vmin) brightness(0.6) saturate(1.2); }
+  #art-wrap.art-odd:not(.lpmode) #art { position: relative; object-fit: contain; filter: drop-shadow(0 0.6vmin 1.6vmin rgba(0,0,0,0.55)); }
   /* Plain album-art style (no turntable/tape/CD): a slightly smaller cover set beside the text as one centred
      group, a thin light rim + soft top sheen so it reads as a physical sleeve, and a faint glow in the cover's
      own average colour (--artglow, sampled in JS) instead of a flat black drop shadow. */
@@ -1806,7 +1809,14 @@
       $("art-wrap").style.setProperty('--artglow', Math.round(r*k)+','+Math.round(gg*k)+','+Math.round(b*k));
     }catch(e){ $("art-wrap").style.removeProperty('--artglow'); }
   }
+  // Book covers are often tall (2:3): show the whole cover over a blurred copy of itself instead of cropping it square.
+  function artShape(ok){
+    var w=$("art-wrap"), r=ok&&el.art.naturalWidth?el.art.naturalHeight/el.art.naturalWidth:1, odd=r>1.12||r<0.89;
+    w.classList.toggle('art-odd',odd);
+    if(odd) w.style.setProperty('--artsrc','url("'+el.art.src.replace(/["\\]/g,'')+'")'); else w.style.removeProperty('--artsrc');
+  }
   function applyArtNow(d){
+    if(!d.thumb) artShape(false);
     $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     document.documentElement.classList.toggle("np-std", !(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     $("afcap").textContent = d.album || d.title || '';
@@ -1816,7 +1826,7 @@
     else if(NP_T8){ buildTape8(d); }
     else if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
-    else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.onload=sampleArtGlow; el.art.src=artUrl(d.thumb); showArtImage(); }
+    else if(d.thumb){ el.art.onerror=function(){ artShape(false); showArtPlaceholder(d.artist,d.album); }; el.art.onload=function(){ artShape(true); sampleArtGlow(); }; el.art.src=artUrl(d.thumb); showArtImage(); }
     else { showArtPlaceholder(d.artist,d.album); }
     spinApply();
   }
@@ -1908,8 +1918,18 @@
     var o={month:'short',day:'numeric'};if(d.getFullYear()!==now.getFullYear())o.year='numeric';
     return d.toLocaleDateString(undefined,o);
   }
+  // Audiobookshelf: "Read by … · 42% of the book · 6h 12m left" (each chapter plays like a song).
+  function bookLine(b){
+    var parts=[], l=Math.max(0,b.left||0), hh=Math.floor(l/3600), mm=Math.round((l%3600)/60);
+    if(mm===60){ hh++; mm=0; }
+    if(b.narrator) parts.push('Read by '+b.narrator);
+    if(b.pct>0) parts.push(Math.floor(b.pct)+'% of the '+(b.kind==='podcast'?'episode':'book'));
+    if(l>0&&b.kind!=='podcast') parts.push((hh?hh+'h ':'')+mm+'m left');
+    return parts.join('   \u00b7   ');
+  }
   function renderNowStats(d){
     var parts=[];
+    if(d.book){ el.nowstats.textContent=bookLine(d.book); return; }   // Audiobookshelf: the whole book's progress
     if(d.source&&d.source!=='plex'){ el.nowstats.textContent=''; return; } // play counts come from Plex history only
     parts.push(d.playCount>0?('♫ '+d.playCount+(d.playCount===1?' play':' plays')):'♫ first listen');
     var last=relDate(d.lastViewedAt); if(last&&d.playCount>0)parts.push('last played '+last);
@@ -2679,6 +2699,8 @@
       el.tDur.textContent=fmt(d.duration);
       buildWave((d.artist||'')+'|'+(d.title||''),d.duration);
       renderDetail(d); renderNowStats(d);
+    } else if(d.book){ renderNowStats(d);   // the book's own progress moves on while a chapter plays
+      if(current && (d.thumb||'')!==(current.thumb||'')){ applyArtNow(d); setBackdrop(d.thumb,false,d.artist,d.album); }
     } else if(current && (d.thumb||'')!==(current.thumb||'')){
       // Art can arrive a moment after the track (ListenBrainz art is looked up once per album): swap it in place.
       applyArtNow(d); setBackdrop(d.thumb,false,d.artist,d.album);
