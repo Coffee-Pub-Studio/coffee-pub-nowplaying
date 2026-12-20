@@ -47,7 +47,7 @@
     '.npcv.week .npcv-num{font-size:calc(var(--u)*2.6);flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.3);margin-bottom:calc(var(--u)*.5)}' +
     '.npcv.week .npcv-num small{font-size:calc(var(--u)*1.5)}' +
     '.npcv.week .npcv-day.today .npcv-num b{margin-left:calc(var(--u)*-.5)}' +
-    '.npcv.week .npcv-ev{flex-direction:column;align-items:stretch;gap:0;white-space:normal;font-size:calc(var(--u)*1.9);border-left:calc(var(--u)*.4) solid var(--c,#8fa8f0);padding:calc(var(--u)*.3) 0 calc(var(--u)*.3) calc(var(--u)*.8);background:rgba(255,255,255,.05);border-radius:0 calc(var(--u)*.6) calc(var(--u)*.6) 0}' +
+    '.npcv.week .npcv-ev{flex-direction:column;align-items:stretch;gap:0;white-space:normal;font-size:calc(var(--u)*1.75);border-left:calc(var(--u)*.4) solid var(--c,#8fa8f0);padding:calc(var(--u)*.3) 0 calc(var(--u)*.3) calc(var(--u)*.8);background:rgba(255,255,255,.05);border-radius:0 calc(var(--u)*.6) calc(var(--u)*.6) 0}' +
     '.npcv.week .npcv-ev i{display:none}.npcv.week .npcv-ev em{font-size:.78em}' +
     '.npcv.week .npcv-ev span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:normal}' +
     '.npcv.week .npcv-ev.ad{background:color-mix(in srgb,var(--c,#8fa8f0) 30%,transparent)}' +
@@ -181,7 +181,7 @@
       // A Month in a tall, narrow slot keeps a calendar's shape (centred) instead of stretching its rows.
       var h = view === 'month' ? Math.min(r.height, r.width * 0.95) : r.height;
       var mini = view === 'month' && r.width < 760;
-      var u = view === 'month' ? (mini ? Math.min(r.width / 48, h / 50) : Math.min(r.width / 80, h / 62)) : (wide ? Math.min(r.width / 105, h / 52) : Math.min(r.width / 40, h / 80));
+      var u = view === 'month' ? (mini ? Math.min(r.width / 48, h / 50) : Math.min(r.width / 80, h / 62)) : (wide ? Math.min(r.width / 145, h / 72) : Math.min(r.width / 46, h / 92));
       root.style.setProperty('--u', Math.max(3, u).toFixed(2) + 'px');
       render(root, shaped(), view, wide);
       // Too narrow for titles (a side slot): every day shows coloured dots instead.
