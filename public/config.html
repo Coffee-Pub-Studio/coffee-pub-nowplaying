@@ -228,7 +228,7 @@
   .gdot.ok{color:#4cc38a;}
   .gdot.warn{color:#e5a54b;}
   .gsteps{margin:4px 0 8px;padding-left:20px;line-height:1.6;}
-  .gsteps a,.lbCard a{color:var(--accent);}
+  .gsteps a,.lbCard a,#spotifySec .dim a{color:var(--accent);}
   .gdone{display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin-top:4px;}
   .gperson{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);}
   .gperson .nm{min-width:120px;font-weight:600;}
@@ -398,7 +398,7 @@
         <li>Under “Which API/SDKs are you planning to use?”, tick <b>Web API</b>.</li>
         <li>Tick the terms box and press <b>Save</b>.</li>
       </ol>
-      <label class="dim gdone"><input type="checkbox" id="spDone2"> I've made the app</label>
+      <label class="dim gdone"><input type="checkbox" id="spDone2"> Mark this step done</label>
 
       <div class="sh"><span class="gdot" id="spDot3">○</span>3. Paste its keys</div>
       <div class="dim">In the new app, open <b>Settings</b>. Copy the <b>Client ID</b>, then press <b>View client secret</b> and copy that too.</div>
@@ -410,8 +410,9 @@
       <div class="dim" id="spMsg" style="margin-top:8px"></div>
 
       <div class="sh"><span class="gdot" id="spDot4">○</span>4. Let people in</div>
-      <div class="dim">Still in the app's Settings, open <b>User Management</b>. Add the full name and Spotify email of everyone who will connect, you included (up to 5). Skipping this is the usual reason Spotify says “refused”.</div>
-      <label class="dim gdone"><input type="checkbox" id="spDone4"> I've added everyone</label>
+      <div class="dim"><a id="spAppLink" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Open your Spotify app</a>, press <b>Settings</b> (top right), then the <b>User Management</b> tab. Add the full name and Spotify email of everyone who will connect, you included, plus any family member whose account an Echo or speaker uses (up to 5). Skipping this is the usual reason Spotify says “refused”.</div>
+      <label class="dim gdone"><input type="checkbox" id="spDone4"> Mark this step done</label>
+      <div class="dim" style="font-size:12px">Spotify doesn't let us check this list, so the tick only marks the step done in this guide on this browser. It changes nothing in Spotify.</div>
 
       <div class="sh"><span class="gdot" id="spDot5">○</span>5. Connect each person</div>
       <div class="dim">Each person signs in to their own Spotify. Spotify shows whose account it's about to use; press “Not you?” there to switch. People can also do this themselves under their own Players page.</div>
@@ -2805,6 +2806,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#spRedirect').textContent=SPOTIFY.redirectUri||(location.origin+'/spotify/callback');
     $('#spHttp').style.display=(!SPOTIFY.redirectUri&&location.protocol==='http:'&&!/^(127\.0\.0\.1|\[::1\])$/.test(location.hostname))?'':'none';
     $('#spClientId').value=SPOTIFY.clientId||'';
+    $('#spAppLink').href='https://developer.spotify.com/dashboard'+(/^[A-Za-z0-9]{16,64}$/.test(SPOTIFY.clientId||'')?'/'+SPOTIFY.clientId:'');
     $('#spSecret').value=''; $('#spSecret').placeholder=SPOTIFY.hasSecret?'Saved (paste a new one to replace it)':'';
     ['#spClientId','#spSecret','#spSave'].forEach(function(k){ $(k).disabled=!!SPOTIFY.fromEnv; });
     $('#spMsg').textContent=SPOTIFY.fromEnv?'Set on the server with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.':(SPOTIFY.ready?'Keys saved.':'');
