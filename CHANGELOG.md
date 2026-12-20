@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Plex photo libraries showed "0 photos". The listing now tries Plex's flat photo list, then search, then walks the library's folders and albums, and tells photos from albums by their Media entry. An empty answer is asked again after 2 minutes (not 30), and Settings shows what Plex returned when it finds nothing.
+
 ### Added
 
 - Screens, step 5: more photo sources. Admin > Photo Folders shares folders from the server (map a share at PHOTOS_ROOT, default /photos, e.g. `/share/Photos:/photos:ro`; hidden and @ folders skipped; up to 5000 photos a folder, sent full size) with chosen profiles, which tick them on Connections > Photos. Google Photos: "Pick from Google Photos" signs in with the Google Calendar app (photospicker scope, no token kept), opens Google's picker, and copies the picked photos into the profile's uploads (Admin > Google Calendar now says to enable the Google Photos Picker API). Apple: paste a public iCloud Shared Album link; its photos are copied to DATA_DIR/photos/<profile>/apple-<album>/ and synced hourly (unofficial iCloud web endpoints). Each folder and album is also a choice under a screen's Photos setting.
