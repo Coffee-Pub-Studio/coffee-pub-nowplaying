@@ -13,9 +13,14 @@
       D+=wedge(300,335)+wedge(120,155);
       D+='<g id="rklabel"><circle cx="50" cy="50" r="16.5" fill="url(#gRkLab)"/><circle cx="50" cy="50" r="15.4" fill="none" stroke="#f6d98c" stroke-width="0.35"/><circle cx="50" cy="50" r="10.5" fill="none" stroke="#f6d98c" stroke-opacity="0.5" stroke-width="0.2"/>'+
          '</g>';
+    // Weather and time are printed round the label like a record's own lettering: weather along the top arc, the
+    // time and date along the bottom arc (both read left to right). tick() fills them in.
+    D+='<path id="rkArcT" d="M38.2 50 A11.8 11.8 0 0 1 61.8 50" fill="none"/><path id="rkArcB" d="M36.2 50 A13.8 13.8 0 0 0 63.8 50" fill="none"/>'+
+       '<text id="rkwx" class="rkarc"><textPath href="#rkArcT" startOffset="50%"></textPath></text>'+
+       '<text id="rktm" class="rkarc"><textPath href="#rkArcB" startOffset="50%"></textPath></text>';
     return D+'</svg>';
   }
-  var CSS = "/* Rock & Roll: the record label spins on the hour, the picks light up like stage lights, the dial shakes on a power chord. */\nhtml.face-rock #dial { inset: 4%; background: #0b0b0d; -webkit-backdrop-filter: none; backdrop-filter: none; }\n#rklabel { transform-box: view-box; transform-origin: 50px 50px; }\nhtml.clock-ev.ev-hour.face-rock #rklabel { animation: rkspin 1.333s linear 5; }\n@keyframes rkspin { to { transform: rotate(360deg); } }\n#analog .pk { transform-box: fill-box; transform-origin: 50% 50%; }\n#analog .pk.evp { animation: pklit 0.8s ease-out 1; }\n@keyframes pklit { 0% { transform: scale(1); filter: brightness(1); } 22% { transform: scale(1.5); filter: brightness(1.8) drop-shadow(0 0 1.2px rgba(255,230,160,1)); } 100% { transform: scale(1); filter: brightness(1); } }\nhtml.face-rock #analog.rkhit { animation: rkshake 0.45s ease-out 1; }\n@keyframes rkshake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-0.6%,0.4%) rotate(-0.6deg); } 35% { transform: translate(0.5%,-0.3%) rotate(0.5deg); } 55% { transform: translate(-0.3%,0.2%); } 75% { transform: translate(0.2%,0); } }\nhtml.face-rock #aweather, html.face-rock #digital { color: #fbe9c0; }\n/* Weather and time sit out on the vinyl, above and below the label, not crammed onto it. */\nhtml.face-rock.face-analog #aweather { top: 19.5%; max-width: 34%; }\nhtml.face-rock.face-analog #digital { top: 69.5%; }\nhtml.face-rock #aweather, html.face-rock #digital { text-shadow: 0 0 0.6vmin rgba(0,0,0,0.9), 0 0.2vmin 0.4vmin rgba(0,0,0,0.9); }\nhtml.face-rock.face-analog #digital .ddt { color: #e8443a; opacity: 1; }\n";
+  var CSS = "/* Rock & Roll: the record label spins on the hour, the picks light up like stage lights, the dial shakes on a power chord. */\nhtml.face-rock #dial { inset: 4%; background: #0b0b0d; -webkit-backdrop-filter: none; backdrop-filter: none; }\n#rklabel { transform-box: view-box; transform-origin: 50px 50px; }\nhtml.clock-ev.ev-hour.face-rock #rklabel { animation: rkspin 1.333s linear 5; }\n@keyframes rkspin { to { transform: rotate(360deg); } }\n#analog .pk { transform-box: fill-box; transform-origin: 50% 50%; }\n#analog .pk.evp { animation: pklit 0.8s ease-out 1; }\n@keyframes pklit { 0% { transform: scale(1); filter: brightness(1); } 22% { transform: scale(1.5); filter: brightness(1.8) drop-shadow(0 0 1.2px rgba(255,230,160,1)); } 100% { transform: scale(1); filter: brightness(1); } }\nhtml.face-rock #analog.rkhit { animation: rkshake 0.45s ease-out 1; }\n@keyframes rkshake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-0.6%,0.4%) rotate(-0.6deg); } 35% { transform: translate(0.5%,-0.3%) rotate(0.5deg); } 55% { transform: translate(-0.3%,0.2%); } 75% { transform: translate(0.2%,0); } }\nhtml.face-rock #aweather, html.face-rock #digital { color: #fbe9c0; }\n/* The core weather and time are hidden: the face letters them round the label itself (#rkwx, #rktm). */\nhtml.face-rock.face-analog #aweather, html.face-rock.face-analog #digital { display: none !important; }\n#dial .rkarc { font: 700 2.05px/1 system-ui, 'Segoe UI', sans-serif; letter-spacing: 0.32px; fill: #f6d98c; text-anchor: middle; text-transform: uppercase; }\n#dial .rkarc .rkb { font-weight: 800; fill: #fff3d6; }\n.no-weather #rkwx, .no-digital #rktm { display: none; }\n";
   function chimes(C) {
     var Seq = C.Seq, n = C.n, FACES = {};
     // Rock & Roll: on the hour a drumstick count-in, a crunchy power-chord riff and a big ringing chord with a crash;
@@ -87,6 +92,33 @@
       return s;
     },
     dial: dial,
+    tick: function (d) {
+      // Each arc holds what fits: a long forecast ("Freezing drizzle") first drops the high/low, then the lettering
+      // shrinks a little. Checked every tick, because the font and the weather can arrive after the text is set.
+      function fit(el, max) {
+        try { var n = el.getComputedTextLength(); if (n <= max) return;
+          // Only a little too long (and fully measured, so shorter than its arc): shrink it rather than drop anything.
+          if (el._alt && !el._short && !el.style.fontSize && n < max * 1.06 && n > max * 0.5) { el.style.fontSize = (2.05 * max / n * 0.97).toFixed(2) + 'px'; return; }
+          if (el._alt && !el._short) { el._short = 1; el.style.fontSize = ''; el.firstChild.innerHTML = el._alt; if (el.getComputedTextLength() <= max) return; }
+          var f = parseFloat(el.style.fontSize) || 2.05;
+          // Glyphs past the end of the arc aren't measured, so this may take a few ticks to settle.
+          el.style.fontSize = Math.max(1.3, f * max / el.getComputedTextLength() * 0.97).toFixed(2) + 'px'; } catch (e) {} }
+      function set(el, html, alt) { if (el._t === html) return; el._t = html; el._alt = alt; el._short = 0; el.style.fontSize = ''; el.firstChild.innerHTML = html; }
+      var wx = document.getElementById('rkwx'), tm = document.getElementById('rktm'); if (!wx || !tm) return;
+      var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12 || 12, ds = '';
+      try { ds = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(/,/g, ''); } catch (e) {}
+      set(tm, '<tspan class="rkb">' + h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap + '</tspan>' + (ds ? '  \u00b7  ' + ds : ''), '');
+      fit(tm, 40);
+      // The weather comes from the core's (hidden) weather line, so it follows the same data and settings.
+      var aw = document.getElementById('aweather'), on = aw && aw.classList.contains('show'), w = '', ws = '';
+      if (on) { var a = aw.querySelector('.wt'), b = aw.querySelector('.wsub');
+        var esc = function (x) { return String(x || '').replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; }); };
+        var parts = b ? [].filter.call(b.childNodes, function (c) { return !(c.classList && c.classList.contains('wsep')) && c.textContent.trim(); }) : [];
+        var head = '<tspan class="rkb">' + esc(a ? a.textContent.trim() : '') + '</tspan>';
+        w = head + parts.map(function (c) { return '  \u00b7  ' + esc(c.textContent.trim().replace(/^H:\s*(\S+)\s+L:\s*(\S+)$/, '$1 / $2')); }).join('');
+        ws = head + parts.filter(function (c) { return !(c.classList && c.classList.contains('whl2')); }).map(function (c) { return '  \u00b7  ' + esc(c.textContent.trim()); }).join(''); }
+      set(wx, w, ws !== w ? ws : ''); fit(wx, 35);
+    },
     css: CSS,
     chimes: chimes
   });
