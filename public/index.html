@@ -954,6 +954,8 @@
   // Layout: 'auto' (follow screen shape), 'horizontal' (side by side) or 'vertical' (stacked). /config display.layout; ?layout= overrides.
   var LAYOUT_FROM_URL = (function(){ var s=_qp.get('layout'); return (s==='horizontal'||s==='vertical'||s==='auto') ? s : ''; })();
   var LAYOUT = 'auto';
+  // Settings > Displays / My Displays sets the orientation per display; it wins over the profile's old setting.
+  var DISP_LAYOUT = (function(){ if(_qp.get('preview')) return ''; try{ var s=localStorage.getItem('np-layout'); return (s==='horizontal'||s==='vertical'||s==='auto')?s:''; }catch(e){ return ''; } })();
   // View modes: what each screen shows. /config display.npView ('both'|'art'|'details') and display.ambientView ('both'|'clock'|'stats'|'none').
   var NPVIEW_FROM_URL = (function(){ var s=_qp.get('npview'); return (s==='both'||s==='art'||s==='details') ? s : ''; })();
   var AMVIEW_FROM_URL = (function(){ var s=_qp.get('amview'); return (s==='both'||s==='clock'||s==='stats'||s==='none') ? s : ''; })();
@@ -963,7 +965,7 @@
     h.toggle('np-art', npv==='art'); h.toggle('np-info', npv==='details');
   }
   function applyLayout(){
-    var mode = LAYOUT_FROM_URL || LAYOUT;
+    var mode = LAYOUT_FROM_URL || DISP_LAYOUT || LAYOUT;
     var vert = mode==='vertical' || (mode!=='horizontal' && window.innerHeight > window.innerWidth);
     document.documentElement.classList.toggle('vert', vert);
   }
@@ -4168,7 +4170,7 @@
           if(Date.now()-last>30000){ try{ sessionStorage.setItem('np-reload',String(Date.now())); }catch(e){} location.reload(); return; }
         }
       }
-      if(d.state==='locked'){ showLocked(d.display); return; }
+      if(d.state==='locked'){ showLocked(d.display,d.claim); return; }
       if(LOCKED){ location.reload(); return; } // this display was just given a profile (or signed in): start fresh
       NP_LAST=d; if(rmShown()) rmRender();
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
@@ -4187,17 +4189,24 @@
 
   // Profiles are private: a screen that isn't signed in, paired or given a profile in Settings > Displays shows only this.
   var LOCKED=false;
-  function showLocked(x){
+  // A screen with no profile shows a short code: typing it into Settings > My Displays (on a phone or computer) makes
+  // this screen yours, with no admin needed. It switches within a few seconds.
+  function showLocked(x,code){
     LOCKED=true; showPauseTag(false);
     var lk=$('locked');
     if(!lk){ lk=document.createElement('div'); lk.id='locked';
       lk.style.cssText='position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;background:#0b0b0d;color:#fff;font:500 2.6vmin/1.4 system-ui,sans-serif;text-align:center;padding:6vmin';
       lk.innerHTML='<div style="font:700 6vmin/1.1 system-ui,sans-serif">This screen isn\u2019t set up yet</div>'+
-        '<div style="max-width:70ch;opacity:.75">Sign in to show your music here. Or the admin can give this screen a profile in Settings \u2192 Displays.</div>'+
-        '<a href="/login?next=/index.html" style="margin-top:1vmin;padding:1.4vmin 4vmin;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:700">Sign in</a>'+
+        '<div class="lkc" style="display:none;flex-direction:column;align-items:center;gap:1.6vmin"><div style="max-width:70ch;opacity:.75">On your phone or computer, sign in to Now Playing, open <b>Settings \u2192 My Displays</b> and enter this code:</div>'+
+        '<div class="lkcode" style="font:800 11vmin/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;padding:2vmin 5vmin;border-radius:2vmin;background:rgba(255,255,255,.08)"></div></div>'+
+        '<div class="lknc" style="max-width:70ch;opacity:.75">Sign in to show your music here.</div>'+
+        '<a href="/login?next=/index.html" style="margin-top:1vmin;padding:1.4vmin 4vmin;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:700">Sign in on this screen</a>'+
         '<div class="lkid" style="margin-top:2vmin;font-size:2vmin;opacity:.45"></div>';
       document.body.appendChild(lk); }
-    lk.querySelector('.lkid').textContent=x&&x.id?(x.name||'Display')+' \u00b7 id '+x.id:'';
+    var c=String(code||'');
+    lk.querySelector('.lkc').style.display=c?'flex':'none'; lk.querySelector('.lknc').style.display=c?'none':'';
+    lk.querySelector('.lkcode').textContent=c.length===6?c.slice(0,3)+' '+c.slice(3):c;
+    lk.querySelector('.lkid').textContent=x&&x.id?(x.name||'Display'):'';
   }
 
   // Settings > Displays can give this display a profile (handy on a frame with no keyboard or mouse). Each assignment
@@ -4216,6 +4225,8 @@
     }
     var wl=PERF_MODES.indexOf(x.perf)>=0?x.perf:'', hl='';
     try{ hl=localStorage.getItem('np-perf')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-perf',wl); else localStorage.removeItem('np-perf'); location.reload(); return true; } }catch(e){}
+    var xl=(x.layout==='horizontal'||x.layout==='vertical'||x.layout==='auto')?x.layout:'';
+    if(xl!==DISP_LAYOUT){ DISP_LAYOUT=xl; try{ if(xl) localStorage.setItem('np-layout',xl); else localStorage.removeItem('np-layout'); }catch(e){} applyLayout(); }
     if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
     var ds=x.sched||null; if(JSON.stringify(ds)!==JSON.stringify(SCREEN.dsched)){ SCREEN.dsched=ds; scrTick(true); }
     var idn=$('identify');
