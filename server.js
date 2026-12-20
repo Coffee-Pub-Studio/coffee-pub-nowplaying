@@ -277,7 +277,10 @@ const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(
 function screenFields(disp, music) {
   const o = {};
   SCREEN_FIELDS.forEach(function (f) { o[f[0]] = copyVal(disp[music ? f[1] : f[2]]); });
+  // The widgets' look (clock face, fact cards, weather): music screens keep it in npW, other screens in the profile's
+  // own keys, so each screen carries its own copy.
   if (music) o.w = copyVal(disp.npW);
+  else { o.w = {}; NPW_KEYS.forEach(function (k) { o.w[k] = copyVal(disp[k]); }); }
   return o;
 }
 function screenId(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32); }
@@ -287,6 +290,7 @@ function normScreen(sc, d) {
   const music = !!sc.music, tmp = Object.assign({}, d, { __scr: true });
   SCREEN_FIELDS.forEach(function (f) { if (sc[f[0]] !== undefined) tmp[music ? f[1] : f[2]] = sc[f[0]]; else delete tmp[music ? f[1] : f[2]]; });
   if (music) tmp.npW = (sc.w && typeof sc.w === 'object') ? sc.w : undefined;
+  else if (sc.w && typeof sc.w === 'object') NPW_KEYS.forEach(function (k) { if (sc.w[k] !== undefined) tmp[k] = sc.w[k]; });
   return screenFields(normalizeDisplay(tmp), music);
 }
 // The list and the schedule, after out (the normalized display) has its np*/am* keys. Old profiles get two screens
@@ -329,7 +333,6 @@ function normScreens(d, out) {
   out.screens = list.map(function (x) {
     const linked = x.id === schedule.music || x.id === schedule.default;
     const f = linked ? screenFields(out, x.music) : (x.src ? normScreen(x.src, d) : screenFields(out, x.music));
-    if (x.id === schedule.default && x.src && x.src.w && typeof x.src.w === 'object') f.w = copyVal(x.src.w);
     return Object.assign({ id: x.id, name: x.name, music: x.music }, f);
   });
   out.schedule = schedule;
