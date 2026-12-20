@@ -1,8 +1,8 @@
 // Photos background: the profile's photos (Plex photo libraries, uploads, folders, Google copies, Apple albums; see
 // photos.js on the server), filling the screen. It is the same photo wall as the Photo widget
 // (public/widgets/photos.js NPPhotos.mountWidget), so one photo or several, laid out and changing the same way.
-// Per screen (np/am keys): PhotoSet, PhotoSecs (time between changes), PhotoCount, PhotoArr, PhotoAnim, PhotoFit,
-// PhotoFrame ('' = no frame here), BgDim (darkening). Lite: changes fade, no pan-and-zoom, no blurred copy.
+// Per screen (np/am keys): PhotoSet, PhotoSecs (time between changes), PhotoSize (PhotoCount before it), PhotoArr,
+// PhotoAnim, PhotoFit, PhotoFrame ('' = automatic: none here, Polaroid for Askew), BgDim (darkening). Lite: changes fade, no pan-and-zoom, no blurred copy.
 // Light (still): no motion either; photos still change.
 (function () {
   'use strict';
@@ -14,8 +14,8 @@
     var d = (E && E.d) || {}, k = (E && E.key) || 'am', lite = !!(E && E.lite), still = !!(E && E.still);
     var anim = d[k + 'PhotoAnim'] || (d[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
     if (still && anim === 'zoom') anim = 'fade';
-    return { set: d[k + 'PhotoSet'] || 'all', secs: Number(d[k + 'PhotoSecs']) || 30, count: Number(d[k + 'PhotoCount']) || 1, arr: d[k + 'PhotoArr'] || 'grid',
-      anim: anim, fit: d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill', frame: (d[k + 'PhotoFrame'] === 'print' || (!d[k + 'PhotoFrame'] && d[k + 'PhotoArr'] === 'askew' && Number(d[k + 'PhotoCount']) > 1)) ? 'print' : 'none', lite: lite, bg: true,
+    return { set: d[k + 'PhotoSet'] || 'all', secs: Number(d[k + 'PhotoSecs']) || 30, size: d[k + 'PhotoSize'] || '', count: Number(d[k + 'PhotoCount']) || 1, arr: d[k + 'PhotoArr'] || 'grid',
+      anim: anim, fit: d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill', frame: d[k + 'PhotoFrame'] || '', lite: lite, bg: true,
       dim: d[k + 'BgDim'] != null ? Number(d[k + 'BgDim']) : 0.5 };
   }
   function css() { if (document.getElementById('npphotos-css')) return; var s = document.createElement('style'); s.id = 'npphotos-css'; s.textContent = CSS; document.head.appendChild(s); }

@@ -1193,7 +1193,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     <div class="card">
       <div class="row">
         <div class="f"><label class="lbl">Photos</label><select class="amPhotoSet"></select></div>
-        <div class="f"><label class="lbl">How Many at Once</label><select class="amPhotoCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="9">9</option><option value="12">12</option></select></div>
+        <div class="f"><label class="lbl">Photo Size</label><select class="amPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
         <div class="f amPhotoArrBox"><label class="lbl">Photo Layout</label><select class="amPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -1202,7 +1202,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f amPhotoFitBox"><label class="lbl">Fit</label><select class="amPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
-        <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="print">White print</option><option value="none">No frame</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="soft">Soft corners</option><option value="line">Thin dark border</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
       <div class="dim amPhotoNote" style="margin-top:10px"></div>
     </div>
@@ -1213,7 +1213,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     <div class="card">
       <div class="row">
         <div class="f"><label class="lbl">Photos</label><select class="npPhotoSet"></select></div>
-        <div class="f"><label class="lbl">How Many at Once</label><select class="npPhotoCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="9">9</option><option value="12">12</option></select></div>
+        <div class="f"><label class="lbl">Photo Size</label><select class="npPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
         <div class="f npPhotoArrBox"><label class="lbl">Photo Layout</label><select class="npPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -1222,7 +1222,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f npPhotoFitBox"><label class="lbl">Fit</label><select class="npPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
-        <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="print">White print</option><option value="none">No frame</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="soft">Soft corners</option><option value="line">Thin dark border</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
       <div class="dim npPhotoNote" style="margin-top:10px"></div>
     </div>
@@ -1897,22 +1897,25 @@ adb install -r NowPlayingTV.apk</code></pre>
         ps.addEventListener('change',function(){ d[k+'PhotoSet']=ps.value; }); })();
       sel('.'+k+'PhotoSecs',[10,20,30,60,120,300,600].indexOf(+d[k+'PhotoSecs'])>=0?+d[k+'PhotoSecs']:30,function(v){ d[k+'PhotoSecs']=+v||30; });
       sel('.'+k+'PhotoFit',d[k+'PhotoFit']==='fit'?'fit':'fill',function(v){ d[k+'PhotoFit']=v==='fit'?'fit':'fill'; photoShow(); });
-      sel('.'+k+'PhotoCount',[1,2,3,4,6,9,12].indexOf(+d[k+'PhotoCount'])>=0?+d[k+'PhotoCount']:1,function(v){ d[k+'PhotoCount']=+v||1; photoShow(); });
+      var PSZ=['single','large','medium','small','tiny','wall'], pc=+d[k+'PhotoCount']||1;
+      if(PSZ.indexOf(d[k+'PhotoSize'])<0) d[k+'PhotoSize']=pc<=1?'single':pc<=3?'large':pc<=6?'medium':'small';
+      sel('.'+k+'PhotoSize',d[k+'PhotoSize'],function(v){ d[k+'PhotoSize']=v; photoShow(); });
       sel('.'+k+'PhotoArr',['grid','mosaic','askew','strip'].indexOf(d[k+'PhotoArr'])>=0?d[k+'PhotoArr']:'grid',function(v){ d[k+'PhotoArr']=v; photoShow(); });
       sel('.'+k+'PhotoAnim',['fade','slide','zoom','flip','drop','none'].indexOf(d[k+'PhotoAnim'])>=0?d[k+'PhotoAnim']:(d[k+'PhotoMotion']==='still'?'fade':'zoom'),function(v){ d[k+'PhotoAnim']=v; });
-      sel('.'+k+'PhotoFrame',['print','none'].indexOf(d[k+'PhotoFrame'])>=0?d[k+'PhotoFrame']:'',function(v){ d[k+'PhotoFrame']=v; photoShow(); });
+      if(d[k+'PhotoFrame']==='print') d[k+'PhotoFrame']='polaroid';
+      sel('.'+k+'PhotoFrame',['none','soft','line','polaroid','glass','mat'].indexOf(d[k+'PhotoFrame'])>=0?d[k+'PhotoFrame']:'',function(v){ d[k+'PhotoFrame']=v; photoShow(); });
       sel('.'+k+'PatDir',['diag','left','right','up','down'].indexOf(d[k+'PatDir'])>=0?d[k+'PatDir']:'diag',function(v){ d[k+'PatDir']=v; });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
     });
     showBg(); BG_REFRESH=showBg;
     // Photos section: the layout only matters with more than one photo; the note says what these settings drive.
-    function photoShow(){ ['np','am'].forEach(function(k){ var n=+d[k+'PhotoCount']||1, ask=d[k+'PhotoArr']==='askew';
+    function photoShow(){ ['np','am'].forEach(function(k){ var n=(d[k+'PhotoSize']||'single')==='single'?1:2, ask=d[k+'PhotoArr']==='askew';
       var ab=$('.'+k+'PhotoArrBox',node); if(!ab) return; ab.style.display=n>1?'':'none';
       $('.'+k+'PhotoFitBox',node).style.display=(ask&&n>1)?'none':'';
       $('.'+k+'PhotoSecsLbl',node).textContent=n>1?'Change a Photo Every':'Each Photo For';
       var bgOn=inBg(k,function(b){ return b==='photos'; }), wOn=(k==='np'?npAll(d):amUsed(d)).indexOf('photo')>=0;
       $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
-        ' Automatic frame = white print for the widget and for Askew, no frame otherwise. Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
+        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = Soft corners for the widget, Polaroid for Askew, none behind everything else. Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
     // Events on this screen: which of the profile's calendars it shows (none ticked = every calendar).
     var EVCAL=null;
     function evCalsBox(k){
@@ -2456,7 +2459,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // left and loads the new one (scrSwap). Saving puts the schedule's own screens back in those keys first, because the
   // server reads the schedule's music and default screens from them.
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   var SCR_MAX=24;
   function scrClone(v){ return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
   function scrOk(d){ return d&&Array.isArray(d.screens)&&d.screens.length&&d.schedule; }
