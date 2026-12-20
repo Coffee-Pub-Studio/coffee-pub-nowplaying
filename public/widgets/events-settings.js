@@ -71,7 +71,7 @@
   }
   function drawEvents() {
     var sec = $('#eventsSec'), s = V.settings, h = HEAD_EV;
-    h += '<div class="card"><div class="dim">How the Events widget looks. This look is shared by every screen except Now Playing. The layout only gives it a place. Which calendars it shows, and privacy, are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
+    h += '<div class="card"><div class="dim">How the Events widget looks. This look is shared by every screen except Now Playing. Which calendars this screen shows is just below. Connecting calendars and privacy are under <a href="#calendar" style="color:var(--accent)">Connections &gt; Calendar</a>.</div>' +
       '<div class="row" style="margin-top:14px">' +
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
@@ -83,7 +83,9 @@
       '<label class="chk"><input type="checkbox" data-k="showAllDay"' + (s.showAllDay ? ' checked' : '') + '> All-day events</label>' +
       '</div>' +
       '<div class="sh">Preview</div><div id="evPrev" style="position:relative;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="evPrevBox" style="position:absolute;inset:24px 18%"></div></div>' +
-      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Save to update it.</div></div>' + saveBar('ev');
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" data-refresh="ev">Refresh now</button>' +
+      '<span class="dim" data-msg="ev">' + status() + '</span></div>' +
+      '<div class="dim" style="margin-top:6px">Shows this profile\'s real events, in its time zone (' + esc(V.tz) + '). Changes here save as soon as you make them.</div></div>';
     sec.innerHTML = h; wire(sec, 'ev');
     mountPreview();
   }
@@ -123,7 +125,7 @@
         });
       });
     });
-    $('[data-save="' + k + '"]', sec).onclick = function () {
+    var sv = $('[data-save="' + k + '"]', sec); if (sv) sv.onclick = function () {
       msg.textContent = 'Saving…';
       postJson('/api/calendar/settings', collect(sec)).then(function (v) {
         if (v && v.ok) { V = v; draw(); ST((k === 'cal' ? 'Calendar' : 'Events') + ' settings saved ✓', 'ok'); }
