@@ -19,6 +19,7 @@
 
   function show(u, me, setStatus) {
     ST = setStatus || ST; ME = me || ME;
+    if (!u || !PROF || u.id !== PROF.id) SEL = {};
     if (ME.role === 'admin') adminFolders();
     if (pending && GQ[pending]) { var m = GQ[pending]; pending = null; setTimeout(function () { ST(m[0], m[1]); }, 60); }
     var sec = $('#photoSec'); if (!sec) return;
@@ -35,12 +36,13 @@
       if (v && v.ok) { V = v; draw(); flush(); } else { var c = $('#photoSec .card'); if (c) c.textContent = (v && v.error) || 'Could not load'; }
     }).catch(function () { var c = $('#photoSec .card'); if (c) c.textContent = 'Could not load'; });
   }
+  var SEL = {};   // uploaded photos ticked for deleting
   function thumb(f) {
-    return '<div class="phth" data-id="' + esc(f.id) + '"><img loading="lazy" alt="" src="/api/photo?user=' + encodeURIComponent(PROF.id) + '&id=' + encodeURIComponent(f.id) + '&w=320"><button type="button" class="phdel" title="Delete this photo" aria-label="Delete">×</button></div>';
+    return '<div class="phth' + (SEL[f.id] ? ' sel' : '') + '" data-id="' + esc(f.id) + '"><label class="phpick" title="Select"><input type="checkbox"' + (SEL[f.id] ? ' checked' : '') + ' aria-label="Select this photo"></label><img loading="lazy" alt="" src="/api/photo?user=' + encodeURIComponent(PROF.id) + '&id=' + encodeURIComponent(f.id) + '&w=320"><button type="button" class="phdel" title="Delete this photo" aria-label="Delete">×</button></div>';
   }
   function draw() {
     var sec = $('#photoSec'); if (!sec || !V) return;
-    var h = HEAD + '<div class="card"><div class="dim" style="margin-bottom:6px">Photos for the Photos background and the Photo widget. Pick which photos each screen shows on its Background page (All photos, Uploaded photos, or one Plex library). Only displays allowed to show this profile get them.</div>';
+    var h = HEAD + '<div class="card"><div class="dim" style="margin-bottom:6px">Photos for the Photos background and the Photo widget. Each screen picks which photos it shows in its own Photos section (All photos, Uploaded photos, one Plex library...). Only displays allowed to show this profile get them.</div>';
     h += '<div class="sh">Plex photo libraries</div>';
     if (!V.plexReady) h += '<div class="dim">This server is not connected to Plex.</div>';
     else if (!V.libraries.length) h += '<div class="dim">' + (V.plexError ? 'Could not read Plex: ' + esc(V.plexError) : 'Plex has no photo libraries.') + ' <a href="#" id="phRefresh" style="color:var(--accent)">Look again</a></div>';
@@ -80,6 +82,8 @@
       h += '<label class="chk" style="margin-bottom:10px"><input type="checkbox" id="phUseUp"' + (V.uploads ? ' checked' : '') + '> Include them in “All photos”</label>' +
         '<div class="row" style="align-items:center;gap:10px"><button class="btn" type="button" id="phAdd">Add photos…</button><input type="file" id="phFiles" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple style="display:none">' +
         '<span class="dim" id="phProg">' + V.files.length + ' uploaded. Photos are made smaller (2560 pixels) before they are sent, and a copy is kept on the server.</span></div>' +
+        (V.files.length ? '<div class="row phbar" style="align-items:center;gap:8px;margin-top:12px"><button class="btn ghost" type="button" id="phSelAll">Select all</button><button class="btn ghost" type="button" id="phSelNone">Clear</button>' +
+          '<button class="btn danger" type="button" id="phDelSel" disabled>Delete selected</button><button class="btn danger" type="button" id="phDelAll">Delete all ' + V.files.length + '</button></div>' : '') +
         '<div class="phgrid">' + V.files.slice().reverse().map(thumb).join('') + '</div>';
     }
     // Storage: what this profile's copies use on the server, and what is left.
@@ -144,6 +148,21 @@
     });
     var pa = $('#phAdd', sec); if (pa) pa.addEventListener('click', function () { var f = $('#phFiles', sec); if (f) f.click(); });
     var fi = $('#phFiles', sec); if (fi) fi.addEventListener('change', function () { var list = [].slice.call(fi.files || []); fi.value = ''; upload(list); });
+    // Several at once: tick photos (or Select all), then Delete selected; or Delete all. Both ask first.
+    Object.keys(SEL).forEach(function (k) { if (!V.files.some(function (f) { return f.id === k; })) delete SEL[k]; });
+    function selCount() { var n = Object.keys(SEL).length, b = $('#phDelSel', sec); if (b) { b.disabled = !n; b.textContent = n ? 'Delete ' + n + ' selected' : 'Delete selected'; } }
+    function delIds(ids, what) {
+      if (!ids.length || !confirm('Delete ' + what + '? This removes the copies from the server and cannot be undone.')) return;
+      postJson('/api/photos/delete', { user: PROF.id, ids: ids }).then(function (v) { if (v && v.ok) { ids.forEach(function (k) { delete SEL[k]; }); V = v; draw(); ST('Deleted ' + ids.length + ' photo' + (ids.length === 1 ? '' : 's')); } else ST((v && v.error) || 'Could not delete'); });
+    }
+    [].slice.call(sec.querySelectorAll('.phpick input')).forEach(function (c) {
+      c.addEventListener('change', function () { var t = c.closest('.phth'), id = t.getAttribute('data-id'); if (c.checked) SEL[id] = 1; else delete SEL[id]; t.classList.toggle('sel', c.checked); selCount(); });
+    });
+    var sa = $('#phSelAll', sec); if (sa) sa.addEventListener('click', function () { V.files.forEach(function (f) { SEL[f.id] = 1; }); draw(); });
+    var sn = $('#phSelNone', sec); if (sn) sn.addEventListener('click', function () { SEL = {}; draw(); });
+    var ds = $('#phDelSel', sec); if (ds) ds.addEventListener('click', function () { var ids = Object.keys(SEL); delIds(ids, ids.length + ' selected photo' + (ids.length === 1 ? '' : 's')); });
+    var da = $('#phDelAll', sec); if (da) da.addEventListener('click', function () { delIds(V.files.map(function (f) { return f.id; }), 'all ' + V.files.length + ' uploaded photos'); });
+    selCount();
     [].slice.call(sec.querySelectorAll('.phdel')).forEach(function (b) {
       b.addEventListener('click', function () {
         var id = b.parentNode.getAttribute('data-id');
