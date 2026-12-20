@@ -206,14 +206,20 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'w
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
-// fullcorner = slot 1 fills the whole screen (like single), slot 2 sits over it in that bottom-right corner.
-const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 1, fullcorner: 2 };
+// fullcorner = slot 1 fills the whole screen (like single), the corners sit over it.
+// Both have all four corners. Slot order keeps older saves where they were: corner = bottom-right, top-left,
+// top-right, bottom-left; fullcorner = full screen, then the corners in that order. Empty corners draw nothing.
+// SLOT_MAX = the most slots any shape has (fullcorner); every slots / rotate array is this long.
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5 };
+const SLOT_MAX = 5;
+const slotRange = () => Array.from({ length: SLOT_MAX }, (_, i) => i);
+const emptyRot = () => slotRange().map(() => []);
 const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'] };
 const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'] };
 // One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
 function shapeSlots(shape, sl, rot, widgets, rotW) {
-  const n = LAYOUT_N[shape], seen = new Set(), outRot = [[], [], []];
-  const slots = [0, 1, 2].map(function (i) {
+  const n = LAYOUT_N[shape], seen = new Set(), outRot = emptyRot();
+  const slots = slotRange().map(function (i) {
     if (i >= n) return 'none';
     let w = Array.isArray(sl) && widgets.includes(sl[i] === 'stats' ? 'facts' : sl[i]) ? (sl[i] === 'stats' ? 'facts' : sl[i]) : 'none';
     if (w === 'rotate') {
@@ -232,7 +238,7 @@ function shapeSlots(shape, sl, rot, widgets, rotW) {
 // time) the current picks in order, topped up from that shape's defaults.
 function shapeSet(saved, active, slots, rot, defs, widgets, rotW) {
   const out = {}, cur = [];
-  slots.slice(0, LAYOUT_N[active] || 3).forEach(function (w, i) { if (w !== 'none') cur.push({ w: w, r: rot[i] || [] }); });
+  slots.slice(0, LAYOUT_N[active] || SLOT_MAX).forEach(function (w, i) { if (w !== 'none') cur.push({ w: w, r: rot[i] || [] }); });
   Object.keys(LAYOUT_N).forEach(function (L) {
     if (L === active) { out[L] = shapeSlots(L, slots, rot, widgets, rotW); return; }
     const sv = saved && typeof saved === 'object' && saved[L];
@@ -539,15 +545,15 @@ function normalizeDisplay(d) {
     // thing keeps its own look from its own settings. Older configs only had ambientView, which maps onto these.
     if (AM_LAYOUTS.includes(d.amLayout)) out.amLayout = d.amLayout;
     else out.amLayout = out.ambientView === 'both' ? 'dual' : 'single';
-    const slots = Array.isArray(d.amSlots) ? d.amSlots.slice(0, 3) : (out.ambientView === 'stats' ? ['facts'] : out.ambientView === 'none' ? ['none'] : ['clock', 'facts']);
+    const slots = Array.isArray(d.amSlots) ? d.amSlots.slice(0, SLOT_MAX) : (out.ambientView === 'stats' ? ['facts'] : out.ambientView === 'none' ? ['none'] : ['clock', 'facts']);
     const defSlots = ['clock', 'facts', 'weather'];
     const rot = Array.isArray(d.amRotate) ? d.amRotate : [];
     // Each widget is on screen once: in one slot, or in one slot's rotation. Earlier slots win.
     const seen = new Set();
-    out.amRotate = [[], [], []];
-    out.amSlots = [0, 1, 2].map(function (i) {
+    out.amRotate = emptyRot();
+    out.amSlots = slotRange().map(function (i) {
       let w = slots[i] === 'stats' ? 'facts' : slots[i];
-      if (!AM_WIDGETS.includes(w)) w = defSlots[i];
+      if (!AM_WIDGETS.includes(w)) w = defSlots[i] || 'none';
       if (w === 'rotate') {
         const list = (Array.isArray(rot[i]) ? rot[i] : []).map(function (x) { return x === 'stats' ? 'facts' : x; })
           .filter(function (x, j, a) { return ROT_WIDGETS.includes(x) && !seen.has(x) && a.indexOf(x) === j; });
@@ -569,11 +575,11 @@ function normalizeDisplay(d) {
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
     out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
     const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
-    const npSl = Array.isArray(d.npSlots) ? d.npSlots.slice(0, 3) : npDef;
+    const npSl = Array.isArray(d.npSlots) ? d.npSlots.slice(0, SLOT_MAX) : npDef;
     const npRot = Array.isArray(d.npRotate) ? d.npRotate : [];
     const npSeen = new Set();
-    out.npRotate = [[], [], []];
-    out.npSlots = [0, 1, 2].map(function (i) {
+    out.npRotate = emptyRot();
+    out.npSlots = slotRange().map(function (i) {
       let w = NP_WIDGETS.includes(npSl[i]) ? npSl[i] : 'none';
       if (w === 'rotate') {
         const list = (Array.isArray(npRot[i]) ? npRot[i] : [])

@@ -85,7 +85,7 @@ House rules (not machine-checked, but follow them):
     `html.light …` rules (`animation: none`).
 - Keep text off the art: the display shows the time, date and weather itself.
 - **Nothing lines up with anything else.** Every widget can move. Both screens (Now Playing and Idle) use layouts
-  the owner picks (Single, Dual, Big left, Big right, Hero, Triple, Corner, Full + Corner), made of slots, and the owner chooses what goes in
+  the owner picks (Single, Dual, Big left, Big right, Hero, Triple, Corners, Full + Corners), made of slots, and the owner chooses what goes in
   each slot: clock, album art, song info, lyrics, weather, fact cards, events or nothing. Slot sizes change with the
   layout, and the screen may be landscape or portrait. So a background never knows where any widget will be (the
   clock is just one example), and a face, frame or panel never knows what is behind it. Don't draw a spot, hole,
