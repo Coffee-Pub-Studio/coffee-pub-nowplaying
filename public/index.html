@@ -4313,14 +4313,34 @@
     var ok=function(kind,v){ var l=themeItems(t,kind); return !l.length||l.indexOf(v)>=0; };
     if(ok('face',d.clockFace)&&ok('frame',d.npArtFrame)&&ok('panel',d.panelStyle||'glass')&&ok('background',d.npBackground)&&ok('background',d.ambientBackground)) r=t; });
     return r; }
+  // "Follow the theme": a background, clock face, album art frame or Panel Style saved as 'theme' takes the item from the
+  // profile's theme (o.theme; o.themeItems = the item picked where a theme has several of a kind), or from the remote's
+  // Theme pick while there is one. A theme without that kind (or none at all) leaves the default.
+  var THEME_DEF={background:'album',face:'classic',frame:'clean',panel:'glass'};
+  function themeFollows(o){ return o.clockFace==='theme'||(o.npW&&o.npW.clockFace==='theme')||o.npArtFrame==='theme'||o.npBackground==='theme'||o.ambientBackground==='theme'||o.panelStyle==='theme'; }
   function themeOver(o){
-    var t=null; themeSetsLive().forEach(function(x){ if(x.id===THEME_PICK) t=x; }); if(!t) return o;
-    var one=function(kind,cur){ var l=themeItems(t,kind); return l.length?(l.indexOf(cur)>=0?cur:l[0]):null; };
-    var f=one('face',o.clockFace), fr=one('frame',o.npArtFrame), bg=one('background',o.ambientBackground), pn=one('panel',o.panelStyle||'glass');
-    if(f){ o.clockFace=f; o.npW=Object.assign({},o.npW||{},{clockFace:f}); }
-    if(fr) o.npArtFrame=fr;
-    if(bg){ o.npBackground=bg; o.ambientBackground=bg; }
-    if(pn) o.panelStyle=pn;
+    var TS=themeSetsLive(), find=function(id){ var r=null; TS.forEach(function(x){ if(x.id===id) r=x; }); return r; };
+    var pick=find(THEME_PICK);
+    // Nothing on this screen follows the theme: the remote's pick swaps everything, as before.
+    if(pick&&!themeFollows(o)){
+      var one=function(kind,cur){ var l=themeItems(pick,kind); return l.length?(l.indexOf(cur)>=0?cur:l[0]):null; };
+      var f=one('face',o.clockFace), fr=one('frame',o.npArtFrame), bg=one('background',o.ambientBackground), pn=one('panel',o.panelStyle||'glass');
+      if(f){ o.clockFace=f; o.npW=Object.assign({},o.npW||{},{clockFace:f}); }
+      if(fr) o.npArtFrame=fr;
+      if(bg){ o.npBackground=bg; o.ambientBackground=bg; }
+      if(pn) o.panelStyle=pn;
+      return o;
+    }
+    if(!themeFollows(o)) return o;
+    var t=pick||find(o.theme), ti=o.themeItems||{};
+    var res=function(kind){ if(t){ var l=themeItems(t,kind); if(l.length) return (!pick&&l.indexOf(ti[kind])>=0)?ti[kind]:l[0]; if(pick) return THEME_DEF[kind]; }
+      return (!t&&ti[kind])||THEME_DEF[kind]; };
+    if(o.clockFace==='theme') o.clockFace=res('face');
+    if(o.npW&&o.npW.clockFace==='theme') o.npW=Object.assign({},o.npW,{clockFace:res('face')});
+    if(o.npArtFrame==='theme') o.npArtFrame=res('frame');
+    if(o.npBackground==='theme') o.npBackground=res('background');
+    if(o.ambientBackground==='theme') o.ambientBackground=res('background');
+    if(o.panelStyle==='theme') o.panelStyle=res('panel');
     return o; }
   // Screens (display.screens + display.schedule, see server.js): the schedule's music and default screens live in the
   // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the
@@ -4447,7 +4467,8 @@
     // Theme: cycles through the themes; the first press starts from the one in use. "Saved" = back to the settings.
     var TS=themeSetsLive();
     if(TS.length){
-      var base=screenOver(LAST_D)||{}, own=themeInUse(Object.assign({},base,OVR));
+      var base=Object.assign({},screenOver(LAST_D)||{},OVR), fol=themeFollows(base), own=null;
+      if(fol) TS.forEach(function(t){ if(t.id===base.theme) own=t; }); else own=themeInUse(base);
       var to=TS.map(function(t){ return [t.id,t.label]; }); if(!own) to.push(['','Saved']);
       var cur=THEME_PICK||(own?own.id:''), ti=0; to.forEach(function(o,i){ if(o[0]===cur) ti=i; });
       var tb=document.createElement('button'); tb.className='sb';
