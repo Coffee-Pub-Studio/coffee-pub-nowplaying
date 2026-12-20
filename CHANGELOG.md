@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Photos: a screen's photo choices moved from Background into its own Photos section (shown when the screen has the Photos background or a Photo widget). New choices: how many at once (1-12), photo layout (Tiles, Mosaic with one big photo, Askew prints on a table, Side by side), animation (Fade, Fade then slow pan and zoom, Slide in, Flip over, Drop in, Instant), fit and frame per screen. With several photos one changes at a time. The Photos background and the Photo widget share one photo wall (widgets/photos.js). New per-screen keys PhotoCount, PhotoArr, PhotoAnim, PhotoFrame.
+- The profile's link moved from the top of every page to Profile > Account. "Default profile" is now Admin > Profiles & links (Make default).
 - Rock & Roll face: weather and time are lettered in arcs round the red record label (weather over the top, time and date along the bottom) instead of sitting on the vinyl; a long forecast drops the high/low, then shrinks to fit.
 - Settings menu: "Screen Configuration" (Manage, Schedule) then "Screens" (Now Playing, marked "while music plays", then 1, 2, 3).
 - Events settings: "Calendars on this screen" moved from the Layout section into the screen's Events section. The Events section's own Save button is gone (its look saves as you change it; the calendar ticks save with Save settings), and Refresh now sits under the preview. A widget's section now appears on a screen's page as soon as the layout gains it.

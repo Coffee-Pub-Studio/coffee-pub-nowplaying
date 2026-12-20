@@ -307,11 +307,9 @@
   </div>
 
   <div class="card profhead" id="profHead">
-    <div class="pname" id="profName">Profile</div>
-    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-      <label class="chk" id="defBox"><input type="checkbox" id="isDef"> <span>Default profile</span></label>
-      <div class="urlbar" style="flex:1 1 280px;margin-top:0"><code id="frameurl">—</code><button class="btn ghost" id="copy" type="button">Copy link</button></div>
-    </div>
+    <label class="lbl">This Profile's Link</label>
+    <div class="urlbar" style="margin-top:6px"><code id="frameurl">—</code><button class="btn ghost" id="copy" type="button">Copy link</button></div>
+    <div class="dim" style="margin-top:8px">Open this link on a screen to show this profile.</div>
   </div>
 
   <div id="sections"></div>
@@ -807,25 +805,6 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="row npPhotoOpts" style="margin-top:12px;display:none">
-        <div class="f">
-          <label class="lbl">Photos</label>
-          <select class="npPhotoSet"></select>
-        </div>
-        <div class="f">
-          <label class="lbl">Each Photo For</label>
-          <select class="npPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select>
-        </div>
-        <div class="f npPhotoBgOnly">
-          <label class="lbl">Motion</label>
-          <select class="npPhotoMotion"><option value="pan">Slow pan and zoom</option><option value="still">Still</option></select>
-        </div>
-        <div class="f npPhotoBgOnly">
-          <label class="lbl">Fit</label>
-          <select class="npPhotoFit"><option value="fill">Fill the screen</option><option value="fit">Whole photo</option></select>
-        </div>
-        <div class="dim" style="flex-basis:100%">Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>. These choices are used by the Photos background and the Photo widget on this screen.</div>
-      </div>
       <div class="row npAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -1106,25 +1085,6 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="row amPhotoOpts" style="margin-top:12px;display:none">
-        <div class="f">
-          <label class="lbl">Photos</label>
-          <select class="amPhotoSet"></select>
-        </div>
-        <div class="f">
-          <label class="lbl">Each Photo For</label>
-          <select class="amPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select>
-        </div>
-        <div class="f amPhotoBgOnly">
-          <label class="lbl">Motion</label>
-          <select class="amPhotoMotion"><option value="pan">Slow pan and zoom</option><option value="still">Still</option></select>
-        </div>
-        <div class="f amPhotoBgOnly">
-          <label class="lbl">Fit</label>
-          <select class="amPhotoFit"><option value="fill">Fill the screen</option><option value="fit">Whole photo</option></select>
-        </div>
-        <div class="dim" style="flex-basis:100%">Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>. These choices are used by the Photos background and the Photo widget on this screen.</div>
-      </div>
       <div class="row amAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -1201,13 +1161,42 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="idle-photo">
-    <h2><span class="grp">Idle Mode</span>Photo</h2>
+    <h2><span class="grp">Idle Mode</span>Photos</h2>
     <div class="card">
-      <div class="row"><div class="f" style="flex:0 0 260px">
-        <label class="lbl">Frame</label>
-        <select class="photoFrame"><option value="print">White print</option><option value="none">No frame</option></select>
-      </div></div>
-      <div class="dim" style="margin-top:10px">How the Photo widget looks wherever a layout puts it. Which photos it shows, and for how long, are chosen per screen on that screen's Background page; where they come from is <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.</div>
+      <div class="row">
+        <div class="f"><label class="lbl">Photos</label><select class="amPhotoSet"></select></div>
+        <div class="f"><label class="lbl">How Many at Once</label><select class="amPhotoCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="9">9</option><option value="12">12</option></select></div>
+        <div class="f amPhotoArrBox"><label class="lbl">Photo Layout</label><select class="amPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label class="lbl">Animation</label><select class="amPhotoAnim"><option value="fade">Fade</option><option value="zoom">Fade, then slow pan and zoom</option><option value="slide">Slide in</option><option value="flip">Flip over</option><option value="drop">Drop in</option><option value="none">Instant</option></select></div>
+        <div class="f"><label class="lbl amPhotoSecsLbl">Change a Photo Every</label><select class="amPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f amPhotoFitBox"><label class="lbl">Fit</label><select class="amPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="print">White print</option><option value="none">No frame</option></select></div>
+      </div>
+      <div class="dim amPhotoNote" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="np-photo">
+    <h2><span class="grp">Now Playing Mode</span>Photos</h2>
+    <div class="card">
+      <div class="row">
+        <div class="f"><label class="lbl">Photos</label><select class="npPhotoSet"></select></div>
+        <div class="f"><label class="lbl">How Many at Once</label><select class="npPhotoCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="9">9</option><option value="12">12</option></select></div>
+        <div class="f npPhotoArrBox"><label class="lbl">Photo Layout</label><select class="npPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f"><label class="lbl">Animation</label><select class="npPhotoAnim"><option value="fade">Fade</option><option value="zoom">Fade, then slow pan and zoom</option><option value="slide">Slide in</option><option value="flip">Flip over</option><option value="drop">Drop in</option><option value="none">Instant</option></select></div>
+        <div class="f"><label class="lbl npPhotoSecsLbl">Change a Photo Every</label><select class="npPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="f npPhotoFitBox"><label class="lbl">Fit</label><select class="npPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="print">White print</option><option value="none">No frame</option></select></div>
+      </div>
+      <div class="dim npPhotoNote" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -1500,10 +1489,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     personSel.disabled=!isAdmin || state.users.length<2;
     $('#adminBtns').style.display=isAdmin?'':'none';
     $('#removeUser').disabled=state.users.length<2;
-    $('#defBox').style.display=isAdmin?'':'none';
-    $('#isDef').checked=!!u&&u===state.defaultRef;
     $('#frameurl').textContent=u&&(u.id||u.login||u.label)?frameUrl(u):'(save to generate link)';
-    $('#profName').textContent=u?personName(u):'Profile';
     renderProfiles();
   }
   // Admin > Profiles & links: every profile with its id and frame link
@@ -1527,13 +1513,15 @@ adb install -r NowPlayingTV.apk</code></pre>
         mk('Copy',function(){ if(navigator.clipboard) navigator.clipboard.writeText(link); setStatus('Link copied','ok'); });
         mk('Open',function(){ window.open(link,'_blank'); });
       }
+      // The default profile (what a plain link with no ?user= shows) is picked here, by the admin only.
+      if(x!==state.defaultRef) mk('Make default',function(){ state.defaultRef=x; renderTopBar(); setStatus('Default profile: '+personName(x)+'. Press Save settings to keep it.',''); });
       mk('Edit',function(){ state.sel=i; render(); history.replaceState(null,'','#account'); showPage('account',true); });
       r.appendChild(btns); box.appendChild(r);
     });
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','display','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'display',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1};
@@ -1584,27 +1572,31 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Events also holds which calendars the screen shows: shown for the Week and Month calendars too.
     if(p==='idle-events') return am.indexOf('events')>=0||cv(am);
     if(p==='np-events') return lay&&(np.indexOf('events')>=0||cv(np));
-    if((m=/^idle-(clock|facts|weather|events|photo)$/.exec(p))) return am.indexOf(m[1])>=0;
-    if(p==='np-photo') return np.indexOf('photo')>=0;
+    // Photos: for the Photo widget or the Photos background on that screen.
+    function bgPh(k){ var b=d[k==='np'?'npBackground':'ambientBackground']; return b==='photos'||((b==='random'||b==='cycle')&&(d[k+'BgPool']||[]).indexOf('photos')>=0); }
+    if(p==='idle-photo') return am.indexOf('photo')>=0||bgPh('am');
+    if(p==='np-photo') return np.indexOf('photo')>=0||bgPh('np');
+    if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return am.indexOf(m[1])>=0;
     if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
     if(p==='np-info') return np.indexOf('info')>=0||np.indexOf('lyrics')>=0;
     if(p==='np-lyrics') return !lay||np.indexOf('lyrics')>=0||(d.npInfoLyr===true&&Array.isArray(d.npSlots)&&d.npSlots.slice(0,AM_N[d.npLayout]).indexOf('info')>=0);
     return true; }
-  var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
+  var WPAGES=['idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
   var BG_REFRESH=null;   // the open profile's showBg (Background pages follow the layouts: Photo widget options)
   function updateIdleNav(){ if(BG_REFRESH) try{ BG_REFRESH(); }catch(e){}
     WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); });
-    // On a screen's page, a widget's section appears or goes as soon as the layout gains or drops it.
-    var sc=PAGE&&scrOfPage(PAGE); if(sc){ var secs=scrSecs(sc); document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); }); } }
+    scrSecRefresh(); }
+  // On a screen's page, a widget's section appears or goes as soon as the layout (or background) gains or drops it.
+  function scrSecRefresh(){ var sc=PAGE&&scrOfPage(PAGE); if(sc){ var secs=scrSecs(sc); document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); }); } }
   var PAGE=null;
   // Each screen has one page (screen-<id>) that shows all its sections together: the Now Playing ones for a music
   // screen, the Idle ones for the others. The old single-section ids (np-layout, idle-clock...) open the screen being
   // edited and scroll to that section.
-  var SCR_SECS={np:['scr-head','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','cal-views','idle-photo'],
-    am:['scr-head','idle-bg','idle-layout','idle-clock','idle-weather','idle-facts','idle-events','cal-views','idle-photo']};
+  var SCR_SECS={np:['scr-head','np-bg','np-layout','np-art','np-info','np-lyrics','np-photo','np-clock','np-facts','np-weather','np-events','cal-views'],
+    am:['scr-head','idle-bg','idle-layout','idle-photo','idle-clock','idle-weather','idle-facts','idle-events','cal-views']};
   function scrOfPage(p){ var m=/^screen-(.+)$/.exec(p||''), u=cur(), d=u&&u.display; return m&&scrOk(d)?scrGet(d,m[1]):null; }
-  function scrSecs(sc){ return SCR_SECS[sc.music?'np':'am'].filter(function(x){ return x==='scr-head'||(x==='idle-photo'&&sc.music?idleShows('np-photo'):x==='cal-views'&&sc.music?idleShows('np-cal-views'):idleShows(x)); }); }
+  function scrSecs(sc){ return SCR_SECS[sc.music?'np':'am'].filter(function(x){ return x==='scr-head'||(x==='cal-views'&&sc.music?idleShows('np-cal-views'):idleShows(x)); }); }
   function pageOk(p){ return !!scrOfPage(p) || (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
   function showPage(p,scroll){
     if(OLD_PAGES[p]) p=OLD_PAGES[p];
@@ -1620,7 +1612,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); });
     $('#main').classList.toggle('scrpage',!!sc); if(sc) scrHead(sc);
     if(jump) history.replaceState(null,'','#'+p);
-    $('#profHead').classList.toggle('on',isProf); $('#profNote').classList.toggle('on',isProf);
+    $('#profHead').classList.toggle('on',p==='account'); $('#profNote').classList.toggle('on',isProf);
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     mtopWhere(p);
     if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
@@ -1652,7 +1644,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // ---- sections for the selected person ----
   function render(){
     spGuide();
-    var u=cur(); renderTopBar(); secEl.innerHTML='';
+    var u=cur(); secEl.parentNode.insertBefore($('#profHead'),secEl); renderTopBar(); secEl.innerHTML='';
     if(window.NPCalSettings) NPCalSettings.show(u,ME,setStatus); // Idle Mode > Events + Admin > Google Calendar (widgets/events-settings.js)
     if(window.NPPhotoSettings) NPPhotoSettings.show(u,ME,setStatus); // Connections > Photos (widgets/photos-settings.js)
     if(!u) return;
@@ -1781,10 +1773,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.amBgColorBox',node).style.display=inBg('am',function(b){ return b==='color'; })?'':'none';
       $('.npTileOpts',node).style.display=inBg('np',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       $('.amTileOpts',node).style.display=inBg('am',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
-      // Photos: shown for the Photos background or the Photo widget on that screen (motion and fit are background-only).
-      ['np','am'].forEach(function(k){ var bgOn=inBg(k,function(b){ return b==='photos'; }), wOn=(k==='np'?npAll(d):amUsed(d)).indexOf('photo')>=0;
-        $('.'+k+'PhotoOpts',node).style.display=(bgOn||wOn)?'':'none';
-        [].slice.call(node.querySelectorAll('.'+k+'PhotoBgOnly')).forEach(function(e){ e.style.display=bgOn?'':'none'; }); });
+      photoShow(); scrSecRefresh();
       $('.npAmbOpts',node).style.display=inBg('np',function(b){ return /^amb-/.test(b); })?'':'none';
       $('.amAmbOpts',node).style.display=inBg('am',function(b){ return /^amb-/.test(b); })?'':'none';
       $('.npPatOpts',node).style.display=inBg('np',function(b){ return PATS.indexOf(b)>=0; })?'':'none';
@@ -1831,13 +1820,23 @@ adb install -r NowPlayingTV.apk</code></pre>
         if(window.NPPhotoSettings) NPPhotoSettings.fillSets(ps,d[k+'PhotoSet']||'all'); else ps.innerHTML='<option value="all">All photos</option>';
         ps.addEventListener('change',function(){ d[k+'PhotoSet']=ps.value; }); })();
       sel('.'+k+'PhotoSecs',[10,20,30,60,120,300,600].indexOf(+d[k+'PhotoSecs'])>=0?+d[k+'PhotoSecs']:30,function(v){ d[k+'PhotoSecs']=+v||30; });
-      sel('.'+k+'PhotoMotion',d[k+'PhotoMotion']==='still'?'still':'pan',function(v){ d[k+'PhotoMotion']=v==='still'?'still':'pan'; });
-      sel('.'+k+'PhotoFit',d[k+'PhotoFit']==='fit'?'fit':'fill',function(v){ d[k+'PhotoFit']=v==='fit'?'fit':'fill'; });
+      sel('.'+k+'PhotoFit',d[k+'PhotoFit']==='fit'?'fit':'fill',function(v){ d[k+'PhotoFit']=v==='fit'?'fit':'fill'; photoShow(); });
+      sel('.'+k+'PhotoCount',[1,2,3,4,6,9,12].indexOf(+d[k+'PhotoCount'])>=0?+d[k+'PhotoCount']:1,function(v){ d[k+'PhotoCount']=+v||1; photoShow(); });
+      sel('.'+k+'PhotoArr',['grid','mosaic','askew','strip'].indexOf(d[k+'PhotoArr'])>=0?d[k+'PhotoArr']:'grid',function(v){ d[k+'PhotoArr']=v; photoShow(); });
+      sel('.'+k+'PhotoAnim',['fade','slide','zoom','flip','drop','none'].indexOf(d[k+'PhotoAnim'])>=0?d[k+'PhotoAnim']:(d[k+'PhotoMotion']==='still'?'fade':'zoom'),function(v){ d[k+'PhotoAnim']=v; });
+      sel('.'+k+'PhotoFrame',['print','none'].indexOf(d[k+'PhotoFrame'])>=0?d[k+'PhotoFrame']:'',function(v){ d[k+'PhotoFrame']=v; photoShow(); });
       sel('.'+k+'PatDir',['diag','left','right','up','down'].indexOf(d[k+'PatDir'])>=0?d[k+'PatDir']:'diag',function(v){ d[k+'PatDir']=v; });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
     });
     showBg(); BG_REFRESH=showBg;
-    sel('.photoFrame',d.photoFrame==='none'?'none':'print',function(v){ d.photoFrame=v==='none'?'none':'print'; });
+    // Photos section: the layout only matters with more than one photo; the note says what these settings drive.
+    function photoShow(){ ['np','am'].forEach(function(k){ var n=+d[k+'PhotoCount']||1, ask=d[k+'PhotoArr']==='askew';
+      var ab=$('.'+k+'PhotoArrBox',node); if(!ab) return; ab.style.display=n>1?'':'none';
+      $('.'+k+'PhotoFitBox',node).style.display=(ask&&n>1)?'none':'';
+      $('.'+k+'PhotoSecsLbl',node).textContent=n>1?'Change a Photo Every':'Each Photo For';
+      var bgOn=inBg(k,function(b){ return b==='photos'; }), wOn=(k==='np'?npAll(d):amUsed(d)).indexOf('photo')>=0;
+      $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
+        ' Automatic frame = white print for the widget and for Askew, no frame otherwise. Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
     // Events on this screen: which of the profile's calendars it shows (none ticked = every calendar).
     var EVCAL=null;
     function evCalsBox(k){
@@ -2296,6 +2295,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 
     scrBind(node,u);
     secEl.appendChild(node);
+    // The profile's link sits on its Account page (it lives outside the template so the copy button keeps working).
+    var acc=node.querySelector('.page[data-page="account"]'); if(acc) acc.appendChild($('#profHead'));
     if(PAGE) showPage(PAGE);
   }
   // ---- Schedule editor: time blocks + remote hold, for a profile (d.schedule) or a display's own schedule ----
@@ -2774,7 +2775,6 @@ adb install -r NowPlayingTV.apk</code></pre>
   $('#pvOrient').addEventListener('click',function(e){ var o=e.target.getAttribute('data-o'); if(!o||(o==='port')===PV.port) return; PV.port=o==='port'; pvSave(); pvRender(); pvLoad(); });
   $('#pvToggle').addEventListener('click',function(){ PV.shut=!PV.shut; pvSave(); pvRender(); pvLoad(); });
   if(window.ResizeObserver) new ResizeObserver(pvFit).observe($('#pvBox')); else window.addEventListener('resize',pvFit);
-  $('#isDef').addEventListener('change',function(e){ var u=cur(); if(u&&e.target.checked){ state.defaultRef=u; renderTopBar(); } else if(u===state.defaultRef) e.target.checked=true; });
   $('#copy').addEventListener('click',function(){ var u=cur(); if(u&&navigator.clipboard){ navigator.clipboard.writeText(frameUrl(u)); setStatus('Link copied','ok'); } });
   $('#signout').addEventListener('click',function(e){ e.preventDefault(); postJson('/api/logout',{}).then(function(){ location.href='/login'; }); });
   $('#addUser').addEventListener('click',addUser);
