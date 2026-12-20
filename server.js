@@ -629,6 +629,7 @@ function normalizePlayers(list, legacyName) {
   const out = (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 41).map((p) => ({
     id: String(p.id).slice(0, 120), name: p.id === ANY_PLAYER ? 'Any other player' : String(p.name || 'Player').slice(0, 80), product: p.id === ANY_PLAYER ? '' : String(p.product || '').slice(0, 60),
     platform: p.id === ANY_PLAYER ? '' : String(p.platform || '').slice(0, 60), follow: !!p.follow, lastSeen: Number(p.lastSeen) || 0,
+    label: p.id === ANY_PLAYER ? '' : String(p.label || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 60), // the person's own name for it ('' = the device's)
   }));
   // Older configs have no "Any other player" row: add it at the bottom, ticked only if that keeps today's behaviour
   // (no players ticked and no old player-name filter = any player).
@@ -642,7 +643,7 @@ function mergePlayers(serverList, clientList) {
   const out = [];
   for (const c of (Array.isArray(clientList) ? clientList : [])) {
     const k = c && known.get(c.id); if (!k) continue;
-    out.push(Object.assign({}, k, { follow: !!c.follow })); known.delete(c.id);
+    out.push(Object.assign({}, k, { follow: !!c.follow, label: c.label })); known.delete(c.id);
   }
   for (const k of known.values()) out.push(k);
   return normalizePlayers(out);
@@ -2082,7 +2083,7 @@ async function serveArt(res, u) {
   if (p.startsWith('abs/')) { // Audiobookshelf cover, read with that profile's own key
     try {
       const up = await abs.cover(p, parseInt(u.searchParams.get('w'), 10)); const ct = (up && up.headers.get('content-type')) || '';
-      if (!up || !up.ok || !/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
+      if (!up || !up.ok || !/^image\//i.test(ct)) { console.warn('[nowplaying] audiobookshelf cover ' + p + ': ' + (up ? up.status + ' ' + ct : 'not connected')); res.writeHead(404); return res.end('not an image'); }
       const buf = Buffer.from(await up.arrayBuffer());
       res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' });
       return res.end(buf);
@@ -2134,7 +2135,7 @@ function servePage(res, file) {
 function displayConfig(ids) {
   return {
     users: config.users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, label: u.label, tz: u.tz || '', display: u.display || defaultDisplay(),
-      players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.name })) })),
+      players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.label || x.name })) })),
     defaultUserId: ids.includes(config.defaultUserId) ? config.defaultUserId : (ids[0] || null),
     display: config.display,
     locked: !ids.length,
