@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
 <link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-<title>Now Playing · __BUILD__</title>
+<title>Coffee Pub Mantel · __BUILD__</title>
 <style>
   :root {
     --bg: #0a0a0c;
@@ -2375,8 +2375,8 @@
   if(window.NPPhotos) NPPhotos.setEnv({api:api,token:deviceToken});
   function photoOpts(){
     var d=effD(), k=onAmbientScreen()?'am':'np';
-    var fr=d[k+'PhotoFrame']||(d.photoFrame==='none'?'none':'print');   // '' = the widget's old shared frame setting
-    return {set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
+    var fr=d[k+'PhotoFrame']||(d.photoFrame==='none'?'none':'');   // '' = automatic (the old shared 'none' still counts)
+    return {set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,size:d[k+'PhotoSize']||'',count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
       anim:d[k+'PhotoAnim']||(d[k+'PhotoMotion']==='still'?'fade':'zoom'),fit:d[k+'PhotoFit']==='fit'?'fit':'fill',frame:fr,lite:LITE};
   }
   function photoSync(){
@@ -4049,7 +4049,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,onAmbientScreen()]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4227,7 +4227,7 @@
     if(!lk){ lk=document.createElement('div'); lk.id='locked';
       lk.style.cssText='position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;background:#0b0b0d;color:#fff;font:500 2.6vmin/1.4 system-ui,sans-serif;text-align:center;padding:6vmin';
       lk.innerHTML='<div style="font:700 6vmin/1.1 system-ui,sans-serif">This screen isn\u2019t set up yet</div>'+
-        '<div class="lkc" style="display:none;flex-direction:column;align-items:center;gap:1.6vmin"><div style="max-width:70ch;opacity:.75">On your phone or computer, sign in to Now Playing, open <b>Settings \u2192 My Displays</b> and enter this code:</div>'+
+        '<div class="lkc" style="display:none;flex-direction:column;align-items:center;gap:1.6vmin"><div style="max-width:70ch;opacity:.75">On your phone or computer, sign in to Mantel, open <b>Settings \u2192 My Displays</b> and enter this code:</div>'+
         '<div class="lkcode" style="font:800 11vmin/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;padding:2vmin 5vmin;border-radius:2vmin;background:rgba(255,255,255,.08)"></div></div>'+
         '<div class="lknc" style="max-width:70ch;opacity:.75">Sign in to show your music here.</div>'+
         '<a href="/login?next=/index.html" style="margin-top:1vmin;padding:1.4vmin 4vmin;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-weight:700">Sign in on this screen</a>'+
@@ -4438,7 +4438,7 @@
     var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
     return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;

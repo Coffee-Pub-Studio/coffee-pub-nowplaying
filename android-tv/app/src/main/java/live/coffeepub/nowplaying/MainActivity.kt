@@ -97,7 +97,7 @@ class MainActivity : Activity() {
             setSelection(text.length)
         }
         AlertDialog.Builder(this)
-            .setTitle("Now Playing address")
+            .setTitle("Mantel address")
             .setMessage("e.g. https://nowplaying.example.com/?user=dad  (or http://192.168.1.10:8099/?user=dad)")
             .setView(input)
             .setCancelable(!firstRun)
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
             "Exit"
         )
         AlertDialog.Builder(this)
-            .setTitle("Now Playing")
+            .setTitle("Mantel")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> { failed = false; loadDisplay() }

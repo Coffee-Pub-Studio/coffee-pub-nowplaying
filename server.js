@@ -277,13 +277,13 @@ const SCREEN_MAX = 24, SET_MAX = 8;
 // time (screen.secs). display.sets = [{ id, name }]; schedule.set = the default set (plays when no time block runs);
 // a time block plays a set. schedule.default only says which screen's design is kept in the Idle (am*) keys.
 const SCREEN_SECS = [30, 60, 120, 300, 600, 900, 1800, 3600];
-const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
+const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_SIZES = ['single', 'large', 'medium', 'small', 'tiny', 'wall'], PHOTO_FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
 // [screen field, Now Playing key, Idle key]
 const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'EvCals']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'EvCals']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
@@ -512,9 +512,13 @@ function normalizeDisplay(d) {
       // How many photos at once, how they are laid out (grid = Tiles, mosaic, askew = prints tossed on a table,
       // strip = side by side), how a photo changes, and the frame ('' = white print for the widget, none behind).
       out[k + 'PhotoCount'] = PHOTO_COUNTS.includes(Number(d[k + 'PhotoCount'])) ? Number(d[k + 'PhotoCount']) : 1;
+      // Photo size (replaces the count): Single, or Large to Wall = photos of that size filling the space.
+      const pc = out[k + 'PhotoCount'];
+      out[k + 'PhotoSize'] = PHOTO_SIZES.includes(d[k + 'PhotoSize']) ? d[k + 'PhotoSize'] : (pc <= 1 ? 'single' : pc <= 3 ? 'large' : pc <= 6 ? 'medium' : 'small');
       out[k + 'PhotoArr'] = PHOTO_ARRS.includes(d[k + 'PhotoArr']) ? d[k + 'PhotoArr'] : 'grid';
       out[k + 'PhotoAnim'] = PHOTO_ANIMS.includes(d[k + 'PhotoAnim']) ? d[k + 'PhotoAnim'] : (out[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
-      out[k + 'PhotoFrame'] = ['print', 'none'].includes(d[k + 'PhotoFrame']) ? d[k + 'PhotoFrame'] : '';
+      // Frame: '' = automatic (Soft corners for the widget, none behind, Polaroid for Askew); the old white print = Polaroid.
+      out[k + 'PhotoFrame'] = d[k + 'PhotoFrame'] === 'print' ? 'polaroid' : PHOTO_FRAMES.includes(d[k + 'PhotoFrame']) ? d[k + 'PhotoFrame'] : '';
       // Events widget on this screen: only these calendars (keys from calendar.js); empty = every calendar.
       out[k + 'EvCals'] = Array.isArray(d[k + 'EvCals']) ? d[k + 'EvCals'].map(String).filter(function (x, i, a) { return /^[0-9a-f]{10}$/.test(x) && a.indexOf(x) === i; }).slice(0, 40) : [];
     });
@@ -1041,7 +1045,7 @@ async function sendPlayerCommand(player, cmd) {
   const ctx = plexCtxByKey(player.px || '');
   if (!ctx) return { ok: false, error: 'Plex is not connected' };
   const qs = `type=music&commandID=${++controlSeq}`;
-  const headers = { Accept: 'application/json', 'X-Plex-Token': ctx.token, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Now Playing', 'X-Plex-Device-Name': 'Now Playing display' };
+  const headers = { Accept: 'application/json', 'X-Plex-Token': ctx.token, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Mantel', 'X-Plex-Device-Name': 'Mantel display' };
   const tries = [`${ctx.url}/player/playback/${cmd}?${qs}`];
   if (player.address && player.local) {
     for (const port of [...new Set([player.port, 32500].filter(Boolean))]) tries.push(`http://${player.address.includes(':') ? '[' + player.address + ']' : player.address}:${port}/player/playback/${cmd}?${qs}`);

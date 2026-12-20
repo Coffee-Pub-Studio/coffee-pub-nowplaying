@@ -26,7 +26,7 @@ const crypto = require('crypto');
 const PLEX_TV = process.env.PLEX_TV_URL || 'https://plex.tv';
 const PLEX_CLIENTS = process.env.PLEX_CLIENTS_URL || 'https://clients.plex.tv';
 const PLEX_AUTH_APP = process.env.PLEX_AUTH_APP_URL || 'https://app.plex.tv/auth';
-const PRODUCT = 'Coffee Pub Now Playing';
+const PRODUCT = 'Coffee Pub Mantel';
 const PIN_TTL_MS = 15 * 60000;
 const REPICK_MS = 5 * 60000;     // a server that stopped answering: try its other addresses at most this often
 
@@ -45,7 +45,7 @@ function createPlexAuth(h) {
   const serverLists = new Map(); // profile id -> { at, list } (from the last resources call, with tokens; never sent out)
 
   function headers(token) {
-    const o = { Accept: 'application/json', 'X-Plex-Product': PRODUCT, 'X-Plex-Client-Identifier': store.clientId, 'X-Plex-Device-Name': 'Now Playing server', 'X-Plex-Platform': 'Node.js', 'User-Agent': h.APP_UA };
+    const o = { Accept: 'application/json', 'X-Plex-Product': PRODUCT, 'X-Plex-Client-Identifier': store.clientId, 'X-Plex-Device-Name': 'Mantel server', 'X-Plex-Platform': 'Node.js', 'User-Agent': h.APP_UA };
     if (token) o['X-Plex-Token'] = token;
     return o;
   }

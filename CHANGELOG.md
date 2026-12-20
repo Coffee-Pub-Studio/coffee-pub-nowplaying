@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app is now called **Coffee Pub Mantel** (Mantel for short) everywhere people see its name: browser tab titles, the Settings header, the Android TV app's name and dialogs, the Pi's own control page, setup instructions, and the name Plex shows for remote commands. Now Playing stays the name of the music screen. Addresses, the Docker image, the APK file name, the Android app id and the Pi's setup hotspot are unchanged.
+
 ### Added
 
 - Each profile can use its own Plex (Sources > Plex > Sign in with Plex): Plex's own sign-in page opens (no token to paste), then the profile picks one of its account's servers; its addresses are tried local first, then over the internet, then Plex's relay, and a server that stops answering gets its other addresses tried again every few minutes. What's playing (only that Plex account's own plays, not others on the same server), listening stats, Fact Cards, album tiles, cover mosaic, ratings, Plex lyrics, Plex photos and play/pause/skip then use that server. Profiles that don't sign in keep using the shared server from PLEX_BASE_URL / PLEX_TOKEN, unchanged. Tokens live only in DATA_DIR/plex.json. Art from a profile's own server is /art?path=px/<profile>/library/... A server that's only shared with the account (not owned) can't show what's playing; Settings says so. New plexauth.js; POST /api/plex/pin|pin/check|servers|server|test|disconnect.
@@ -17,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Photos: "How Many at Once" became Photo Size (Single photo, Large, Medium, Small, Tiny, Wall): photos of that size fill the screen or slot, from one photo to a wall of 100+ (Lite stops at 24). Sizes are measured against the screen, so Medium looks the same in a slot. Mosaic puts one big photo among them. New frames replace the white print: None (edge to edge), Soft corners, Thin dark border, Polaroid, Frosted glass, Gallery mat; Automatic = Soft corners for the widget, Polaroid for Askew, none behind. New per-screen key PhotoSize (old PhotoCount maps 1 = Single, 2-3 = Large, 4-6 = Medium, more = Small); the old "print" frame is Polaroid. Framed photos now clip the slow pan-and-zoom inside the frame. Settings now keeps the photo choices per screen when editing a screen that is not the first one.
 - Remote overlay: the Player button is back (pin this display to one player, or Auto), and a new Screen button steps through every screen (any set) and back to Schedule. Shown with 2+ screens; Screen Set still needs 2+ sets.
 - Follow the theme. Background, clock face, album art frame and Panel Style each have a "Theme" choice at the top of their dropdown, shown as "Theme (Christmas Village)". It follows the profile's theme (Profile > Theme, display.theme + display.themeItems) and the remote's Theme button; picking anything else overrides it for that screen. Applying a theme on Profile > Theme makes the profile follow it, and the page lists what was picked on its own with "Make them all follow the theme". Profiles whose picks matched a whole theme moved over once (display.themeV), including the screens in their sets that used that theme's background or clock face. If nothing on a screen follows the theme, the remote's Theme button swaps everything as before.
 - Sources > Players shows which player is on screen: its row is highlighted with an "On screen · Playing" (or "Paused") badge, other players playing get "Playing · not shown" or "Paused", and each playing row shows the song and artist. It updates every few seconds (new GET /api/players/status).

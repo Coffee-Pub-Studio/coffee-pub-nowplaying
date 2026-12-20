@@ -9,7 +9,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 $err = ''; $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['code'])) {
   if ($code !== '' && hash_equals(strtoupper($code), strtoupper(trim($_POST['code'])))) { session_regenerate_id(true); $_SESSION['ok'] = 1; }
-  else { sleep(2); $err = 'That code is not right. It is in Now Playing Settings > Displays, on this Pi\'s row.'; }
+  else { sleep(2); $err = 'That code is not right. It is in Mantel Settings > Displays, on this Pi\'s row.'; }
 }
 $ok = !empty($_SESSION['ok']);
 if (!isset($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -27,7 +27,7 @@ if ($ok && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['do']) && hash_
 $st = $ok ? json_decode(ctl('status'), true) : null;
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Now Playing Pi</title>
+<title>Mantel Pi</title>
 <style>
  body{margin:0;background:#0c0c0f;color:#fff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}
  .w{max-width:560px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} .dim{color:rgba(255,255,255,.55);font-size:13px}
@@ -38,10 +38,10 @@ $st = $ok ? json_decode(ctl('status'), true) : null;
  .p{background:#f0b429;color:#1a1300;border:0} .d{color:#e5484d;border-color:rgba(229,72,77,.4);background:transparent}
  .err{color:#e5484d;margin-top:8px} pre{white-space:pre-wrap;font-size:12px;color:rgba(255,255,255,.7);max-height:300px;overflow:auto}
 </style></head><body><div class="w">
-<h1>Now Playing Pi</h1><div class="dim">This display's own control page</div>
+<h1>Mantel Pi</h1><div class="dim">This display's own control page</div>
 <?php if (!$ok): ?>
  <div class="card"><form method="post">
-  <label class="dim">Code (Now Playing Settings &rsaquo; Displays, on this Pi's row)</label>
+  <label class="dim">Code (Mantel Settings &rsaquo; Displays, on this Pi's row)</label>
   <input name="code" autocomplete="off" autofocus style="margin:6px 0 10px;text-transform:uppercase">
   <button class="p">Unlock</button>
   <?php if ($err) echo '<div class="err">' . h($err) . '</div>'; ?>
