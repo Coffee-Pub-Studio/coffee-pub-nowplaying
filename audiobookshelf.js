@@ -59,14 +59,38 @@ function createAbs(h) {
   }
   const why = (st) => st === 401 ? 'Audiobookshelf did not accept the API key (wrong, expired or switched off).' : 'Audiobookshelf answered ' + st + '.';
 
-  async function chaptersFor(c, s) {
-    const id = String(s.libraryItemId || ''); if (!ID_RE.test(id)) return [];
+  // The book's library item id. Sessions synced from a phone's download can come without one: then find the book
+  // among the user's items in progress (by its book / episode id).
+  const byMedia = new Map();   // url|bookId or episodeId -> libraryItemId
+  async function itemIdFor(c, s) {
+    if (ID_RE.test(String(s.libraryItemId || ''))) return String(s.libraryItemId);
+    const mid = String(s.episodeId || s.bookId || ''); if (!mid) return '';
+    const k = c.url + '|' + mid;
+    if (byMedia.has(k)) return byMedia.get(k);
+    try {
+      const r = await api(c, '/api/me/items-in-progress?limit=25');
+      if (r.ok) {
+        const j = await r.json().catch(() => ({}));
+        for (const li of (Array.isArray(j.libraryItems) ? j.libraryItems : [])) {
+          if (!li || !ID_RE.test(String(li.id || ''))) continue;
+          if (li.media && li.media.id) byMedia.set(c.url + '|' + li.media.id, li.id);
+          if (li.recentEpisode && li.recentEpisode.id) byMedia.set(c.url + '|' + li.recentEpisode.id, li.id);
+        }
+      }
+    } catch (e) { /* try again next poll */ }
+    if (byMedia.size > 500) byMedia.clear();
+    return byMedia.get(k) || '';
+  }
+
+  async function itemInfo(c, id, s) {
+    if (!ID_RE.test(id)) return { chapters: [], cover: false };
     const k = c.url + '|' + id, hit = items.get(k);
     if (!hit || Date.now() - hit.at > ITEM_TTL_MS) {
-      const e = { at: Date.now(), chapters: [], episodes: {} }; items.set(k, e);
+      const e = { at: Date.now(), chapters: [], episodes: {}, cover: false }; items.set(k, e);
       try {
         const r = await api(c, '/api/items/' + id + '?expanded=1');
         if (r.ok) { const j = await r.json().catch(() => ({})), m = j.media || {};
+          e.cover = !!m.coverPath;
           e.chapters = Array.isArray(m.chapters) ? m.chapters : [];
           for (const ep of (Array.isArray(m.episodes) ? m.episodes : [])) if (ep && ep.id) e.episodes[ep.id] = Array.isArray(ep.chapters) ? ep.chapters : [];
         } else e.at = Date.now() - ITEM_TTL_MS + 60000; // try again in a minute
@@ -74,7 +98,7 @@ function createAbs(h) {
       if (items.size > 300) items.delete(items.keys().next().value);
     }
     const e = items.get(k);
-    return s.episodeId ? (e.episodes[s.episodeId] || []) : e.chapters;
+    return { chapters: s.episodeId ? (e.episodes[s.episodeId] || []) : e.chapters, cover: e.cover };
   }
 
   async function pollFor(u) {
@@ -95,7 +119,12 @@ function createAbs(h) {
           else if (o.ct !== ct || o.tl !== tl) { o.ct = ct; o.tl = tl; o.changedAt = Date.now(); }
         }
         for (const id of l.seen.keys()) if (!list.some((s) => s.id === id)) l.seen.delete(id);
-        for (const s of list) { const o = l.seen.get(s.id); s._chapters = (o && Date.now() - o.changedAt < DROP_MS) ? await chaptersFor(c, s) : []; }
+        for (const s of list) {
+          const o = l.seen.get(s.id); if (!o || Date.now() - o.changedAt >= DROP_MS) continue;
+          s._item = await itemIdFor(c, s);
+          const inf = await itemInfo(c, s._item, s);
+          s._chapters = inf.chapters; s._cover = !!(s._item && (inf.cover || s.coverPath));
+        }
         l.sessions = list; l.error = '';
       }
       l.at = Date.now();
@@ -142,7 +171,7 @@ function createAbs(h) {
       type: 'track', _abs: u.id,
       title, grandparentTitle: artist, parentTitle: album, parentYear: null, // a book's published year is usually this edition's, so leave it out
       duration: Math.round(cDur * 1000), viewOffset: Math.round(cPos * 1000),
-      thumb: (s.coverPath && ID_RE.test(String(s.libraryItemId || ''))) ? 'abs/' + u.id + '/' + s.libraryItemId : '',
+      thumb: s._cover ? 'abs/' + u.id + '/' + s._item : '',
       Player: { machineIdentifier: PREFIX + devKey, title: devName(d), product: 'Audiobookshelf', platform: String(d.osName || d.browserName || ''), state: playing ? 'playing' : 'paused' },
       User: { title: String((store.users[u.id] || {}).name || '') },
       Media: [{ container: pod ? 'Podcast' : 'Audiobook' }],
@@ -176,8 +205,16 @@ function createAbs(h) {
       const r = await api(c, '/api/me/listening-sessions?itemsPerPage=1&page=0');
       if (!r.ok) return { ok: false, message: why(r.status) };
       const j = await r.json().catch(() => ({})), last = (j.sessions || [])[0];
+      let covers = '';
+      if (last) {   // check covers come through for the last book listened to
+        const id = await itemIdFor(c, last);
+        if (!id) covers = ' Covers: couldn\u2019t tell which book that was, so no cover for it.';
+        else { try { const cr = await api(c, '/api/items/' + id + '/cover?width=400&format=jpeg', 'image/*'); const ct = cr.headers.get('content-type') || '';
+          covers = cr.ok && /^image\//i.test(ct) ? ' Covers: working.' : ' Covers: Audiobookshelf answered ' + cr.status + (ct && !/^image\//i.test(ct) ? ' (' + ct.split(';')[0] + ', not a picture)' : '') + ' for the cover.';
+          if (cr.body && cr.body.cancel) cr.body.cancel().catch(() => {}); } catch (e) { covers = ' Covers: ' + (e.message || e); } }
+      }
       return { ok: true, name: String(mj.username || '').slice(0, 80), version: String(sj.serverVersion || '').slice(0, 20),
-        message: 'Working. Signed in to Audiobookshelf ' + (sj.serverVersion || '') + ' as ' + (mj.username || 'this user') + '.' + (last && last.displayTitle ? ' Last listened: \u201c' + last.displayTitle + '\u201d.' : '') + ' Books you play show up under Players within a few seconds.' };
+        message: 'Working. Signed in to Audiobookshelf ' + (sj.serverVersion || '') + ' as ' + (mj.username || 'this user') + '.' + (last && last.displayTitle ? ' Last listened: \u201c' + last.displayTitle + '\u201d.' : '') + covers + ' Books you play show up under Players within a few seconds.' };
     } catch (e) { return { ok: false, message: String(e.message || e) }; }
   }
 

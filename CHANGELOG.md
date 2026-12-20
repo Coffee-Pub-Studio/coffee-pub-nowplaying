@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sources > Players: rename any player (pencil button); the name is kept per profile (players[].label) and used in the list and on the remote's Player picker. Empty = the device's own name.
 - Spotify: a profile can connect more than one Spotify account (Sources > Spotify > Add another account), for Family plans where an Echo or speaker is signed in as another family member. Whichever account is playing shows; play/pause/skip go to that account. Each account has Reconnect / Remove / Test; the admin Spotify check lists every account. A stalled Spotify request no longer blocks polling for good.
 - Audiobookshelf as a source, per profile (Sources > Audiobookshelf): the profile's own server address and an API key for its own Audiobookshelf user (Audiobookshelf 2.26+), kept only in DATA_DIR/audiobookshelf.json. Audiobooks and podcasts show on the Now Playing screen chapter by chapter: title, author, "Chapter 7 of 32 · <chapter name>", a progress bar for the chapter, and "Read by … · 43% of the book · 37m left" under it. Each Audiobookshelf app (phone, browser) is a row on Sources > Players. Read-only (no pause or skip from here); playing vs paused is worked out from the position moving, and a session that hasn't moved in 10 minutes counts as stopped. No lyrics for books. Tall book covers show whole over a blurred copy instead of being cropped square. New audiobookshelf.js; POST /api/abs/connect|test|disconnect; /art?path=abs/<profile>/<item>.
 
@@ -33,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Audiobookshelf covers: a session synced from a phone's download can come without its book's id; the book is now found among the user's items in progress, and the cover shows whenever the book has one. Test on Sources > Audiobookshelf now says whether covers come through.
 - Connections > Photos says clearly that Google Photos picks are copied onto the server (button: "Upload a copy from Google Photos"), and where Google's Done button is. New Storage line: space this profile's photo copies use, the admin's limit and the server's free disk space. Admin > Photo Folders: "Photo storage limit" per profile (MB, default 2048, 0 = none) covering uploads, Google copies and Apple albums; uploads and copies stop at the limit with a clear message.
 - Admin > Tools: "Plex photos check" (/api/photos/plexdebug) shows what Plex answers for a photo library and how many photos the app finds, to track down libraries that list nothing.
 - Google Photos: when Google refused to start a pick (for example the Photos Picker API not enabled), Settings stayed on "Waiting for your picks…" until the server restarted. It now shows Google's own error with the Pick button again, and a Cancel (Stop while copying) button ends a pick at any time.

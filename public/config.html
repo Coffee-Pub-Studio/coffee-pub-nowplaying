@@ -1782,7 +1782,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         var bd=document.createElement('span'); bd.className='plbadge';
         var tr=document.createElement('span'); tr.className='pltrack';
         if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'; row.style.borderStyle='dashed'; }
-        else { nm.firstChild.textContent=p.name; nm.lastChild.textContent=[p.product,p.platform].filter(Boolean).join(' · ')+(p.active||p.showing?'':' — '+ago(p.lastSeen)); }
+        else { nm.firstChild.textContent=p.label||p.name; nm.lastChild.textContent=[p.label?p.name:'',p.product,p.platform].filter(function(x,k,all){ return x&&all.indexOf(x)===k; }).join(' · ')+(p.active||p.showing?'':' — '+ago(p.lastSeen)); }
         nm.insertBefore(bd,nm.childNodes[1]); nw.appendChild(nm); nw.appendChild(tr);
         PL_ROWS[p.id]={row:row,bd:bd,tr:tr,p:p};
         var src=playerSource(p), ic=document.createElement('span'); ic.className='srcic'; ic.title=SRC_NAME[src]; ic.innerHTML=SRC_ICON[src];
@@ -1790,12 +1790,15 @@ adb install -r NowPlayingTV.apk</code></pre>
         function mv(d){ var j=i+d; if(j<0||j>=u.players.length) return; var t=u.players[i]; u.players[i]=u.players[j]; u.players[j]=t; renderPlayers(); }
         var up=document.createElement('button'); up.type='button'; up.className='btn'; up.textContent='\u2191'; up.title='Higher priority'; up.disabled=i===0; up.onclick=function(){ mv(-1); };
         var dn=document.createElement('button'); dn.type='button'; dn.className='btn'; dn.textContent='\u2193'; dn.title='Lower priority'; dn.disabled=i===u.players.length-1; dn.onclick=function(){ mv(1); };
+        var rn=document.createElement('button'); rn.type='button'; rn.className='btn'; rn.textContent='\u270E'; rn.title='Rename';
+        rn.onclick=function(){ var v=prompt('Name for this player. Leave it empty to use its own name ('+p.name+').',p.label||p.name); if(v==null) return; v=v.trim(); p.label=(v===p.name)?'':v.slice(0,60); renderPlayers(); setStatus('Renamed. Press Save settings to keep it.','ok'); };
+        if(p.id==='*') rn.style.visibility='hidden';
         var rm=document.createElement('button'); rm.type='button'; rm.className='btn'; rm.textContent='\u2715'; rm.title='Remove this player (it comes back if this profile plays on it again)';
-        rm.onclick=function(){ if(!u.id) return; if(!confirm('Remove '+p.name+' from this profile?\n\nIt comes back on its own if this profile plays on it again.')) return;
+        rm.onclick=function(){ if(!u.id) return; if(!confirm('Remove '+(p.label||p.name)+' from this profile?\n\nIt comes back on its own if this profile plays on it again.')) return;
           postJson('/api/players/remove',{user:u.id,id:p.id}).then(function(res){ if(res&&res.ok){ u.players=u.players.filter(function(q){ return q.id!==p.id; }); renderPlayers(); setStatus('Player removed','ok'); } else setStatus((res&&res.error)||'Could not remove that player','err'); }); };
         if(p.id==='*') rm.style.visibility='hidden';
-        [up,dn,rm].forEach(function(b){ b.style.cssText+=';flex:0 0 auto;padding:6px 12px'; });
-        row.appendChild(lb); row.appendChild(up); row.appendChild(dn); row.appendChild(rm); box.appendChild(row);
+        [rn,up,dn,rm].forEach(function(b){ b.style.cssText+=';flex:0 0 auto;padding:6px 12px'; });
+        row.appendChild(lb); row.appendChild(rn); row.appendChild(up); row.appendChild(dn); row.appendChild(rm); box.appendChild(row);
       });
       paintPlayers(); showLegacy();
     }
@@ -2708,7 +2711,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var def=keep.indexOf(state.defaultRef)>=0?state.defaultRef:keep[0];
     return {
       users: keep.map(function(u){
-        return { id:u.id||undefined, login:u.login||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow}; }), accountId:u.accountId||null,
+        return { id:u.id||undefined, login:u.login||undefined, label:u.label, plexUsername:u.plexUsername, playerName:u.playerName||'', players:(u.players||[]).map(function(p){ return {id:p.id,follow:!!p.follow,label:p.label||''}; }), accountId:u.accountId||null,
                  weather:u.weather||{enabled:false}, tz:u.tz||'', listenbrainz:u.listenbrainz||'', display:u.display||Object.assign({},DEF_DISPLAY) };
       }),
       defaultUserId: def? (def.id||undefined) : undefined,
