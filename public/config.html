@@ -61,6 +61,7 @@
   /* A screen's page: every section for that screen shows at once, under one heading (scr-head). */
   .scrnum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;background:var(--panel2);color:var(--fg);font-weight:700;font-size:13px;flex:0 0 auto;}
   .scrnum.np{background:var(--accent);color:#000;font-size:12px;}
+  .navlink .nnote{display:block;font-size:11.5px;font-weight:500;color:var(--dim);margin-top:1px;}
   .navlink .nnum{display:inline-block;min-width:18px;color:var(--dim);font-weight:700;}
   .main.scrpage .page:not(.scrhead) > h2:first-child .grp{display:none;}
   .main.scrpage .page.on:not(.scrhead){margin-top:26px;}
@@ -280,9 +281,10 @@
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
       <a class="navlink" href="#calendar" data-page="calendar">Calendar</a>
       <a class="navlink" href="#photos" data-page="photos">Photos</a>
-      <div class="navsub">Screens</div>
-      <a class="navlink" href="#screens" data-page="screens">Screen Settings</a>
-      <a class="navlink" href="#schedule" data-page="schedule" id="navSched">Schedule</a>
+      <div class="navsub">Screen Configuration</div>
+      <a class="navlink" href="#screens" data-page="screens">Manage</a>
+      <a class="navlink" href="#schedule" data-page="schedule">Schedule</a>
+      <div class="navsub" id="navScr">Screens</div>
       <!-- one link per screen goes here (scrNav): Now Playing, then 1, 2, 3 in the order they show -->
     </div>
   </div>
@@ -699,7 +701,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="screens">
-    <h2><span class="grp">Screens</span>Screen Settings</h2>
+    <h2><span class="grp">Screen Configuration</span>Manage</h2>
     <div class="card">
       <label class="lbl">Your Screens</label>
       <div class="scList"></div>
@@ -716,7 +718,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   </section>
 
   <section class="sec page" data-page="schedule">
-    <h2><span class="grp">Screens</span>Schedule</h2>
+    <h2><span class="grp">Screen Configuration</span>Schedule</h2>
     <div class="card">
       <div class="dim schRule">Screen 1 shows whenever no time block is running. When music starts, Now Playing takes over, then the display goes back after the pause grace.</div>
       <div class="row schMusicRow" style="margin-top:12px">
@@ -2389,12 +2391,13 @@ adb install -r NowPlayingTV.apk</code></pre>
   function scrNav(u){
     document.querySelectorAll('.side .scrlink').forEach(function(a){ a.remove(); });
     var d=u&&u.display; if(!scrOk(d)) return;
-    var at=$('#navSched'), list=d.screens.filter(function(x){ return x.music; }).concat(scrIdle(d));
+    var at=$('#navScr'), list=d.screens.filter(function(x){ return x.music; }).concat(scrIdle(d));
     list.forEach(function(sc){
       var a=document.createElement('a'); a.className='navlink scrlink'; a.href='#screen-'+sc.id; a.setAttribute('data-page','screen-'+sc.id);
       var n=scrLabel(d,sc);
       if(n){ var b=document.createElement('span'); b.className='nnum'; b.textContent=n+'.'; a.appendChild(b); a.appendChild(document.createTextNode(' ')); }
       a.appendChild(document.createTextNode(sc.name||'Screen'));
+      if(sc.music){ var t=document.createElement('span'); t.className='nnote'; t.textContent='while music plays'; a.appendChild(t); }
       a.addEventListener('click',function(ev){ ev.preventDefault(); var p=a.getAttribute('data-page'); if(location.hash!=='#'+p) history.replaceState(null,'','#'+p); showPage(p,true); setNav(false); });
       at.parentNode.insertBefore(a,at.nextSibling); at=a;
     });
