@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app is now called **Coffee Pub Mantel** (Mantel for short) everywhere people see its name: browser tab titles, the Settings header, the Android TV app's name and dialogs, the Pi's own control page, setup instructions, and the name Plex shows for remote commands. Now Playing stays the name of the music screen. Addresses, the Docker image, the APK file name, the Android app id and the Pi's setup hotspot are unchanged.
+
 ### Added
 
 - Full + Corner layout (Now Playing and every other screen): slot 1 fills the whole screen like Single, slot 2 sits over it in the bottom-right corner like Corner. For a clock over photos, the time over the album art, and so on. Any widget goes in either slot. New screens default to Photo + Clock (Idle) and Album Art + Song Info (Now Playing). Layout id 'fullcorner'.
