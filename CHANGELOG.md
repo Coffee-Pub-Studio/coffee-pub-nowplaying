@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Photos: frame borders, corners and the gap between photos are now the same size on every photo, big or small (measured against the screen; only tiny Wall tiles get a thinner one so the photo still shows). Mosaic: every few changes the big photo moves to another spot; the small photos it lands on fade out and new ones load where it was.
 - Week calendar: smaller type across the whole widget (about a quarter smaller in a wide slot, a little less in a tall one), so event titles like "William blood draw" fit on one line instead of wrapping.
 - The Android TV app install guide is now under Profile > Android TV app (next to My Displays) for everyone, not only the admin. It opens by saying the app is only for Android TV boxes, and that any other screen just opens the site in its browser. First launch now uses the site address plus the 6-character code added under My Displays, instead of a profile link. My Displays links to the guide.
 - The app is now called **Coffee Pub Mantel** (Mantel for short) everywhere people see its name: browser tab titles, the Settings header, the Android TV app's name and dialogs, the Pi's own control page, setup instructions, and the name Plex shows for remote commands. Now Playing stays the name of the music screen. Addresses, the Docker image, the APK file name, the Android app id and the Pi's setup hotspot are unchanged.

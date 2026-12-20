@@ -130,30 +130,35 @@
   // Mosaic: one big photo spanning span x span cells (0 = no big photo).
   function bigSpan(arr, rc) { return arr === 'mosaic' && rc.rows >= 2 && rc.cols >= 3 ? Math.max(2, Math.min(rc.rows, rc.cols - 1, Math.round(rc.rows * 0.67))) : 0; }
   function boxCount(arr, rc) { var s = bigSpan(arr, rc); return rc.rows * rc.cols - (s ? s * s - 1 : 0); }
-  function boxes(arr, rc, W, H, g, seeds) {
+  // Each box has a key (its cell 'r,c', or 'big:r,c' for Mosaic's big photo at that spot), so photos stay put in the
+  // cells that don't change when the big photo moves. at = the big photo's top-left cell.
+  function boxes(arr, rc, W, H, g, seeds, at) {
     var n = rc.rows * rc.cols;
-    if (n <= 1) { if (arr === 'askew') return [{ x: W * 0.08, y: H * 0.08, w: W * 0.84, h: H * 0.84, r: seeds[0].r * 0.5 }]; return [{ x: 0, y: 0, w: W, h: H, r: 0 }]; }
+    if (n <= 1) { if (arr === 'askew') return [{ k: '0,0', x: W * 0.08, y: H * 0.08, w: W * 0.84, h: H * 0.84, r: seeds[0].r * 0.5 }]; return [{ k: '0,0', x: 0, y: 0, w: W, h: H, r: 0 }]; }
     var cw = (W - g * (rc.cols - 1)) / rc.cols, ch = (H - g * (rc.rows - 1)) / rc.rows, out = [], used = {};
-    function cell(r, c, sr, sc) { return { x: c * (cw + g), y: r * (ch + g), w: sc * cw + (sc - 1) * g, h: sr * ch + (sr - 1) * g, r: 0 }; }
+    function cell(r, c, sr, sc) { return { k: (sr > 1 ? 'big:' : '') + r + ',' + c, x: c * (cw + g), y: r * (ch + g), w: sc * cw + (sc - 1) * g, h: sr * ch + (sr - 1) * g, r: 0 }; }
     var s = bigSpan(arr, rc);
     if (s) {
       // One big photo (about two thirds of the height), the rest filling the cells around it.
-      out.push(cell(0, 0, s, s));
-      for (var a = 0; a < s; a++) for (var b = 0; b < s; b++) used[a + ',' + b] = 1;
+      var br = Math.min(Math.max(0, (at && at.r) || 0), rc.rows - s), bc = Math.min(Math.max(0, (at && at.c) || 0), rc.cols - s);
+      out.push(cell(br, bc, s, s));
+      for (var a = 0; a < s; a++) for (var b = 0; b < s; b++) used[(br + a) + ',' + (bc + b)] = 1;
     }
     for (var r = 0; r < rc.rows; r++) for (var c = 0; c < rc.cols; c++) if (!used[r + ',' + c]) out.push(cell(r, c, 1, 1));
     if (arr === 'askew') {
       // Prints tossed on a table: each moved and turned a little, overlapping their neighbours.
-      return out.map(function (b, i) { var sd = seeds[i % seeds.length]; return { x: b.x - b.w * 0.06 + sd.dx * b.w * 0.12, y: b.y - b.h * 0.06 + sd.dy * b.h * 0.12, w: b.w * 1.12, h: b.h * 1.12, r: sd.r }; });
+      return out.map(function (b, i) { var sd = seeds[i % seeds.length]; return { k: b.k, x: b.x - b.w * 0.06 + sd.dx * b.w * 0.12, y: b.y - b.h * 0.06 + sd.dy * b.h * 0.12, w: b.w * 1.12, h: b.h * 1.12, r: sd.r }; });
     }
     return out;
   }
   var FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'];
-  // Border width for a frame, as a share of the photo's short side.
-  var FRAME_PAD = { none: 0, soft: 0, line: 0.022, polaroid: 0.05, glass: 0.045, mat: 0.1 };
+  // Border width for a frame, as a share of the screen's short side: the same on every photo, big or small (Thomas).
+  // Only tiles too small for it (a Wall of tiny photos) get a thinner one, so the photo still shows.
+  var FRAME_PAD = { none: 0, soft: 0, line: 0.007, polaroid: 0.014, glass: 0.011, mat: 0.03 };
+  function scr() { return Math.min(window.innerWidth || 1920, window.innerHeight || 1080) || 1080; }
   function mountWidget(el, o) {
     css();
-    var W = { o: o || {}, tiles: [], timer: 0, gen: 0, dead: false, turn: 0, z: 1, kb: Math.floor(Math.random() * 4), seeds: [] };
+    var W = { o: o || {}, tiles: [], bigAt: null, sinceBig: 0, timer: 0, gen: 0, dead: false, turn: 0, z: 1, kb: Math.floor(Math.random() * 4), seeds: [] };
     for (var si = 0; si < 40; si++) W.seeds.push({ dx: Math.random() - 0.5, dy: Math.random() - 0.5, r: (Math.random() * 2 - 1) * 9 });
     el.innerHTML = '';
     var box = document.createElement('div'); el.appendChild(box);
@@ -164,15 +169,15 @@
       var rc = cells(size, arr, el.clientWidth || 1, el.clientHeight || 1, lite);
       return { set: x.set || 'all', secs: Math.max(10, x.secs || 30), size: size, rc: rc, n: boxCount(arr, rc), arr: arr, anim: anim, fit: arr === 'askew' ? 'fit' : (x.fit === 'fit' ? 'fit' : 'fill'), frame: fr, lite: lite, bg: !!x.bg }; }
     function cls() { var q = O(); box.className = 'npph ' + q.frame + (q.bg ? ' bg' : '') + (q.lite ? ' lite' : '') + (q.arr === 'askew' ? '' : ' r'); }
-    // The gap between photos grows with their size; edge-to-edge photos only get a hairline.
+    // The gap between photos is the same whatever their size; edge-to-edge photos only get a hairline.
     function gap() { var q = O(); if (q.n <= 1) return 0; var c = Math.min(el.clientWidth / q.rc.cols, el.clientHeight / q.rc.rows);
-      return Math.max(1, Math.round(c * (q.frame === 'none' ? (q.bg ? 0.012 : 0.025) : 0.06))); }
+      return Math.max(1, Math.min(Math.round(c * 0.08), Math.round(scr() * (q.frame === 'none' ? (q.bg ? 0.003 : 0.007) : 0.014)))); }
     // Size a photo inside its tile: a print or 'whole photo' keeps the photo's shape; 'fill' crops it to the tile.
     function fitPf(t, pf) {
       var q = O(), p = pf._p, tw = t.b.w, th = t.b.h; if (!p || !tw || !th) return;
-      var mn = Math.min(tw, th), print = q.frame === 'polaroid', fp = FRAME_PAD[q.frame] || 0, pad = fp ? Math.max(2, Math.round(mn * fp * (q.n > 1 ? 1 : 0.6))) : 0;
+      var mn = Math.min(tw, th), print = q.frame === 'polaroid', fp = FRAME_PAD[q.frame] || 0, pad = fp ? Math.max(2, Math.min(Math.round(mn * (print ? 0.06 : 0.12)), Math.round(scr() * fp))) : 0;
       var mb = q.frame === 'mat' ? Math.max(2, Math.round(pad * 0.28)) : 0;
-      pf.style.setProperty('--pb', (pad - mb) + 'px'); pf.style.setProperty('--mb', mb + 'px'); pf.style.setProperty('--rad', Math.max(3, Math.round(mn * 0.035)) + 'px');
+      pf.style.setProperty('--pb', (pad - mb) + 'px'); pf.style.setProperty('--mb', mb + 'px'); pf.style.setProperty('--rad', Math.max(3, Math.min(Math.round(mn * 0.06), Math.round(scr() * 0.012))) + 'px');
       pf.style.setProperty('--pbb', print ? Math.round(pad * 3.4) + 'px' : (pad - mb) + 'px');
       var inset = !q.bg && q.n === 1 && q.arr !== 'askew' && q.frame !== 'none' ? 0.04 : 0;
       if (inset && q.fit === 'fill') { var ix = Math.round(tw * inset), iy = Math.round(th * inset); pf.classList.remove('fitin'); pf.style.left = ix + 'px'; pf.style.top = iy + 'px'; pf.style.width = (tw - ix * 2) + 'px'; pf.style.height = (th - iy * 2) + 'px'; return; }
@@ -186,13 +191,33 @@
     }
     function layout() {
       var q = O(), bw = el.clientWidth, bh = el.clientHeight; if (!bw || !bh) return;
-      var bs = boxes(q.arr, q.rc, bw, bh, gap(), W.seeds);
-      while (W.tiles.length < q.n) { var t = document.createElement('div'); t.className = 'tl'; box.insertBefore(t, msg); W.tiles.push({ el: t, cur: null, b: null }); }
-      while (W.tiles.length > q.n) { var x = W.tiles.pop(); [].slice.call(x.el.querySelectorAll('.pf')).forEach(function (pf) { if (pf._p) pf._p.done(); }); x.el.remove(); }
-      W.tiles.forEach(function (t, i) { var b = bs[i]; t.b = b;
+      var bs = boxes(q.arr, q.rc, bw, bh, gap(), W.seeds, W.bigAt), keep = {}, fresh = [];
+      bs.forEach(function (b) { keep[b.k] = b; });
+      // Tiles whose spot is gone fade away (a moved big photo, the small ones it now covers); new spots get new tiles.
+      W.tiles = W.tiles.filter(function (x) { if (keep[x.k]) return true; gone(x); return false; });
+      bs.forEach(function (b) { if (W.tiles.some(function (x) { return x.k === b.k; })) return;
+        var t = document.createElement('div'); t.className = 'tl'; box.insertBefore(t, msg); var nt = { k: b.k, el: t, cur: null, b: null }; W.tiles.push(nt); fresh.push(nt); });
+      W.tiles.forEach(function (t) { var b = keep[t.k]; t.b = b; if (b.k.indexOf('big:') === 0) t.el.style.zIndex = '2';
         t.el.style.left = b.x + 'px'; t.el.style.top = b.y + 'px'; t.el.style.width = b.w + 'px'; t.el.style.height = b.h + 'px';
         t.el.style.transform = b.r ? 'rotate(' + b.r.toFixed(1) + 'deg)' : '';
         [].slice.call(t.el.querySelectorAll('.pf')).forEach(function (pf) { fitPf(t, pf); }); });
+      return fresh;
+    }
+    function gone(x) {
+      x.el.style.transition = 'opacity 1.2s ease'; x.el.style.opacity = '0'; x.el.style.zIndex = '1';
+      setTimeout(function () { [].slice.call(x.el.querySelectorAll('.pf')).forEach(function (pf) { if (pf._p) pf._p.done(); }); x.el.remove(); }, 1500);
+    }
+    // Mosaic: now and then the big photo moves to another spot; the small photos it lands on go, and new ones load
+    // where it was.
+    function moveBig() {
+      var q = O(), s = bigSpan(q.arr, q.rc); if (!s) return false;
+      var cur = W.bigAt || { r: 0, c: 0 }, opts = [];
+      for (var r = 0; r <= q.rc.rows - s; r++) for (var c = 0; c <= q.rc.cols - s; c++) if (Math.abs(r - cur.r) + Math.abs(c - cur.c) >= Math.min(s, Math.max(q.rc.rows, q.rc.cols) - s)) opts.push({ r: r, c: c });
+      if (!opts.length) return false;
+      W.bigAt = opts[Math.floor(Math.random() * opts.length)];
+      var g = W.gen, fresh = layout() || [];
+      fresh.forEach(function (t, i) { setTimeout(function () { if (g === W.gen) fill(t, g); }, (t.k.indexOf('big:') === 0 ? 0 : 400 + i * 350)); });
+      return true;
     }
     // How a new photo arrives and the old one leaves.
     var IN = { fade: ['opacity:0', 'opacity:1', 1.2], zoom: ['opacity:0', 'opacity:1', 1.8], slide: ['transform:translateX(105%)', 'transform:translateX(0)', 1.1],
@@ -224,7 +249,10 @@
         msg.style.display = 'none'; put(t, p);
       });
     }
-    function step() { var q = O(); if (!W.tiles.length) return; var t = W.tiles[W.turn % W.tiles.length]; W.turn++; fill(t, W.gen); }
+    function step() { var q = O(); if (!W.tiles.length) return;
+      // Mosaic: every few changes (about as many as the big photo covers) the big photo moves instead.
+      var s = bigSpan(q.arr, q.rc); if (s && ++W.sinceBig >= s * s + 1 && moveBig()) { W.sinceBig = 0; return; }
+      var t = W.tiles[W.turn % W.tiles.length]; W.turn++; fill(t, W.gen); }
     function start() {
       if (W.timer) clearInterval(W.timer);
       var g = ++W.gen; cls(); layout();
@@ -235,14 +263,14 @@
       W.timer = setInterval(function () { if (el.offsetParent !== null || O().bg) if (!document.hidden) step(); }, O().secs * 1000);
     }
     var ro = null;
-    if (window.ResizeObserver) { try { ro = new ResizeObserver(function () { layout(); }); ro.observe(el); } catch (e) {} }
+    if (window.ResizeObserver) { try { ro = new ResizeObserver(function () { var g = W.gen; (layout() || []).forEach(function (t) { fill(t, g); }); }); ro.observe(el); } catch (e) {} }
     start();
     return {
       update: function (n) {
         n = n || {}; var a = W.o, again = n.set !== a.set || n.secs !== a.secs || n.count !== a.count || n.size !== a.size || n.arr !== a.arr || n.lite !== a.lite;
         var refill = n.set !== a.set; W.o = n;
         if (refill) W.tiles.forEach(function (t) { t.cur = null; [].slice.call(t.el.querySelectorAll('.pf')).forEach(function (pf) { if (pf._p) pf._p.done(); pf.remove(); }); });
-        if (again) start(); else { cls(); layout(); }
+        if (again) start(); else { cls(); var g0 = W.gen; (layout() || []).forEach(function (t) { fill(t, g0); }); }
       },
       fit: function () { layout(); },
       unmount: function () {
