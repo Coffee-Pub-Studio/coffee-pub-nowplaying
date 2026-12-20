@@ -14,6 +14,16 @@
 //   POST /api/photos/settings { user, plex: [keys], uploads: bool }
 //   POST /api/photos/upload?user=&w=&h=&name=  (body = the image bytes: JPEG, PNG or WebP)
 //   POST /api/photos/delete { user, id }
+// Step 5, more sources:
+//   - Folders on the server (admin): PHOTOS_ROOT (default /photos, map a NAS share there read-only) holds folders the
+//     admin names and gives to profiles (Admin > Photo Folders); each profile then ticks the ones it wants.
+//       GET/POST /api/photos/folders (admin)
+//   - Google Photos: the person signs in to Google once per pick (calendar.js's app, photospicker scope), picks photos
+//     in Google Photos, and the server copies them into the profile's uploads. No Google token is kept.
+//       GET /api/photos/google?user= -> { state: idle|picking|copying|done|error, pickerUri, copied, total, error }
+//   - Apple: a public iCloud Shared Album link (Public Website on). Unofficial iCloud web endpoints; copies are kept
+//     in DATA_DIR/photos/<profile>/apple-<album>/ and synced hourly.
+//       POST /api/photos/apple { user, url } | /api/photos/apple/remove { user, id } | /api/photos/apple/sync { user, id }
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -23,6 +33,12 @@ const MAX_UPLOADS = 1000;
 const MAX_PLEX = 5000;          // photos read from one Plex library
 const PLEX_PAGE = 500;
 const PLEX_TTL_MS = 30 * 60 * 1000;
+const PHOTOS_ROOT = path.resolve(process.env.PHOTOS_ROOT || '/photos');
+const MAX_FOLDER = 5000;        // photos read from one server folder
+const MAX_APPLE = 500;          // photos copied from one shared album
+const APPLE_SYNC_MS = 60 * 60 * 1000;
+const PICKER_API = process.env.GPHOTOS_PICKER_URL || 'https://photospicker.googleapis.com/v1';
+const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 
 function createPhotos(h) {
   const file = h.DATA_DIR ? path.join(h.DATA_DIR, 'photos.json') : '';
@@ -30,6 +46,7 @@ function createPhotos(h) {
   let store = { users: {} };
   try { if (file && fs.existsSync(file)) store = JSON.parse(fs.readFileSync(file, 'utf8')) || store; } catch (e) { console.warn('[photos] could not read photos.json:', e.message); }
   if (!store.users || typeof store.users !== 'object') store.users = {};
+  if (!Array.isArray(store.folders)) store.folders = [];
   function save() {
     if (!file) return;
     try { fs.writeFileSync(file + '.tmp', JSON.stringify(store, null, 2)); fs.renameSync(file + '.tmp', file); } catch (e) { console.warn('[photos] could not save:', e.message); }
@@ -40,6 +57,8 @@ function createPhotos(h) {
     if (!Array.isArray(r.plex)) r.plex = [];
     if (typeof r.uploads !== 'boolean') r.uploads = true;
     if (!Array.isArray(r.files)) r.files = [];
+    if (!Array.isArray(r.folders)) r.folders = [];
+    if (!Array.isArray(r.apple)) r.apple = [];
     return r;
   }
 
@@ -87,6 +106,194 @@ function createPhotos(h) {
     return null;
   }
 
+  // ---- Folders on the server (admin) ----
+  const folderCache = new Map(); // folder id -> { at, items: [{ id, rel, date }], error, busy }
+  let realRoot = '';
+  function rootReal() { try { realRoot = fs.realpathSync(PHOTOS_ROOT); } catch (e) { realRoot = ''; } return realRoot; }
+  // A folder's real path, only if it sits inside PHOTOS_ROOT.
+  function folderDir(f) {
+    const root = rootReal(); if (!root || !f) return '';
+    try { const d = fs.realpathSync(path.join(root, f.path || '')); return (d === root || d.startsWith(root + path.sep)) ? d : ''; } catch (e) { return ''; }
+  }
+  function foldersFor(id) { return store.folders.filter((f) => (f.users || []).includes(id)); }
+  async function folderPhotos(f) {
+    let c = folderCache.get(f.id);
+    if (c && (c.busy || Date.now() - c.at < PLEX_TTL_MS)) return c.busy && !c.items.length ? c.busy : c.items;
+    c = c || { at: 0, items: [], error: '' }; folderCache.set(f.id, c);
+    c.busy = (async () => {
+      const dir = folderDir(f), items = [];
+      if (!dir) { c.error = 'That folder is not inside ' + PHOTOS_ROOT; c.items = []; c.at = Date.now(); return c.items; }
+      async function walk(d, rel, depth) {
+        if (items.length >= MAX_FOLDER || depth > 8) return;
+        let list; try { list = await fs.promises.readdir(d, { withFileTypes: true }); } catch (e) { return; }
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        for (const e of list) {
+          if (items.length >= MAX_FOLDER) return;
+          if (e.name.startsWith('.') || e.name.startsWith('@')) continue;   // hidden, and QNAP's @Recently-Snapshot etc.
+          const r2 = rel ? rel + '/' + e.name : e.name;
+          if (e.isDirectory()) await walk(path.join(d, e.name), r2, depth + 1);
+          else if (e.isFile() && IMG_EXT.test(e.name)) {
+            let date = ''; try { date = new Date((await fs.promises.stat(path.join(d, e.name))).mtimeMs).toISOString().slice(0, 10); } catch (x) { /* none */ }
+            items.push({ id: 'f-' + f.id + '-' + crypto.createHash('sha1').update(r2).digest('hex').slice(0, 14), rel: r2, date });
+          }
+        }
+      }
+      await walk(dir, '', 0);
+      c.items = items; c.error = items.length ? '' : 'No photos found in that folder'; c.at = Date.now();
+      return c.items;
+    })().finally(() => { c.busy = null; });
+    return c.busy;
+  }
+  function listDirs() {
+    const root = rootReal(), out = []; if (!root) return out;
+    (function walk(d, rel, depth) {
+      if (depth > 2 || out.length > 300) return;
+      let list; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+      list.filter((e) => e.isDirectory() && !e.name.startsWith('.') && !e.name.startsWith('@')).sort((a, b) => a.name.localeCompare(b.name)).forEach((e) => {
+        const r2 = rel ? rel + '/' + e.name : e.name; out.push(r2); walk(path.join(d, e.name), r2, depth + 1);
+      });
+    })(root, '', 0);
+    return out;
+  }
+
+  // ---- Google Photos Picker: one pick at a time per profile, copied into the uploads ----
+  const picks = new Map(); // profile id -> { state, token, exp, session, pickerUri, copied, total, error, at, timer }
+  async function gp(method, apiPath, tok, body) {
+    const res = await fetch(PICKER_API + apiPath, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok, Accept: 'application/json' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((d.error && d.error.message) || ('Google Photos answered ' + res.status));
+    return d;
+  }
+  function secs(v, def) { const m = /^(\d+(?:\.\d+)?)s$/.exec(String(v || '')); return m ? Number(m[1]) : def; }
+  async function startPick(id, token, expiresIn) {
+    const old = picks.get(id); if (old && old.timer) clearTimeout(old.timer);
+    const P = { state: 'picking', token, exp: Date.now() + expiresIn * 1000, copied: 0, total: 0, error: '', at: Date.now(), pickerUri: '', session: '' };
+    picks.set(id, P);
+    const d = await gp('POST', '/sessions', token, {});
+    P.session = d.id; P.pickerUri = d.pickerUri || '';
+    const every = Math.max(3, Math.min(30, secs(d.pollingConfig && d.pollingConfig.pollInterval, 5))) * 1000;
+    const until = Math.min(P.exp - 120000, Date.now() + secs(d.pollingConfig && d.pollingConfig.timeoutIn, 1800) * 1000);
+    async function poll() {
+      P.timer = 0;
+      if (picks.get(id) !== P) return;
+      try {
+        const s2 = await gp('GET', '/sessions/' + encodeURIComponent(P.session), P.token);
+        if (s2.mediaItemsSet) return copyPicked(id, P);
+      } catch (e) { P.state = 'error'; P.error = String(e.message || e); return; }
+      if (Date.now() > until) { P.state = 'error'; P.error = 'Nothing was picked in time. Start again.'; gp('DELETE', '/sessions/' + encodeURIComponent(P.session), P.token).catch(() => {}); return; }
+      P.timer = setTimeout(poll, every);
+    }
+    P.timer = setTimeout(poll, every);
+  }
+  async function copyPicked(id, P) {
+    P.state = 'copying';
+    try {
+      const items = []; let pageToken = '';
+      for (let page = 0; page < 20; page++) {
+        const q = '/mediaItems?sessionId=' + encodeURIComponent(P.session) + '&pageSize=100' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+        const d = await gp('GET', q, P.token);
+        (d.mediaItems || []).forEach((m) => { const mf = m.mediaFile || {}; if (mf.baseUrl && /^image\//i.test(mf.mimeType || '') && m.type !== 'VIDEO') items.push(m); });
+        if (!d.nextPageToken) break; pageToken = d.nextPageToken;
+      }
+      P.total = items.length;
+      const r = rec(id), dir = dirFor(id);
+      fs.mkdirSync(dir, { recursive: true });
+      for (const m of items) {
+        if (r.files.length >= MAX_UPLOADS) { P.error = 'Stopped at ' + MAX_UPLOADS + ' photos.'; break; }
+        try {
+          const res = await fetch(m.mediaFile.baseUrl + '=w2560-h2560', { headers: { Authorization: 'Bearer ' + P.token } });
+          if (!res.ok) continue;
+          const buf = Buffer.from(await res.arrayBuffer()), ext = sniff(buf); if (!ext) continue;
+          const fid = 'u-' + crypto.randomBytes(5).toString('hex');
+          fs.writeFileSync(path.join(dir, fid + '.' + ext), buf);
+          const md = m.mediaFile.mediaFileMetadata || {};
+          const w0 = Number(md.width) || 0, h0 = Number(md.height) || 0, k = w0 && h0 ? Math.min(1, 2560 / Math.max(w0, h0)) : 1;
+          r.files.push({ id: fid, ext, w: Math.round(w0 * k), h: Math.round(h0 * k), name: String(m.mediaFile.filename || '').slice(0, 120), date: String(m.createTime || '').slice(0, 10), at: Date.now(), from: 'google' });
+          P.copied++;
+        } catch (e) { /* skip that one */ }
+      }
+      save();
+      P.state = 'done';
+    } catch (e) { P.state = 'error'; P.error = String(e.message || e); }
+    gp('DELETE', '/sessions/' + encodeURIComponent(P.session), P.token).catch(() => {});
+    P.token = '';
+  }
+  function pickView(id) {
+    const P = picks.get(id); if (!P) return { state: 'idle' };
+    return { state: P.state, pickerUri: P.state === 'picking' ? P.pickerUri : '', copied: P.copied, total: P.total, error: P.error };
+  }
+
+  // ---- Apple iCloud Shared Albums (public website link) ----
+  // Unofficial: the same endpoints icloud.com's shared album web page uses. The album's partition comes from its token;
+  // a 330 answer names the right host in X-Apple-MMe-Host.
+  const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  function appleToken(url) { const m = /(?:sharedalbum\/#|^)([A-Za-z0-9]{10,40})$/.exec(String(url || '').trim()); return m ? m[1] : ''; }
+  function appleHost(tok) {
+    const b62 = (str) => [...str].reduce((n, ch) => n * 62 + Math.max(0, B62.indexOf(ch)), 0);
+    const n = tok[0] === 'A' ? b62(tok[1]) : b62(tok.slice(1, 3));
+    return 'p' + (n < 10 ? '0' + n : n) + '-sharedstreams.icloud.com';
+  }
+  async function applePost(al, what, body) {
+    let host = al.host || appleHost(al.token);
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch('https://' + host + '/' + al.token + '/sharedstreams/' + what, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://www.icloud.com' }, body: JSON.stringify(body), redirect: 'manual' });
+      if (res.status === 330) {
+        const d = await res.json().catch(() => ({}));
+        const nh = res.headers.get('x-apple-mme-host') || d['X-Apple-MMe-Host']; if (!nh) throw new Error('iCloud moved the album but did not say where');
+        host = al.host = String(nh); continue;
+      }
+      if (res.status === 404) throw new Error('iCloud does not know that album (is Public Website on?)');
+      if (!res.ok) throw new Error('iCloud answered ' + res.status);
+      return res.json();
+    }
+    throw new Error('iCloud kept moving the album');
+  }
+  const appleBusy = new Map();
+  function appleDir(id, al) { return path.join(dirFor(id), 'apple-' + al.id); }
+  async function syncApple(id, al) {
+    const key = id + '/' + al.id; if (appleBusy.get(key)) return appleBusy.get(key);
+    const job = (async () => {
+      try {
+        const d = await applePost(al, 'webstream', { streamCtag: null });
+        al.name = String(d.streamName || al.name || 'Shared album').slice(0, 80);
+        const want = [];
+        for (const ph of d.photos || []) {
+          if (String(ph.mediaAssetType || '').toLowerCase() === 'video') continue;
+          let best = null; for (const k of Object.keys(ph.derivatives || {})) { const dv = ph.derivatives[k]; if (dv && dv.checksum && (!best || Number(dv.width) > Number(best.width))) best = dv; }
+          if (best && ph.photoGuid) want.push({ guid: String(ph.photoGuid), ck: String(best.checksum), w: Number(best.width) || 0, h: Number(best.height) || 0, date: String(ph.dateCreated || '').slice(0, 10) });
+          if (want.length >= MAX_APPLE) break;
+        }
+        const have = new Map((al.items || []).map((x) => [x.guid, x]));
+        const need = want.filter((x) => !have.has(x.guid));
+        const dir = appleDir(id, al); fs.mkdirSync(dir, { recursive: true });
+        for (let i = 0; i < need.length; i += 25) {
+          const part = need.slice(i, i + 25);
+          const u2 = await applePost(al, 'webasseturls', { photoGuids: part.map((x) => x.guid) });
+          for (const x of part) {
+            const loc = (u2.items || {})[x.ck]; if (!loc || !loc.url_location) continue;
+            try {
+              const res = await fetch('https://' + loc.url_location + loc.url_path); if (!res.ok) continue;
+              const buf = Buffer.from(await res.arrayBuffer()), ext = sniff(buf); if (!ext) continue;
+              const pid = 'a-' + al.id + '-' + crypto.createHash('sha1').update(x.guid).digest('hex').slice(0, 14);
+              fs.writeFileSync(path.join(dir, pid + '.' + ext), buf);
+              have.set(x.guid, { guid: x.guid, id: pid, ext, w: x.w, h: x.h, date: x.date });
+            } catch (e) { /* next time */ }
+          }
+        }
+        // Photos taken out of the album go here too.
+        const keepG = new Set(want.map((x) => x.guid));
+        for (const [g, x] of have) if (!keepG.has(g)) { try { fs.unlinkSync(path.join(dir, x.id + '.' + x.ext)); } catch (e) { /* gone */ } have.delete(g); }
+        al.items = [...have.values()]; al.error = ''; al.at = Date.now();
+      } catch (e) { al.error = String(e.message || e).slice(0, 200); al.at = Date.now(); }
+      save();
+    })().finally(() => appleBusy.delete(key));
+    appleBusy.set(key, job);
+    return job;
+  }
+  setInterval(() => {
+    for (const [id, r] of Object.entries(store.users)) for (const al of (r.apple || [])) if (Date.now() - (al.at || 0) > APPLE_SYNC_MS) syncApple(id, al).catch(() => {});
+  }, 5 * 60 * 1000).unref();
+
   // ---- Who may do what ----
   function canEdit(s, cu) { return !!(s && cu && (s.role === 'admin' || s.user === cu.id)); }
   function viewUser(req, u) {
@@ -99,6 +306,12 @@ function createPhotos(h) {
     const r = rec(cu.id), out = [];
     const want = String(set || 'all');
     if ((want === 'all' && r.uploads) || want === 'uploads') r.files.forEach((f) => out.push({ id: f.id, w: f.w || 0, h: f.h || 0, date: f.date || '' }));
+    const mineF = foldersFor(cu.id).filter((f) => r.folders.includes(f.id));
+    for (const f of (want === 'all' ? mineF : mineF.filter((x) => want === 'folder-' + x.id))) {
+      const items = await folderPhotos(f);
+      (Array.isArray(items) ? items : []).forEach((x) => out.push({ id: x.id, w: 0, h: 0, date: x.date }));
+    }
+    for (const al of (want === 'all' ? r.apple : r.apple.filter((x) => want === 'apple-' + x.id))) (al.items || []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
     const keys = want === 'all' ? r.plex : (/^plex-/.test(want) && r.plex.includes(want.slice(5)) ? [want.slice(5)] : []);
     for (const k of keys) {
       if (!h.hasPlex()) break;
@@ -117,6 +330,9 @@ function createPhotos(h) {
       }),
       uploads: r.uploads,
       files: r.files.map((f) => ({ id: f.id, w: f.w, h: f.h, name: f.name || '', at: f.at || 0 })),
+      folders: foldersFor(cu.id).map((f) => { const c = folderCache.get(f.id); return { id: f.id, name: f.name, on: r.folders.includes(f.id), count: c ? c.items.length : null, error: c ? c.error : '' }; }),
+      googleReady: !!(h.googleReady && h.googleReady()), google: pickView(cu.id),
+      apple: r.apple.map((al) => ({ id: al.id, name: al.name || 'Shared album', count: (al.items || []).length, error: al.error || '', at: al.at || 0, busy: appleBusy.has(cu.id + '/' + al.id) })),
     };
   }
 
@@ -177,7 +393,85 @@ function createPhotos(h) {
         } catch (e) { res.writeHead(502); res.end('photo error'); }
         return true;
       }
+      let m = /^f-([a-z0-9]{1,12})-[0-9a-f]{14}$/.exec(id);
+      if (m && r.folders.includes(m[1])) {
+        const f = foldersFor(cu.id).find((x) => x.id === m[1]), dir = folderDir(f);
+        const it = f && ((folderCache.get(f.id) || {}).items || []).find((x) => x.id === id);
+        if (dir && it) {
+          const full = path.resolve(dir, it.rel);
+          if (full.startsWith(dir + path.sep)) {
+            try {
+              const ext = path.extname(full).slice(1).toLowerCase().replace('jpeg', 'jpg');
+              const st = await fs.promises.stat(full);
+              res.writeHead(200, { 'Content-Type': TYPES[ext] || 'image/jpeg', 'Content-Length': st.size, 'Cache-Control': 'private, max-age=86400' });
+              fs.createReadStream(full).pipe(res);
+              return true;
+            } catch (e) { /* 404 below */ }
+          }
+        }
+      }
+      m = /^a-([0-9a-f]{8})-[0-9a-f]{14}$/.exec(id);
+      if (m) {
+        const al = r.apple.find((x) => x.id === m[1]), it = al && (al.items || []).find((x) => x.id === id);
+        if (it) {
+          try {
+            const buf = fs.readFileSync(path.join(appleDir(cu.id, al), it.id + '.' + it.ext));
+            res.writeHead(200, { 'Content-Type': TYPES[it.ext] || 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+            res.end(buf); return true;
+          } catch (e) { /* 404 below */ }
+        }
+      }
       res.writeHead(404); res.end('no photo'); return true;
+    }
+    if (p === '/api/photos/folders') {
+      const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
+      const view = () => ({ ok: true, root: PHOTOS_ROOT, rootOk: !!rootReal(), dirs: listDirs(), profiles: h.users().map((x) => ({ id: x.id, label: x.label })),
+        folders: store.folders.map((f) => { const c = folderCache.get(f.id); return Object.assign({}, f, { count: c ? c.items.length : null, error: c ? c.error : (folderDir(f) ? '' : 'Not found') }); }) });
+      if (req.method !== 'POST') return h.json(res, view()), true;
+      const b = await h.readJson(req, res); if (!b) return true;
+      const ids = new Set(h.users().map((x) => x.id)), next = [];
+      for (const it of (Array.isArray(b.folders) ? b.folders : []).slice(0, 30)) {
+        if (!it || typeof it !== 'object') continue;
+        const rel = String(it.path || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+        if (rel.split('/').some((x) => x === '..')) return h.json(res, { ok: false, error: 'Folders must be inside ' + PHOTOS_ROOT }, 400), true;
+        const old = it.id && store.folders.find((f) => f.id === it.id);
+        const f = { id: old ? old.id : crypto.randomBytes(4).toString('hex'), name: String(it.name || rel.split('/').pop() || 'Photos').slice(0, 60), path: rel, users: (Array.isArray(it.users) ? it.users : []).map(String).filter((x) => ids.has(x)) };
+        if (!folderDir(f)) return h.json(res, { ok: false, error: 'Folder not found under ' + PHOTOS_ROOT + ': ' + (rel || '(top)') }, 400), true;
+        if (old && old.path !== f.path) folderCache.delete(f.id);
+        next.push(f);
+      }
+      store.folders = next; save();
+      for (const f of next) { folderCache.delete(f.id); await folderPhotos(f).catch(() => {}); }
+      return h.json(res, view()), true;
+    }
+    if (p === '/api/photos/google') {
+      const s = h.getSession(req); const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
+      if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
+      return h.json(res, Object.assign({ ok: true }, pickView(cu.id))), true;
+    }
+    if (p.startsWith('/api/photos/apple') && req.method === 'POST') {
+      const s = h.getSession(req); if (!s) return h.json(res, { ok: false, error: 'Sign in first' }, 401), true;
+      const b = await h.readJson(req, res); if (!b) return true;
+      const cu = h.cfgUser(String(b.user || '')); if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
+      if (!file) return h.json(res, { ok: false, error: 'Shared albums need a data folder (DATA_DIR) on the server.' }, 400), true;
+      const r = rec(cu.id);
+      if (p === '/api/photos/apple') {
+        const tok = appleToken(b.url); if (!tok) return h.json(res, { ok: false, error: 'Paste the album\'s public link, like https://www.icloud.com/sharedalbum/#B0aB…' }, 400), true;
+        if (r.apple.some((x) => x.token === tok)) return h.json(res, { ok: false, error: 'That album is already added.' }, 400), true;
+        if (r.apple.length >= 10) return h.json(res, { ok: false, error: 'Ten shared albums at most.' }, 400), true;
+        const al = { id: crypto.randomBytes(4).toString('hex'), token: tok, name: '', host: '', items: [], error: '', at: 0 };
+        r.apple.push(al); save();
+        await syncApple(cu.id, al);
+        return h.json(res, settingsView(cu)), true;
+      }
+      const al = r.apple.find((x) => x.id === String(b.id || '')); if (!al) return h.json(res, { ok: false, error: 'No such album' }, 404), true;
+      if (p === '/api/photos/apple/sync') { await syncApple(cu.id, al); return h.json(res, settingsView(cu)), true; }
+      if (p === '/api/photos/apple/remove') {
+        try { fs.rmSync(appleDir(cu.id, al), { recursive: true, force: true }); } catch (e) { /* gone */ }
+        r.apple = r.apple.filter((x) => x !== al); save();
+        return h.json(res, settingsView(cu)), true;
+      }
+      return false;
     }
     if (p === '/api/photos/settings') {
       const s = h.getSession(req); if (!s) return h.json(res, { ok: false, error: 'Sign in first' }, 401), true;
@@ -186,6 +480,7 @@ function createPhotos(h) {
         if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
         await libraries(u.searchParams.get('refresh') === '1');
         const r = rec(cu.id); for (const k of r.plex) { const c = plexCache.get(k); if (!c || !c.at) await plexPhotos(k); }
+        for (const f of foldersFor(cu.id)) if (r.folders.includes(f.id)) { const c = folderCache.get(f.id); if (!c || !c.at) await folderPhotos(f); }
         return h.json(res, settingsView(cu)), true;
       }
       const b = await h.readJson(req, res); if (!b) return true;
@@ -193,8 +488,10 @@ function createPhotos(h) {
       const r = rec(cu.id), known = (await libraries()).map((l) => l.key);
       if (Array.isArray(b.plex)) r.plex = b.plex.map(String).filter((k, i, a) => known.includes(k) && a.indexOf(k) === i).slice(0, 20);
       if (typeof b.uploads === 'boolean') r.uploads = b.uploads;
+      if (Array.isArray(b.folders)) { const ok = foldersFor(cu.id).map((f) => f.id); r.folders = b.folders.map(String).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i); }
       save();
       for (const k of r.plex) await plexPhotos(k);
+      for (const f of foldersFor(cu.id)) if (r.folders.includes(f.id)) await folderPhotos(f);
       return h.json(res, settingsView(cu)), true;
     }
     if (p === '/api/photos/upload' && req.method === 'POST') {
@@ -230,7 +527,7 @@ function createPhotos(h) {
     }
     return false;
   }
-  return { handle };
+  return { handle, startPick };
 }
 
 module.exports = { createPhotos };
