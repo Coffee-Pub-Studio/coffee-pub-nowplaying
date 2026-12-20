@@ -157,10 +157,27 @@
         });
       });
     });
+    // Connections > Calendar: ticking a calendar, Hide declined and the privacy picks save at once too. They used to
+    // wait for this section's own Save button, so ticking one and then pressing the page's main Save settings lost it
+    // (that button only saves the profile). iCal names and addresses still save with the Save button.
+    if (k === 'cal') {
+      var seq = 0;
+      sec.querySelectorAll('[data-cal],[data-k],[data-disp]').forEach(function (e) {
+        e.addEventListener('change', function () {
+          var b = collect(sec), n = ++seq; delete b.ical;
+          msg.textContent = 'Saving…';
+          postJson('/api/calendar/settings', b).then(function (v) {
+            if (n !== seq) return;
+            if (v && v.ok) { V = v; msg.textContent = 'Saved ✓ ' + status(); drawEvents(); drawCalViews(); if (window.NP_EVCAL_SET) window.NP_EVCAL_SET(v); }
+            else msg.textContent = (v && v.error) || 'Could not save';
+          }).catch(function () { if (n === seq) msg.textContent = 'Could not save'; });
+        });
+      });
+    }
     var sv = $('[data-save="' + k + '"]', sec); if (sv) sv.onclick = function () {
       msg.textContent = 'Saving…';
       postJson('/api/calendar/settings', collect(sec)).then(function (v) {
-        if (v && v.ok) { V = v; draw(); ST((k === 'cal' ? 'Calendar' : 'Events') + ' settings saved ✓', 'ok'); }
+        if (v && v.ok) { V = v; draw(); if (window.NP_EVCAL_SET) window.NP_EVCAL_SET(v); ST((k === 'cal' ? 'Calendar' : 'Events') + ' settings saved ✓', 'ok'); }
         else { msg.textContent = (v && v.error) || 'Could not save'; ST((v && v.error) || 'Could not save', 'err'); }
       });
     };
