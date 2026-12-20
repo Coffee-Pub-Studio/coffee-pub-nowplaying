@@ -29,6 +29,7 @@
  *   GET /api/spotify/debug?user= what Spotify reports for a profile right now (admin; for devices that don't show up)
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
+ *   POST /api/abs/connect|disconnect|test  a profile's own Audiobookshelf server (see audiobookshelf.js)
  *   GET /api/calendar?user=, /api/calendar/settings, /calendar/connect ...   Events widget: Google Calendar / iCal (see calendar.js)
  *   GET /healthz              "ok"
  */
@@ -40,6 +41,7 @@ const path = require('path');
 const { URL } = require('url');
 const { createCalendar } = require('./calendar');
 const { createPhotos } = require('./photos');
+const { createAbs } = require('./audiobookshelf');
 
 // ---- Environment (connection + seed values) --------------------------------
 const PORT = parseInt(process.env.PORT || '8097', 10);
@@ -813,7 +815,7 @@ async function plexFetch(plexPath) {
 // player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
 // Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
-  const mine = items.filter((x) => !x._spotify && !x._lb && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u));
+  const mine = items.filter((x) => !x._spotify && !x._lb && !x._abs && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u), abs.itemsFor(u));
   const now = Date.now(); let added = false;
   u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
@@ -851,9 +853,9 @@ function pickSession(items, u, r) {
 }
 function sessionMatchesUser(m, u, ignorePlayer) {
   if (m.type !== 'track') return false;
-  if (m._spotify || m._lb) { // a Spotify / ListenBrainz item already belongs to this profile; only the old player-name filter applies
+  if (m._spotify || m._lb || m._abs) { // a Spotify / ListenBrainz / Audiobookshelf item already belongs to this profile; only the old player-name filter applies
     const pn = (u.playerName || '').toLowerCase();
-    return (m._spotify || m._lb) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : 'spotify')).toLowerCase().includes(pn));
+    return (m._spotify || m._lb || m._abs) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : 'spotify')).toLowerCase().includes(pn));
   }
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
@@ -871,7 +873,8 @@ function trackFromSession(m) {
   const media = (m.Media && m.Media[0]) || {};
   return {
     state: (m.Player && m.Player.state) || 'playing',
-    source: m._spotify ? 'spotify' : m._lb ? 'listenbrainz' : 'plex',
+    source: m._spotify ? 'spotify' : m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : 'plex',
+    book: m._absBook || undefined, // Audiobookshelf: { kind book|podcast, narrator, pct, left (s), chapter, chapters }
     title: m.title || '',
     artist: m.grandparentTitle || '',
     album: m.parentTitle || '',
@@ -927,7 +930,7 @@ async function poll() {
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
-    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
+    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items || [], u, r);
     if (m) {
       if (!r.accountId && m.User && m.User.id) {
@@ -971,8 +974,9 @@ async function buildTrack(m, r, slot) {
     const adv = Math.min(nowMs - pos.seenAt, 30000);
     track.viewOffset = Math.min(track.duration || Infinity, pos.reported + adv);
   }
-  const ls = lyricsStatus(track); if (ls) track.lyrics = ls;
+  const ls = m._abs ? '' : lyricsStatus(track); if (ls) track.lyrics = ls; // no lyrics for books
   const pl = m.Player || {};
+  if (m._abs) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', audiobookshelf: true } }; } // read-only source
   if (m._lb) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', listenbrainz: true } }; } // read-only source
   if (m._spotify) {
     const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotifyAcct || m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
@@ -1207,6 +1211,8 @@ const MB_API = (process.env.MUSICBRAINZ_API_URL || 'https://musicbrainz.org/ws/2
 const CAA_URL = (process.env.COVERART_URL || 'https://coverartarchive.org').replace(/\/+$/, '');
 const SPOTIFY_OEMBED = process.env.SPOTIFY_OEMBED_URL || 'https://open.spotify.com/oembed';
 const APP_UA = 'CoffeePubNowPlaying/' + BUILD_ID + ' ( https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying )'; // MetaBrainz asks for a contact URL
+// Audiobookshelf (books and podcasts): see audiobookshelf.js. Read-only, like ListenBrainz.
+const abs = createAbs({ DATA_DIR, APP_UA, users: () => config.users, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp });
 const LB_PREFIX = 'lb:';
 const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
 const lbLive = new Map(); // userId -> { name, listen, at, nextAt, busy, error, first: { key, at } }
@@ -2073,6 +2079,15 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 // ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
+  if (p.startsWith('abs/')) { // Audiobookshelf cover, read with that profile's own key
+    try {
+      const up = await abs.cover(p, parseInt(u.searchParams.get('w'), 10)); const ct = (up && up.headers.get('content-type')) || '';
+      if (!up || !up.ok || !/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
+      const buf = Buffer.from(await up.arrayBuffer());
+      res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(buf);
+    } catch (e) { res.writeHead(502); return res.end('art error'); }
+  }
   const sp = spotifyArtUrl(p) || caaArtUrl(p);
   if (sp) {
     try {
@@ -2145,6 +2160,7 @@ function publicConfig(sess) {
       display: u.display || defaultDisplay(),
       spotify: spotifyInfo(u.id),
       listenbrainz: lbInfo(u),
+      audiobookshelf: abs.info(u),
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
@@ -2359,6 +2375,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   if ((p.startsWith('/api/calendar') || p.startsWith('/calendar/')) && await calendar.handle(req, res, u, p)) return;
   if ((p.startsWith('/api/photos') || p === '/api/photo') && await photos.handle(req, res, u, p)) return;
+  if (p.startsWith('/api/abs/') && await abs.handle(req, res, u, p)) return;
 
   // ---- sign-in endpoints
   if (p === '/login') {
@@ -2582,6 +2599,7 @@ const server = http.createServer(async (req, res) => {
     const target = want && want !== ANY_PLAYER ? (pinned && pinned.player) : r.player, cur = want && want !== ANY_PLAYER ? (pinned && pinned.track) : r.latest;
     if (!target || !target.id || !cur || !cur.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
     if (target.listenbrainz) return json(res, { ok: false, error: 'ListenBrainz only shows what plays; control it from the app you are playing in' }, 409);
+    if (target.audiobookshelf) return json(res, { ok: false, error: 'Audiobookshelf can\'t be paused from here; use the app you are listening in' }, 409);
     const out = target.spotifyUser ? await sendSpotifyCommand(target, cmd) : await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
@@ -3000,6 +3018,7 @@ server.listen(PORT, () => {
 
 poll();
 setInterval(poll, POLL_MS);
+setInterval(() => abs.poll(), 1000); // each profile's Audiobookshelf (5 s while listening, 20 s otherwise)
 setInterval(pollLb, 1000); // likewise each ListenBrainz profile (8 s while playing, 20 s idle)
 setInterval(pollSpotify, 1000); // each profile is read on its own schedule (faster while playing); see pollSpotifyFor
 

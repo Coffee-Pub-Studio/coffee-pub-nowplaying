@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Spotify: a profile can connect more than one Spotify account (Sources > Spotify > Add another account), for Family plans where an Echo or speaker is signed in as another family member. Whichever account is playing shows; play/pause/skip go to that account. Each account has Reconnect / Remove / Test; the admin Spotify check lists every account. A stalled Spotify request no longer blocks polling for good.
+- Audiobookshelf as a source, per profile (Sources > Audiobookshelf): the profile's own server address and an API key for its own Audiobookshelf user (Audiobookshelf 2.26+), kept only in DATA_DIR/audiobookshelf.json. Audiobooks and podcasts show on the Now Playing screen chapter by chapter: title, author, "Chapter 7 of 32 · <chapter name>", a progress bar for the chapter, and "Read by … · 43% of the book · 37m left" under it. Each Audiobookshelf app (phone, browser) is a row on Sources > Players. Read-only (no pause or skip from here); playing vs paused is worked out from the position moving, and a session that hasn't moved in 10 minutes counts as stopped. No lyrics for books. Tall book covers show whole over a blurred copy instead of being cropped square. New audiobookshelf.js; POST /api/abs/connect|test|disconnect; /art?path=abs/<profile>/<item>.
 
 ### Changed
 

@@ -303,6 +303,7 @@
       <a class="navlink" href="#src-plex" data-page="src-plex">Plex</a>
       <a class="navlink" href="#src-spotify" data-page="src-spotify">Spotify</a>
       <a class="navlink" href="#src-lb" data-page="src-lb">ListenBrainz</a>
+      <a class="navlink" href="#src-abs" data-page="src-abs">Audiobookshelf</a>
       <div class="navsub">Connections</div>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
@@ -633,7 +634,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="players">
     <h2><span class="grp">Sources</span>Players</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices and ListenBrainz (once set up on their own pages) this person plays music from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz and Audiobookshelf apps (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
     </div>
@@ -681,6 +682,24 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f" style="flex:0 0 auto"><button class="btn lbCheck" type="button">Check</button></div>
       </div>
       <div class="dim lbMsg" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="src-abs">
+    <h2><span class="grp">Sources</span>Audiobookshelf</h2>
+    <div class="card absCard">
+      <div class="dim">Show the audiobook or podcast this profile is listening to in Audiobookshelf, chapter by chapter, with the cover and how much of the book is left. Use this profile's own Audiobookshelf server and its own Audiobookshelf user (needs Audiobookshelf 2.26 or newer). Audiobookshelf only says what's playing, so there's no pause or skip from here. Books played offline from a download on a phone only show up once the phone syncs.</div>
+      <ol class="gsteps dim" style="margin-top:10px">
+        <li>In Audiobookshelf, signed in as an admin, open <b>Settings &gt; Users &gt; API Keys</b> and press <b>Add API Key</b>.</li>
+        <li>Give it a name (for example &ldquo;Now Playing&rdquo;), pick <b>this person's</b> Audiobookshelf user under <b>Act as user</b>, and leave it never expiring.</li>
+        <li>Copy the key (Audiobookshelf shows it only once) and paste it below with the address you open Audiobookshelf at.</li>
+      </ol>
+      <div class="row" style="align-items:flex-end;margin-top:10px">
+        <div class="f"><label class="lbl">Audiobookshelf address</label><input type="text" class="absUrl" autocomplete="off" spellcheck="false" placeholder="https://books.example.com"></div>
+        <div class="f"><label class="lbl">API key</label><input type="password" class="absKey" autocomplete="new-password" spellcheck="false"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn absSave" type="button">Connect and test</button><button class="btn ghost absTest" type="button">Test</button><button class="btn danger absOff" type="button">Disconnect</button></div>
+      <div class="dim absMsg" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -1521,7 +1540,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -1569,7 +1588,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','mydisplays','theme','players','src-plex','src-spotify','src-lb','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','mydisplays','theme','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1};
@@ -1717,14 +1736,15 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Players: follow ticks + priority order (saved with Save settings)
     function ago(t){ if(!t) return 'not seen yet'; var m=Math.round((Date.now()-t)/60000); if(m<1) return 'seen just now'; if(m<60) return 'seen '+m+' min ago'; var h=Math.round(m/60); if(h<48) return 'seen '+h+' h ago'; return 'seen '+Math.round(h/24)+' days ago'; }
     // Which service a player row comes from, by its id: spotify:<device>, lb:<name>, '*' = any, else a Plex client.
-    function playerSource(p){ return p.id==='*'?'any':/^spotify:/.test(p.id)?'spotify':/^lb:/.test(p.id)?'listenbrainz':'plex'; }
+    function playerSource(p){ return p.id==='*'?'any':/^spotify:/.test(p.id)?'spotify':/^lb:/.test(p.id)?'listenbrainz':/^abs:/.test(p.id)?'audiobookshelf':'plex'; }
     var SRC_ICON={
       plex:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1f1f1f"/><path d="M6.8 3.5h5.4l5.8 8.5-5.8 8.5H6.8l5.8-8.5z" fill="#e5a00d"/></svg>',
       spotify:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M6 9.2c4.3-1.3 8.9-.9 12.4 1.1M6.7 12.6c3.6-1 7.3-.6 10.3 1M7.4 15.8c2.9-.7 5.8-.4 8.2.9" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>',
       listenbrainz:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#353070"/><path d="M12 4 5 8v8l7 4z" fill="#eb743b"/><path d="M12 4l7 4v8l-7 4z" fill="#5b52a3"/></svg>',
+      audiobookshelf:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#232a3b"/><path d="M6 5.5h3.2v13H6zM10.4 5.5h3.2v13h-3.2z" fill="#e8d9b0"/><path d="m15 6.6 3-.8 2.9 11.9-3 .8z" fill="#c9a66b"/></svg>',
       any:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" opacity=".6"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>'
     };
-    var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',any:'Any source'};
+    var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',audiobookshelf:'Audiobookshelf',any:'Any source'};
     // Live: every few seconds while this page is open, ask which player the displays show and what each one plays.
     var PL_ROWS={}, PL_LIVE=null;
     function paintPlayers(){
@@ -1835,6 +1855,23 @@ adb install -r NowPlayingTV.apk</code></pre>
         postJson('/api/listenbrainz/check',{name:n}).then(function(r){ msg.textContent=(r.message||r.error||'Could not check')+((r.ok&&n!==lb.name)?' Save to start following.':''); },function(){ msg.textContent='Could not check'; });
       };
       showState();
+    })();
+
+    // Audiobookshelf: this profile's own server and API key (kept on the server, never shown again)
+    (function(){
+      var ab=u.abs||{}, url=$('.absUrl',node), key=$('.absKey',node), msg=$('.absMsg',node), off=$('.absOff',node), tb=$('.absTest',node);
+      url.value=ab.url||''; key.value=''; key.placeholder=ab.connected?'Saved (paste a new one to replace it)':'';
+      off.style.display=ab.connected?'':'none'; tb.style.display=ab.connected?'':'none';
+      function state(){
+        if(!u.id){ msg.textContent='Save this profile first, then connect Audiobookshelf.'; return; }
+        if(!ab.connected){ msg.textContent='Not connected.'; return; }
+        msg.textContent=ab.error?('Problem: '+ab.error):('Connected'+(ab.name?' as '+ab.name:'')+(ab.version?' (Audiobookshelf '+ab.version+')':'')+'. '+(ab.playing?('Listening now: \u201c'+ab.playing.title+'\u201d'+(ab.playing.artist?' by '+ab.playing.artist:'')+(ab.playing.state==='paused'?' (paused)':'')+'.'):'It shows up in the player list once a book plays.'));
+      }
+      function done(r){ if(r&&r.info){ u.abs=ab=r.info; url.value=ab.url||url.value; key.value=''; key.placeholder=ab.connected?'Saved (paste a new one to replace it)':''; off.style.display=ab.connected?'':'none'; tb.style.display=ab.connected?'':'none'; } msg.textContent=(r&&(r.message||r.error))||'Could not reach this server'; }
+      $('.absSave',node).onclick=function(){ if(!u.id){ state(); return; } msg.textContent='Connecting…'; postJson('/api/abs/connect',{user:u.id,url:url.value.trim(),apiKey:key.value.trim()}).then(done,function(){ done(null); }); };
+      tb.onclick=function(){ msg.textContent='Testing…'; postJson('/api/abs/test',{user:u.id}).then(done,function(){ done(null); }); };
+      off.onclick=function(){ if(!confirm('Disconnect Audiobookshelf from '+personName(u)+'?')) return; postJson('/api/abs/disconnect',{user:u.id}).then(function(r){ if(r&&r.ok){ u.abs=ab=r.info||{}; url.value=''; key.placeholder=''; off.style.display='none'; tb.style.display='none'; msg.textContent='Disconnected.'; } else msg.textContent=(r&&r.error)||'Could not disconnect'; }); };
+      state();
     })();
 
     // weather
