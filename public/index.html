@@ -2140,12 +2140,17 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1],fullcorner:[1,1]};
   // Corner: one small slot in the bottom-right corner (grid of 3:1 by 2:1, the slot in the last cell).
-  function cornerGrid(box,on){ var v=document.documentElement.classList.contains('vert');
+  // Full + Corner: slot 1 fills the whole screen (like Single) and slot 2 sits over it in that same corner cell
+  // (a clock over photos, say).
+  function cornerGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
     box.style.gridTemplateColumns=on?(v?'minmax(0,2fr) minmax(0,1fr)':'minmax(0,3fr) minmax(0,1fr)'):'';
     box.style.gridTemplateRows=on?(v?'minmax(0,3fr) minmax(0,1fr)':'minmax(0,2fr) minmax(0,1fr)'):'';
-    var s=box.querySelector('.aslot'); if(on&&s){ s.style.gridColumn='2'; s.style.gridRow='2'; } }
+    var ss=box.querySelectorAll('.aslot'); if(!on||!ss.length) return;
+    if(layout==='corner'){ ss[0].style.gridColumn='2'; ss[0].style.gridRow='2'; return; }
+    ss[0].style.gridColumn='1 / -1'; ss[0].style.gridRow='1 / -1';
+    if(ss[1]){ ss[1].style.gridColumn='2'; ss[1].style.gridRow='2'; ss[1].style.zIndex='1'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
   var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
@@ -2202,7 +2207,7 @@
         amb.insertBefore(s,park);
       });
     }
-    cornerGrid(amb,layout==='corner'&&!legacy);
+    cornerGrid(amb,legacy?'':layout);
     factsRestart();
     eventsSync();
     rotRestart();
@@ -2285,7 +2290,7 @@
       [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
       st.insertBefore(art,park); st.insertBefore(info,park); park.appendChild($('lyrw')); npLyrPlace();
-      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,false);
+      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,'');
       npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
       return;
     }
@@ -2316,14 +2321,14 @@
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
       // Auto alignment: left in a slot with another slot to its left (side by side, not Hero's centre), else centred.
-      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1));
+      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)&&NP.layout!=='fullcorner');
       if(w==='lyrics'&&lyLeft) s.classList.add('lyl');
       // Song Info that switches to lyrics follows the same Alignment while it shows them.
       if(w==='info'&&NP.infoLyr&&lyLeft) s.classList.add('lyli');
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
-    cornerGrid(st,NP.layout==='corner');
+    cornerGrid(st,NP.layout);
     factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }

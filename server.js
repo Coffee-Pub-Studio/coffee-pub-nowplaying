@@ -190,7 +190,7 @@ const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Screen orientation per display: '' or 'auto' = follow the screen's shape, or side by side / stacked.
 const DISP_LAYOUTS = ['auto', 'horizontal', 'vertical'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
-const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner'];
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
 const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'none', 'rotate'];
@@ -203,9 +203,10 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'w
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
-const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 1 };
-const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'] };
-const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'] };
+// fullcorner = slot 1 fills the whole screen (like single), slot 2 sits over it in that bottom-right corner.
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 1, fullcorner: 2 };
+const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'] };
+const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'] };
 // One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
 function shapeSlots(shape, sl, rot, widgets, rotW) {
   const n = LAYOUT_N[shape], seen = new Set(), outRot = [[], [], []];
