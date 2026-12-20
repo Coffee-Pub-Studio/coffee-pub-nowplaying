@@ -4116,7 +4116,7 @@
     if(document.fullscreenElement) return 'fullscreen'; }catch(e){} return 'browser'; }
   async function poll(){
     try{
-      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height),'X-Display-Serial':_qp.get('pi')||'','X-Display-Visible':document.hidden?'0':'1','X-Display-Mode':displayMode()}});var d=await res.json();
+      var res=await fetch(api(PLAYER?'/api/nowplaying?player='+encodeURIComponent(PLAYER):'/api/nowplaying'),{cache:'no-store',headers:{'X-Device-Token':deviceToken(),'X-Display-Screen':Math.round(screen.width)+'x'+Math.round(screen.height),'X-Display-Serial':_qp.get('pi')||'','X-Display-Showing':scrShowing(),'X-Display-Visible':document.hidden?'0':'1','X-Display-Mode':displayMode()}});var d=await res.json();
       if(d.display&&applyDisplayInfo(d.display)) return;
       // Self-update: the server reports its build + settings revision. If it changed since this page loaded
       // (new image deployed, or /config saved), reload so a keyboard-less display never goes stale.
@@ -4176,6 +4176,7 @@
     var wl=PERF_MODES.indexOf(x.perf)>=0?x.perf:'', hl='';
     try{ hl=localStorage.getItem('np-perf')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-perf',wl); else localStorage.removeItem('np-perf'); location.reload(); return true; } }catch(e){}
     if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
+    var ds=x.sched||null; if(JSON.stringify(ds)!==JSON.stringify(SCREEN.dsched)){ SCREEN.dsched=ds; scrTick(true); }
     var idn=$('identify');
     if(x.identify){
       if(!idn){ idn=document.createElement('div'); idn.id='identify';
@@ -4266,25 +4267,62 @@
   // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the
   // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (?screen= for now).
   // A pick made on this display's remote is kept here (per profile) until changed back to "Schedule".
-  var SCREEN={pick:(_qp.get('screen')||'').toLowerCase()};
-  if(!SCREEN.pick&&!_qp.get('preview')){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e){} }
+  // What this display shows, top layer first: a screen picked on its remote (held for the schedule's hold time), music
+  // (the music screen, unless the current time block says not to interrupt), the time block's screens (taking turns),
+  // then the default screen. The display's own schedule (Settings > Displays) replaces the profile's when set.
+  var SCREEN={pick:(_qp.get('screen')||'').toLowerCase(), until:0, base:'', dsched:null, key:''};
+  if(!SCREEN.pick&&!_qp.get('preview')){ try{ var _sp=JSON.parse(localStorage.getItem('np-screen:'+USER)||'null');
+    if(typeof _sp==='string') _sp={id:_sp}; if(_sp&&_sp.id){ SCREEN.pick=_sp.id; SCREEN.until=_sp.until||0; SCREEN.base=_sp.base||''; } }catch(e){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e2){} } }
   function scrFind(id){ var d=LAST_D, sc=null; if(id&&d&&Array.isArray(d.screens)) d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; }); return sc; }
-  // A screen picked on the remote that isn't a music screen stays up even while music plays.
-  function scrHold(){ var sc=scrFind(SCREEN.pick); return !!(sc&&!sc.music); }
+  function schedOf(){ var d=LAST_D||{}, p=d.schedule||{}, o=SCREEN.dsched;
+    if(!o) return p;
+    return {music:scrFind(o.music)&&scrFind(o.music).music?o.music:p.music, default:scrFind(o.default)&&!scrFind(o.default).music?o.default:p.default, blocks:o.blocks||[], hold:o.hold||p.hold}; }
+  function hm(t){ var x=String(t||'').split(':'); return (+x[0])*60+(+x[1]); }
+  // The time block running now (in the profile's time zone): {b, since: minutes since it began}.
+  function schedBlock(){ var sch=schedOf(), n=clockNow(), day=n.getDay(), m=n.getHours()*60+n.getMinutes(), out=null;
+    (sch.blocks||[]).forEach(function(b){ if(out) return; var s0=hm(b.start), e0=hm(b.end), days=b.days||[];
+      if(s0<e0){ if(days.indexOf(day)>=0&&m>=s0&&m<e0) out={b:b,since:m-s0}; }
+      else { if(days.indexOf(day)>=0&&m>=s0) out={b:b,since:m-s0}; else if(days.indexOf((day+6)%7)>=0&&m<e0) out={b:b,since:m+1440-s0}; } });
+    if(out){ var ok=(out.b.screens||[]).filter(function(id){ var sc=scrFind(id); return sc&&!sc.music; }); if(!ok.length) out=null; else out.list=ok; }
+    return out; }
+  // The screen the schedule wants when no music plays, and whether music may take over.
+  function schedIdle(){ var sch=schedOf(), bl=schedBlock();
+    if(bl){ var r=Math.max(1,bl.b.rotateMin||5); return {id:bl.list[Math.floor(bl.since/r)%bl.list.length], why:'time block', noMusic:!!bl.b.noMusic}; }
+    return {id:sch.default, why:'default', noMusic:false}; }
+  function pickLive(){ if(!SCREEN.pick) return false; var sc=scrFind(SCREEN.pick); if(!sc) return false;
+    if(SCREEN.until&&Date.now()>SCREEN.until) return false;
+    if(SCREEN.base&&SCREEN.base!==schedIdle().id) return false;
+    return true; }
+  function scrNow(){ var si=schedIdle(), sch=schedOf(), pk=pickLive()?scrFind(SCREEN.pick):null;
+    return {idle:pk&&!pk.music?pk.id:si.id, music:pk&&pk.music?pk.id:sch.music, hold:!!(pk&&!pk.music)||si.noMusic, why:pk?'remote':si.why}; }
+  // A non-music screen picked on the remote, or a time block that says so, stays up even while music plays.
+  function scrHold(){ return scrNow().hold; }
   function scrPick(id){
-    SCREEN.pick=id||''; try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,SCREEN.pick); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
-    applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll();
+    var sch=schedOf(), h=sch.hold||'forever';
+    SCREEN.pick=id||''; SCREEN.until=SCREEN.pick&&h==='60'?Date.now()+3600000:0; SCREEN.base=SCREEN.pick&&h==='block'?schedIdle().id:'';
+    try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,JSON.stringify({id:SCREEN.pick,until:SCREEN.until,base:SCREEN.base})); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
+    scrTick(true);
   }
+  // Every 20 s (and on any change): if the screen to show changed, apply it.
+  function scrTick(force){ if(!LAST_D) return; var n=scrNow(), k=n.idle+'|'+n.music+'|'+n.hold;
+    if(SCREEN.pick&&!pickLive()){ SCREEN.pick=''; try{ localStorage.removeItem('np-screen:'+USER); }catch(e){} }
+    if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll(); }
+  setInterval(function(){ scrTick(false); },20000);
+  function scrShowing(){ if(!LAST_D||!LAST_D.screens) return ''; var n=scrNow(), playing=!el.stage.classList.contains('hidden-hard');
+    return (playing?n.music:n.idle)+'|'+(playing?'music':n.why); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
     .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
-  function screenOver(d){
-    if(!d||!SCREEN.pick||!Array.isArray(d.screens)||!d.schedule) return d;
-    var sc=null; d.screens.forEach(function(x){ if(x&&x.id===SCREEN.pick) sc=x; });
-    if(!sc||sc.id===d.schedule.music||sc.id===d.schedule.default) return d;
-    if(!sc.music&&!SCREEN_F.some(function(f){ return sc[f[0]]!==undefined; })) return d;
-    var o=Object.assign({},d), m=!!sc.music;
+  // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
+  function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
+    if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;
+    if(!SCREEN_F.some(function(f){ return sc[f[0]]!==undefined; })) return o;
     SCREEN_F.forEach(function(f){ if(sc[f[0]]!==undefined) o[m?f[1]:f[2]]=sc[f[0]]; });
     if(sc.w&&typeof sc.w==='object'){ if(m) o.npW=sc.w; else Object.keys(sc.w).forEach(function(k){ if(k!=='ev') o[k]=sc.w[k]; }); }
+    return o; }
+  function screenOver(d){
+    if(!d||!Array.isArray(d.screens)||!d.schedule) return d;
+    var n=scrNow(), o=Object.assign({},d); SCREEN.key=n.idle+'|'+n.music+'|'+n.hold;
+    overOne(o,d,n.music,true); overOne(o,d,n.idle,false);
     return o;
   }
   function effD(){ return Object.assign({}, screenOver(LAST_D)||{}, OVR); }
@@ -4335,9 +4373,9 @@
     // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
     // plays, the default screen otherwise); a picked screen stays until changed back.
     var LD=LAST_D||{};
-    if(Array.isArray(LD.screens)&&LD.screens.length>2){
+    if(Array.isArray(LD.screens)&&LD.screens.length>=2){
       var so=[['','Schedule']].concat(LD.screens.map(function(x){ return [x.id,x.name]; })), si=0;
-      so.forEach(function(o,i){ if(o[0]===SCREEN.pick) si=i; });
+      so.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) si=i; });
       var scb=document.createElement('button'); scb.className='sb';
       scb.innerHTML='<span class="k">Screen</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
       scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };

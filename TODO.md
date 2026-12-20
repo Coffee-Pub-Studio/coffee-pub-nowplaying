@@ -13,8 +13,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 ## Screens and schedules (design: https://claude.ai/artifact/DcVWKG4DCdoUqwHD446NWp)
 
 - [x] 1. Screens under the hood: display.screens + display.schedule, migration, ?screen= (no visible change) (PR 123)
-- [x] 2. Settings (Screens group, Widgets group, Schedule page) and a Screen row on the remote
-- [ ] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
+- [x] 2. (PR 124) Settings (Screens group, Widgets group, Schedule page) and a Screen row on the remote
+- [x] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
 - [ ] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
 - [ ] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
 

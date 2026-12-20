@@ -289,6 +289,23 @@ function normScreen(sc, d) {
 }
 // The list and the schedule, after out (the normalized display) has its np*/am* keys. Old profiles get two screens
 // made from those keys and today's rule (music shows Now Playing, otherwise Idle), so nothing on screen changes.
+// The schedule's time blocks and remote hold (also used for a display's own schedule, where okId only checks the
+// shape of an id because the display's profile can change). Days: 0 = Sunday. A block whose end is before its start
+// runs past midnight. A block shows its screens in turn (rotateMin each) and can keep music from taking over (noMusic).
+const SCHED_BLOCKS = 12, SCHED_ROT = [1, 2, 5, 10, 15, 30, 60], SCHED_HOLD = ['60', 'block', 'forever'];
+function hhmm(v) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); if (!m || +m[1] > 23 || +m[2] > 59) return ''; return String(+m[1]).padStart(2, '0') + ':' + m[2]; }
+function normSchedule(sch, okId) {
+  sch = (sch && typeof sch === 'object') ? sch : {};
+  const blocks = (Array.isArray(sch.blocks) ? sch.blocks : []).slice(0, SCHED_BLOCKS).map(function (b) {
+    if (!b || typeof b !== 'object') return null;
+    const days = Array.isArray(b.days) ? [0, 1, 2, 3, 4, 5, 6].filter((n) => b.days.map(Number).includes(n)) : [];
+    const start = hhmm(b.start), end = hhmm(b.end);
+    const screens = (Array.isArray(b.screens) ? b.screens : []).map(screenId).filter((id, i, a) => id && okId(id) && a.indexOf(id) === i).slice(0, SCREEN_MAX);
+    if (!days.length || !start || !end || start === end || !screens.length) return null;
+    return { days: days, start: start, end: end, screens: screens, rotateMin: SCHED_ROT.includes(Number(b.rotateMin)) ? Number(b.rotateMin) : 5, noMusic: b.noMusic === true };
+  }).filter(Boolean);
+  return { blocks: blocks, hold: SCHED_HOLD.includes(String(sch.hold)) ? String(sch.hold) : 'forever' };
+}
 function normScreens(d, out) {
   const raw = Array.isArray(d.screens) ? d.screens.filter((x) => x && typeof x === 'object') : [];
   const list = [], ids = new Set();
@@ -304,10 +321,9 @@ function normScreens(d, out) {
   while (list.length > SCREEN_MAX) list.splice(list.findIndex((x, i) => i > 0 && list.filter((y) => y.music === x.music).length > 1), 1);
   const sch = (d.schedule && typeof d.schedule === 'object') ? d.schedule : {};
   const has = (id, music) => list.some((x) => x.id === id && x.music === music);
-  const schedule = {
-    music: has(sch.music, true) ? sch.music : list.find((x) => x.music).id,
-    default: has(sch.default, false) ? sch.default : list.find((x) => !x.music).id,
-  };
+  const schedule = normSchedule(sch, function (id) { return has(id, false); });
+  schedule.music = has(sch.music, true) ? sch.music : list.find((x) => x.music).id;
+  schedule.default = has(sch.default, false) ? sch.default : list.find((x) => !x.music).id;
   out.screens = list.map(function (x) {
     const linked = x.id === schedule.music || x.id === schedule.default;
     const f = linked ? screenFields(out, x.music) : (x.src ? normScreen(x.src, d) : screenFields(out, x.music));
@@ -1400,11 +1416,20 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', lyrOff: clampLyrOff(d.lyrOff), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', lyrOff: clampLyrOff(d.lyrOff), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
 // Lyrics timing per display, in ms (+ = lyrics later, to match a speaker that plays behind the reported position).
+// A display's own schedule (Settings > Displays), or null to follow its profile's. Screen ids are the profile's.
+function dispSched(v) {
+  if (!v || typeof v !== 'object') return null;
+  const o = normSchedule(v, (id) => !!id);
+  o.default = screenId(v.default); o.music = screenId(v.music);
+  return o;
+}
+// What each display says it is showing (X-Display-Showing: "<screen id>|<why>"), for Settings > Displays.
+const showingNow = new Map();
 function clampLyrOff(v) { const n = Math.round(Number(v) / 50) * 50; return isFinite(n) ? Math.max(-5000, Math.min(5000, n)) : 0; }
 function saveDisplays() {
   const p = displaysPath(); displaysDirty = false; displaysSavedAt = Date.now(); if (!p) return;
@@ -1479,6 +1504,9 @@ function seeDisplay(req, userId) {
   if (d.assignRev) out.assign = { user: d.assigned || '', rev: d.assignRev };
   if (d.perf) out.perf = d.perf;
   out.lyrOff = d.lyrOff || 0;
+  out.sched = d.sched || null;
+  const shw = String(req.headers['x-display-showing'] || '').slice(0, 80);
+  if (shw) showingNow.set(id, shw);
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
   return out;
 }
@@ -1550,7 +1578,7 @@ function displayList() {
   const label = (uid) => { const cu = cfgUser(uid); return cu ? cu.label : ''; };
   return [...displays.values()].sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: d.ip, screen: d.screen, user: d.user, userLabel: label(d.user),
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || null, res: d.res || '', lyrOff: d.lyrOff || 0, tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || null, res: d.res || '', lyrOff: d.lyrOff || 0, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -2531,6 +2559,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
         if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
+        if (b.sched !== undefined) d.sched = dispSched(b.sched);
         if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || '(profile)'} by ${s.user}`); }
         if (b.res !== undefined) { d.res = PI_RES.includes(b.res) ? b.res : ''; audit(`display ${d.id} resolution set to ${d.res || '(Pi default)'} by ${s.user}`); }
         if (b.assigned !== undefined) {
