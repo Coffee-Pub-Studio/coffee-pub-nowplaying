@@ -2831,6 +2831,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(pu&&pu.display&&pu.display.screens) pu.display.screens.forEach(function(sc){ if(sc.id===shw[0]) nm=sc.name; });
     return nm;
   }
+  // Why a display isn't following the music, in plain words ('' = nothing unusual).
+  function dispWhy(x){
+    var shw=String(x.showing||'').split('|'), out=[];
+    if(shw[3]) out.push('Pinned to the player \u201c'+(shw[3]==='?'?'one no longer listed':shw[3])+'\u201d with the remote\u2019s Player button, so it only shows what that player plays. Set Player back to Auto on the remote.');
+    if(shw[2]==='1'&&shw[1]==='remote') out.push('This screen was picked with the remote\u2019s Screen button, so music doesn\u2019t take over. Press Screen on the remote until it says Schedule.');
+    else if(shw[2]==='1') out.push('A schedule time block that doesn\u2019t interrupt for music is on.');
+    return out.join(' ');
+  }
   function dispRender(d,sc){
     sc=sc||DISP.admin; var box=$(sc.box); if(!box) return;
     if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)) return; // don't clobber a name being typed
@@ -2865,6 +2873,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var shName=dispShowing(x), ds=r.querySelector('.ds');
       ds.textContent=(on?'\u25CF Online':'Offline \u00b7 last seen '+ago(d.now-x.lastSeen))+(on&&shName?' \u00b7 showing '+shName:'')+(x.name?' \u00b7 '+dispKind(x):'')+(sc.admin&&x.assigned==null?' \u00b7 no profile yet':'');
       if(on) ds.style.color='#43c164';
+      var why=on?dispWhy(x):''; if(why){ var dw=document.createElement('div'); dw.className='dim'; dw.style.cssText='color:#e5a54b;margin-top:4px'; dw.textContent=why; ds.parentNode.insertBefore(dw,ds.nextSibling); }
       function setMore(open){ more.style.display=open?'':'none'; more.classList.toggle('on',open); mb.textContent=open?'Less \u25B4':'More \u25BE'; mb.setAttribute('aria-expanded',open?'true':'false'); DISP.open[key]=open; }
       mb.addEventListener('click',function(){ setMore(!more.classList.contains('on')); });
       var post=function(url,body,msg){ dispPost(url,body,msg,sc); };

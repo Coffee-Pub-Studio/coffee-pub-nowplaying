@@ -4160,6 +4160,8 @@
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
         PLAYERS=((mine&&mine.players)||[]).filter(function(x){ return x&&x.id!=='*'; });
+        // A pin to a player the profile no longer lists (removed in Settings) would leave this display blank for good.
+        if(PLAYER&&mine&&!PLAYERS.some(function(x){ return x.id===PLAYER; })){ PLAYER=''; try{ localStorage.removeItem(playerKey()); }catch(e){} }
         CLOCK_TZ=(mine&&mine.tz)||'';
         LYRICS_ON=!!(c&&c.lyrics&&c.lyrics.on);
         // The Settings live preview sends its unsaved settings; those win over the saved ones loaded here.
@@ -4429,8 +4431,11 @@
     if(SCREEN.pick&&!pickLive()){ SCREEN.pick=''; try{ localStorage.removeItem('np-screen:'+USER); }catch(e){} }
     if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll(); }
   setInterval(function(){ scrTick(false); },5000);
+  // For Settings > Displays: "<screen>|<why>|<hold>|<pinned player>". hold 1 = music won't take over (a remote pick or a
+  // "Don't interrupt for music" time block); the pinned player is the remote's Player choice (only that player shows).
   function scrShowing(){ if(!LAST_D||!LAST_D.screens) return ''; var n=scrNow(), playing=!el.stage.classList.contains('hidden-hard');
-    return (playing?n.music:n.idle)+'|'+(playing?'music':n.why); }
+    var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
+    return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
     .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
