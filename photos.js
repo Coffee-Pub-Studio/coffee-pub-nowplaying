@@ -461,6 +461,22 @@ function createPhotos(h) {
       }
       res.writeHead(404); res.end('no photo'); return true;
     }
+    // Admin only: what Plex answers for a photo library (shapes only, no pictures), to see why a library lists nothing.
+    if (p === '/api/photos/plexdebug') {
+      const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
+      const out = { libraries: await libraries(true), cache: [...plexCache.entries()].map(([k, c]) => ({ key: k, count: c.items.length, error: c.error, how: c.how || '', at: c.at })), tries: [] };
+      const key = String(u.searchParams.get('key') || (out.libraries[0] || {}).key || '');
+      const sec = '/library/sections/' + encodeURIComponent(key);
+      for (const q of [sec + '/all?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/search?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/all?X-Plex-Container-Start=0&X-Plex-Container-Size=5']) {
+        try {
+          const d = await plexJson(q), mc = d.MediaContainer || {};
+          const shape = (m) => ({ type: m.type, key: m.key, ratingKey: m.ratingKey, hasMedia: Array.isArray(m.Media) ? m.Media.length : 0, part: !!(m.Media && m.Media[0] && m.Media[0].Part && m.Media[0].Part[0] && m.Media[0].Part[0].key), leafCount: m.leafCount, childCount: m.childCount });
+          out.tries.push({ q: q.replace(/X-Plex-Container-[^&]*&?/g, ''), size: mc.size, totalSize: mc.totalSize, viewGroup: mc.viewGroup, metadata: (mc.Metadata || []).slice(0, 3).map(shape), directory: (mc.Directory || []).slice(0, 3).map(shape), keys: Object.keys(mc) });
+        } catch (e) { out.tries.push({ q, error: String(e.message || e) }); }
+      }
+      plexCache.delete(key); out.now = (await plexPhotos(key)).length; out.after = { error: (plexCache.get(key) || {}).error, how: (plexCache.get(key) || {}).how };
+      return h.json(res, out), true;
+    }
     if (p === '/api/photos/folders') {
       const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
       const view = () => ({ ok: true, root: PHOTOS_ROOT, rootOk: !!rootReal(), dirs: listDirs(), profiles: h.users().map((x) => ({ id: x.id, label: x.label })),
