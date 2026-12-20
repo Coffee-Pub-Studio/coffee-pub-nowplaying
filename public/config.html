@@ -2187,7 +2187,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function draw(){
       host.innerHTML='';
       // Today at a glance.
-      var today=new Date().getDay(), hint=el('div','dim','Today ('+SCH_DAYN[today]+')'); hint.style.marginTop='10px', strip=el('div','sstrip');
+      var today=new Date().getDay(), hint=el('div','dim','Today ('+SCH_DAYN[today]+')'); hint.style.marginTop='10px'; var strip=el('div','sstrip');
       function seg(a,b,txt){ var x=el('div','sb',txt); x.style.left=(a/14.4)+'%'; x.style.width=((b-a)/14.4)+'%'; x.title=txt; strip.appendChild(x); }
       sch.blocks.forEach(function(b){ var s0=hm2(b.start), e0=hm2(b.end), lbl=b.screens.map(nameOf).join(' / ');
         if(s0<e0){ if(b.days.indexOf(today)>=0) seg(s0,e0,lbl); }
