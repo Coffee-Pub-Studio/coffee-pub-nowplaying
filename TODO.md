@@ -10,6 +10,14 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] PR 4: THEMES.md, paste-in AI prompt (Settings > Themes > Copy the AI prompt), example pack
 - [ ] Later: image-only themes (Thomas: interesting for the future)
 
+## Screens and schedules (design: https://claude.ai/artifact/DcVWKG4DCdoUqwHD446NWp)
+
+- [~] 1. Screens under the hood: display.screens + display.schedule, migration, ?screen= (no visible change)
+- [ ] 2. Settings (Screens group, Widgets group, Schedule page) and a Screen row on the remote
+- [ ] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
+- [ ] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
+- [ ] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
+
 ## Now Playing designs
 - [x] Rotating LP view
 - [x] Picture-disc LP (image is the whole record)

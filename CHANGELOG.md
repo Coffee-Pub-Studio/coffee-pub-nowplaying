@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Screens, step 1 (design: https://claude.ai/artifact/DcVWKG4DCdoUqwHD446NWp): each profile now keeps a list of saved screens (`display.screens`, at most 8) and a `display.schedule` ({music, default}). Existing profiles get two screens, "Now Playing" and "Time and Info", made from their current Now Playing and Idle settings, and today's rule (music shows Now Playing, otherwise Time and Info), so nothing on screen changes. The schedule's music and default screens are linked to the old np*/am* keys (Settings still edits those); other screens keep their own background, layout, slots and background options. `?screen=<id>` shows any screen on a display for testing. Applying a theme background also sets it on every screen.
 - Clock faces can opt out of the core's digital time and weather: `digital: false` / `weather: false` in `NPFace.register` hides them on that face (html.face-nodigital / face-noweather).
 - `--ev-dur` (the chime song's length) is set on :root during a chime, so face CSS can run an animation across the whole song.
 
