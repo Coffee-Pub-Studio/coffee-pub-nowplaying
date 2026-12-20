@@ -30,6 +30,7 @@
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
  *   POST /api/abs/connect|disconnect|test  a profile's own Audiobookshelf server (see audiobookshelf.js)
+ *   POST /api/plex/pin|pin/check|servers|server|test|disconnect  a profile's own Plex sign-in and server (see plexauth.js)
  *   GET /api/calendar?user=, /api/calendar/settings, /calendar/connect ...   Events widget: Google Calendar / iCal (see calendar.js)
  *   GET /healthz              "ok"
  */
@@ -42,6 +43,7 @@ const { URL } = require('url');
 const { createCalendar } = require('./calendar');
 const { createPhotos } = require('./photos');
 const { createAbs } = require('./audiobookshelf');
+const { createPlexAuth } = require('./plexauth');
 
 // ---- Environment (connection + seed values) --------------------------------
 const PORT = parseInt(process.env.PORT || '8097', 10);
@@ -57,8 +59,9 @@ const DATA_DIR = process.env.DATA_DIR || '';
 
 // Plex is optional: without PLEX_BASE_URL / PLEX_TOKEN the server runs on Spotify and ListenBrainz alone
 // (no Plex players, listening stats, Plex lyrics or Plex art).
+// Each profile can also sign in to its own Plex (Sources > Plex, plexauth.js); profiles that don't use the shared one.
 const HAS_PLEX = !!(PLEX_BASE_URL && PLEX_TOKEN);
-if (!HAS_PLEX) console.warn('[nowplaying] PLEX_BASE_URL / PLEX_TOKEN not set: running without Plex (Spotify and ListenBrainz only).');
+if (!HAS_PLEX) console.warn('[nowplaying] PLEX_BASE_URL / PLEX_TOKEN not set: no shared Plex server (profiles can still sign in to their own).');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Background scenes that live in their own files (public/scenes/); one manifest line per background.
@@ -804,11 +807,27 @@ function saveStatsCache() {
 }
 
 // ---- Plex helpers ----------------------------------------------------------
-async function plexFetch(plexPath) {
-  if (!HAS_PLEX) throw new Error('Plex is not set up');
+// Which Plex server a profile reads: its own (signed in under Sources > Plex) or else the shared one from
+// PLEX_BASE_URL / PLEX_TOKEN. A context: { key ('' = shared, 'u:<profile>' = own), url, token, own, pid, names, accountId }.
+const SHARED_PLEX = HAS_PLEX ? { key: '', url: PLEX_BASE_URL, token: PLEX_TOKEN, own: false, pid: '' } : null;
+function plexCtx(uid) {
+  const c = uid && plexAcct.conn(uid);
+  if (c) return { key: 'u:' + uid, url: c.server.url, token: c.server.token, own: true, pid: uid, names: [c.username, c.title].filter(Boolean).map((x) => x.toLowerCase()), accountId: c.accountId || '' };
+  return SHARED_PLEX;
+}
+function plexCtxByKey(key) { if (!key) return SHARED_PLEX; const m = /^u:(.+)$/.exec(key); const c = m && plexCtx(m[1]); return c && c.own ? c : null; }
+// Art from a profile's own server is served as /art?path=px/<profile>/library/..., so /art knows which server to ask.
+function pxThumb(ctx, th) { return th && ctx && ctx.own && /^\/(library|photo)\//.test(th) ? 'px/' + ctx.pid + th : th; }
+async function plexFetch(plexPath, ctx) {
+  if (arguments.length < 2) ctx = SHARED_PLEX;
+  if (!ctx) throw new Error('Plex is not set up');
   const sep = plexPath.includes('?') ? '&' : '?';
-  const url = `${PLEX_BASE_URL}${plexPath}${sep}X-Plex-Token=${encodeURIComponent(PLEX_TOKEN)}`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const url = `${ctx.url}${plexPath}${sep}X-Plex-Token=${encodeURIComponent(ctx.token)}`;
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+  let res;
+  try { res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctl.signal }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'Plex did not answer' : 'Could not reach Plex (' + ((e.cause && (e.cause.code || e.cause.message)) || e.message || e) + ')'); }
+  finally { clearTimeout(t); }
   if (!res.ok) throw new Error(`Plex responded ${res.status}`);
   return res;
 }
@@ -861,8 +880,13 @@ function sessionMatchesUser(m, u, ignorePlayer) {
   }
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
-  const wantUser = (u.plexUsername || '').toLowerCase();
   const wantPlayer = (u.playerName || '').toLowerCase();
+  if (m._px) { // the profile's own server: only its own Plex account's plays (family members on the same server are someone else)
+    const ctx = plexCtxByKey(m._px); if (!ctx || ctx.pid !== u.id) return false;
+    const idOk2 = !!(ctx.accountId && m.User && m.User.id != null && String(m.User.id) === ctx.accountId);
+    return (ctx.names.includes(user) || idOk2) && ((wantPlayer && !ignorePlayer) ? player.includes(wantPlayer) : true);
+  }
+  const wantUser = (u.plexUsername || '').toLowerCase();
   const idOk = !!(u.accountId && m.User && m.User.id != null && String(m.User.id) === String(u.accountId));
   // No Plex username: only the account id set by hand counts, or, on a server with just one profile, every Plex
   // session (profiles are private, so a profile with no username must never pick up someone else's playback).
@@ -892,6 +916,7 @@ function trackFromSession(m) {
     rating: typeof m.userRating === 'number' ? m.userRating : null,
     playCount: m.viewCount || 0,
     lastViewedAt: m.lastViewedAt || null,
+    px: m._px || undefined, // which Plex server (a profile's own); lyrics and ratings are looked up there
     updatedAt: Date.now(),
   };
 }
@@ -900,13 +925,13 @@ function trackFromSession(m) {
 // (cached for a minute). Note: Plex ratings belong to an account, and the token we use
 // can only see its own account's ratings.
 const ratingCache = new Map();
-async function lookupUserRating(ratingKey) {
-  const key = String(ratingKey);
+async function lookupUserRating(ratingKey, ctx) {
+  const key = (ctx ? ctx.key : '') + '|' + String(ratingKey);
   const hit = ratingCache.get(key);
   if (hit && Date.now() - hit.ts < 60000) return hit.v;
   let v = null;
   try {
-    const res = await plexFetch('/library/metadata/' + encodeURIComponent(key));
+    const res = await plexFetch('/library/metadata/' + encodeURIComponent(String(ratingKey)), ctx);
     const data = await res.json();
     const md = ((data.MediaContainer || {}).Metadata || [])[0] || {};
     if (typeof md.userRating === 'number') v = md.userRating;
@@ -917,25 +942,41 @@ async function lookupUserRating(ratingKey) {
 }
 
 // ---- Now playing poll (one request, split across users) --------------------
+// Each Plex server in use is asked once: the shared one, plus every profile's own.
+async function plexSessions(ctx) {
+  const res = await plexFetch('/status/sessions', ctx);
+  const data = await res.json();
+  const items = (data && data.MediaContainer && data.MediaContainer.Metadata) || [];
+  if (ctx.own) for (const m of items) { m._px = ctx.key; for (const k of ['thumb', 'parentThumb', 'grandparentThumb']) if (m[k]) m[k] = pxThumb(ctx, m[k]); }
+  return items;
+}
+let pollBusy = false;
 async function poll() {
-  let items = null, err = null;
-  if (!HAS_PLEX) items = [];
-  else try {
-    const res = await plexFetch('/status/sessions');
-    const data = await res.json();
-    items = (data && data.MediaContainer && data.MediaContainer.Metadata) || [];
-  } catch (e) {
-    err = e;
-    console.error('[nowplaying] poll error:', e.message || e);
-  }
+  if (pollBusy) return; pollBusy = true;
+  try { await pollOnce(); } finally { pollBusy = false; }
+}
+async function pollOnce() {
+  const groups = new Map(); // context key -> { ctx, items, err }
+  for (const u of config.users) { const c = plexCtx(u.id); if (c && !groups.has(c.key)) groups.set(c.key, { ctx: c, items: null, err: null }); }
+  await Promise.all([...groups.values()].map(async (g) => {
+    try { g.items = await plexSessions(g.ctx); if (g.ctx.own) plexAcct.report(g.ctx.pid, null); }
+    catch (e) {
+      g.err = e;
+      if (g.ctx.own) { plexAcct.report(g.ctx.pid, e); if (/40[13]/.test(String(e.message))) g.err = new Error('This Plex server only shows what\u2019s playing to its owner (Sources > Plex)'); }
+      console.error('[nowplaying] poll error' + (g.ctx.own ? ' (' + g.ctx.pid + '\'s Plex)' : '') + ':', e.message || e);
+    }
+  }));
 
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
+    const ctx = plexCtx(u.id), g = ctx ? groups.get(ctx.key) : null;
+    const items = g ? g.items : [], err = g ? g.err : null;
     if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items || [], u, r);
     if (m) {
-      if (!r.accountId && m.User && m.User.id) {
+      if (m._px) { if (m.User && m.User.id != null && ctx && !ctx.accountId) { plexAcct.setAccountId(u.id, m.User.id); refreshStatsFor(u.id).catch(() => {}); } }
+      else if (!r.accountId && m.User && m.User.id) {
         r.accountId = m.User.id;
         if (!u.accountId) { u.accountId = m.User.id; saveConfig(); }
         refreshStatsFor(u.id).catch(() => {});
@@ -963,7 +1004,7 @@ async function poll() {
 // One session as a display track, plus the player details for remote control.
 async function buildTrack(m, r, slot) {
   const track = trackFromSession(m);
-  if (track.rating == null && m.ratingKey) track.rating = await lookupUserRating(m.ratingKey);
+  if (track.rating == null && m.ratingKey && !m._spotify && !m._lb && !m._abs) { const c = plexCtxByKey(m._px || ''); if (c) track.rating = await lookupUserRating(m.ratingKey, c); }
   // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
   // clients see a steady position instead of a stale one that jumps back on each poll.
   r.posBy = r.posBy || {};
@@ -985,7 +1026,7 @@ async function buildTrack(m, r, slot) {
     track.canControl = !player.restricted;
     return { track, player };
   }
-  const player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false };
+  const player = { id: pl.machineIdentifier || '', address: pl.address || '', port: pl.port || null, caps: pl.protocolCapabilities || '', local: pl.local !== false, px: m._px || '' };
   track.canControl = !!player.id && (!player.caps || /playback/.test(player.caps));
   return { track, player };
 }
@@ -997,9 +1038,11 @@ const CONTROL_CMDS = ['play', 'pause', 'skipNext', 'skipPrevious'];
 let controlSeq = 0;
 const CONTROL_CLIENT_ID = 'coffee-pub-nowplaying';
 async function sendPlayerCommand(player, cmd) {
+  const ctx = plexCtxByKey(player.px || '');
+  if (!ctx) return { ok: false, error: 'Plex is not connected' };
   const qs = `type=music&commandID=${++controlSeq}`;
-  const headers = { Accept: 'application/json', 'X-Plex-Token': PLEX_TOKEN, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Now Playing', 'X-Plex-Device-Name': 'Now Playing display' };
-  const tries = [`${PLEX_BASE_URL}/player/playback/${cmd}?${qs}`];
+  const headers = { Accept: 'application/json', 'X-Plex-Token': ctx.token, 'X-Plex-Client-Identifier': CONTROL_CLIENT_ID, 'X-Plex-Target-Client-Identifier': player.id, 'X-Plex-Product': 'Coffee Pub Now Playing', 'X-Plex-Device-Name': 'Now Playing display' };
+  const tries = [`${ctx.url}/player/playback/${cmd}?${qs}`];
   if (player.address && player.local) {
     for (const port of [...new Set([player.port, 32500].filter(Boolean))]) tries.push(`http://${player.address.includes(':') ? '[' + player.address + ']' : player.address}:${port}/player/playback/${cmd}?${qs}`);
   }
@@ -1214,6 +1257,9 @@ const CAA_URL = (process.env.COVERART_URL || 'https://coverartarchive.org').repl
 const SPOTIFY_OEMBED = process.env.SPOTIFY_OEMBED_URL || 'https://open.spotify.com/oembed';
 const APP_UA = 'CoffeePubNowPlaying/' + BUILD_ID + ' ( https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying )'; // MetaBrainz asks for a contact URL
 // Audiobookshelf (books and podcasts): see audiobookshelf.js. Read-only, like ListenBrainz.
+// A profile's own Plex sign-in and server (plexauth.js). On a change: read that profile's music and stats again.
+const plexAcct = createPlexAuth({ DATA_DIR, APP_UA, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp,
+  changed: (id) => { const r = runtime.get(id); if (r) r.accountId = (cfgUser(id) || {}).accountId || null; setTimeout(() => { poll().catch(() => {}); refreshStatsFor(id).catch(() => {}); }, 200); } });
 const abs = createAbs({ DATA_DIR, APP_UA, users: () => config.users, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp });
 const LB_PREFIX = 'lb:';
 const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
@@ -1381,7 +1427,7 @@ function normalizeLyrics(l) {
 }
 function lyricsCfg() { return config.lyrics || normalizeLyrics(null); }
 function lyricsKey(t) {
-  return sha256([lyricsCfg().provider, t.ratingKey || '', t.artist, t.title, t.album, Math.round((t.duration || 0) / 1000)].join('|')).slice(0, 32);
+  return sha256([lyricsCfg().provider, t.ratingKey ? (t.px || '') + t.ratingKey : '', t.artist, t.title, t.album, Math.round((t.duration || 0) / 1000)].join('|')).slice(0, 32);
 }
 function lyricsDir() { return DATA_DIR ? path.join(DATA_DIR, 'lyrics') : ''; }
 function lyricsFresh(e) {
@@ -1471,14 +1517,15 @@ async function lrclibLookup(t) {
 // Plex Pass lyrics: a lyrics stream (streamType 4) on the track's media part. Unverified shape, so read it defensively:
 // raw LRC text, or Plex's JSON (Lyrics -> Line[startOffset] -> Span[text]).
 async function plexLyricsLookup(t) {
-  if (!t.ratingKey) return null;
-  const data = await (await plexFetch('/library/metadata/' + encodeURIComponent(t.ratingKey))).json();
+  if (!t.ratingKey || t.source !== 'plex') return null;
+  const ctx = plexCtxByKey(t.px || ''); if (!ctx) return null;
+  const data = await (await plexFetch('/library/metadata/' + encodeURIComponent(t.ratingKey), ctx)).json();
   const md = ((data.MediaContainer || {}).Metadata || [])[0] || {};
   const streams = [];
   for (const me of md.Media || []) for (const pa of me.Part || []) for (const s of pa.Stream || []) if (Number(s.streamType) === 4 && s.key) streams.push(s);
   streams.sort((a, b) => (/lrc/i.test(b.format || b.codec || '') - /lrc/i.test(a.format || a.codec || '')));
   for (const s of streams) {
-    const res = await plexFetch(s.key);
+    const res = await plexFetch(s.key, ctx);
     const body = await res.text();
     let lines = [];
     if (/^\s*\{/.test(body)) {
@@ -1781,7 +1828,7 @@ function displayList(onlyUser) {
 // ---- Resolve account ids for stats -----------------------------------------
 async function resolveAccounts() {
   if (!HAS_PLEX) return;
-  const need = config.users.filter((u) => u.plexUsername && !(runtime.get(u.id) || {}).accountId);
+  const need = config.users.filter((u) => u.plexUsername && !plexAcct.conn(u.id) && !(runtime.get(u.id) || {}).accountId);
   if (!need.length) return;
   try {
     const res = await plexFetch('/accounts');
@@ -1805,37 +1852,47 @@ async function resolveAccounts() {
   }
 }
 
+// A profile's own server: its Plex account's id on that server (the owner is usually 1), for history.
+async function resolveOwnAccount(ctx) {
+  const data = await (await plexFetch('/accounts', ctx)).json();
+  const accounts = (data.MediaContainer && (data.MediaContainer.Account || data.MediaContainer.Directory)) || [];
+  const hit = accounts.find((a) => [a.name, a.title, a.username].filter(Boolean).some((n) => ctx.names.includes(String(n).toLowerCase().trim())));
+  if (hit && hit.id != null) { plexAcct.setAccountId(ctx.pid, hit.id); ctx.accountId = String(hit.id); }
+  return ctx.accountId;
+}
+
 // ---- Stats from play history -----------------------------------------------
 // Plex history rows often lack `duration`; look it up per track (cached) in batches.
 const durCache = new Map();
-async function fillDurations(keyCounts) {
-  const missing = [...keyCounts.entries()].filter(([k]) => !durCache.has(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+async function fillDurations(keyCounts, ctx) {
+  const pre = ctx.key + '|';
+  const missing = [...keyCounts.entries()].filter(([k]) => !durCache.has(pre + k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
   for (let b = 0; b < 8 && b * 100 < missing.length; b++) {
     const batch = missing.slice(b * 100, b * 100 + 100);
     try {
-      const res = await plexFetch('/library/metadata/' + batch.join(','));
+      const res = await plexFetch('/library/metadata/' + batch.join(','), ctx);
       const data = await res.json();
-      for (const m of ((data.MediaContainer || {}).Metadata || [])) if (m.duration) durCache.set(String(m.ratingKey), m.duration);
-      for (const k of batch) if (!durCache.has(k)) durCache.set(k, 0); // gone from library; don't ask again
+      for (const m of ((data.MediaContainer || {}).Metadata || [])) if (m.duration) durCache.set(pre + String(m.ratingKey), m.duration);
+      for (const k of batch) if (!durCache.has(pre + k)) durCache.set(pre + k, 0); // gone from library; don't ask again
     } catch (e) { console.warn('[nowplaying] duration lookup failed:', e.message || e); break; }
   }
 }
 function topFromMap(map, n) { return Object.values(map).sort((a, b) => b.count - a.count).slice(0, n); }
 
 // A handful of random album covers from the music library (for the "random from library" clock art).
-async function randomLibraryThumbs() {
+async function randomLibraryThumbs(ctx) {
   try {
-    const secRes = await plexFetch('/library/sections');
+    const secRes = await plexFetch('/library/sections', ctx);
     const secs = (((await secRes.json()).MediaContainer || {}).Directory || []).filter((s) => s.type === 'artist');
     const out = [];
     for (const s of secs.slice(0, 3)) {
       const base = `/library/sections/${encodeURIComponent(s.key)}/albums`;
-      const head = await (await plexFetch(`${base}?X-Plex-Container-Start=0&X-Plex-Container-Size=0`)).json();
+      const head = await (await plexFetch(`${base}?X-Plex-Container-Start=0&X-Plex-Container-Size=0`, ctx)).json();
       const total = (head.MediaContainer || {}).totalSize || 0;
       for (let i = 0; i < 3 && total > 0; i++) {
         const start = Math.floor(Math.random() * Math.max(1, total - 20));
-        const page = await (await plexFetch(`${base}?X-Plex-Container-Start=${start}&X-Plex-Container-Size=20`)).json();
-        for (const a of ((page.MediaContainer || {}).Metadata || [])) if (a.thumb) out.push(a.thumb);
+        const page = await (await plexFetch(`${base}?X-Plex-Container-Start=${start}&X-Plex-Container-Size=20`, ctx)).json();
+        for (const a of ((page.MediaContainer || {}).Metadata || [])) if (a.thumb) out.push(pxThumb(ctx, a.thumb));
       }
     }
     return out;
@@ -1900,9 +1957,20 @@ function buildFacts(rows, maps, offMin, complete) {
 async function refreshStatsFor(userId) {
   const u = cfgUser(userId); const r = runtime.get(userId);
   if (!u || !r) return;
-  if (!HAS_PLEX) { r.stats = { ready: false, reason: 'no-plex', message: 'Listening stats come from Plex history, and Plex is not set up.', updatedAt: Date.now() }; return; }
-  if (!r.accountId) { await resolveAccounts(); }
-  if (!r.accountId) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', message: 'No Plex account matched "' + (u.plexUsername || '') + '" yet. Check the username, or enter the account ID in /config.', updatedAt: Date.now() }; return; }
+  const ctx = plexCtx(userId);
+  if (!ctx) { r.stats = { ready: false, reason: 'no-plex', message: 'Listening stats come from Plex history, and Plex is not set up.', updatedAt: Date.now() }; return; }
+  // Stats from a different server than last time (a profile switched to its own Plex, or back) start over.
+  if (r.stats && r.stats.ready && (r.stats.px || '') !== ctx.key) r.stats = { ready: false, updatedAt: Date.now() };
+  let acct = '';
+  if (ctx.own) {
+    acct = ctx.accountId;
+    if (!acct) { try { acct = await resolveOwnAccount(ctx); } catch (e) { /* below */ } }
+    if (!acct) { r.stats = { ready: false, reason: 'no-account', message: 'Your Plex account wasn\u2019t found on your Plex server yet. Play something and it will be.', updatedAt: Date.now() }; return; }
+  } else {
+    if (!r.accountId) { await resolveAccounts(); }
+    acct = r.accountId;
+  }
+  if (!acct) { if (!r.stats.ready) r.stats = { ready: false, reason: 'no-account', message: 'No Plex account matched "' + (u.plexUsername || '') + '" yet. Check the username, or enter the account ID in /config.', updatedAt: Date.now() }; return; }
 
   try {
     const artists = {}, tracks = {}, albums = {};
@@ -1914,8 +1982,8 @@ async function refreshStatsFor(userId) {
     for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
       const start = page * HISTORY_PAGE;
       const res = await plexFetch(
-        `/status/sessions/history/all?accountID=${encodeURIComponent(r.accountId)}` +
-        `&sort=viewedAt:desc&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_PAGE}`
+        `/status/sessions/history/all?accountID=${encodeURIComponent(acct)}` +
+        `&sort=viewedAt:desc&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_PAGE}`, ctx
       );
       const data = await res.json();
       const mc = (data && data.MediaContainer) || {};
@@ -1923,6 +1991,7 @@ async function refreshStatsFor(userId) {
       if (page === 0) totalPlays = mc.totalSize || list.length;
       for (const e of list) {
         fetched++;
+        if (ctx.own) for (const k of ['thumb', 'parentThumb', 'grandparentThumb']) if (e[k]) e[k] = pxThumb(ctx, e[k]);
         if (e.viewedAt) {
           const dt = new Date(e.viewedAt * 1000);
           heat[dt.getUTCDay() * 24 + dt.getUTCHours()]++;           // UTC; the client shifts to local time
@@ -1953,17 +2022,18 @@ async function refreshStatsFor(userId) {
     }
     let knownN = fetched - [...keyCounts.values()].reduce((a, b) => a + b, 0);
     if (keyCounts.size) {
-      await fillDurations(keyCounts);
-      for (const [k, n] of keyCounts) { const d = durCache.get(k); if (d) { sumDur += d * n; knownN += n; } }
+      await fillDurations(keyCounts, ctx);
+      for (const [k, n] of keyCounts) { const d = durCache.get(ctx.key + '|' + k); if (d) { sumDur += d * n; knownN += n; } }
     }
     const avgDur = knownN > 0 ? sumDur / knownN : (fetched > 0 ? 230000 : 0);
     const estMs = avgDur * totalPlays;
     const top10 = topFromMap(artists, 10).reduce((a, x) => a + x.count, 0);
     const top10Share = fetched > 0 ? top10 / fetched : 0;
     const hours = estMs > 0 ? Math.round(estMs / 3600000) : null;
-    const libraryThumbs = await randomLibraryThumbs();
+    const libraryThumbs = await randomLibraryThumbs(ctx);
+    if (plexCtx(userId) !== ctx && (plexCtx(userId) || {}).key !== ctx.key) return; // switched servers while reading
     r.stats = {
-      ready: true, timeframe: 'all-time',
+      ready: true, timeframe: 'all-time', px: ctx.key,
       topArtists: topFromMap(artists, TOP_N),
       topTracks: topFromMap(tracks, TOP_N),
       topAlbums: topFromMap(albums, TOP_N),
@@ -2100,7 +2170,11 @@ async function serveArt(res, u) {
       return res.end(buf);
     } catch (e) { res.writeHead(502); return res.end('art error'); }
   }
-  if (!/^\/(library|photo)\//.test(p) || p.includes('..') || p.includes('\\')) { res.writeHead(400); return res.end('bad path'); }
+  let ctx = SHARED_PLEX, pp = p;
+  const pm = /^px\/([^/]{1,64})(\/.*)$/.exec(p);   // art from a profile's own Plex server
+  if (pm) { ctx = plexCtx(pm[1]); pp = pm[2]; if (!ctx || !ctx.own) { res.writeHead(404); return res.end('not connected'); } }
+  if (!/^\/(library|photo)\//.test(pp) || pp.includes('..') || pp.includes('\\')) { res.writeHead(400); return res.end('bad path'); }
+  if (!ctx) { res.writeHead(404); return res.end('no plex'); }
   // ?w= asks for a scaled copy (Plex's photo transcoder), so displays don't decode full-size art they show small.
   // Falls back to the original if the transcoder isn't available.
   const w = parseInt(u.searchParams.get('w'), 10);
@@ -2108,11 +2182,11 @@ async function serveArt(res, u) {
     let upstream = null;
     if (w >= 64 && w <= 2000) {
       try {
-        const t = await plexFetch(`/photo/:/transcode?width=${w}&height=${w}&minSize=1&upscale=0&url=${encodeURIComponent(p)}`);
+        const t = await plexFetch(`/photo/:/transcode?width=${w}&height=${w}&minSize=1&upscale=0&url=${encodeURIComponent(pp)}`, ctx);
         if (t.ok && /^image\//i.test(t.headers.get('content-type') || '')) upstream = t;
       } catch (e) { /* use the original */ }
     }
-    if (!upstream) upstream = await plexFetch(p);
+    if (!upstream) upstream = await plexFetch(pp, ctx);
     const ct = upstream.headers.get('content-type') || 'image/jpeg';
     if (!/^image\//i.test(ct)) { res.writeHead(404); return res.end('not an image'); }
     const buf = Buffer.from(await upstream.arrayBuffer());
@@ -2163,6 +2237,7 @@ function publicConfig(sess) {
       spotify: spotifyInfo(u.id),
       listenbrainz: lbInfo(u),
       audiobookshelf: abs.info(u),
+      plex: Object.assign(plexAcct.info(u), { shared: HAS_PLEX }),
     })),
     defaultUserId: config.defaultUserId,
     display: config.display,
@@ -2365,7 +2440,7 @@ const calendar = createCalendar({
 });
 setInterval(calendar.tick, 30000).unref();
 // ---- Photos (Photos background, Photo widget): Plex photo libraries + uploads, see photos.js ----
-const photos = createPhotos({ DATA_DIR, cfgUser, getSession, pickViewId, json, readJson, sameOrigin, plexFetch, hasPlex: () => HAS_PLEX, users: () => config.users, googleReady: () => calendar.googleReady() });
+const photos = createPhotos({ DATA_DIR, cfgUser, getSession, pickViewId, json, readJson, sameOrigin, plexFetch: (p2, uid) => plexFetch(p2, plexCtx(uid)), hasPlex: (uid) => !!plexCtx(uid), plexKey: (uid) => (plexCtx(uid) || {}).key || '', users: () => config.users, googleReady: () => calendar.googleReady() });
 calendar.setPhotoHook((id, token, expiresIn) => photos.startPick(id, token, expiresIn));
 
 const server = http.createServer(async (req, res) => {
@@ -2378,6 +2453,7 @@ const server = http.createServer(async (req, res) => {
   if ((p.startsWith('/api/calendar') || p.startsWith('/calendar/')) && await calendar.handle(req, res, u, p)) return;
   if ((p.startsWith('/api/photos') || p === '/api/photo') && await photos.handle(req, res, u, p)) return;
   if (p.startsWith('/api/abs/') && await abs.handle(req, res, u, p)) return;
+  if (p.startsWith('/api/plex/') && await plexAcct.handle(req, res, u, p)) return;
 
   // ---- sign-in endpoints
   if (p === '/login') {

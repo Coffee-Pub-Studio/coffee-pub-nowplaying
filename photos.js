@@ -68,17 +68,22 @@ function createPhotos(h) {
   }
 
   // ---- Plex photo libraries (cached in memory) ----
-  let libs = { at: 0, list: [], error: '' };
-  const plexCache = new Map(); // section key -> { at, items: [{ id, src, w, h, date }], error, busy }
-  async function plexJson(p) { const res = await h.plexFetch(p); return res.json(); }
-  async function libraries(force) {
-    if (!h.hasPlex()) return [];
+  // A profile reads its own Plex server if it signed in to one (Sources > Plex), else the shared one. Everything is
+  // cached per server (h.plexKey: '' = shared, 'u:<profile>' = a profile's own).
+  const libsBy = new Map();     // server key -> { at, list, error }
+  const libsOf = (uid) => libsBy.get(h.plexKey(uid)) || { at: 0, list: [], error: '' };
+  const plexCache = new Map(); // server key|section key -> { at, items: [{ id, src, w, h, date }], error, busy }
+  const ck = (uid, key) => h.plexKey(uid) + '|' + key;
+  async function plexJson(p, uid) { const res = await h.plexFetch(p, uid); return res.json(); }
+  async function libraries(uid, force) {
+    if (!h.hasPlex(uid)) return [];
+    const sk = h.plexKey(uid), libs = libsOf(uid);
     if (!force && libs.at && Date.now() - libs.at < PLEX_TTL_MS) return libs.list;
     try {
-      const d = await plexJson('/library/sections');
-      libs = { at: Date.now(), error: '', list: ((d.MediaContainer && d.MediaContainer.Directory) || []).filter((x) => x.type === 'photo').map((x) => ({ key: String(x.key), title: String(x.title || 'Photos').slice(0, 80) })) };
-    } catch (e) { libs = { at: Date.now(), list: libs.list, error: String(e.message || e) }; }
-    return libs.list;
+      const d = await plexJson('/library/sections', uid);
+      libsBy.set(sk, { at: Date.now(), error: '', list: ((d.MediaContainer && d.MediaContainer.Directory) || []).filter((x) => x.type === 'photo').map((x) => ({ key: String(x.key), title: String(x.title || 'Photos').slice(0, 80) })) });
+    } catch (e) { libsBy.set(sk, { at: Date.now(), list: libs.list, error: String(e.message || e) }); }
+    return libsOf(uid).list;
   }
   function plexItem(m) {
     const md = (m.Media && m.Media[0]) || {}, part = (md.Part && md.Part[0]) || {};
@@ -88,11 +93,12 @@ function createPhotos(h) {
   }
   // A Plex photo library's photos. Plex libraries differ in what answers: try the flat photo listing, then search,
   // then walk the library's folders and albums. c.how / c.error say what was tried (shown in Settings).
-  async function plexPhotos(key) {
-    let c = plexCache.get(key);
+  async function plexPhotos(uid, key) {
+    const cacheKey = ck(uid, key);
+    let c = plexCache.get(cacheKey);
     const ttl = c && c.items.length ? PLEX_TTL_MS : 2 * 60 * 1000;   // an empty answer is asked again soon
     if (c && (c.busy || Date.now() - c.at < ttl)) return c.busy ? (c.items.length ? c.items : c.busy) : c.items;
-    c = c || { at: 0, items: [], error: '', how: '' }; plexCache.set(key, c);
+    c = c || { at: 0, items: [], error: '', how: '' }; plexCache.set(cacheKey, c);
     c.busy = (async () => {
       const items = [], seen = new Set(), notes = [];
       function add(m) {
@@ -104,7 +110,7 @@ function createPhotos(h) {
       async function paged(base, label) {
         let n = 0, other = 0;
         for (let start = 0; start < MAX_PLEX && items.length < MAX_PLEX; start += PLEX_PAGE) {
-          const d = await plexJson(base + (base.includes('?') ? '&' : '?') + `X-Plex-Container-Start=${start}&X-Plex-Container-Size=${PLEX_PAGE}`);
+          const d = await plexJson(base + (base.includes('?') ? '&' : '?') + `X-Plex-Container-Start=${start}&X-Plex-Container-Size=${PLEX_PAGE}`, uid);
           const mc = d.MediaContainer || {}, list = mc.Metadata || [];
           for (const m of list) { if (add(m)) n++; else other++; }
           if (list.length < PLEX_PAGE || (mc.totalSize != null && start + list.length >= Number(mc.totalSize))) break;
@@ -118,7 +124,7 @@ function createPhotos(h) {
         const queue = [rootPath];
         while (queue.length && calls < 400 && items.length < MAX_PLEX) {
           const pth = queue.shift(); calls++;
-          let d; try { d = await plexJson(pth); } catch (e) { continue; }
+          let d; try { d = await plexJson(pth, uid); } catch (e) { continue; }
           const mc = d.MediaContainer || {};
           for (const m of (mc.Metadata || []).concat(mc.Directory || [])) {
             const t = String(m.type || '');
@@ -142,8 +148,9 @@ function createPhotos(h) {
     })().finally(() => { c.busy = null; });
     return c.busy;
   }
-  function findPlex(id) {
-    for (const c of plexCache.values()) { const it = c.items.find((x) => x.id === id); if (it) return it; }
+  function findPlex(uid, id) {
+    const pre = h.plexKey(uid) + '|';
+    for (const [k, c] of plexCache) { if (!k.startsWith(pre)) continue; const it = c.items.find((x) => x.id === id); if (it) return it; }
     return null;
   }
 
@@ -360,8 +367,8 @@ function createPhotos(h) {
     for (const al of (want === 'all' ? r.apple : r.apple.filter((x) => want === 'apple-' + x.id))) (al.items || []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
     const keys = want === 'all' ? r.plex : (/^plex-/.test(want) && r.plex.includes(want.slice(5)) ? [want.slice(5)] : []);
     for (const k of keys) {
-      if (!h.hasPlex()) break;
-      const items = await plexPhotos(k);
+      if (!h.hasPlex(cu.id)) break;
+      const items = await plexPhotos(cu.id, k);
       (Array.isArray(items) ? items : []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
     }
     return out;
@@ -381,9 +388,9 @@ function createPhotos(h) {
   function settingsView(cu) {
     const r = rec(cu.id);
     return {
-      ok: true, canUpload: !!file, plexReady: h.hasPlex(), plexError: libs.error || '',
-      libraries: libs.list.map((l) => {
-        const c = plexCache.get(l.key);
+      ok: true, canUpload: !!file, plexReady: h.hasPlex(cu.id), plexError: libsOf(cu.id).error || '',
+      libraries: libsOf(cu.id).list.map((l) => {
+        const c = plexCache.get(ck(cu.id, l.key));
         return { key: l.key, title: l.title, on: r.plex.includes(l.key), count: c ? c.items.length : null, error: c ? c.error : '' };
       }),
       uploads: r.uploads,
@@ -414,7 +421,7 @@ function createPhotos(h) {
   async function handle(req, res, u, p) {
     if (p === '/api/photos') {
       const cu = viewUser(req, u); if (!cu) return h.json(res, { status: 'locked', photos: [] }, 403), true;
-      if (h.hasPlex() && rec(cu.id).plex.length && !libs.at) libraries().catch(() => {});
+      if (h.hasPlex(cu.id) && rec(cu.id).plex.length && !libsOf(cu.id).at) libraries(cu.id).catch(() => {});
       const photos = await listFor(cu, u.searchParams.get('set'));
       return h.json(res, { status: photos.length ? 'ok' : 'empty', photos: photos.slice(0, 6000) }), true;
     }
@@ -431,19 +438,19 @@ function createPhotos(h) {
         } catch (e) { res.writeHead(404); res.end('no photo'); }
         return true;
       }
-      if (/^p-\d+$/.test(id) && h.hasPlex()) {
-        let it = findPlex(id);
-        if (!it) { for (const k of r.plex) await plexPhotos(k); it = findPlex(id); }
+      if (/^p-\d+$/.test(id) && h.hasPlex(cu.id)) {
+        let it = findPlex(cu.id, id);
+        if (!it) { for (const k of r.plex) await plexPhotos(cu.id, k); it = findPlex(cu.id, id); }
         // Only photos from this profile's own libraries.
-        const mine = it && r.plex.some((k) => ((plexCache.get(k) || {}).items || []).includes(it));
+        const mine = it && r.plex.some((k) => ((plexCache.get(ck(cu.id, k)) || {}).items || []).includes(it));
         if (!mine) { res.writeHead(404); res.end('no photo'); return true; }
         try {
           let up = null;
           try {
-            const t = await h.plexFetch(`/photo/:/transcode?width=${w}&height=${w}&minSize=1&upscale=0&url=${encodeURIComponent(it.src)}`);
+            const t = await h.plexFetch(`/photo/:/transcode?width=${w}&height=${w}&minSize=1&upscale=0&url=${encodeURIComponent(it.src)}`, cu.id);
             if (t.ok && /^image\//i.test(t.headers.get('content-type') || '')) up = t;
           } catch (e) { /* the original instead */ }
-          if (!up) up = await h.plexFetch(it.src);
+          if (!up) up = await h.plexFetch(it.src, cu.id);
           const ct = up.headers.get('content-type') || 'image/jpeg';
           if (!/^image\//i.test(ct)) { res.writeHead(415); res.end('not an image'); return true; }
           const buf = Buffer.from(await up.arrayBuffer());
@@ -485,17 +492,17 @@ function createPhotos(h) {
     // Admin only: what Plex answers for a photo library (shapes only, no pictures), to see why a library lists nothing.
     if (p === '/api/photos/plexdebug') {
       const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
-      const out = { libraries: await libraries(true), cache: [...plexCache.entries()].map(([k, c]) => ({ key: k, count: c.items.length, error: c.error, how: c.how || '', at: c.at })), tries: [] };
+      const out = { libraries: await libraries('', true), cache: [...plexCache.entries()].map(([k, c]) => ({ key: k, count: c.items.length, error: c.error, how: c.how || '', at: c.at })), tries: [] };
       const key = String(u.searchParams.get('key') || (out.libraries[0] || {}).key || '');
       const sec = '/library/sections/' + encodeURIComponent(key);
       for (const q of [sec + '/all?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/search?type=13&X-Plex-Container-Start=0&X-Plex-Container-Size=5', sec + '/all?X-Plex-Container-Start=0&X-Plex-Container-Size=5']) {
         try {
-          const d = await plexJson(q), mc = d.MediaContainer || {};
+          const d = await plexJson(q, ''), mc = d.MediaContainer || {};
           const shape = (m) => ({ type: m.type, key: m.key, ratingKey: m.ratingKey, hasMedia: Array.isArray(m.Media) ? m.Media.length : 0, part: !!(m.Media && m.Media[0] && m.Media[0].Part && m.Media[0].Part[0] && m.Media[0].Part[0].key), leafCount: m.leafCount, childCount: m.childCount });
           out.tries.push({ q: q.replace(/X-Plex-Container-[^&]*&?/g, ''), size: mc.size, totalSize: mc.totalSize, viewGroup: mc.viewGroup, metadata: (mc.Metadata || []).slice(0, 3).map(shape), directory: (mc.Directory || []).slice(0, 3).map(shape), keys: Object.keys(mc) });
         } catch (e) { out.tries.push({ q, error: String(e.message || e) }); }
       }
-      plexCache.delete(key); out.now = (await plexPhotos(key)).length; out.after = { error: (plexCache.get(key) || {}).error, how: (plexCache.get(key) || {}).how };
+      plexCache.delete(ck('', key)); out.now = (await plexPhotos('', key)).length; out.after = { error: (plexCache.get(ck('', key)) || {}).error, how: (plexCache.get(ck('', key)) || {}).how };
       return h.json(res, out), true;
     }
     if (p === '/api/photos/folders') {
@@ -562,19 +569,19 @@ function createPhotos(h) {
       if (req.method !== 'POST') {
         const cu = h.cfgUser(String(u.searchParams.get('user') || ''));
         if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
-        await libraries(u.searchParams.get('refresh') === '1');
-        const r = rec(cu.id); for (const k of r.plex) await plexPhotos(k);
+        await libraries(cu.id, u.searchParams.get('refresh') === '1');
+        const r = rec(cu.id); for (const k of r.plex) await plexPhotos(cu.id, k);
         for (const f of foldersFor(cu.id)) if (r.folders.includes(f.id)) { const c = folderCache.get(f.id); if (!c || !c.at) await folderPhotos(f); }
         return h.json(res, settingsView(cu)), true;
       }
       const b = await h.readJson(req, res); if (!b) return true;
       const cu = h.cfgUser(String(b.user || '')); if (!canEdit(s, cu)) return h.json(res, { ok: false, error: 'Not allowed' }, 403), true;
-      const r = rec(cu.id), known = (await libraries()).map((l) => l.key);
+      const r = rec(cu.id), known = (await libraries(cu.id)).map((l) => l.key);
       if (Array.isArray(b.plex)) r.plex = b.plex.map(String).filter((k, i, a) => known.includes(k) && a.indexOf(k) === i).slice(0, 20);
       if (typeof b.uploads === 'boolean') r.uploads = b.uploads;
       if (Array.isArray(b.folders)) { const ok = foldersFor(cu.id).map((f) => f.id); r.folders = b.folders.map(String).filter((x, i, a) => ok.includes(x) && a.indexOf(x) === i); }
       save();
-      for (const k of r.plex) await plexPhotos(k);
+      for (const k of r.plex) await plexPhotos(cu.id, k);
       for (const f of foldersFor(cu.id)) if (r.folders.includes(f.id)) await folderPhotos(f);
       return h.json(res, settingsView(cu)), true;
     }
