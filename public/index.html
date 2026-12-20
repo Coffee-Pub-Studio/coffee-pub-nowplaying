@@ -4309,38 +4309,53 @@
   // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (?screen= for now).
   // A pick made on this display's remote is kept here (per profile) until changed back to "Schedule".
   // What this display shows, top layer first: a screen picked on its remote (held for the schedule's hold time), music
-  // (the music screen, unless the current time block says not to interrupt), the time block's screens (taking turns),
-  // then the default screen. The display's own schedule (Settings > Displays) replaces the profile's when set.
+  // (the music screen, unless the current time block says not to interrupt), the time block's Screen Set, then the
+  // default Screen Set. A set shows its screens in turn, each for its own time (setAt). The display's own schedule (Settings > Displays) replaces the profile's when set.
   var SCREEN={pick:(_qp.get('screen')||'').toLowerCase(), until:0, base:'', dsched:null, key:''};
   if(!SCREEN.pick&&!_qp.get('preview')){ try{ var _sp=JSON.parse(localStorage.getItem('np-screen:'+USER)||'null');
     if(typeof _sp==='string') _sp={id:_sp}; if(_sp&&_sp.id){ SCREEN.pick=_sp.id; SCREEN.until=_sp.until||0; SCREEN.base=_sp.base||''; } }catch(e){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e2){} } }
   function scrFind(id){ var d=LAST_D, sc=null; if(id&&d&&Array.isArray(d.screens)) d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; }); return sc; }
+  // Screen Sets: the screens of a set (in order) and whether a set exists.
+  function setList(id){ var d=LAST_D; return (d&&Array.isArray(d.screens)?d.screens:[]).filter(function(x){ return x&&!x.music&&x.set===id; }); }
+  function setFind(id){ var d=LAST_D, r=null; if(id&&d&&Array.isArray(d.sets)) d.sets.forEach(function(x){ if(x&&x.id===id) r=x; }); return r&&setList(id).length?r:null; }
   function schedOf(){ var d=LAST_D||{}, p=d.schedule||{}, o=SCREEN.dsched;
     if(!o) return p;
-    return {music:scrFind(o.music)&&scrFind(o.music).music?o.music:p.music, default:scrFind(o.default)&&!scrFind(o.default).music?o.default:p.default, blocks:o.blocks||[], hold:o.hold||p.hold}; }
+    return {music:scrFind(o.music)&&scrFind(o.music).music?o.music:p.music, set:setFind(o.set)?o.set:p.set, default:p.default, blocks:o.blocks||[], hold:o.hold||p.hold}; }
+  // Which screen of a set is up: each stays for its own time (secs), in order, counted from sec (seconds into the
+  // block, or into the day for the default set) so every display on the same set agrees.
+  function setAt(id,sec){ var l=setList(id); if(!l.length) return null; if(l.length===1) return l[0].id;
+    var tot=0; l.forEach(function(x){ tot+=Math.max(10,x.secs||300); }); var t=((sec%tot)+tot)%tot, r=l[0].id;
+    for(var i=0;i<l.length;i++){ var w=Math.max(10,l[i].secs||300); if(t<w){ r=l[i].id; break; } t-=w; }
+    return r; }
+  function daySec(){ var n=clockNow(); return n.getHours()*3600+n.getMinutes()*60+n.getSeconds(); }
   function hm(t){ var x=String(t||'').split(':'); return (+x[0])*60+(+x[1]); }
   // The time block running now (in the profile's time zone): {b, since: minutes since it began}.
   function schedBlock(){ var sch=schedOf(), n=clockNow(), day=n.getDay(), m=n.getHours()*60+n.getMinutes(), out=null;
     (sch.blocks||[]).forEach(function(b){ if(out) return; var s0=hm(b.start), e0=hm(b.end), days=b.days||[];
       if(s0<e0){ if(days.indexOf(day)>=0&&m>=s0&&m<e0) out={b:b,since:m-s0}; }
       else { if(days.indexOf(day)>=0&&m>=s0) out={b:b,since:m-s0}; else if(days.indexOf((day+6)%7)>=0&&m<e0) out={b:b,since:m+1440-s0}; } });
-    if(out){ var ok=(out.b.screens||[]).filter(function(id){ var sc=scrFind(id); return sc&&!sc.music; }); if(!ok.length) out=null; else out.list=ok; }
+    if(out&&!setFind(out.b.set)) out=null;
     return out; }
   // The screen the schedule wants when no music plays, and whether music may take over.
-  function schedIdle(){ var sch=schedOf(), bl=schedBlock();
-    if(bl){ var r=Math.max(1,bl.b.rotateMin||5); return {id:bl.list[Math.floor(bl.since/r)%bl.list.length], why:'time block', noMusic:!!bl.b.noMusic}; }
-    return {id:sch.default, why:'default', noMusic:false}; }
-  function pickLive(){ if(!SCREEN.pick) return false; var sc=scrFind(SCREEN.pick); if(!sc) return false;
+  function schedIdle(){ var sch=schedOf(), bl=schedBlock(), n=clockNow();
+    if(bl){ var sec=bl.since*60+n.getSeconds(); return {id:setAt(bl.b.set,sec)||sch.default, set:bl.b.set, why:'time block', noMusic:!!bl.b.noMusic}; }
+    var st=setFind(sch.set)?sch.set:'';
+    return {id:(st&&setAt(st,daySec()))||sch.default, set:st, why:'default', noMusic:false}; }
+  // A remote pick is a Screen Set (or, from ?screen=, one screen).
+  function pickLive(){ if(!SCREEN.pick) return false; if(!setFind(SCREEN.pick)&&!scrFind(SCREEN.pick)) return false;
     if(SCREEN.until&&Date.now()>SCREEN.until) return false;
-    if(SCREEN.base&&SCREEN.base!==schedIdle().id) return false;
+    if(SCREEN.base&&SCREEN.base!==schedIdle().set) return false;
     return true; }
-  function scrNow(){ var si=schedIdle(), sch=schedOf(), pk=pickLive()?scrFind(SCREEN.pick):null;
+  var SCR_PV=!!_qp.get('preview');   // Settings' preview: always the screens being edited (kept in the np*/am* keys)
+  function scrNow(){ if(SCR_PV){ var ps0=schedOf(); return {idle:ps0.default, music:ps0.music, hold:false, why:'default'}; }
+    var si=schedIdle(), sch=schedOf(), live=pickLive(), ps=live&&setFind(SCREEN.pick), pk=live&&!ps?scrFind(SCREEN.pick):null;
+    if(ps) return {idle:setAt(SCREEN.pick,daySec()), music:sch.music, hold:true, why:'remote'};
     return {idle:pk&&!pk.music?pk.id:si.id, music:pk&&pk.music?pk.id:sch.music, hold:!!(pk&&!pk.music)||si.noMusic, why:pk?'remote':si.why}; }
   // A non-music screen picked on the remote, or a time block that says so, stays up even while music plays.
   function scrHold(){ return scrNow().hold; }
   function scrPick(id){
     var sch=schedOf(), h=sch.hold||'forever';
-    SCREEN.pick=id||''; SCREEN.until=SCREEN.pick&&h==='60'?Date.now()+3600000:0; SCREEN.base=SCREEN.pick&&h==='block'?schedIdle().id:'';
+    SCREEN.pick=id||''; SCREEN.until=SCREEN.pick&&h==='60'?Date.now()+3600000:0; SCREEN.base=SCREEN.pick&&h==='block'?schedIdle().set:'';
     try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,JSON.stringify({id:SCREEN.pick,until:SCREEN.until,base:SCREEN.base})); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
     scrTick(true);
   }
@@ -4348,7 +4363,7 @@
   function scrTick(force){ if(!LAST_D) return; var n=scrNow(), k=n.idle+'|'+n.music+'|'+n.hold;
     if(SCREEN.pick&&!pickLive()){ SCREEN.pick=''; try{ localStorage.removeItem('np-screen:'+USER); }catch(e){} }
     if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll(); }
-  setInterval(function(){ scrTick(false); },20000);
+  setInterval(function(){ scrTick(false); },5000);
   function scrShowing(){ if(!LAST_D||!LAST_D.screens) return ''; var n=scrNow(), playing=!el.stage.classList.contains('hidden-hard');
     return (playing?n.music:n.idle)+'|'+(playing?'music':n.why); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
@@ -4414,11 +4429,12 @@
     // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
     // plays, the default screen otherwise); a picked screen stays until changed back.
     var LD=LAST_D||{};
-    if(Array.isArray(LD.screens)&&LD.screens.length>=2){
-      var so=[['','Schedule']].concat(LD.screens.map(function(x){ return [x.id,x.name]; })), si=0;
+    var LS=(Array.isArray(LD.sets)?LD.sets:[]).filter(function(x){ return setFind(x.id); });
+    if(LS.length>=2){
+      var so=[['','Schedule']].concat(LS.map(function(x){ return [x.id,x.name]; })), si=0;
       so.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) si=i; });
       var scb=document.createElement('button'); scb.className='sb';
-      scb.innerHTML='<span class="k">Screen</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
+      scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
       scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
       sr.appendChild(scb); srow.push(scb);
     }

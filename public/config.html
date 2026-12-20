@@ -60,6 +60,16 @@
   .thp .tha{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   /* A screen's page: every section for that screen shows at once, under one heading (scr-head). */
   .scrnum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;background:var(--panel2);color:var(--fg);font-weight:700;font-size:13px;flex:0 0 auto;}
+  .scset .sethead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+  .scset .sethead .setname{flex:1 1 220px;min-width:160px;font-weight:700;}
+  .scset .scdur{display:flex;gap:10px;align-items:center;margin:0 0 0 40px;padding:2px 0 8px;font-size:13px;color:var(--muted);}
+  .scset .scdur select{width:auto;padding:4px 8px;font-size:13px;}
+  .scset .scrow{border-top:0;padding:6px 0;}
+  .scset .scaddrow{display:flex;gap:10px;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);}
+  .scset .scaddrow input{flex:1 1 auto;}
+  .scset .btn{padding:6px 10px;font-size:13px;white-space:nowrap;}
+  .navlink.scrset{pointer-events:auto;font-size:11px!important;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);padding-top:8px!important;padding-bottom:2px!important;}
+  .navlink.scrin{padding-left:30px!important;}
   .scrnum.np{background:var(--accent);color:#000;font-size:12px;}
   .navlink .nnote{display:block;font-size:11.5px;font-weight:500;color:var(--dim);margin-top:1px;}
   .navlink .nnum{display:inline-block;min-width:18px;color:var(--dim);font-weight:700;}
@@ -161,6 +171,9 @@
   .phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px;}
   .phth{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.3);}
   .phth img{width:100%;height:100%;object-fit:cover;display:block;}
+  .phth .phpick{position:absolute;top:4px;left:4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(0,0,0,.55);cursor:pointer;}
+  .phth .phpick input{margin:0;width:16px;height:16px;cursor:pointer;}
+  .phth.sel{outline:3px solid var(--accent);outline-offset:-3px;}
   .phdel{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:26px;cursor:pointer;padding:0;}
   .evcals .chk{display:flex;margin:5px 0;}
   html.set-vert .lpick .th.corner i{width:42%;height:auto;flex:0 0 24% !important;}
@@ -702,32 +715,35 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="screens">
     <h2><span class="grp">Screen Configuration</span>Manage</h2>
     <div class="card">
-      <label class="lbl">Your Screens</label>
-      <div class="scList"></div>
-      <div class="dim" style="margin-top:10px">Now Playing shows while music plays. Screen 1 shows the rest of the time. Screens 2 and up show when the Schedule or the remote picks them. Use the arrows to change the order.</div>
+      <label class="lbl">Now Playing</label>
+      <div class="scNp"></div>
+      <div class="dim" style="margin-top:8px">Shows while music plays, whatever Screen Set is running.</div>
     </div>
+    <div class="scSets"></div>
     <div class="card">
-      <label class="lbl">Add a Screen</label>
+      <label class="lbl">Add a Screen Set</label>
       <div class="row" style="align-items:flex-end">
-        <div class="f"><input type="text" class="scNewName" maxlength="40" placeholder="Name it, e.g. Family Calendar" aria-label="New screen name"></div>
-        <div class="f" style="flex:0 0 auto"><button class="btn primary scAdd" type="button">Add</button></div>
+        <div class="f"><input type="text" class="setNewName" maxlength="40" placeholder="Name it, e.g. School Morning, Game Night" aria-label="New Screen Set name"></div>
+        <div class="f" style="flex:0 0 auto"><button class="btn primary setAdd" type="button">Add</button></div>
       </div>
       <div class="dim scMax" style="margin-top:10px"></div>
     </div>
+    <div class="dim">A Screen Set is a group of screens that take turns: each one stays up for its own time, then the next one shows, and after the last one it starts again. The default set plays whenever the Schedule has nothing else; the Schedule can play a different set at certain times, and the remote can pick a set. Changes here are saved with Save settings.</div>
   </section>
 
   <section class="sec page" data-page="schedule">
     <h2><span class="grp">Screen Configuration</span>Schedule</h2>
     <div class="card">
-      <div class="dim schRule">Screen 1 shows whenever no time block is running. When music starts, Now Playing takes over, then the display goes back after the pause grace.</div>
-      <div class="row schMusicRow" style="margin-top:12px">
-        <div class="f"><label class="lbl">When Music Plays, Show</label><select class="schMusic"></select></div>
+      <div class="row">
+        <div class="f" style="flex:0 1 340px"><label class="lbl">When Nothing Is Scheduled, Play</label><select class="schSet"></select></div>
+        <div class="f schMusicRow"><label class="lbl">When Music Plays, Show</label><select class="schMusic"></select></div>
       </div>
+      <div class="dim" style="margin-top:10px">That is the default Screen Set. When music starts, Now Playing takes over, then the display goes back after the pause grace.</div>
     </div>
     <div class="card">
       <label class="lbl">Time Blocks</label>
       <div class="schEd"></div>
-      <div class="dim" style="margin-top:10px">A time block shows its screens instead of Screen 1, taking turns if you pick more than one. Times follow the profile's time zone; a block that ends before it starts runs past midnight. Tick Don't interrupt for music to keep the block's screen up while music plays. Each display can also have its own schedule under Admin &gt; Displays.</div>
+      <div class="dim" style="margin-top:10px">A time block plays a Screen Set instead of the default one. Times follow the profile's time zone; a block that ends before it starts runs past midnight. Tick Don't interrupt for music to keep the set up while music plays. Each display can also have its own schedule under Admin &gt; Displays.</div>
     </div>
   </section>
 
@@ -2301,9 +2317,11 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   // ---- Schedule editor: time blocks + remote hold, for a profile (d.schedule) or a display's own schedule ----
   var SCH_DAYS=['S','M','T','W','T','F','S'], SCH_DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  function schedEditor(host,sch,screens,changed){
+  // sets: the profile's Screen Sets; each block plays one of them.
+  function schedEditor(host,sch,sets,changed){
     sch.blocks=Array.isArray(sch.blocks)?sch.blocks:[]; if(!sch.hold) sch.hold='forever';
-    var idle=(screens||[]).filter(function(x){ return !x.music; });
+    var idle=sets||[];
+    sch.blocks.forEach(function(b){ if(!b.set||!idle.some(function(x){ return x.id===b.set; })) b.set=idle[0]&&idle[0].id; });
     function nameOf(id){ var n=id; idle.forEach(function(x){ if(x.id===id) n=x.name; }); return n; }
     function el(t,c,txt){ var e=document.createElement(t); if(c) e.className=c; if(txt!=null) e.textContent=txt; return e; }
     function draw(){
@@ -2311,13 +2329,13 @@ adb install -r NowPlayingTV.apk</code></pre>
       // Today at a glance.
       var today=new Date().getDay(), hint=el('div','dim','Today ('+SCH_DAYN[today]+')'); hint.style.marginTop='10px'; var strip=el('div','sstrip');
       function seg(a,b,txt){ var x=el('div','sb',txt); x.style.left=(a/14.4)+'%'; x.style.width=((b-a)/14.4)+'%'; x.title=txt; strip.appendChild(x); }
-      sch.blocks.forEach(function(b){ var s0=hm2(b.start), e0=hm2(b.end), lbl=b.screens.map(nameOf).join(' / ');
+      sch.blocks.forEach(function(b){ var s0=hm2(b.start), e0=hm2(b.end), lbl=nameOf(b.set);
         if(s0<e0){ if(b.days.indexOf(today)>=0) seg(s0,e0,lbl); }
         else { if(b.days.indexOf(today)>=0) seg(s0,1440,lbl); if(b.days.indexOf((today+6)%7)>=0) seg(0,e0,lbl); } });
       var nw=new Date(), now=el('div','snow'); now.style.left=((nw.getHours()*60+nw.getMinutes())/14.4)+'%'; strip.appendChild(now);
       var hrs=el('div','shours'); ['12am','6am','12pm','6pm','12am'].forEach(function(t){ hrs.appendChild(el('span','',t)); });
       host.appendChild(hint); host.appendChild(strip); host.appendChild(hrs);
-      if(!sch.blocks.length) host.appendChild(el('div','dim','No time blocks: the default screen shows all day.'));
+      if(!sch.blocks.length) host.appendChild(el('div','dim','No time blocks: the default Screen Set plays all day.'));
       sch.blocks.forEach(function(b,i){
         var box=el('div','sblk'), r1=el('div','row'); r1.style.alignItems='flex-end';
         var fd=el('div','f'); fd.appendChild(el('label','lbl','Days')); var dd=el('div','sdays');
@@ -2330,28 +2348,23 @@ adb install -r NowPlayingTV.apk</code></pre>
         var del=el('button','btn danger','Remove'); del.type='button'; del.addEventListener('click',function(){ sch.blocks.splice(i,1); changed(); draw(); });
         var fdl=el('div','f'); fdl.style.flex='0 0 auto'; fdl.appendChild(del); r1.appendChild(fdl);
         box.appendChild(r1);
-        var r2=el('div',''); r2.style.marginTop='10px'; r2.appendChild(el('label','lbl','Show')); var ss=el('div','sscr');
-        idle.forEach(function(sc){ var l=el('label'), c=el('input'); c.type='checkbox'; c.checked=b.screens.indexOf(sc.id)>=0;
-          c.addEventListener('change',function(){ b.screens=c.checked?b.screens.concat([sc.id]):b.screens.filter(function(x){ return x!==sc.id; }); changed(); draw(); });
-          l.appendChild(c); l.appendChild(document.createTextNode(sc.name)); ss.appendChild(l); });
-        r2.appendChild(ss); box.appendChild(r2);
-        var r3=el('div','row'); r3.style.cssText='margin-top:10px;align-items:center';
-        if(b.screens.length>1){ var fr=el('div','f'); fr.style.flex='0 0 200px'; fr.appendChild(el('label','lbl','Take Turns Every')); var rs=el('select');
-          [[1,'1 minute'],[2,'2 minutes'],[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour']].forEach(function(o){ var e=el('option','',o[1]); e.value=o[0]; rs.appendChild(e); });
-          rs.value=String(b.rotateMin||5); rs.addEventListener('change',function(){ b.rotateMin=+rs.value; changed(); }); fr.appendChild(rs); r3.appendChild(fr); }
+        var r3=el('div','row'); r3.style.cssText='margin-top:10px;align-items:flex-end';
+        var fr=el('div','f'); fr.style.flex='0 1 300px'; fr.appendChild(el('label','lbl','Play')); var rs=el('select');
+        idle.forEach(function(t){ var o=el('option','',t.name); o.value=t.id; rs.appendChild(o); });
+        rs.value=b.set; rs.addEventListener('change',function(){ b.set=rs.value; changed(); draw(); }); fr.appendChild(rs); r3.appendChild(fr);
         var nl=el('label'); nl.style.cssText='display:inline-flex;gap:8px;align-items:center;font-size:14px'; var nc=el('input'); nc.type='checkbox'; nc.checked=!!b.noMusic;
         nc.addEventListener('change',function(){ b.noMusic=nc.checked; changed(); }); nl.appendChild(nc); nl.appendChild(document.createTextNode("Don't interrupt for music")); r3.appendChild(nl);
         box.appendChild(r3);
-        var bad=!b.days.length?'Pick at least one day.':!b.screens.length?'Pick at least one screen.':b.start===b.end?'From and To can\u2019t be the same.':'';
+        var bad=!b.days.length?'Pick at least one day.':!b.set?'Pick a Screen Set.':b.start===b.end?'From and To can\u2019t be the same.':'';
         if(bad){ var w=el('div','dim',bad+' This block is ignored until then.'); w.style.color='#e8a33d'; w.style.marginTop='8px'; box.appendChild(w); }
         host.appendChild(box);
       });
       var ra=el('div','row'); ra.style.cssText='margin-top:12px;align-items:flex-end';
       var add=el('button','btn','+ Add Time Block'); add.type='button'; add.disabled=sch.blocks.length>=12||!idle.length;
-      add.addEventListener('click',function(){ sch.blocks.push({days:[1,2,3,4,5],start:'07:00',end:'09:00',screens:[idle[0].id],rotateMin:5,noMusic:false}); changed(); draw(); });
+      add.addEventListener('click',function(){ sch.blocks.push({days:[1,2,3,4,5],start:'07:00',end:'09:00',set:idle[0].id,noMusic:false}); changed(); draw(); });
       var fa=el('div','f'); fa.style.flex='0 0 auto'; fa.appendChild(add); ra.appendChild(fa);
-      var fh=el('div','f'); fh.style.flex='0 1 340px'; fh.appendChild(el('label','lbl','A Screen Picked on the Remote Stays')); var hs=el('select');
-      [['60','For 1 hour'],['block','Until the scheduled screen changes'],['forever','Until switched back to Schedule']].forEach(function(o){ var e=el('option','',o[1]); e.value=o[0]; hs.appendChild(e); });
+      var fh=el('div','f'); fh.style.flex='0 1 340px'; fh.appendChild(el('label','lbl','A Set Picked on the Remote Stays')); var hs=el('select');
+      [['60','For 1 hour'],['block','Until the scheduled set changes'],['forever','Until switched back to Schedule']].forEach(function(o){ var e=el('option','',o[1]); e.value=o[0]; hs.appendChild(e); });
       hs.value=sch.hold; hs.addEventListener('change',function(){ sch.hold=hs.value; changed(); }); fh.appendChild(hs); ra.appendChild(fh);
       host.appendChild(ra);
     }
@@ -2365,7 +2378,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // server reads the schedule's music and default screens from them.
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
     .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
-  var SCR_MAX=8;
+  var SCR_MAX=24;
   function scrClone(v){ return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
   function scrOk(d){ return d&&Array.isArray(d.screens)&&d.screens.length&&d.schedule; }
   function scrGet(d,id){ var r=null; (d.screens||[]).forEach(function(x){ if(x.id===id) r=x; }); return r; }
@@ -2395,80 +2408,130 @@ adb install -r NowPlayingTV.apk</code></pre>
   // Screen numbers: Now Playing (the music screen) has none; the others count 1, 2, 3 in list order, and Screen 1 is
   // the one that shows when nothing else is scheduled (schedule.default always follows it).
   function scrIdle(d){ return (d.screens||[]).filter(function(x){ return !x.music; }); }
-  function scrFix(d){ var f=scrIdle(d)[0]; if(f) d.schedule.default=f.id; }
-  function scrLabel(d,sc){ var i=scrIdle(d).indexOf(sc); return sc.music?'':String(i+1); }
-  // Left nav: a link per screen under Screens.
+  // Screen Sets (display.sets, server.js normScreens): every screen that isn't Now Playing belongs to one set
+  // (screen.set) and stays up for its own time (screen.secs) before the next one in its set shows.
+  var SCR_DUR=[[30,'30 seconds'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes'],[600,'10 minutes'],[900,'15 minutes'],[1800,'30 minutes'],[3600,'1 hour']], SET_MAX=8;
+  function setsOf(d){ return Array.isArray(d.sets)?d.sets:[]; }
+  function setScr(d,id){ return scrIdle(d).filter(function(x){ return x.set===id; }); }
+  function setGet(d,id){ var r=null; setsOf(d).forEach(function(x){ if(x.id===id) r=x; }); return r; }
+  function setNewId(d,name){ var b=String(name||'set').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'set', id=b, n=2;
+    while(setGet(d,id)) id=b+'-'+(n++); return id; }
+  function scrLabel(d,sc){ return sc.music?'':String(setScr(d,sc.set).indexOf(sc)+1); }
+  // Left nav: Now Playing, then each set's name with its screens under it.
   function scrNav(u){
     document.querySelectorAll('.side .scrlink').forEach(function(a){ a.remove(); });
     var d=u&&u.display; if(!scrOk(d)) return;
-    var at=$('#navScr'), list=d.screens.filter(function(x){ return x.music; }).concat(scrIdle(d));
-    list.forEach(function(sc){
-      var a=document.createElement('a'); a.className='navlink scrlink'; a.href='#screen-'+sc.id; a.setAttribute('data-page','screen-'+sc.id);
+    var at=$('#navScr');
+    function link(sc,inner){
+      var a=document.createElement('a'); a.className='navlink scrlink'+(inner?' scrin':''); a.href='#screen-'+sc.id; a.setAttribute('data-page','screen-'+sc.id);
       var n=scrLabel(d,sc);
       if(n){ var b=document.createElement('span'); b.className='nnum'; b.textContent=n+'.'; a.appendChild(b); a.appendChild(document.createTextNode(' ')); }
       a.appendChild(document.createTextNode(sc.name||'Screen'));
       if(sc.music){ var t=document.createElement('span'); t.className='nnote'; t.textContent='while music plays'; a.appendChild(t); }
       a.addEventListener('click',function(ev){ ev.preventDefault(); var p=a.getAttribute('data-page'); if(location.hash!=='#'+p) history.replaceState(null,'','#'+p); showPage(p,true); setNav(false); });
-      at.parentNode.insertBefore(a,at.nextSibling); at=a;
-    });
-    if(PAGE) document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===PAGE); });
+      at.parentNode.insertBefore(a,at.nextSibling); at=a; }
+    d.screens.filter(function(x){ return x.music; }).forEach(function(sc){ link(sc,false); });
+    setsOf(d).forEach(function(st){
+      var h=document.createElement('a'); h.className='navlink scrlink scrset'; h.href='#screens'; h.setAttribute('data-page','screens');
+      h.textContent=st.name+(st.id===d.schedule.set?' \u00b7 default':'');
+      h.addEventListener('click',function(ev){ ev.preventDefault(); history.replaceState(null,'','#screens'); showPage('screens',true); setNav(false); });
+      at.parentNode.insertBefore(h,at.nextSibling); at=h;
+      setScr(d,st.id).forEach(function(sc){ link(sc,true); }); });
+    if(PAGE) document.querySelectorAll('.navlink:not(.scrset)').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===PAGE); });
   }
   // The heading on a screen's page.
   function scrHead(sc){ var h=document.querySelector('.page[data-page="scr-head"]'), d=cur().display; if(!h||!sc) return;
-    $('.scrNum',h).textContent=sc.music?'Plays with music':'Screen '+scrLabel(d,sc); $('.scrTitle',h).textContent=sc.name;
+    var st=!sc.music&&setGet(d,sc.set);
+    $('.scrNum',h).textContent=sc.music?'Plays with music':(st?st.name+' \u00b7 ':'')+'Screen '+scrLabel(d,sc); $('.scrTitle',h).textContent=sc.name;
     $('.scrNote',h).textContent='Everything on this page is for this screen only. '+(sc.music?'It shows while music plays.':
-      scrLabel(d,sc)==='1'?'It shows whenever nothing else is scheduled.':'The Schedule or the remote decides when it shows.'); }
+      'It takes its turn in the '+(st?'\u201c'+st.name+'\u201d':'')+' Screen Set (how long it stays up is set on Screen Configuration > Manage).'); }
   function scrBind(node,u){
     var d=u.display;
-    var list=$('.scList',node), sMus=$('.schMusic',node);
-    if(!scrOk(d)){ list.innerHTML='<div class="dim">Save settings first.</div>'; $('.scAdd',node).disabled=true; return; }
-    scrFix(d); scrNav(u);
+    var box=$('.scSets',node), sMus=$('.schMusic',node), sSet=$('.schSet',node);
+    if(!scrOk(d)||!setsOf(d).length){ box.innerHTML='<div class="card dim">Save settings first.</div>'; $('.setAdd',node).disabled=true; return; }
+    scrNav(u);
     var e=scrEdit(u), np=scrGet(d,e.music), am=scrGet(d,e.idle);
     node.querySelectorAll('.page').forEach(function(pg){ var g=pg.querySelector('h2 .grp'), p=pg.getAttribute('data-page')||''; if(!g||p==='scr-head') return;
-      if(/^np-/.test(p)) g.textContent=np?np.name:'Now Playing'; else if(/^idle-/.test(p)) g.textContent=am?am.name:'Screen 1'; });
+      if(/^np-/.test(p)) g.textContent=np?np.name:'Now Playing'; else if(/^idle-/.test(p)) g.textContent=am?am.name:'Screen'; });
     function redraw(){ render(); }
-    function btn(t,fn,dis,tip){ var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=t; b.disabled=!!dis; if(tip) b.title=tip; b.addEventListener('click',fn); return b; }
+    function el(t,c,txt){ var x=document.createElement(t); if(c) x.className=c; if(txt!=null) x.textContent=txt; return x; }
+    function btn(t,fn,dis,tip,cls){ var b=el('button','btn'+(cls?' '+cls:''),t); b.type='button'; b.disabled=!!dis; if(tip) b.title=tip; b.addEventListener('click',fn); return b; }
     function go(sc){ var pg='screen-'+sc.id; history.replaceState(null,'','#'+pg); showPage(pg,true); }
-    var idle=scrIdle(d), musics=d.screens.filter(function(x){ return x.music; });
-    musics.concat(idle).forEach(function(sc){
-      var row=document.createElement('div'); row.className='scrow';
-      var num=document.createElement('span'); num.className='scrnum'+(sc.music?' np':''); num.textContent=sc.music?'\u266a':scrLabel(d,sc);
-      num.title=sc.music?'Plays with music':'Screen '+scrLabel(d,sc);
-      var nmIn=document.createElement('input'); nmIn.type='text'; nmIn.maxLength=40; nmIn.className='scname'; nmIn.value=sc.name; nmIn.setAttribute('aria-label','Screen name');
-      nmIn.addEventListener('input',function(){ sc.name=nmIn.value; scrNav(u); });
-      nmIn.addEventListener('change',function(){ if(!sc.name.trim()) sc.name='Screen'; redraw(); });
-      var bs=document.createElement('div'); bs.className='scbtns';
-      bs.appendChild(btn('Edit',function(){ go(sc); }));
-      if(!sc.music){
-        var k=idle.indexOf(sc);
-        // Moving swaps places with the neighbouring numbered screen; Now Playing never moves.
-        function move(dir){ scrSync(u); var o=idle[k+dir], i=d.screens.indexOf(sc), j=d.screens.indexOf(o); d.screens[i]=o; d.screens[j]=sc; scrFix(d); redraw(); }
+    // If the screen whose design sits in the Idle keys goes away, another one takes its place there.
+    function dropScreen(sc){ d.screens.splice(d.screens.indexOf(sc),1);
+      if(sc.id===d.schedule.default){ var f=setScr(d,d.schedule.set)[0]||scrIdle(d)[0]; d.schedule.default=f.id; }
+      if(sc.id===e.idle){ e.idle=d.schedule.default; scrIn(d,e.idle,false); } }
+    function nameIn(obj,lbl,def,cls){ var i=el('input',cls); i.type='text'; i.maxLength=40; i.value=obj.name; i.setAttribute('aria-label',lbl);
+      i.addEventListener('input',function(){ obj.name=i.value; scrNav(u); });
+      i.addEventListener('change',function(){ if(!obj.name.trim()) obj.name=def; redraw(); }); return i; }
+    // Now Playing.
+    var npBox=$('.scNp',node); d.screens.filter(function(x){ return x.music; }).forEach(function(sc){
+      var row=el('div','scrow'), num=el('span','scrnum np','\u266a'); num.title='Plays with music';
+      var bs=el('div','scbtns'); bs.appendChild(btn('Edit',function(){ go(sc); }));
+      if(sc.id!==d.schedule.music) bs.appendChild(btn('Delete',function(){ if(!confirm('Delete the screen "'+sc.name+'"?')) return; scrSync(u); d.screens.splice(d.screens.indexOf(sc),1); if(sc.id===e.music){ e.music=d.schedule.music; scrIn(d,e.music,true); } redraw(); }));
+      row.appendChild(num); row.appendChild(nameIn(sc,'Screen name','Now Playing','scname')); row.appendChild(bs); npBox.appendChild(row); });
+    var sets=setsOf(d), full=d.screens.length>=SCR_MAX;
+    sets.forEach(function(st,si){
+      var card=el('div','card scset'), head=el('div','sethead'), list=setScr(d,st.id);
+      head.appendChild(nameIn(st,'Screen Set name','Screen Set','setname'));
+      if(st.id===d.schedule.set){ var bd=el('span','sctag on','Default'); bd.title='Plays whenever the Schedule has nothing else'; head.appendChild(bd); }
+      else head.appendChild(btn('Make default',function(){ d.schedule.set=st.id; redraw(); }));
+      head.appendChild(btn('Delete set',function(){ if(!confirm('Delete the Screen Set "'+st.name+'" and its '+list.length+' screen'+(list.length===1?'':'s')+'?')) return;
+        scrSync(u); sets.splice(si,1); if(d.schedule.set===st.id) d.schedule.set=sets[0].id;
+        (d.schedule.blocks||[]).forEach(function(b){ if(b.set===st.id) b.set=d.schedule.set; });
+        list.forEach(function(sc){ if(d.screens.indexOf(sc)>=0) dropScreen(sc); });
+        setStatus('Deleted the set "'+st.name+'". Press Save settings to keep the change.',''); redraw(); }, sets.length<2, sets.length<2?'You always have at least one Screen Set.':''));
+      card.appendChild(head);
+      list.forEach(function(sc,k){
+        var row=el('div','scrow'), num=el('span','scrnum',String(k+1)); num.title='Screen '+(k+1);
+        var bs=el('div','scbtns');
+        bs.appendChild(btn('Edit',function(){ go(sc); }));
+        function move(dir){ scrSync(u); var o=list[k+dir], i=d.screens.indexOf(sc), j=d.screens.indexOf(o); d.screens[i]=o; d.screens[j]=sc; redraw(); }
         bs.appendChild(btn('\u2191',function(){ move(-1); },k===0,'Move up'));
-        bs.appendChild(btn('\u2193',function(){ move(1); },k===idle.length-1,'Move down'));
-      }
-      var only=sc.music?(sc.id===d.schedule.music):idle.length<2;
-      bs.appendChild(btn('Delete',function(){ if(!confirm('Delete the screen "'+sc.name+'"?')) return;
-        scrSync(u); d.screens.splice(d.screens.indexOf(sc),1); scrFix(d);
-        if(sc.id===e.music){ e.music=d.schedule.music; scrIn(d,e.music,true); } if(sc.id===e.idle){ e.idle=d.schedule.default; scrIn(d,e.idle,false); }
-        setStatus('Deleted "'+sc.name+'". Press Save settings to keep the change.',''); redraw(); }, only,
-        only?(sc.music?'Now Playing is always there.':'You always have at least one screen besides Now Playing.'):''));
-      row.appendChild(num); row.appendChild(nmIn); row.appendChild(bs); list.appendChild(row);
+        bs.appendChild(btn('\u2193',function(){ move(1); },k===list.length-1,'Move down'));
+        if(sets.length>1){ var cp=el('select'); cp.style.cssText='width:auto;padding:6px 8px;font-size:13px'; cp.title='Put a copy of this screen in another set';
+          var o0=el('option','','Copy to\u2026'); o0.value=''; cp.appendChild(o0);
+          sets.forEach(function(t){ if(t.id===st.id) return; var o=el('option','',t.name); o.value=t.id; cp.appendChild(o); });
+          cp.disabled=full; cp.addEventListener('change',function(){ if(!cp.value) return; scrSync(u); var c=scrClone(sc); c.set=cp.value; c.id=scrNewId(d,c.name); d.screens.push(c);
+            setStatus('Copied "'+sc.name+'" to '+setGet(d,cp.value).name+'. Press Save settings to keep it.',''); redraw(); });
+          bs.appendChild(cp); }
+        bs.appendChild(btn('Delete',function(){ if(!confirm('Delete the screen "'+sc.name+'"?')) return; scrSync(u); dropScreen(sc);
+          setStatus('Deleted "'+sc.name+'". Press Save settings to keep the change.',''); redraw(); }, list.length<2, list.length<2?'A set needs at least one screen. Delete the set instead.':''));
+        row.appendChild(num); row.appendChild(nameIn(sc,'Screen name','Screen','scname')); row.appendChild(bs); card.appendChild(row);
+        // How long this screen stays up before the next one (only matters with more than one screen).
+        if(list.length>1){ var dr=el('div','scdur'); dr.appendChild(el('span','','\u21b3 Stay on this screen for'));
+          var ds=el('select'); SCR_DUR.forEach(function(o){ var x=el('option','',o[1]); x.value=o[0]; ds.appendChild(x); }); ds.value=String(sc.secs||300);
+          ds.addEventListener('change',function(){ sc.secs=+ds.value; }); dr.appendChild(ds);
+          dr.appendChild(el('span','',k===list.length-1?'then start again from 1':'then show '+(k+2))); card.appendChild(dr); }
+      });
+      // Add a screen to this set: it starts as a big clock on the set's first screen's background.
+      var ar=el('div','scaddrow'), ni=el('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='New screen name'; ni.setAttribute('aria-label','New screen name in '+st.name);
+      function add(){ var v=ni.value.trim(); if(!v){ ni.focus(); setStatus('Type a name for the new screen first.','err'); return; }
+        scrSync(u); var sc=scrClone(list[0]||scrGet(d,d.schedule.default)); sc.music=false; sc.set=st.id; sc.secs=300;
+        sc.layout='single'; sc.slots=['clock','none','none']; sc.rotate=[[],[],[]]; sc.layouts={single:{slots:['clock','none','none'],rotate:[[],[],[]]}};
+        sc.name=v.slice(0,40); sc.id=scrNewId(d,sc.name); d.screens.push(sc); setStatus('Added "'+sc.name+'". Press Save settings to keep it.',''); go(sc); }
+      ni.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add(); } });
+      ar.appendChild(ni); ar.appendChild(btn('Add screen',add,full,full?'A profile can keep up to '+SCR_MAX+' screens.':''));
+      card.appendChild(ar); box.appendChild(card);
     });
-    var full=d.screens.length>=SCR_MAX; $('.scAdd',node).disabled=full; $('.scMax',node).textContent=full?'A profile can keep up to '+SCR_MAX+' screens.':'';
-    // A new screen starts as a big clock on Screen 1's background; its own page is where you make it yours.
-    function add(){
-      var nmv=$('.scNewName',node).value.trim(); if(!nmv){ $('.scNewName',node).focus(); setStatus('Type a name for the new screen first.','err'); return; }
-      scrSync(u); var sc=scrClone(scrGet(d,d.schedule.default)); sc.music=false;
+    $('.scMax',node).textContent=full?'A profile can keep up to '+SCR_MAX+' screens.':sets.length>=SET_MAX?'A profile can keep up to '+SET_MAX+' Screen Sets.':'';
+    // A new set starts with one screen, a big clock.
+    function addSet(){ var v=$('.setNewName',node).value.trim(); if(!v){ $('.setNewName',node).focus(); setStatus('Type a name for the new Screen Set first.','err'); return; }
+      scrSync(u); var st={id:setNewId(d,v),name:v.slice(0,40)}; sets.push(st);
+      var sc=scrClone(scrGet(d,d.schedule.default)); sc.music=false; sc.set=st.id; sc.secs=300;
       sc.layout='single'; sc.slots=['clock','none','none']; sc.rotate=[[],[],[]]; sc.layouts={single:{slots:['clock','none','none'],rotate:[[],[],[]]}};
-      sc.name=nmv.slice(0,40); sc.id=scrNewId(d,sc.name); d.screens.push(sc);
-      setStatus('Added "'+sc.name+'". Press Save settings to keep it.','');
-      go(sc);
-    }
-    $('.scAdd',node).addEventListener('click',add);
-    $('.scNewName',node).addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add(); } });
-    sMus.innerHTML=''; musics.forEach(function(sc){ var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; sMus.appendChild(o); }); sMus.value=d.schedule.music;
+      sc.name='Clock'; sc.id=scrNewId(d,st.id+'-clock'); d.screens.push(sc);
+      setStatus('Added the Screen Set "'+st.name+'" with a clock screen. Press Save settings to keep it.',''); redraw(); }
+    $('.setAdd',node).disabled=full||sets.length>=SET_MAX;
+    $('.setAdd',node).addEventListener('click',addSet);
+    $('.setNewName',node).addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); addSet(); } });
+    // Schedule page.
+    var musics=d.screens.filter(function(x){ return x.music; });
+    sMus.innerHTML=''; musics.forEach(function(sc){ var o=el('option','',sc.name); o.value=sc.id; sMus.appendChild(o); }); sMus.value=d.schedule.music;
     $('.schMusicRow',node).style.display=musics.length>1?'':'none';
-    schedEditor($('.schEd',node),d.schedule,d.screens,function(){});
+    sSet.innerHTML=''; sets.forEach(function(t){ var o=el('option','',t.name); o.value=t.id; sSet.appendChild(o); }); sSet.value=d.schedule.set;
+    sSet.addEventListener('change',function(){ d.schedule.set=sSet.value; redraw(); });
+    schedEditor($('.schEd',node),d.schedule,sets,function(){});
     sMus.addEventListener('change',function(){ d.schedule.music=sMus.value; redraw(); });
   }
   function updateWCurrent(node,u){
@@ -2697,14 +2760,16 @@ adb install -r NowPlayingTV.apk</code></pre>
     var sch=x.sched?JSON.parse(JSON.stringify(x.sched)):null;
     function drawOwn(){ body.querySelectorAll('.own').forEach(function(e){ e.remove(); }); if(!sch) return;
       var w=document.createElement('div'); w.className='own';
-      w.innerHTML='<div class="row" style="margin-top:10px"><div class="f"><label class="lbl">Default Screen</label><select class="odef"></select></div><div class="f"><label class="lbl">When Music Plays, Show</label><select class="omus"></select></div></div><div class="oed"></div>';
-      [['.odef',false,'default'],['.omus',true,'music']].forEach(function(f){ var se=w.querySelector(f[0]);
-        pd.screens.forEach(function(sc){ if(!!sc.music!==f[1]) return; var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; se.appendChild(o); });
-        se.value=sch[f[2]]||pd.schedule[f[2]]; sch[f[2]]=se.value; se.addEventListener('change',function(){ sch[f[2]]=se.value; save(); }); });
-      schedEditor(w.querySelector('.oed'),sch,pd.screens,save);
+      w.innerHTML='<div class="row" style="margin-top:10px"><div class="f"><label class="lbl">When Nothing Is Scheduled, Play</label><select class="odef"></select></div><div class="f"><label class="lbl">When Music Plays, Show</label><select class="omus"></select></div></div><div class="oed"></div>';
+      var psets=pd.sets||[];
+      var od=w.querySelector('.odef'); psets.forEach(function(t){ var o=document.createElement('option'); o.value=t.id; o.textContent=t.name; od.appendChild(o); });
+      od.value=psets.some(function(t){ return t.id===sch.set; })?sch.set:pd.schedule.set; sch.set=od.value; od.addEventListener('change',function(){ sch.set=od.value; save(); });
+      var om=w.querySelector('.omus'); pd.screens.forEach(function(sc){ if(!sc.music) return; var o=document.createElement('option'); o.value=sc.id; o.textContent=sc.name; om.appendChild(o); });
+      om.value=sch.music||pd.schedule.music; sch.music=om.value; om.addEventListener('change',function(){ sch.music=om.value; save(); });
+      schedEditor(w.querySelector('.oed'),sch,psets,save);
       body.appendChild(w); }
     mode.addEventListener('change',function(){
-      if(mode.value==='own'){ sch=JSON.parse(JSON.stringify({default:pd.schedule.default,music:pd.schedule.music,blocks:pd.schedule.blocks||[],hold:pd.schedule.hold||'forever'})); }
+      if(mode.value==='own'){ sch=JSON.parse(JSON.stringify({set:pd.schedule.set,music:pd.schedule.music,blocks:pd.schedule.blocks||[],hold:pd.schedule.hold||'forever'})); }
       else sch=null;
       drawOwn(); save(); });
     var ml=document.createElement('label'); ml.className='lbl'; ml.textContent='This Display Follows';

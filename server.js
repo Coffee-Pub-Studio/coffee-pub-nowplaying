@@ -264,7 +264,11 @@ function pickNpW(o, ev) {
 // display's schedule says which one shows. The schedule's music screen (shown while music plays) and default screen
 // (shown otherwise) are "linked": their settings live in the old Now Playing (np*) and Idle (am*) keys, which Settings
 // edits and the display reads, so those keys always win for them. Every other screen keeps its own copy here.
-const SCREEN_MAX = 8;
+const SCREEN_MAX = 24, SET_MAX = 8;
+// Screen Sets: the screens that aren't Now Playing belong to a set (screen.set) and show in turn, each for its own
+// time (screen.secs). display.sets = [{ id, name }]; schedule.set = the default set (plays when no time block runs);
+// a time block plays a set. schedule.default only says which screen's design is kept in the Idle (am*) keys.
+const SCREEN_SECS = [30, 60, 120, 300, 600, 900, 1800, 3600];
 const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
 // [screen field, Now Playing key, Idle key]
 const SCREEN_FIELDS = [
@@ -298,18 +302,20 @@ function normScreen(sc, d) {
 // made from those keys and today's rule (music shows Now Playing, otherwise Idle), so nothing on screen changes.
 // The schedule's time blocks and remote hold (also used for a display's own schedule, where okId only checks the
 // shape of an id because the display's profile can change). Days: 0 = Sunday. A block whose end is before its start
-// runs past midnight. A block shows its screens in turn (rotateMin each) and can keep music from taking over (noMusic).
-const SCHED_BLOCKS = 12, SCHED_ROT = [1, 2, 5, 10, 15, 30, 60], SCHED_HOLD = ['60', 'block', 'forever'];
+// runs past midnight. A block plays a Screen Set and can keep music from taking over (noMusic). Blocks saved before
+// sets existed named screens: setOf maps the first of them to its set.
+const SCHED_BLOCKS = 12, SCHED_HOLD = ['60', 'block', 'forever'];
 function hhmm(v) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); if (!m || +m[1] > 23 || +m[2] > 59) return ''; return String(+m[1]).padStart(2, '0') + ':' + m[2]; }
-function normSchedule(sch, okId) {
+function normSchedule(sch, okId, setOf) {
   sch = (sch && typeof sch === 'object') ? sch : {};
   const blocks = (Array.isArray(sch.blocks) ? sch.blocks : []).slice(0, SCHED_BLOCKS).map(function (b) {
     if (!b || typeof b !== 'object') return null;
     const days = Array.isArray(b.days) ? [0, 1, 2, 3, 4, 5, 6].filter((n) => b.days.map(Number).includes(n)) : [];
     const start = hhmm(b.start), end = hhmm(b.end);
-    const screens = (Array.isArray(b.screens) ? b.screens : []).map(screenId).filter((id, i, a) => id && okId(id) && a.indexOf(id) === i).slice(0, SCREEN_MAX);
-    if (!days.length || !start || !end || start === end || !screens.length) return null;
-    return { days: days, start: start, end: end, screens: screens, rotateMin: SCHED_ROT.includes(Number(b.rotateMin)) ? Number(b.rotateMin) : 5, noMusic: b.noMusic === true };
+    let set = screenId(b.set);
+    if (!set && Array.isArray(b.screens) && setOf) set = b.screens.map(screenId).map(setOf).filter(Boolean)[0] || '';
+    if (!days.length || !start || !end || start === end || !set || !okId(set)) return null;
+    return { days: days, start: start, end: end, set: set, noMusic: b.noMusic === true };
   }).filter(Boolean);
   return { blocks: blocks, hold: SCHED_HOLD.includes(String(sch.hold)) ? String(sch.hold) : 'forever' };
 }
@@ -328,14 +334,39 @@ function normScreens(d, out) {
   while (list.length > SCREEN_MAX) list.splice(list.findIndex((x, i) => i > 0 && list.filter((y) => y.music === x.music).length > 1), 1);
   const sch = (d.schedule && typeof d.schedule === 'object') ? d.schedule : {};
   const has = (id, music) => list.some((x) => x.id === id && x.music === music);
-  const schedule = normSchedule(sch, function (id) { return has(id, false); });
+  // Sets. Profiles from before sets get one, "Everyday", holding their screens with the default screen first.
+  const sets = [], sids = new Set();
+  (Array.isArray(d.sets) ? d.sets : []).forEach(function (x) {
+    if (!x || typeof x !== 'object' || sets.length >= SET_MAX) return;
+    let id = screenId(x.id) || screenId(x.name) || 'set'; const base = id; let n = 2; while (sids.has(id)) id = base + '-' + (n++);
+    sids.add(id); sets.push({ id: id, name: screenName(x.name, 'Screen Set') });
+  });
+  if (!sets.length) {
+    sets.push({ id: 'everyday', name: 'Everyday' });
+    const di = list.findIndex((x) => !x.music && x.id === sch.default), fi = list.findIndex((x) => !x.music);
+    if (di > fi && fi >= 0) list.splice(fi, 0, list.splice(di, 1)[0]);
+  }
+  list.forEach(function (x) {
+    if (x.music) return;
+    const want = x.src && screenId(x.src.set);
+    x.set = sets.some((t) => t.id === want) ? want : sets[0].id;
+    x.secs = SCREEN_SECS.includes(Number(x.src && x.src.secs)) ? Number(x.src.secs) : 300;
+  });
+  // A set with no screens is dropped (Settings always gives a new set a screen).
+  for (let i = sets.length - 1; i >= 0 && sets.length > 1; i--) if (!list.some((x) => !x.music && x.set === sets[i].id)) sets.splice(i, 1);
+  const setOf = (id) => { const x = list.find((y) => y.id === id && !y.music); return x ? x.set : ''; };
+  const schedule = normSchedule(sch, function (id) { return sets.some((t) => t.id === id); }, setOf);
   schedule.music = has(sch.music, true) ? sch.music : list.find((x) => x.music).id;
   schedule.default = has(sch.default, false) ? sch.default : list.find((x) => !x.music).id;
+  schedule.set = sets.some((t) => t.id === sch.set) ? sch.set : (setOf(schedule.default) || sets[0].id);
   out.screens = list.map(function (x) {
     const linked = x.id === schedule.music || x.id === schedule.default;
     const f = linked ? screenFields(out, x.music) : (x.src ? normScreen(x.src, d) : screenFields(out, x.music));
-    return Object.assign({ id: x.id, name: x.name, music: x.music }, f);
+    const o = Object.assign({ id: x.id, name: x.name, music: x.music }, f);
+    if (!x.music) { o.set = x.set; o.secs = x.secs; }
+    return o;
   });
+  out.sets = sets;
   out.schedule = schedule;
 }
 function defaultDisplay() {
@@ -1447,7 +1478,7 @@ function loadDisplays() {
 function dispSched(v) {
   if (!v || typeof v !== 'object') return null;
   const o = normSchedule(v, (id) => !!id);
-  o.default = screenId(v.default); o.music = screenId(v.music);
+  o.set = screenId(v.set); o.music = screenId(v.music);
   return o;
 }
 // What each display says it is showing (X-Display-Showing: "<screen id>|<why>"), for Settings > Displays.
