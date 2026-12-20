@@ -163,6 +163,16 @@ account. Stats, album tiles and the cover mosaic still come from Plex history on
 Settings > Spotify walks through the setup step by step, with a Test button for the keys and
 for each connected person.
 
+### Audiobookshelf
+
+Each profile can connect its own Audiobookshelf server (Settings > Sources > Audiobookshelf): the
+address and an API key made for that person's Audiobookshelf user (Audiobookshelf 2.26 or newer,
+Settings > Users > API Keys). The key is kept only in `DATA_DIR/audiobookshelf.json`. The server
+reads the user's newest listening sessions (5 s while listening, 8 s paused, 20 s otherwise) and the
+book's chapters, and shows audiobooks and podcasts chapter by chapter with the book's progress
+underneath. Read-only: no pause/skip. Books played offline from a phone download show up only once
+the phone syncs.
+
 ### ListenBrainz
 
 A profile can also follow a public ListenBrainz username (Settings > Players). ListenBrainz is

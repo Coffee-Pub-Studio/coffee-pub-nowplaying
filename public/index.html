@@ -80,6 +80,9 @@
     background: rgba(255,255,255,0.04); justify-self: center; align-self: center; position: relative;
   }
   #art { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Not-square covers (audiobooks): whole cover, centred over a blurred, darkened copy that fills the square. */
+  #art-wrap.art-odd:not(.lpmode)::before { content: ''; position: absolute; inset: -8%; background: var(--artsrc) center / cover no-repeat; filter: blur(2.6vmin) brightness(0.6) saturate(1.2); }
+  #art-wrap.art-odd:not(.lpmode) #art { position: relative; object-fit: contain; filter: drop-shadow(0 0.6vmin 1.6vmin rgba(0,0,0,0.55)); }
   /* Plain album-art style (no turntable/tape/CD): a slightly smaller cover set beside the text as one centred
      group, a thin light rim + soft top sheen so it reads as a physical sleeve, and a faint glow in the cover's
      own average colour (--artglow, sampled in JS) instead of a flat black drop shadow. */
@@ -922,10 +925,10 @@
   // (Not in the Settings preview frames: they always show the profile being edited.)
   try{ var _pp=localStorage.getItem('np-profile'); if(!_qp.get('preview')&&_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
   var PROFILES=[];
-  // The display follows the profile's player list (Settings). The remote's old Player picker is gone, so a pin it left
-  // behind is cleared rather than kept with no way to change it.
+  // Player picked from the remote overlay (per profile, on this display): '' = Auto, follow the profile's player list.
   var PLAYERS=[], PLAYER='';
-  try{ for(var _pk=localStorage.length-1;_pk>=0;_pk--){ var _k=localStorage.key(_pk); if(_k&&_k.indexOf('np-player:')===0) localStorage.removeItem(_k); } }catch(e){}
+  function playerKey(){ return 'np-player:'+(USER||'default'); }
+  try{ PLAYER=localStorage.getItem(playerKey())||''; }catch(e){}
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -1806,7 +1809,14 @@
       $("art-wrap").style.setProperty('--artglow', Math.round(r*k)+','+Math.round(gg*k)+','+Math.round(b*k));
     }catch(e){ $("art-wrap").style.removeProperty('--artglow'); }
   }
+  // Book covers are often tall (2:3): show the whole cover over a blurred copy of itself instead of cropping it square.
+  function artShape(ok){
+    var w=$("art-wrap"), r=ok&&el.art.naturalWidth?el.art.naturalHeight/el.art.naturalWidth:1, odd=r>1.12||r<0.89;
+    w.classList.toggle('art-odd',odd);
+    if(odd) w.style.setProperty('--artsrc','url("'+el.art.src.replace(/["\\]/g,'')+'")'); else w.style.removeProperty('--artsrc');
+  }
   function applyArtNow(d){
+    if(!d.thumb) artShape(false);
     $("art-wrap").classList.toggle("lpmode", !!(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH)); $("art-wrap").classList.toggle("tapemode", !!(NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     document.documentElement.classList.toggle("np-std", !(NP_LP||NP_TAPE||NP_T8||NP_CD||NP_ZN||NP_PH));
     $("afcap").textContent = d.album || d.title || '';
@@ -1816,7 +1826,7 @@
     else if(NP_T8){ buildTape8(d); }
     else if(NP_TAPE){ buildTape(d); }
     else if(NP_LP){ buildLP(d.thumb,d.artist,d.album,d.format); }
-    else if(d.thumb){ el.art.onerror=function(){ showArtPlaceholder(d.artist,d.album); }; el.art.onload=sampleArtGlow; el.art.src=artUrl(d.thumb); showArtImage(); }
+    else if(d.thumb){ el.art.onerror=function(){ artShape(false); showArtPlaceholder(d.artist,d.album); }; el.art.onload=function(){ artShape(true); sampleArtGlow(); }; el.art.src=artUrl(d.thumb); showArtImage(); }
     else { showArtPlaceholder(d.artist,d.album); }
     spinApply();
   }
@@ -1908,8 +1918,18 @@
     var o={month:'short',day:'numeric'};if(d.getFullYear()!==now.getFullYear())o.year='numeric';
     return d.toLocaleDateString(undefined,o);
   }
+  // Audiobookshelf: "Read by … · 42% of the book · 6h 12m left" (each chapter plays like a song).
+  function bookLine(b){
+    var parts=[], l=Math.max(0,b.left||0), hh=Math.floor(l/3600), mm=Math.round((l%3600)/60);
+    if(mm===60){ hh++; mm=0; }
+    if(b.narrator) parts.push('Read by '+b.narrator);
+    if(b.pct>0) parts.push(Math.floor(b.pct)+'% of the '+(b.kind==='podcast'?'episode':'book'));
+    if(l>0&&b.kind!=='podcast') parts.push((hh?hh+'h ':'')+mm+'m left');
+    return parts.join('   \u00b7   ');
+  }
   function renderNowStats(d){
     var parts=[];
+    if(d.book){ el.nowstats.textContent=bookLine(d.book); return; }   // Audiobookshelf: the whole book's progress
     if(d.source&&d.source!=='plex'){ el.nowstats.textContent=''; return; } // play counts come from Plex history only
     parts.push(d.playCount>0?('♫ '+d.playCount+(d.playCount===1?' play':' plays')):'♫ first listen');
     var last=relDate(d.lastViewedAt); if(last&&d.playCount>0)parts.push('last played '+last);
@@ -2120,12 +2140,17 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1],fullcorner:[1,1]};
   // Corner: one small slot in the bottom-right corner (grid of 3:1 by 2:1, the slot in the last cell).
-  function cornerGrid(box,on){ var v=document.documentElement.classList.contains('vert');
+  // Full + Corner: slot 1 fills the whole screen (like Single) and slot 2 sits over it in that same corner cell
+  // (a clock over photos, say).
+  function cornerGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
     box.style.gridTemplateColumns=on?(v?'minmax(0,2fr) minmax(0,1fr)':'minmax(0,3fr) minmax(0,1fr)'):'';
     box.style.gridTemplateRows=on?(v?'minmax(0,3fr) minmax(0,1fr)':'minmax(0,2fr) minmax(0,1fr)'):'';
-    var s=box.querySelector('.aslot'); if(on&&s){ s.style.gridColumn='2'; s.style.gridRow='2'; } }
+    var ss=box.querySelectorAll('.aslot'); if(!on||!ss.length) return;
+    if(layout==='corner'){ ss[0].style.gridColumn='2'; ss[0].style.gridRow='2'; return; }
+    ss[0].style.gridColumn='1 / -1'; ss[0].style.gridRow='1 / -1';
+    if(ss[1]){ ss[1].style.gridColumn='2'; ss[1].style.gridRow='2'; ss[1].style.zIndex='1'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
   var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
@@ -2182,7 +2207,7 @@
         amb.insertBefore(s,park);
       });
     }
-    cornerGrid(amb,layout==='corner'&&!legacy);
+    cornerGrid(amb,legacy?'':layout);
     factsRestart();
     eventsSync();
     rotRestart();
@@ -2265,7 +2290,7 @@
       [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
       st.insertBefore(art,park); st.insertBefore(info,park); park.appendChild($('lyrw')); npLyrPlace();
-      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,false);
+      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,'');
       npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
       return;
     }
@@ -2296,14 +2321,14 @@
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
       // Auto alignment: left in a slot with another slot to its left (side by side, not Hero's centre), else centred.
-      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1));
+      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)&&NP.layout!=='fullcorner');
       if(w==='lyrics'&&lyLeft) s.classList.add('lyl');
       // Song Info that switches to lyrics follows the same Alignment while it shows them.
       if(w==='info'&&NP.infoLyr&&lyLeft) s.classList.add('lyli');
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
-    cornerGrid(st,NP.layout==='corner');
+    cornerGrid(st,NP.layout);
     factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }
@@ -2679,6 +2704,8 @@
       el.tDur.textContent=fmt(d.duration);
       buildWave((d.artist||'')+'|'+(d.title||''),d.duration);
       renderDetail(d); renderNowStats(d);
+    } else if(d.book){ renderNowStats(d);   // the book's own progress moves on while a chapter plays
+      if(current && (d.thumb||'')!==(current.thumb||'')){ applyArtNow(d); setBackdrop(d.thumb,false,d.artist,d.album); }
     } else if(current && (d.thumb||'')!==(current.thumb||'')){
       // Art can arrive a moment after the track (ListenBrainz art is looked up once per album): swap it in place.
       applyArtNow(d); setBackdrop(d.thumb,false,d.artist,d.album);
@@ -4132,7 +4159,9 @@
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
-        PLAYERS=((mine&&mine.players)||[]).slice();
+        PLAYERS=((mine&&mine.players)||[]).filter(function(x){ return x&&x.id!=='*'; });
+        // A pin to a player the profile no longer lists (removed in Settings) would leave this display blank for good.
+        if(PLAYER&&mine&&!PLAYERS.some(function(x){ return x.id===PLAYER; })){ PLAYER=''; try{ localStorage.removeItem(playerKey()); }catch(e){} }
         CLOCK_TZ=(mine&&mine.tz)||'';
         LYRICS_ON=!!(c&&c.lyrics&&c.lyrics.on);
         // The Settings live preview sends its unsaved settings; those win over the saved ones loaded here.
@@ -4172,7 +4201,8 @@
       }
       if(d.state==='locked'){ showLocked(d.display,d.claim); return; }
       if(LOCKED){ location.reload(); return; } // this display was just given a profile (or signed in): start fresh
-      NP_LAST=d; if(rmShown()) rmRender();
+      // Rebuild the open remote only when what it shows changed: rebuilding on every poll made the buttons flicker.
+      var rmk=[d.state,d.title,d.canControl,d.player].join('|'); NP_LAST=d; if(rmShown()&&rmk!==RM.key){ RM.key=rmk; rmRender(); }
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk();
       if(scrHold()&&(d.state==='playing'||d.state==='buffering'||d.state==='paused')){ pauseStart=0; showPauseTag(false); showAmbient(); return; }
@@ -4253,7 +4283,7 @@
 
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
-  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme and Screen Set, then lyrics timing.
+  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme, Screen Set, Screen and Player, then lyrics timing.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4295,7 +4325,7 @@
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
   // The remote is for couch changes only: playback, Lyrics, lyrics timing, Theme and Screen Set. Every other look
-  // (layout, style, frame, panel, progress, background, player, profile) is set once in Settings.
+  // (layout, style, frame, panel, progress, background, profile) is set once in Settings.
   var SETTINGS={
     np:[
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
@@ -4402,8 +4432,11 @@
     if(SCREEN.pick&&!pickLive()){ SCREEN.pick=''; try{ localStorage.removeItem('np-screen:'+USER); }catch(e){} }
     if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll(); }
   setInterval(function(){ scrTick(false); },5000);
+  // For Settings > Displays: "<screen>|<why>|<hold>|<pinned player>". hold 1 = music won't take over (a remote pick or a
+  // "Don't interrupt for music" time block); the pinned player is the remote's Player choice (only that player shows).
   function scrShowing(){ if(!LAST_D||!LAST_D.screens) return ''; var n=scrNow(), playing=!el.stage.classList.contains('hidden-hard');
-    return (playing?n.music:n.idle)+'|'+(playing?'music':n.why); }
+    var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
+    return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
     .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
@@ -4487,6 +4520,31 @@
       scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
       scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
       sr.appendChild(scb); srow.push(scb);
+    }
+    // Screen: step through every screen (any set); "Schedule" goes back to the profile's rule.
+    var LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&!x.music; });
+    if(LSC.length>=2){
+      var co=[['','Schedule']].concat(LSC.map(function(x){ return [x.id,x.name||'Screen']; })), ci=0;
+      co.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) ci=i; });
+      if(!ci&&!pickLive()){ var showing=scrNow().idle; co.forEach(function(o,i){ if(i&&o[0]===showing) co[0]=['','Schedule \u00b7 '+o[1]]; }); }
+      var cb2=document.createElement('button'); cb2.className='sb';
+      cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
+      cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
+      sr.appendChild(cb2); srow.push(cb2);
+    }
+    // Player: Auto (the profile's player list) or pin this display to one player. Applies right away.
+    if(PLAYERS.length){
+      var popts=[{id:'',name:'Auto'}].concat(PLAYERS), qi=0;
+      popts.forEach(function(x,i){ if(x.id===PLAYER) qi=i; });
+      if(PLAYER&&!qi) popts.push({id:PLAYER,name:'Unknown player'}), qi=popts.length-1;
+      var qb=document.createElement('button'); qb.className='sb';
+      qb.innerHTML='<span class="k">Player</span><span class="v"></span>'; qb.querySelector('.v').textContent=popts[qi].name;
+      qb._act=function(){
+        var nx=popts[(qi+1)%popts.length]; PLAYER=nx.id;
+        try{ if(PLAYER) localStorage.setItem(playerKey(),PLAYER); else localStorage.removeItem(playerKey()); }catch(e){}
+        rmRender(); clearTimeout(RM.plTimer); RM.plTimer=setTimeout(function(){ poll(); },700);
+      };
+      sr.appendChild(qb); srow.push(qb);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
