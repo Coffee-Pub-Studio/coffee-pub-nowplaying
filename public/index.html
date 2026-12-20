@@ -922,10 +922,10 @@
   // (Not in the Settings preview frames: they always show the profile being edited.)
   try{ var _pp=localStorage.getItem('np-profile'); if(!_qp.get('preview')&&_pp&&/^[\w-]{1,64}$/.test(_pp)) USER=_pp; }catch(e){}
   var PROFILES=[];
-  // The display follows the profile's player list (Settings). The remote's old Player picker is gone, so a pin it left
-  // behind is cleared rather than kept with no way to change it.
+  // Player picked from the remote overlay (per profile, on this display): '' = Auto, follow the profile's player list.
   var PLAYERS=[], PLAYER='';
-  try{ for(var _pk=localStorage.length-1;_pk>=0;_pk--){ var _k=localStorage.key(_pk); if(_k&&_k.indexOf('np-player:')===0) localStorage.removeItem(_k); } }catch(e){}
+  function playerKey(){ return 'np-player:'+(USER||'default'); }
+  try{ PLAYER=localStorage.getItem(playerKey())||''; }catch(e){}
   // Clock mosaic density: set in /config (display.tiles); ?tiles=1|9|25 overrides for testing.
   var TILES_FROM_URL = (function(){ var t = parseInt(_qp.get('tiles'), 10); return (t===1||t===9||t===25) ? t : 0; })();  // (config also allows 0 = no album art)
   var TILES = TILES_FROM_URL || 9;
@@ -4132,7 +4132,7 @@
         for(i=0;i<list.length;i++){ if(list[i].id===uid){ mine=list[i]; break; } }
         if(!mine) for(i=0;i<list.length;i++){ if(list[i].id===(c&&c.defaultUserId)){ mine=list[i]; break; } }
         if(!mine) mine=list[0];
-        PLAYERS=((mine&&mine.players)||[]).slice();
+        PLAYERS=((mine&&mine.players)||[]).filter(function(x){ return x&&x.id!=='*'; });
         CLOCK_TZ=(mine&&mine.tz)||'';
         LYRICS_ON=!!(c&&c.lyrics&&c.lyrics.on);
         // The Settings live preview sends its unsaved settings; those win over the saved ones loaded here.
@@ -4253,7 +4253,7 @@
 
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
-  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme and Screen Set, then lyrics timing.
+  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme, Screen Set, Screen and Player, then lyrics timing.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4295,7 +4295,7 @@
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
   // The remote is for couch changes only: playback, Lyrics, lyrics timing, Theme and Screen Set. Every other look
-  // (layout, style, frame, panel, progress, background, player, profile) is set once in Settings.
+  // (layout, style, frame, panel, progress, background, profile) is set once in Settings.
   var SETTINGS={
     np:[
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
@@ -4487,6 +4487,31 @@
       scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
       scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
       sr.appendChild(scb); srow.push(scb);
+    }
+    // Screen: step through every screen (any set); "Schedule" goes back to the profile's rule.
+    var LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&!x.music; });
+    if(LSC.length>=2){
+      var co=[['','Schedule']].concat(LSC.map(function(x){ return [x.id,x.name||'Screen']; })), ci=0;
+      co.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) ci=i; });
+      if(!ci&&!pickLive()){ var showing=scrNow().idle; co.forEach(function(o,i){ if(i&&o[0]===showing) co[0]=['','Schedule \u00b7 '+o[1]]; }); }
+      var cb2=document.createElement('button'); cb2.className='sb';
+      cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
+      cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
+      sr.appendChild(cb2); srow.push(cb2);
+    }
+    // Player: Auto (the profile's player list) or pin this display to one player. Applies right away.
+    if(PLAYERS.length){
+      var popts=[{id:'',name:'Auto'}].concat(PLAYERS), qi=0;
+      popts.forEach(function(x,i){ if(x.id===PLAYER) qi=i; });
+      if(PLAYER&&!qi) popts.push({id:PLAYER,name:'Unknown player'}), qi=popts.length-1;
+      var qb=document.createElement('button'); qb.className='sb';
+      qb.innerHTML='<span class="k">Player</span><span class="v"></span>'; qb.querySelector('.v').textContent=popts[qi].name;
+      qb._act=function(){
+        var nx=popts[(qi+1)%popts.length]; PLAYER=nx.id;
+        try{ if(PLAYER) localStorage.setItem(playerKey(),PLAYER); else localStorage.removeItem(playerKey()); }catch(e){}
+        rmRender(); clearTimeout(RM.plTimer); RM.plTimer=setTimeout(function(){ poll(); },700);
+      };
+      sr.appendChild(qb); srow.push(qb);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
