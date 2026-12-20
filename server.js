@@ -371,11 +371,40 @@ function normScreens(d, out) {
   out.sets = sets;
   out.schedule = schedule;
 }
+// One-time move to "Follow the theme" (profiles saved before display.themeV): when the profile's picks match a whole
+// theme (the same test as Settings > Theme's "In use"), that theme becomes the profile's theme and every pick that is one
+// of its items becomes 'theme'. Screens are done after normScreens (themeFollowScreens). Returns the theme or null.
+function themeFollowFrom(out) {
+  const sets = themeSets(), npw = out.npW || {};
+  const has = (t, kind, v) => t.items.indexOf(kind + ':' + v) >= 0, ks = (t, kind) => t.items.some((k) => k.indexOf(kind + ':') === 0);
+  const t = sets.find((t) => (!ks(t, 'panel') || has(t, 'panel', out.panelStyle)) && (!ks(t, 'face') || has(t, 'face', out.clockFace)) &&
+    (!ks(t, 'frame') || has(t, 'frame', out.npArtFrame)) && (!ks(t, 'background') || (has(t, 'background', out.npBackground) && has(t, 'background', out.ambientBackground))));
+  if (!t) return null;
+  out.theme = t.id; out.themeItems = {};
+  if (ks(t, 'face')) out.themeItems.face = out.clockFace;
+  if (ks(t, 'frame')) out.themeItems.frame = out.npArtFrame;
+  if (ks(t, 'background')) out.themeItems.background = out.ambientBackground;
+  if (ks(t, 'panel')) out.themeItems.panel = out.panelStyle;
+  if (has(t, 'face', out.clockFace)) out.clockFace = 'theme';
+  if (has(t, 'face', npw.clockFace)) npw.clockFace = 'theme';
+  if (has(t, 'frame', out.npArtFrame)) out.npArtFrame = 'theme';
+  if (has(t, 'background', out.npBackground)) out.npBackground = 'theme';
+  if (has(t, 'background', out.ambientBackground)) out.ambientBackground = 'theme';
+  if (has(t, 'panel', out.panelStyle)) out.panelStyle = 'theme';
+  return t;
+}
+function themeFollowScreens(out, t) {
+  const has = (kind, v) => t.items.indexOf(kind + ':' + v) >= 0;
+  (out.screens || []).forEach(function (sc) {
+    if (has('background', sc.background)) sc.background = 'theme';
+    if (sc.w && has('face', sc.w.clockFace)) sc.w.clockFace = 'theme';
+  });
+}
 function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [] };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1 };
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
@@ -391,7 +420,15 @@ function normalizeDisplay(d) {
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
     const legacyPanels = d.panelStyle == null;
-    out.panelStyle = !legacyPanels && panelOk(d.panelStyle) ? d.panelStyle : 'glass';
+    out.panelStyle = d.panelStyle === 'theme' ? 'theme' : !legacyPanels && panelOk(d.panelStyle) ? d.panelStyle : 'glass';
+    // Follow the theme: background, clock face, album art frame and Panel Style can be 'theme' = whatever the profile's
+    // theme (display.theme, a theme set id from themeSets(); themeItems = the item picked where a theme has several of a
+    // kind) or the remote's Theme pick gives. Anything picked on its own overrides it.
+    out.theme = /^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(String(d.theme || '')) ? d.theme : '';
+    out.themeItems = {};
+    const ti = (d.themeItems && typeof d.themeItems === 'object') ? d.themeItems : {};
+    ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && /^[a-z0-9][a-z0-9_/-]{0,80}$/.test(ti[k])) out.themeItems[k] = ti[k]; });
+    out.themeV = 1;
     const g = parseInt(d.pauseGraceMs, 10);
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
     out.perf = normPerf(d.perf, d.lite) || 'full';
@@ -407,7 +444,7 @@ function normalizeDisplay(d) {
     out.npInfoPanel = panelVal(d.npInfoPanel, 'none', legacyPanels);
     out.npProgress = ['wave', 'line', 'dots', 'reflect', 'led', 'pill', 'ruler', 'ring', 'sil'].includes(d.npProgress) ? d.npProgress : 'wave';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
-    out.npArtFrame = FRAME_IDS.includes(d.npArtFrame) ? d.npArtFrame : 'clean';
+    out.npArtFrame = d.npArtFrame === 'theme' || FRAME_IDS.includes(d.npArtFrame) ? d.npArtFrame : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
@@ -417,17 +454,17 @@ function normalizeDisplay(d) {
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
     const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
-    out.npBackground = BGS.concat(['random', 'cycle']).includes(d.npBackground) ? d.npBackground : 'album';
+    out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(d.npBackground) ? d.npBackground : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
     // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.
-    const amBg = ['framed', 'random', 'cycle'].concat(BGS).includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    const amBg = ['framed', 'random', 'cycle', 'theme'].concat(BGS).includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     // Clock Fill styles the other faces' dials (Frosted Glass for now; more styles later). The album tiles became the
     // Album Covers face: an old Album Tiles fill on the Classic face (the old default) moves to Album Covers.
     const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
     out.clockFill = panelVal(d.clockFill === 'tiles' ? 'frosted' : d.clockFill, 'frosted', legacyPanels);
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = FACE_IDS.includes(d.clockFace) ? d.clockFace : 'classic';
+    out.clockFace = d.clockFace === 'theme' || FACE_IDS.includes(d.clockFace) ? d.clockFace : 'classic';
     if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.
@@ -561,7 +598,9 @@ function normalizeDisplay(d) {
       const src = Object.assign({}, d, nw, { __npw: true }); delete src.npW;
       out.npW = pickNpW(normalizeDisplay(src), nw.ev);
     }
+    const migrate = !d.__scr && !d.__npw && d.themeV !== 1 && themeFollowFrom(out);
     if (!d.__scr && !d.__npw) normScreens(d, out);
+    if (migrate) themeFollowScreens(out, migrate);
   }
   if (!out.screens && !(d && (d.__scr || d.__npw))) normScreens({}, out);
   return out;
@@ -2219,7 +2258,8 @@ function readRaw(req, limit) {
 function themeUsers(kind, id) {
   const keys = { face: ['clockFace'], frame: ['npArtFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg'] }[kind] || [];
   return config.users.filter((u) => { const d = u.display || {};
-    return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id)); }).map((u) => u.label);
+    const it = (d.themeItems || {})[kind] === id;
+    return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id) || (it && (d[k] === 'theme' || (d.npW && d.npW[k] === 'theme')))); }).map((u) => u.label);
 }
 function builtinView() {
   const off = readPackState().builtinOff;
