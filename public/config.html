@@ -250,7 +250,7 @@
   .sh{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);}
   .sh.first{margin-top:0;padding-top:0;border-top:none;}
   input[type=color]{width:100%;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;}
-  /* Android TV app guide (static, not per-person) */
+  /* Android TV app guide (static, every profile sees it under Profile) */
   .tvapp .steps{margin:8px 0 0 20px;font-size:14px;color:var(--muted);}
   .tvapp .steps li{margin:6px 0;}
   .tvapp .steps b{color:var(--fg);}
@@ -283,7 +283,6 @@
       <a class="navlink" href="#gcal" data-page="gcal">Google Calendar</a>
       <a class="navlink" href="#photofolders" data-page="photofolders">Photo Folders</a>
       <a class="navlink" href="#themes" data-page="themes">Themes</a>
-      <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#tools" data-page="tools">Tools</a>
     </div>
   </div>
@@ -301,6 +300,7 @@
       <div class="navsub">Profile</div>
       <a class="navlink" href="#account" data-page="account">Account</a>
       <a class="navlink" href="#mydisplays" data-page="mydisplays">My Displays</a>
+      <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#theme" data-page="theme">Theme</a>
       <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
       <div class="navsub">Sources</div>
@@ -492,6 +492,7 @@
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Add a Display</div>
       <div class="dim">Open Mantel on the new screen (the TV app, a Pi frame or a browser). It shows a 6-character code. Type it here and the screen shows this profile within a few seconds.</div>
+      <div class="dim" style="margin-top:6px">Most screens just need a web browser. Only an Android TV box (NVIDIA Shield, Chromecast with Google TV) needs the <a href="#tvapp" style="color:var(--accent)">Android TV app</a>.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f" style="flex:0 1 220px"><label class="lbl">Code on the Screen</label><input type="text" id="claimCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" style="text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace"></div>
         <div class="f" style="flex:0 0 auto"><button class="btn" id="claimBtn" type="button">Add</button></div>
@@ -515,7 +516,11 @@
   </section>
 
   <section class="sec tvapp page" id="tvapp" data-page="tvapp">
-    <h2>Android TV app</h2>
+    <h2><span class="grp">Profile</span>Android TV app</h2>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Do you need it?</div>
+      <div class="muted">Only for an <b>Android TV</b> box or TV: an NVIDIA Shield, Chromecast with Google TV, or a TV that runs Android TV / Google TV. Every other screen (iPad, Android tablet, Fire tablet, laptop, a smart TV's own browser, a Raspberry Pi frame) needs no app: open <code class="tvSiteTxt">this site</code> in its web browser, then add it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> with the code it shows.</div>
+    </div>
     <div class="card">
       <div class="cardhead" style="margin-bottom:8px"><span class="nm">Mantel for Android TV</span>
         <a class="btn primary" id="tvApkLink" href="/tv" style="text-decoration:none;font-size:14px;display:inline-block;padding:8px 14px;border-radius:9px;font-weight:600;flex:0 0 auto">Download APK</a></div>
@@ -555,7 +560,8 @@ adb install -r NowPlayingTV.apk</code></pre>
         <summary>3. First launch</summary>
         <ol class="steps">
           <li>Open <b>Mantel</b> from the apps row (add it to your favourites to keep it handy).</li>
-          <li>It asks for the display address. Enter the frame link of the profile it should show (shown at the top of each profile page): <code id="tvFrame">—</code></li>
+          <li>It asks for the display address. Enter this site's address: <code class="tvSiteTxt">this site</code></li>
+          <li>The TV shows a 6-character code. Type it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> and the TV shows your profile within a few seconds.</li>
           <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
         </ol>
       </details>
@@ -564,7 +570,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         <summary>4. Pair the remote</summary>
         <ol class="steps">
           <li>On the TV press <b>Select</b> (the middle button) to bring up the remote overlay, then press <b>Play/Pause</b>.</li>
-          <li>The TV shows a 4-digit code. Here, under the profile's <b>Sources → Remote Control</b> page, approve the request with the same code.</li>
+          <li>The TV shows a 4-digit code. Here, under <a href="#remote" style="color:var(--accent)">Profile → Remote Control</a>, approve the request with the same code.</li>
           <li>From then on the TV remote can play, pause and skip on your Plex player.</li>
         </ol>
       </details>
@@ -1602,7 +1608,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tvapp','tools'], PROFILE_PAGES=['account','mydisplays','theme','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:1,fullcorner:2};
@@ -1690,7 +1696,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(sc&&sc.id!==e0.music&&sc.id!==e0.idle){ scrSwap(u0,sc.id); PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){} render(); if(scroll) window.scrollTo(0,0); return; }
     if(!pageOk(p)){ var last=''; try{ last=localStorage.getItem('np-settings-page')||''; }catch(e){} last=OLD_PAGES[last]||last; p=pageOk(last)?last:(ME.role==='admin'?'displays':'account'); }
     PAGE=p; try{ localStorage.setItem('np-settings-page',p); }catch(e){}
-    var isProf=PROFILE_PAGES.indexOf(p)>=0||!!sc, secs=sc?scrSecs(sc):[p];
+    var isProf=(PROFILE_PAGES.indexOf(p)>=0&&p!=='tvapp')||!!sc, secs=sc?scrSecs(sc):[p];
     document.querySelectorAll('.page').forEach(function(e){ e.classList.toggle('on',secs.indexOf(e.getAttribute('data-page'))>=0); });
     $('#main').classList.toggle('scrpage',!!sc); if(sc) scrHead(sc);
     if(jump) history.replaceState(null,'','#'+p);
@@ -3116,7 +3122,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 })();
 </script>
 <script>
-// Android TV app section: fill in this server's short link and the selected person's frame link.
+// Android TV app section: fill in this server's short link and address.
 (function(){
   var short=location.origin+'/tv', shortEl=document.getElementById('tvShort');
   shortEl.textContent=short;
@@ -3124,9 +3130,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   document.getElementById('tvCopy').addEventListener('click',function(){
     var b=this; (navigator.clipboard?navigator.clipboard.writeText(short):Promise.reject()).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link';},1500);},function(){});
   });
-  var src=document.getElementById('frameurl'), dst=document.getElementById('tvFrame');
-  function sync(){ dst.textContent=src.textContent||'—'; }
-  sync(); new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true});
+  Array.prototype.forEach.call(document.querySelectorAll('.tvSiteTxt'),function(e){e.textContent=location.origin;});
 })();
 
 // Settings > Themes: installed theme packs (admin). Upload a .zip, switch packs on and off, remove them.
