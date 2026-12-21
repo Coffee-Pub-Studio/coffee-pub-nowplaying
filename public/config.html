@@ -408,9 +408,8 @@
       <div class="row" style="align-items:flex-end;margin-top:10px">
         <div class="f"><label class="lbl">Client ID</label><input type="text" id="spClientId" autocomplete="off" spellcheck="false"></div>
         <div class="f"><label class="lbl">Client secret</label><input type="password" id="spSecret" autocomplete="new-password" spellcheck="false"></div>
-        <div class="f" style="flex:0 0 auto"><button class="btn" id="spSave" type="button">Save and test</button></div>
       </div>
-      <div class="dim" id="spMsg" style="margin-top:8px"></div>
+      <div class="dim" id="spMsg" style="margin-top:8px">Saves and tests as soon as you paste them.</div>
 
       <div class="sh"><span class="gdot" id="spDot4">○</span>4. Let people in</div>
       <div class="dim"><a id="spAppLink" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Open your Spotify app</a>, press <b>Settings</b> (top right), then the <b>User Management</b> tab. Add the full name and Spotify email of everyone who will connect, you included, plus any family member whose account an Echo or speaker uses (up to 5). Skipping this is the usual reason Spotify says “refused”.</div>
@@ -2859,8 +2858,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     $('#spClientId').value=SPOTIFY.clientId||'';
     $('#spAppLink').href='https://developer.spotify.com/dashboard'+(/^[A-Za-z0-9]{16,64}$/.test(SPOTIFY.clientId||'')?'/'+SPOTIFY.clientId:'');
     $('#spSecret').value=''; $('#spSecret').placeholder=SPOTIFY.hasSecret?'Saved (paste a new one to replace it)':'';
-    ['#spClientId','#spSecret','#spSave'].forEach(function(k){ $(k).disabled=!!SPOTIFY.fromEnv; });
-    $('#spMsg').textContent=SPOTIFY.fromEnv?'Set on the server with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.':(SPOTIFY.ready?'Keys saved.':'');
+    ['#spClientId','#spSecret'].forEach(function(k){ $(k).disabled=!!SPOTIFY.fromEnv; });
+    $('#spMsg').textContent=SPOTIFY.fromEnv?'Set on the server with SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.':(SPOTIFY.ready?'Keys saved.':'Saves and tests as soon as you paste them.');
   }
   // Setup guide: ticks for each step. Steps 2 and 4 happen on Spotify's site, so the admin ticks those here.
   var SPG={}; try{ SPG=JSON.parse(localStorage.getItem('np-spguide')||'{}')||{}; }catch(e){ SPG={}; }
@@ -2889,19 +2888,26 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   ['2','4'].forEach(function(n){ $('#spDone'+n).addEventListener('change',function(e){ SPG[n==='2'?'app':'users']=e.target.checked; try{ localStorage.setItem('np-spguide',JSON.stringify(SPG)); }catch(x){} spGuide(); }); });
   $('#spRedirectCopy').addEventListener('click',function(){ if(navigator.clipboard) navigator.clipboard.writeText($('#spRedirect').textContent); setStatus('Redirect URI copied','ok'); });
-  $('#spSave').addEventListener('click',function(){
+  // The keys save (and get tested) as soon as either box changes; there is no Save button for them. A new Client ID
+  // waits for its secret.
+  function spSaveKeys(){
     var id=$('#spClientId').value.trim(), sec=$('#spSecret').value.trim();
-    if(id&&!sec&&!SPOTIFY.hasSecret){ $('#spMsg').textContent='Paste the Client secret too (Spotify shows it under View client secret).'; return; }
-    if(SPOTIFY.clientId&&id!==SPOTIFY.clientId&&!confirm('Changing the Client ID disconnects everyone\'s Spotify. Continue?')) return;
+    if(id===(SPOTIFY.clientId||'')&&!sec) return;
+    if(id&&!sec&&!SPOTIFY.hasSecret){ $('#spMsg').textContent='Now paste the Client secret (Spotify shows it under View client secret). It saves as soon as you do.'; return; }
+    if(SPOTIFY.clientId&&id!==SPOTIFY.clientId&&!confirm('Changing the Client ID disconnects everyone\'s Spotify. Continue?')){ $('#spClientId').value=SPOTIFY.clientId; return; }
+    $('#spMsg').textContent='Saving…';
     postJson('/api/spotify/app',{clientId:id,clientSecret:sec}).then(function(res){
-      if(res.ok){ spAdopt(res.config); adopt(res.config,cur()&&cur().id); render();
+      // Take only the Spotify parts back (keys, and each profile's connection, which a new Client ID ends): adopting
+      // the whole config here would throw away profile edits not yet saved with Save settings.
+      if(res.ok){ spAdopt(res.config); var spu={}; (res.config.users||[]).forEach(function(x){ if(x.id) spu[x.id]=x.spotify; }); state.users.forEach(function(u){ if(u.id&&(u.id in spu)) u.spotify=spu[u.id]||{}; }); render();
         if(!id){ spKeysOk=null; $('#spMsg').textContent='Spotify keys removed.'; spGuide(); return; }
         $('#spMsg').textContent='Keys saved. Testing…';
         spTest().then(function(m){ $('#spMsg').textContent=m+(spKeysOk?' Next: step 4.':''); spGuide(); });
       }
       else $('#spMsg').textContent=res.error||'Could not save';
     });
-  });
+  }
+  ['#spClientId','#spSecret'].forEach(function(k){ $(k).addEventListener('change',spSaveKeys); });
   function adopt(c,keepId){
     if(c.spotify) SPOTIFY=c.spotify;
     state.users=mapUsers(c.users);

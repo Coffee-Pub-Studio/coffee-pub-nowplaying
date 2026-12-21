@@ -230,26 +230,28 @@
     h += '<div id="pfList" style="margin-top:10px">' + AF.folders.map(function (f) { return folderRow(f); }).join('') + '</div>';
     if (AF.rootOk) h += '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f"><label class="lbl">Add a folder</label><select id="pfNew"><option value="">Pick a folder…</option><option value="">(' + esc(AF.root) + ' itself)</option>' +
       AF.dirs.map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + '</option>'; }).join('') + '</select></div><div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="pfAdd">Add</button></div></div>';
-    h += '<div class="row" style="margin-top:12px"><button class="btn" type="button" id="pfSave">Save folders</button><span class="dim" id="pfMsg"></span></div></div>';
+    h += '<div class="dim" id="pfMsg" style="margin-top:12px">Changes here save as soon as you make them.</div></div>';
     // Storage limit for copies (uploads, Google Photos picks, Apple shared albums), per profile.
     h += '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Photo storage limit</div><div class="dim">The most space each profile\'s photo copies may use on the server: uploaded photos, photos copied from Google Photos and Apple shared albums. Plex libraries and the folders above are not copied and don\'t count. 0 = no limit.</div>' +
-      '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f" style="flex:0 0 200px"><label class="lbl">Limit per profile (MB)</label><input type="number" id="pfCap" min="0" step="100" value="' + esc(AF.capMB) + '"></div>' +
-      '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="pfCapSave">Save limit</button></div></div>' +
+      '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="f" style="flex:0 0 200px"><label class="lbl">Limit per profile (MB)</label><input type="number" id="pfCap" min="0" step="100" value="' + esc(AF.capMB) + '"></div></div>' +
       '<div class="dim" style="margin-top:8px">In use now: ' + (AF.usage || []).map(function (x) { return esc(x.label) + ' ' + size(x.used); }).join(' · ') + '</div></div>';
     sec.innerHTML = h;
+    // Everything here saves as soon as it changes: adding or removing a folder, its name, its profile ticks and the
+    // storage limit (this page used to have its own Save folders and Save limit buttons).
+    function saveFolders() {
+      collect(); $('#pfMsg', sec).textContent = 'Saving and reading the folders…';
+      postJson('/api/photos/folders', { folders: AF.folders }).then(function (v) { if (v && v.ok) { AF = v; drawFolders(); var m = $('#pfMsg'); if (m) m.textContent = 'Saved ✓'; ST('Photo folders saved'); if (PROF) load(); } else { var m2 = $('#pfMsg'); if (m2) m2.textContent = (v && v.error) || 'Could not save'; } });
+    }
     var add = $('#pfAdd', sec); if (add) add.addEventListener('click', function () {
       var sel = $('#pfNew', sec), rel = sel.value; if (sel.selectedIndex === 0) return;
-      AF.folders.push({ id: '', name: rel ? rel.split('/').pop() : 'Photos', path: rel, users: AF.profiles.map(function (x) { return x.id; }) }); collect(true); drawFolders();
+      collect(); AF.folders.push({ id: '', name: rel ? rel.split('/').pop() : 'Photos', path: rel, users: AF.profiles.map(function (x) { return x.id; }) }); saveFolders();
     });
-    [].slice.call(sec.querySelectorAll('[data-pfrm]')).forEach(function (b) { b.addEventListener('click', function () { collect(); AF.folders.splice(+b.getAttribute('data-pfrm'), 1); drawFolders(); }); });
-    $('#pfCapSave', sec).addEventListener('click', function () {
+    [].slice.call(sec.querySelectorAll('[data-pfrm]')).forEach(function (b) { b.addEventListener('click', function () { collect(); AF.folders.splice(+b.getAttribute('data-pfrm'), 1); drawFolders(); saveFolders(); }); });
+    [].slice.call(sec.querySelectorAll('.pfrow input')).forEach(function (e) { e.addEventListener('change', saveFolders); });
+    $('#pfCap', sec).addEventListener('change', function () {
       var v = parseInt($('#pfCap', sec).value, 10); if (!(v >= 0)) { ST('The limit must be a number of MB (0 = no limit)', 'err'); return; }
       collect();
       postJson('/api/photos/folders', { capMB: v }).then(function (r) { if (r && r.ok) { var keep = AF.folders; AF = r; AF.folders = keep; drawFolders(); ST('Photo storage limit saved'); if (PROF) load(); } else ST((r && r.error) || 'Could not save', 'err'); });
-    });
-    $('#pfSave', sec).addEventListener('click', function () {
-      collect(); $('#pfMsg', sec).textContent = 'Saving and reading the folders…';
-      postJson('/api/photos/folders', { folders: AF.folders }).then(function (v) { if (v && v.ok) { AF = v; drawFolders(); ST('Photo folders saved'); if (PROF) load(); } else { var m = $('#pfMsg'); if (m) m.textContent = (v && v.error) || 'Could not save'; } });
     });
   }
   function folderRow(f, i) {
