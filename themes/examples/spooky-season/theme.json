@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "license": "CC0-1.0",
   "description": "An example pack: a pumpkin clock face with its own chimes, a cobweb album art frame, a haunted night background and a candlelit panel.",
+  "artStyle": "standard",
   "items": [
     {
       "kind": "face",

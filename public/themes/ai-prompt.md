@@ -32,6 +32,7 @@ everything in SVG or on a canvas.
   "version": "1.0.0",
   "license": "CC0-1.0",
   "description": "One or two sentences (max 300 characters).",
+  "artStyle": "standard",
   "items": [
     { "kind": "face", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js", "chimes": true },
     { "kind": "frame", "id": "web", "label": "Cobweb", "file": "web.js" },
@@ -45,6 +46,11 @@ everything in SVG or on a canvas.
 - `name`, `author`, `version`, `license`: required text, max 60 characters each. `label`: max 40. `group`
   (optional, max 30) is the dropdown group; it defaults to the pack name.
 - `"chimes": true` on a face that has chime music.
+- `"artStyle"` (optional) suggests how the album art is shown while music plays: `standard` (Album Cover), `lp` (LP
+  Record), `picture` (Picture Vinyl), `cassette`, `cassette-art` (Picture Cassette), `8track`, `cd`, `cd-art` (Picture
+  CD), `zune` (Digital Player) or `phone`. It is only a suggestion: the owner can keep their own. **Album art frames
+  only show on `standard`**, so use `standard` for any pack with a frame; pick another only when the pack has no frame
+  and the style really suits it. Leave it out and the pack suggests nothing.
 - At most 30 items, 40 files, 200 KB per file, 1 MB per pack.
 - Each item's full id is `<pack id>/<item id>`, e.g. `spooky-season/pumpkin`. Its file must register **exactly** that
   id. In CSS class names the `/` is written `--`: `html.face-spooky-season--pumpkin`, `html.af-spooky-season--web`.

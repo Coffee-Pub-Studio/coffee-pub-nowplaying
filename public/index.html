@@ -4427,6 +4427,9 @@
   function themeOver(o){
     var TS=themeSetsLive(), find=function(id){ var r=null; TS.forEach(function(x){ if(x.id===id) r=x; }); return r; };
     var pick=find(THEME_PICK);
+    // Style = Theme: the album art style the theme suggests, or Album Cover when it suggests none. A style picked on its
+    // own (Settings or the remote) always wins: a theme only suggests.
+    if(o.npStyle==='theme'){ var st=pick||find(o.theme), sl=st?themeItems(st,'style'):[]; o.npStyle=sl[0]||(!st&&o.themeItems&&o.themeItems.style)||'standard'; }
     // Nothing on this screen follows the theme: the remote's pick swaps everything, as before.
     if(pick&&!themeFollows(o)){
       var one=function(kind,cur){ var l=themeItems(pick,kind); return l.length?(l.indexOf(cur)>=0?cur:l[0]):null; };

@@ -63,10 +63,20 @@ It runs the same checks as the upload.
   pick as "(off)"); the ids stay valid so picks come back. Classic, Clean, Blurred Album and Solid Colour can't be
   switched off. Backgrounds drawn by the page itself are listed in `builtin.js` with `core: true`.
 
+## Suggested album art style
+
+A theme can suggest a Now Playing Style with `"artStyle"` in `theme.json` (or `artStyle` on a built-in bundle):
+`standard` (Album Cover), `lp`, `picture`, `cassette`, `cassette-art`, `8track`, `cd`, `cd-art`, `zune` or `phone`. Use
+`standard` for any theme with a frame, because frames only show on Album Cover.
+
+- Profile > Theme shows it with a "Keep" choice; applying it saves `display.npStyle` as `theme`, which follows the theme
+  (Album Cover when the theme suggests nothing). A style picked on its own, in Settings or on the remote, always wins.
+- It reaches the pages as a `style:<id>` entry in the theme's items (`window.NP_THEME_SETS`).
+
 ## Built-in themes (bundles)
 
 Built-in items that belong together are bundled into a theme with one line in `public/themes/builtin.js`:
-`{ kind: 'bundle', id, label, description, items: ['background:xmas', 'face:xmas', 'frame:holiday'] }`.
+`{ kind: 'bundle', id, label, description, artStyle: 'standard', items: ['background:xmas', 'face:xmas', 'frame:holiday'] }`.
 Settings > Themes shows each bundle in its own box (an Enabled switch for the whole theme, a switch per item, Preview,
 Apply) and leaves its items out of the general Built-in list; the dropdowns group them under the theme's name. Every
 item takes the theme's name; when a theme has two items of the same kind, name the extra one with
