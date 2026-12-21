@@ -253,7 +253,7 @@
   .sh{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);}
   .sh.first{margin-top:0;padding-top:0;border-top:none;}
   input[type=color]{width:100%;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;}
-  /* Android TV app guide (static, every profile sees it under Profile) */
+  /* TV app guide (Android TV, Google TV, Fire TV) (static, every profile sees it under Profile) */
   .tvapp .steps{margin:8px 0 0 20px;font-size:14px;color:var(--muted);}
   .tvapp .steps li{margin:6px 0;}
   .tvapp .steps b{color:var(--fg);}
@@ -303,7 +303,7 @@
       <div class="navsub">Profile</div>
       <a class="navlink" href="#account" data-page="account">Account</a>
       <a class="navlink" href="#mydisplays" data-page="mydisplays">My Displays</a>
-      <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
+      <a class="navlink" href="#tvapp" data-page="tvapp">TV app</a>
       <a class="navlink" href="#theme" data-page="theme">Theme</a>
       <a class="navlink" href="#sound" data-page="sound">Sound</a>
       <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
@@ -434,7 +434,7 @@
     <div class="card">
       <div class="muted">Every profile with its id and frame link. Open a link on a screen to show that profile, or give a display its profile under Displays. New profiles get their id when you save.</div>
       <div id="profList" style="margin-top:6px"></div>
-      <div class="urlbar"><span class="dim" style="flex:0 0 auto">Android TV app</span><code id="profTv">/tv</code></div>
+      <div class="urlbar"><span class="dim" style="flex:0 0 auto">TV app</span><code id="profTv">/tv</code></div>
     </div>
   </section>
 
@@ -502,7 +502,7 @@
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Add a Display</div>
       <div class="dim">Open Mantel on the new screen (the TV app, a Pi frame or a browser). It shows a 6-character code. Type it here and the screen shows this profile within a few seconds.</div>
-      <div class="dim" style="margin-top:6px">Most screens just need a web browser. Only an Android TV box (NVIDIA Shield, Chromecast with Google TV) needs the <a href="#tvapp" style="color:var(--accent)">Android TV app</a>.</div>
+      <div class="dim" style="margin-top:6px">Most screens just need a web browser. Only an Android TV, Google TV or Fire TV box (NVIDIA Shield, Chromecast, Fire TV Stick) needs the <a href="#tvapp" style="color:var(--accent)">TV app</a>.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f" style="flex:0 1 220px"><label class="lbl">Code on the Screen</label><input type="text" id="claimCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" style="text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace"></div>
         <div class="f" style="flex:0 0 auto"><button class="btn" id="claimBtn" type="button">Add</button></div>
@@ -526,39 +526,62 @@
   </section>
 
   <section class="sec tvapp page" id="tvapp" data-page="tvapp">
-    <h2><span class="grp">Profile</span>Android TV app</h2>
+    <h2><span class="grp">Profile</span>TV app</h2>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Do you need it?</div>
-      <div class="muted">Only for an <b>Android TV</b> box or TV: an NVIDIA Shield, Chromecast with Google TV, or a TV that runs Android TV / Google TV. Every other screen (iPad, Android tablet, Fire tablet, laptop, a smart TV's own browser, a Raspberry Pi frame) needs no app: open <code class="tvSiteTxt">this site</code> in its web browser, then add it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> with the code it shows.</div>
+      <div class="muted">Only for a TV streaming box or TV that runs <b>Android TV</b>, <b>Google TV</b> or <b>Fire TV</b>: an NVIDIA Shield, a Chromecast with Google TV or Google TV Streamer, a Fire TV Stick or Cube, or a TV with one of those built in. Every other screen (iPad, Android tablet, Fire tablet, laptop, a smart TV's own browser, a Raspberry Pi frame) needs no app: open <code class="tvSiteTxt">this site</code> in its web browser, then add it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> with the code it shows.</div>
     </div>
     <div class="card">
-      <div class="cardhead" style="margin-bottom:8px"><span class="nm">Mantel for Android TV</span>
+      <div class="cardhead" style="margin-bottom:8px"><span class="nm">Mantel TV app</span>
         <a class="btn primary" id="tvApkLink" href="/tv" style="text-decoration:none;font-size:14px;display:inline-block;padding:8px 14px;border-radius:9px;font-weight:600;flex:0 0 auto">Download APK</a></div>
-      <div class="muted">A small full-screen app for an NVIDIA Shield, Chromecast with Google TV or any Android TV box. It shows the same display as a tablet, stays awake and reconnects on its own, and the TV remote works as the remote control. Server updates show up on the TV without reinstalling.</div>
+      <div class="muted">A small full-screen app for Android TV, Google TV and Fire TV. It shows the same display as a tablet, stays awake and reconnects on its own, and the TV remote works as the remote control. Server updates show up on the TV without reinstalling.</div>
       <div class="urlbar"><span class="dim" style="flex:0 0 auto">Short link</span><code id="tvShort">/tv</code><button class="btn ghost" id="tvCopy" type="button">Copy link</button></div>
-      <div class="dim" style="margin-top:6px">Always the newest build. It isn't in the Play Store, so it's installed (“sideloaded”) one of the two ways below.</div>
+      <div class="dim" style="margin-top:6px">Always the newest build. It isn't in the Play Store or the Amazon Appstore, so it's installed (“sideloaded”) with the free <b>Downloader</b> app. Open the steps for your kind of TV.</div>
 
-      <details open>
-        <summary>1. Allow installs on the TV</summary>
+      <details>
+        <summary>Android TV (NVIDIA Shield, Sony, Philips and other Android TV boxes)</summary>
+        <div class="dim" style="margin-top:8px">Your TV runs Android TV if its home screen has an <b>Apps</b> row and its settings have a <b>Device Preferences</b> menu.</div>
         <ol class="steps">
-          <li>Turn on developer options: on a Shield or most Android TV boxes open <b>Settings → Device Preferences → About</b> and press <b>Build</b> 7 times (on Google TV: <b>Settings → System → About → Android TV OS build</b>) until it says you're a developer.</li>
-          <li>For the Downloader way, after installing Downloader (step 2a): <b>Settings → Device Preferences → Security &amp; restrictions → Unknown sources</b> (Google TV: <b>Settings → Apps → Security &amp; restrictions</b>) and turn it on for <b>Downloader</b>.</li>
-          <li>For the computer way: <b>Settings → Device Preferences → Developer options</b> and turn on <b>Network debugging</b> (Shield) or <b>USB debugging</b> / <b>ADB debugging</b>. Note the TV's IP address from <b>Settings → Network</b>.</li>
-        </ol>
-      </details>
-
-      <details open>
-        <summary>2a. Install with the Downloader app (no computer)</summary>
-        <ol class="steps">
-          <li>On the TV install <b>Downloader</b> (by AFTVnews) from the Play Store.</li>
-          <li>Open it, pick the address box and type the short link: <code class="tvShortTxt">/tv</code></li>
+          <li>Turn on developer options: <b>Settings → Device Preferences → About</b>, then press <b>Build</b> 7 times until it says you're a developer.</li>
+          <li>Install <b>Downloader</b> (by AFTVnews) from the Play Store.</li>
+          <li>Allow it to install apps: <b>Settings → Device Preferences → Security &amp; restrictions → Unknown sources</b> and turn it on for <b>Downloader</b>.</li>
+          <li>Open Downloader, pick the address box and type the short link: <code class="tvShortTxt">/tv</code></li>
           <li>It downloads the APK and offers to install it. Choose <b>Install</b>, then <b>Done</b>. You can delete the downloaded file afterwards.</li>
+          <li><b>Mantel</b> is now in your Apps row. Go on to <b>First launch</b> below.</li>
         </ol>
       </details>
 
       <details>
-        <summary>2b. Install from a computer with adb</summary>
+        <summary>Google TV (Chromecast with Google TV, Google TV Streamer, TVs with Google TV)</summary>
+        <div class="dim" style="margin-top:8px">Your TV runs Google TV if its home screen has <b>For you</b>, <b>Apps</b> and <b>Library</b> tabs along the top.</div>
         <ol class="steps">
+          <li>Turn on developer options: <b>Settings → System → About</b>, scroll to the bottom and press <b>Android TV OS build</b> 7 times until it says you're a developer.</li>
+          <li>Install <b>Downloader</b> (by AFTVnews) from the Play Store (search for it under <b>Apps</b>).</li>
+          <li>Open Downloader, pick the address box and type the short link: <code class="tvShortTxt">/tv</code></li>
+          <li>Google TV usually has no switch for this in Settings, so when the download finishes it says installing unknown apps isn't allowed. Choose <b>Settings</b> on that message, turn <b>Downloader</b> to <b>Allowed</b>, then press <b>Back</b>. (On some models the switch is under <b>Settings → Apps → Security &amp; restrictions → Unknown sources</b>, or <b>Settings → Apps → Special app access → Install unknown apps</b>.)</li>
+          <li>Choose <b>Install</b>, then <b>Done</b>. You can delete the downloaded file afterwards.</li>
+          <li><b>Mantel</b> is under <b>Apps → Your apps</b> (Google TV doesn't always put new apps on the home screen). Go on to <b>First launch</b> below.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Fire TV (Fire TV Stick, Fire TV Cube, Fire TV smart TVs)</summary>
+        <div class="dim" style="margin-top:8px"><b>Check first:</b> the newest Fire TVs run Amazon's Vega OS, which can't install apps from outside the Amazon Appstore at all. That includes the <b>Fire TV Stick 4K Select</b>, the 2026 <b>Fire TV Stick HD</b> and the 2026 <b>Fire TV Stick 4K</b> (without Plus or Max). Open <b>Settings → My Fire TV → About</b>: if the software version starts with <b>Fire OS</b>, the steps below work; if it starts with <b>1.</b> it's Vega OS, so use the TV's own web browser instead (open <code class="tvSiteTxt">this site</code> in Silk) or another box. The Fire TV Stick 4K Plus, 4K Max and Fire TV Cube still run Fire OS.</div>
+        <ol class="steps">
+          <li>Install <b>Downloader</b> (by AFTVnews) from the Amazon Appstore: search for “Downloader” on the home screen.</li>
+          <li>Turn on developer options: <b>Settings → My Fire TV → About</b>, highlight your Fire TV's name (the first line) and press <b>Select</b> 7 times until it says you're a developer. Press Back, and <b>Developer options</b> now shows under My Fire TV.</li>
+          <li>Allow Downloader to install apps: <b>Settings → My Fire TV → Developer options → Install unknown apps</b> and turn on <b>Downloader</b>. (Older Fire TVs have one switch called <b>Apps from Unknown Sources</b> there instead: turn it on.)</li>
+          <li>Open Downloader, pick the address box and type the short link: <code class="tvShortTxt">/tv</code></li>
+          <li>It downloads the APK and offers to install it. Choose <b>Install</b>, then <b>Done</b>. Downloader offers to delete the file: choose <b>Delete</b> twice.</li>
+          <li><b>Mantel</b> is at the end of <b>Your Apps &amp; Channels</b> (press and hold <b>Home</b> → <b>Apps</b>). Move it to the front so it's on the home screen. Go on to <b>First launch</b> below.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Or install from a computer with adb</summary>
+        <ol class="steps">
+          <li>Turn on developer options as in your TV's steps above, then turn on debugging in them: <b>Network debugging</b> or <b>USB debugging</b> (Android TV and Google TV: <b>Settings → Device Preferences → Developer options</b> or <b>Settings → System → Developer options</b>), or <b>ADB debugging</b> (Fire TV: <b>Settings → My Fire TV → Developer options</b>).</li>
+          <li>Note the TV's IP address: <b>Settings → Network</b> (Fire TV: <b>Settings → My Fire TV → About → Network</b>).</li>
           <li>Download the APK on the computer with the button above, and install Android's <b>platform-tools</b> (adb).</li>
           <li>Run these, using your TV's IP. The first time, the TV asks to allow debugging from this computer: tick <b>Always allow</b> and choose <b>OK</b>.</li>
         </ol>
@@ -567,17 +590,17 @@ adb install -r NowPlayingTV.apk</code></pre>
       </details>
 
       <details open>
-        <summary>3. First launch</summary>
+        <summary>First launch</summary>
         <ol class="steps">
-          <li>Open <b>Mantel</b> from the apps row (add it to your favourites to keep it handy).</li>
+          <li>Open <b>Mantel</b> from your apps (add it to your favourites or the home screen to keep it handy).</li>
           <li>It asks for the display address. Enter this site's address: <code class="tvSiteTxt">this site</code></li>
           <li>The TV shows a 6-character code. Type it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> and the TV shows your profile within a few seconds.</li>
-          <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
+          <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV and Google TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
         </ol>
       </details>
 
       <details open>
-        <summary>4. Pair the remote</summary>
+        <summary>Pair the remote</summary>
         <ol class="steps">
           <li>On the TV press <b>Select</b> (the middle button) to bring up the remote overlay, then press <b>Play/Pause</b>.</li>
           <li>The TV shows a 4-digit code. Here, under <a href="#remote" style="color:var(--accent)">Profile → Remote Control</a>, approve the request with the same code.</li>
@@ -588,7 +611,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       <details>
         <summary>Updating and troubleshooting</summary>
         <ul class="steps">
-          <li>To update, install the new APK the same way: it goes over the top and keeps your address. Apps installed before mid-December 2026 were signed differently, so if the TV says <b>App not installed</b>, uninstall the app once (it may still be called Now Playing) (<b>Settings → Apps</b>) and install again.</li>
+          <li>To update, install the new APK the same way: it goes over the top and keeps your address. Apps installed before mid-December 2026 were signed differently, so if the TV says <b>App not installed</b>, uninstall the app once (it may still be called Now Playing) (<b>Settings → Apps</b>, on Fire TV <b>Settings → Applications → Manage installed applications</b>) and install again.</li>
+          <li>Downloader says it can't install, or there's no Install button: the unknown-apps permission for Downloader is still off. Go back to that step for your TV.</li>
           <li>A blank or “can't reach” screen usually means the address is wrong or the TV can't reach this server. Press Back → Change address and check it opens in a browser.</li>
           <li>Plain <code>http://</code> addresses on your home network work too, e.g. <code>http://192.168.1.20:8099/?user=dad</code>.</li>
         </ul>
@@ -3354,7 +3378,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 })();
 </script>
 <script>
-// Android TV app section: fill in this server's short link and address.
+// TV app section: fill in this server's short link and address.
 (function(){
   var short=location.origin+'/tv', shortEl=document.getElementById('tvShort');
   shortEl.textContent=short;
