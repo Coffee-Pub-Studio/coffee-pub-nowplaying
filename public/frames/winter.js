@@ -42,5 +42,12 @@
       flake(4.2, 30, 1.8) + flake(95.8, 46, 1.5) + flake(4.4, 66, 1.3) + flake(95.6, 74, 1.9) + flake(50, 95.5, 1.4) +
       '</svg>';
   }
-  NPFrame.register('winter', { css: css, front: front });
+  // Round photos (Photo widget, Photos background): see the photo contract in frames/engine.js.
+  var photo = { pad: 0.02, css:
+    // Frosted ice-blue glass with a bright frozen edge; the photo has a white rim.
+    '.np-photo { background: linear-gradient(165deg, rgba(232,246,255,0.42), rgba(170,205,235,0.22)), var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);' +
+    ' box-shadow: inset 0 0 0 0.2vmin rgba(255,255,255,0.55), inset 0 0 2vmin rgba(200,230,255,0.45), 0 1vmin 2.4vmin rgba(0,20,50,0.35); }\n' +
+    '.lite .np-photo { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(165deg, rgba(220,238,252,0.85), rgba(150,190,225,0.75)); }\n' +
+    '.np-photo-img { box-shadow: 0 0 0 0.2vmin rgba(255,255,255,0.8), 0 0.5vmin 1.2vmin rgba(0,30,60,0.35); }\n' };
+  NPFrame.register('winter', { css: css, front: front, photo: photo });
 })();

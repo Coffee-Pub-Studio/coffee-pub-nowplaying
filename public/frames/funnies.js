@@ -13,5 +13,10 @@ NPFrame.register('funnies', { css:
   '  box-shadow: calc(var(--art) * 0.012) calc(var(--art) * 0.012) 0 #1f1a17; transform: rotate(-2deg); z-index: 3;\n' +
   '  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; text-transform: uppercase; letter-spacing: 0.04em;\n' +
   '  font-family: "NP Hand", "Comic Sans MS", "Segoe Print", "Marker Felt", cursive; font-size: calc(var(--art) * 0.045); line-height: 1.2; color: #1f1a17; }\n' +
-  'html.np-std.af-funnies #art-wrap::after { border-radius: 0; box-shadow: none; background: none; }\n'
+  'html.np-std.af-funnies #art-wrap::after { border-radius: 0; box-shadow: none; background: none; }\n',
+  photo: { pad: 0.016, css:
+    // Round a photo: an inked comic panel on newsprint with off-register cyan and red print shadows.
+    '.np-photo { background: #fffaf0; border: 0.45vmin solid #1f1a17; border-radius: 2px;' +
+    ' box-shadow: 0.7vmin 0.7vmin 0 -0.1vmin rgba(95,179,217,0.85), -0.4vmin 0.5vmin 0 -0.1vmin rgba(224,96,90,0.75), 0 1.4vmin 3vmin rgba(0,0,0,0.45); }\n' +
+    '.np-photo-img { border-radius: 0; box-shadow: 0 0 0 0.35vmin #1f1a17; }\n' }
 });

@@ -286,6 +286,13 @@ const SCREEN_MAX = 24, SET_MAX = 8;
 // a time block plays a set. schedule.default only says which screen's design is kept in the Idle (am*) keys.
 const SCREEN_SECS = [30, 60, 120, 300, 600, 900, 1800, 3600];
 const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_SIZES = ['single', 'large', 'medium', 'small', 'tiny', 'wall'], PHOTO_FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
+// A photo frame: '' = automatic, 'theme' = the profile theme's frame, 'none' (Clean = none), or any album art frame in
+// the theme registry (the photo wall's own None/Soft/Thin/Polaroid/Glass/Mat are registry frames too). 'print' = Polaroid.
+function photoFrame(v) {
+  if (v === 'print') return 'polaroid';
+  if (v === 'clean') return 'none';
+  return v === 'theme' || PHOTO_FRAMES.includes(v) || FRAME_IDS.includes(v) ? v : '';
+}
 // [screen field, Now Playing key, Idle key]
 const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
@@ -526,7 +533,7 @@ function normalizeDisplay(d) {
       out[k + 'PhotoArr'] = PHOTO_ARRS.includes(d[k + 'PhotoArr']) ? d[k + 'PhotoArr'] : 'grid';
       out[k + 'PhotoAnim'] = PHOTO_ANIMS.includes(d[k + 'PhotoAnim']) ? d[k + 'PhotoAnim'] : (out[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
       // Frame: '' = automatic (Soft corners for the widget, none behind, Polaroid for Askew); the old white print = Polaroid.
-      out[k + 'PhotoFrame'] = d[k + 'PhotoFrame'] === 'print' ? 'polaroid' : PHOTO_FRAMES.includes(d[k + 'PhotoFrame']) ? d[k + 'PhotoFrame'] : '';
+      out[k + 'PhotoFrame'] = photoFrame(d[k + 'PhotoFrame']);
       // Photo 2 / Photo 3 slots: only what differs from this screen's Photos settings.
       ['Photo2', 'Photo3'].forEach(function (pk) {
         const v = (d[k + pk] && typeof d[k + pk] === 'object') ? d[k + pk] : {}, o = {};
@@ -535,7 +542,7 @@ function normalizeDisplay(d) {
         if (PHOTO_SIZES.includes(v.size)) o.size = v.size;
         if (PHOTO_ARRS.includes(v.arr)) o.arr = v.arr;
         if (PHOTO_ANIMS.includes(v.anim)) o.anim = v.anim;
-        if (PHOTO_FRAMES.includes(v.frame)) o.frame = v.frame;
+        if (photoFrame(v.frame)) o.frame = photoFrame(v.frame);
         out[k + pk] = o;
       });
       // Events widget on this screen: only these calendars (keys from calendar.js); empty = every calendar.
@@ -2410,7 +2417,7 @@ function readRaw(req, limit) {
 // A theme pack for Settings > Themes, with the profiles that use something from it.
 // Profiles whose display settings pick a theme item (Now Playing and Idle Mode, incl. Now Playing's own clock copy).
 function themeUsers(kind, id) {
-  const keys = { face: ['clockFace'], frame: ['npArtFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg'] }[kind] || [];
+  const keys = { face: ['clockFace'], frame: ['npArtFrame', 'npPhotoFrame', 'amPhotoFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg'] }[kind] || [];
   return config.users.filter((u) => { const d = u.display || {};
     const it = (d.themeItems || {})[kind] === id;
     return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id) || (it && (d[k] === 'theme' || (d.npW && d.npW[k] === 'theme')))); }).map((u) => u.label);

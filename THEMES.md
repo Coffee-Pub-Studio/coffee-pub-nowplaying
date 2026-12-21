@@ -101,7 +101,10 @@ House rules for everyone, built-in themes included:
 - Clock face: one line in `public/themes/builtin.js` (`kind: 'face'`, `src`, `chimes: true`) plus
   `public/faces/<id>.js` calling `NPFace.register`.
 - Album art frame: one line in `public/themes/builtin.js` (`kind: 'frame'`) plus `public/frames/<id>.js` calling
-  `NPFrame.register`.
+  `NPFrame.register`. Frames also go round photos (Photo widget, Photos background): give the frame a `photo` look
+  (`photo: { css, pad, bottom }`, CSS on `.np-photo` / `.np-photo-img`, see `public/frames/engine.js`). None, Soft
+  Corners, Thin Dark Border, Polaroid, Frosted Glass and Gallery Mat are drawn by the photo wall itself
+  (`public/widgets/photos.js`). A photo frame saved as `theme` takes the profile theme's frame.
 - Panel: one line in `public/themes/builtin.js` (`kind: 'panel'`, `src`) plus `public/panels/<id>.js` calling
   `NPPanel.register` with CSS on `.np-panel` (looks only: background, border, shadow, blur). Add `panel:<id>` to the
   theme's bundle so Apply sets it as the profile's Panel Style.

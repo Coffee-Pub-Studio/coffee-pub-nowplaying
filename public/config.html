@@ -1507,6 +1507,12 @@ adb install -r NowPlayingTV.apk</code></pre>
   [['.npBg','background'],['.amBg','background'],['.clockFace','face'],['.npArtFrame','frame']].forEach(function(c){
     tpl.content.querySelectorAll('select'+c[0]).forEach(function(se){ var o=document.createElement('option'); o.value='theme'; o.textContent='Theme'; o.className='thFollow'; o.setAttribute('data-kind',c[1]); se.insertBefore(o,se.firstChild); });
   });
+  // Photo frames (Photos background + Photo widget, and Photo 2 / 3) pick from the same frames as album art: Automatic,
+  // Theme, then the registry's frames, with Clean shown as "None (edge to edge)" (saved as 'none').
+  var PHOTO_FRAME_HTML=(function(){ var se=tpl.content.querySelector('select.npArtFrame').cloneNode(true), c=se.querySelector('option[value="clean"]');
+    if(c){ c.value='none'; c.textContent='None (edge to edge)'; } return se.innerHTML; })();
+  tpl.content.querySelectorAll('select.amPhotoFrame, select.npPhotoFrame').forEach(function(se){ se.innerHTML='<option value="">Automatic</option>'+PHOTO_FRAME_HTML; });
+  function photoFrameOk(v){ return v==='theme'||v==='none'||(v!=='clean'&&themeIds('frame').indexOf(v)>=0); }
   function thSet(d){ var r=null; (window.NP_THEME_SETS||[]).forEach(function(t){ if(t.id===(d&&d.theme)) r=t; }); return r; }
   function thKind(t,kind){ return t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(function(k){ return k.slice(kind.length+1); }); }
   // What 'theme' means right now for a kind ('background' | 'face' | 'frame' | 'panel'); v = a saved value.
@@ -2054,7 +2060,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       sel('.'+k+'PhotoArr',['grid','mosaic','askew','strip'].indexOf(d[k+'PhotoArr'])>=0?d[k+'PhotoArr']:'grid',function(v){ d[k+'PhotoArr']=v; photoShow(); });
       sel('.'+k+'PhotoAnim',['fade','slide','zoom','flip','drop','none'].indexOf(d[k+'PhotoAnim'])>=0?d[k+'PhotoAnim']:(d[k+'PhotoMotion']==='still'?'fade':'zoom'),function(v){ d[k+'PhotoAnim']=v; });
       if(d[k+'PhotoFrame']==='print') d[k+'PhotoFrame']='polaroid';
-      sel('.'+k+'PhotoFrame',['none','soft','line','polaroid','glass','mat'].indexOf(d[k+'PhotoFrame'])>=0?d[k+'PhotoFrame']:'',function(v){ d[k+'PhotoFrame']=v; photoShow(); });
+      if(d[k+'PhotoFrame']==='clean') d[k+'PhotoFrame']='none';
+      sel('.'+k+'PhotoFrame',photoFrameOk(d[k+'PhotoFrame'])?d[k+'PhotoFrame']:'',function(v){ d[k+'PhotoFrame']=v; photoShow(); });
       sel('.'+k+'PatDir',['diag','left','right','up','down'].indexOf(d[k+'PatDir'])>=0?d[k+'PatDir']:'diag',function(v){ d[k+'PatDir']=v; });
       sel('.'+k+'TilesSpeed',['slow','normal','fast'].indexOf(d[k+'TilesSpeed'])>=0?d[k+'TilesSpeed']:'normal',function(v){ d[k+'TilesSpeed']=v; });
     });
@@ -2067,7 +2074,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amUsed(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
       photoExtra(k,uw);
       $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
-        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = Soft corners for the widget, Polaroid for Askew, none behind everything else. Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
+        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = Soft Corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme). Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
     // Photo 2 / Photo 3 slots: a card each, picking only what differs from the settings above ('' = same as Photo).
     function photoExtra(k,uw){
       var host=$('.'+k+'PhotoExtra',node); if(!host) return;
@@ -2077,7 +2084,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         ['arr','Photo Layout',[['grid','Tiles'],['mosaic','Mosaic (one big)'],['askew','Askew (prints on a table)'],['strip','Side by side']]],
         ['anim','Animation',[['fade','Fade'],['zoom','Fade, then slow pan and zoom'],['slide','Slide in'],['flip','Flip over'],['drop','Drop in'],['none','Instant']]],
         ['secs','Change a Photo Every',[[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes'],[600,'10 minutes']]],
-        ['frame','Frame',[['none','None (edge to edge)'],['soft','Soft corners'],['line','Thin dark border'],['polaroid','Polaroid'],['glass','Frosted glass'],['mat','Gallery mat']]]];
+        ['frame','Frame',null]];
       want.forEach(function(w){
         var key=k+'Photo'+w.slice(5); if(!d[key]||typeof d[key]!=='object') d[key]={};
         var o=d[key], c=document.createElement('div'); c.className='card'; c.style.marginTop='14px';
@@ -2092,11 +2099,12 @@ adb install -r NowPlayingTV.apk</code></pre>
         ps.addEventListener('change',function(){ if(ps.value) o.set=ps.value; else delete o.set; pvKickSafe(); });
         field('Photos',ps);
         F.forEach(function(fd){ var se=document.createElement('select');
-          [['','Same as Photo']].concat(fd[2]).forEach(function(x){ var e=document.createElement('option'); e.value=String(x[0]); e.textContent=x[1]; se.appendChild(e); });
+          if(!fd[2]) se.innerHTML='<option value="">Same as Photo</option>'+PHOTO_FRAME_HTML;   // Frame: the shared frame list
+          else [['','Same as Photo']].concat(fd[2]).forEach(function(x){ var e=document.createElement('option'); e.value=String(x[0]); e.textContent=x[1]; se.appendChild(e); });
           se.value=o[fd[0]]!=null?String(o[fd[0]]):'';
           se.addEventListener('change',function(){ if(se.value==='') delete o[fd[0]]; else o[fd[0]]=fd[0]==='secs'?+se.value:se.value; pvKickSafe(); });
           field(fd[1],se); });
-        host.appendChild(c);
+        host.appendChild(c); thLabels(c,d);
       });
     }
     function pvKickSafe(){ try{ if(typeof pvKick==='function') pvKick(); }catch(e){} }
@@ -2402,12 +2410,18 @@ adb install -r NowPlayingTV.apk</code></pre>
         if((d.panelStyle||'glass')!=='theme') L.push('Panel Style');
         ss.forEach(function(sc){ var n=sc.music?'Now Playing':'"'+sc.name+'"';
           if(sc.background!=='theme') L.push(n+' background');
-          if(sc.w&&sc.w.clockFace!=='theme') L.push(n+' clock face'); });
+          if(sc.w&&sc.w.clockFace!=='theme') L.push(n+' clock face');
+          // Photo frames count only when picked (Automatic isn't a pick).
+          if((sc.photoFrame&&sc.photoFrame!=='theme')||['photo2','photo3'].some(function(x){ return sc[x]&&sc[x].frame&&sc[x].frame!=='theme'; })) L.push(n+' photo frame'); });
         return L; }
+      // Photo frames follow the theme: the screen's frame, and Photo 2 / 3 go back to "Same as Photo".
+      function photoTheme(o,pre){ o[pre?pre+'PhotoFrame':'photoFrame']='theme';
+        ['2','3'].forEach(function(n){ var x=o[pre?pre+'Photo'+n:'photo'+n]; if(x&&typeof x==='object') delete x.frame; }); }
       function followAll(){ scrSync(u); var e=scrEdit(u);
-        (Array.isArray(d.screens)?d.screens:[]).forEach(function(sc){ sc.background='theme'; if(sc.w) sc.w.clockFace='theme'; });
+        (Array.isArray(d.screens)?d.screens:[]).forEach(function(sc){ sc.background='theme'; if(sc.w) sc.w.clockFace='theme'; photoTheme(sc,''); });
         if(e){ scrIn(d,e.music,true); scrIn(d,e.idle,false); }
-        d.npBackground='theme'; d.ambientBackground='theme'; d.clockFace='theme'; d.npW.clockFace='theme'; d.npArtFrame='theme'; d.panelStyle='theme'; }
+        d.npBackground='theme'; d.ambientBackground='theme'; d.clockFace='theme'; d.npW.clockFace='theme'; d.npArtFrame='theme'; d.panelStyle='theme';
+        photoTheme(d,'np'); photoTheme(d,'am'); }
       function draw(){
         box.innerHTML='';
         var cur=thSet(d), L=own();
@@ -2449,7 +2463,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             d.theme=t.id; d.themeItems={};
             ['background','face','frame','panel'].forEach(function(k){ if(ch[k]) d.themeItems[k]=ch[k]; });
             if(ch.face){ d.clockFace='theme'; d.npW.clockFace='theme'; }
-            if(ch.frame) d.npArtFrame='theme';
+            if(ch.frame){ d.npArtFrame='theme'; photoTheme(d,'np'); photoTheme(d,'am'); }
             if(ch.background){ d.npBackground='theme'; d.ambientBackground='theme'; }
             if(ch.panel) d.panelStyle='theme';
             save(t.label+' applied and saved. Anything set to "Theme" follows it; pick something else on a screen to override it there.');

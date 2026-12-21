@@ -28,11 +28,16 @@
     { kind: 'face', id: 'digital', label: 'Digital', group: 'Digital' },
     { kind: 'face', id: 'led', label: 'LED', group: 'Digital' },
     // Album art frames (public/frames/<id>.js). Clean = no frame, the default.
+    // The same frames go round photos (Photo widget, Photos background); Soft Corners, Thin Dark Border and Gallery Mat
+    // came from there. Clean = no frame ("None (edge to edge)" on photos).
     { kind: 'frame', id: 'clean', label: 'Clean' },
+    { kind: 'frame', id: 'soft', label: 'Soft Corners', src: '/frames/soft.js' },
+    { kind: 'frame', id: 'line', label: 'Thin Dark Border', src: '/frames/line.js' },
     { kind: 'frame', id: 'glass', label: 'Frosted Glass', src: '/frames/glass.js' },
     { kind: 'frame', id: 'wood', label: 'Wooden Frame', src: '/frames/wood.js' },
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
+    { kind: 'frame', id: 'mat', label: 'Gallery Mat', src: '/frames/mat.js' },
     { kind: 'frame', id: 'holiday', label: 'Holiday', src: '/frames/holiday.js' },
     { kind: 'frame', id: 'rock', label: 'Rock & Roll', src: '/frames/rock.js' },
     { kind: 'frame', id: 'funnies', label: 'Sunday Funnies', src: '/frames/funnies.js' },
@@ -57,6 +62,8 @@
     // core for now (index.html + widgets/events.js, from the shared --glass-* / --holiday-* values). "None" is not an item.
     { kind: 'panel', id: 'glass', label: 'Frosted Glass', core: true },
     { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
+    { kind: 'panel', id: 'soft', label: 'Soft Corners', src: '/panels/soft.js' },
+    { kind: 'panel', id: 'line', label: 'Thin Dark Border', src: '/panels/line.js' },
     { kind: 'panel', id: 'rock', label: 'Rock & Roll', src: '/panels/rock.js' },
     { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/panels/funnies.js' },
     { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },

@@ -44,5 +44,13 @@
       '<filter id="hlshade" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0.5" stdDeviation="0.6" flood-color="#000" flood-opacity="0.55"/></filter></defs>'+
       '<g filter="url(#hlshade)">'+o.join('')+top.join('')+'</g>'+lights.join('')+'<g filter="url(#hlshade)">'+bow+'</g></svg>';
   }
-  NPFrame.register('holiday', { css: CSS, front: garland });
+  // Round photos (Photo widget, Photos background): see the photo contract in frames/engine.js.
+  var photo = { pad: 0.022, css:
+    // The wrapped-present paper (green, gold edge) with a red bow on top; the photo has a gold rim.
+    '.np-photo { background-color: var(--holiday-base); background-image: var(--holiday-paper); box-shadow: var(--holiday-shadow); }\n' +
+    '.np-photo-img { box-shadow: 0 0 0 0.3vmin #c9a24a, 0 0.6vmin 1.4vmin rgba(0,0,0,0.5); }\n' +
+    '.np-photo::after { content: ""; position: absolute; left: 50%; top: 0; width: calc(var(--pb) * 3.4 + 2vmin); height: calc(var(--pb) * 2.4 + 1.4vmin);' +
+    ' transform: translate(-50%, -18%); background: var(--holiday-bow) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.4vmin 0.6vmin rgba(0,0,0,0.45)); }\n' +
+    '.lite .np-photo::after { filter: none; }\n' };
+  NPFrame.register('holiday', { css: CSS, front: garland, photo: photo });
 })();
