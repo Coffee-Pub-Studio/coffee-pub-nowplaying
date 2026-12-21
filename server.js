@@ -1678,7 +1678,7 @@ function saveDisplays() {
 setInterval(() => { if (displaysDirty || (displays.size && Date.now() - displaysSavedAt > 600000)) saveDisplays(); }, 5000).unref();
 function autoDisplayName(req) {
   const ua = String(req.headers['user-agent'] || '');
-  if (/NowPlayingTV|; wv\)/.test(ua) && /Android/.test(ua)) return 'Android TV app';
+  if (/NowPlayingTV|; wv\)/.test(ua) && /Android/.test(ua)) return 'TV app';
   if (/Linux/.test(ua) && !/Android/.test(ua)) return 'Linux / Raspberry Pi';
   if (/Windows/.test(ua)) return 'Windows browser';
   if (/Macintosh/.test(ua) && !/Mobile/.test(ua)) return 'Mac browser';
