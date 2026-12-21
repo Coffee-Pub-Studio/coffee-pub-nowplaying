@@ -1127,11 +1127,13 @@ const SPOTIFY_ACCOUNTS = process.env.SPOTIFY_ACCOUNTS_URL || 'https://accounts.s
 const SPOTIFY_API = process.env.SPOTIFY_API_URL || 'https://api.spotify.com/v1';
 const SPOTIFY_SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
 const SPOTIFY_PREFIX = 'spotify:';
-const SPOTIFY_POLL_MS = Math.max(POLL_MS, 3000), SPOTIFY_IDLE_MS = 15000;
+// One Client ID shares one rate limit across every connected account, so keep reads light: the display interpolates
+// progress between reads anyway. The currently-playing fallback (Alexa) runs at most once a minute while idle.
+const SPOTIFY_POLL_MS = Math.max(POLL_MS, 5000), SPOTIFY_IDLE_MS = 20000, SPOTIFY_FALLBACK_MS = 60000;
 let spotifyStore = { clientId: '', clientSecret: '', users: {} };
 const spotifyLive = new Map(); // userId -> { token, tokenExp, state, at, nextAt, busy, error }
 const spotifyAuthReqs = new Map(); // state -> { user, by, at, redirect }
-let spotifyBackoffUntil = 0;
+let spotifyBackoffUntil = 0, spotifyBackoffStep = 0, spotifyBackoffInfo = null; // 429: Spotify's Retry-After, honored in full
 function spotifyPath() { return DATA_DIR ? path.join(DATA_DIR, 'spotify.json') : ''; }
 function loadSpotify() {
   const p = spotifyPath(); if (!p) return;
@@ -1157,6 +1159,12 @@ function spotifyRedirect(req) {
 }
 // spotifyStore.users is keyed by account: a profile's first account uses the profile id as its key; more accounts
 // (family plan: the Echo may be signed in as someone else) use "<profile>~<random>" and carry profile: <profile id>.
+// Plain words for Settings while Spotify's rate limit pause runs, else ''.
+function spotifyWaitText() {
+  if (Date.now() >= spotifyBackoffUntil) return '';
+  const mins = Math.ceil((spotifyBackoffUntil - Date.now()) / 60000);
+  return 'Spotify asked us to slow down, so Spotify is paused for ' + (mins <= 1 ? 'about a minute' : mins < 120 ? mins + ' minutes' : Math.round(mins / 60) + ' hours') + ', then picks up again by itself.';
+}
 function spotifyConn(key) { return spotifyStore.users[key] || null; }
 function spotifyProfileOf(key) { const c = spotifyStore.users[key]; return (c && c.profile) || key; }
 function spotifyKeys(userId) { return Object.keys(spotifyStore.users).filter((k) => spotifyProfileOf(k) === userId); }
@@ -1167,6 +1175,7 @@ function spotifyInfo(userId) {
     const c = spotifyConn(k), l = spotifyLive.get(k) || {};
     return { key: k, connected: !!c.refreshToken, name: c.name || '', error: l.error || (!c.refreshToken ? 'Spotify sign-in expired or was revoked. Connect again.' : '') };
   });
+  const wait = spotifyWaitText(); if (wait) for (const a of accounts) if (a.connected) a.error = wait;
   const on = accounts.filter((a) => a.connected);
   return { connected: on.length > 0, name: on.map((a) => a.name).filter(Boolean).join(', '), error: accounts.map((a) => a.error).filter(Boolean).join(' '), accounts };
 }
@@ -1196,12 +1205,23 @@ async function spotifyToken(userId) {
   }
 }
 async function spotifyApi(userId, method, apiPath, query) {
+  // While Spotify has asked us to wait, read calls are not sent at all (sending them only stretches the wait).
+  // Play/pause/skip still go through: they are rare and someone pressed a button.
+  if (Date.now() < spotifyBackoffUntil && method === 'GET') return new Response(null, { status: 429, headers: { 'x-np-local': '1' } });
   const tok = await spotifyToken(userId);
   const url = SPOTIFY_API + apiPath + (query ? '?' + new URLSearchParams(query).toString() : '');
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
   try {
     const res = await fetch(url, { method, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json' }, signal: ctl.signal });
-    if (res.status === 429) { spotifyBackoffUntil = Date.now() + Math.min(600, Math.max(5, Number(res.headers.get('retry-after')) || 30)) * 1000; }
+    if (res.status === 429) {
+      const ra = Number(res.headers.get('retry-after'));
+      spotifyBackoffStep = Math.min(spotifyBackoffStep + 1, 6);
+      const secs = ra > 0 ? Math.min(ra, 86400) : Math.min(600, 30 * 2 ** (spotifyBackoffStep - 1)); // no header: 30 s doubling to 10 min
+      spotifyBackoffUntil = Date.now() + secs * 1000;
+      const reason = await res.clone().json().then((j) => String((j && j.error && (j.error.reason || j.error.message)) || ''), () => '');
+      spotifyBackoffInfo = { until: spotifyBackoffUntil, retryAfter: ra > 0 ? ra : null, reason, at: Date.now() };
+      console.warn(`[nowplaying] Spotify rate limit (429${reason ? ' ' + reason : ''}): pausing Spotify reads for ${secs}s`);
+    } else if (res.ok) spotifyBackoffStep = 0;
     if (res.status === 401) { const l = spotifyLive.get(userId); if (l) l.token = ''; }
     return res;
   } finally { clearTimeout(t); }
@@ -1232,8 +1252,11 @@ async function pollSpotifyFor(userId) {
   l.busy = true; l.busyAt = now;
   try {
     const res = await spotifyApi(userId, 'GET', '/me/player', { additional_types: 'track' });
-    if (res.status === 204) { l.state = await spotifyCurrentFallback(userId); l.error = ''; }
-    else if (res.ok) { l.state = await res.json(); l.error = ''; if (!l.state || !l.state.item) l.state = (await spotifyCurrentFallback(userId, l.state)) || l.state; }
+    // The fallback costs a second call, so while it keeps finding nothing it runs at most once a minute.
+    const tryFb = () => l.fbHit || now - (l.fbAt || 0) >= SPOTIFY_FALLBACK_MS;
+    const fb = async (base) => { l.fbAt = now; const st = await spotifyCurrentFallback(userId, base); l.fbHit = !!st; return st; };
+    if (res.status === 204) { l.state = tryFb() ? await fb() : null; l.error = ''; }
+    else if (res.ok) { l.state = await res.json(); l.error = ''; l.fbHit = false; if ((!l.state || !l.state.item) && tryFb()) l.state = (await fb(l.state)) || l.state; }
     else if (res.status === 429) { /* backoff set in spotifyApi; keep the last state */ }
     else if (res.status === 403) { l.state = null; l.error = 'Spotify refused (403). Check this account is added under User Management in the Spotify app, and that the app owner has Premium.'; }
     else { l.error = 'Spotify answered ' + res.status; }
@@ -1276,7 +1299,7 @@ async function spotifyTestOne(key) {
       return { ok: true, message: it.name ? 'Working. Spotify is ' + (st.is_playing ? 'playing' : 'paused on') + ' "' + it.name + '"' + (st.device && st.device.name ? ' on ' + st.device.name : '') + '.' : 'Working.' };
     }
     if (r.status === 403) return { ok: false, message: 'Spotify refused this account. Add its name and Spotify email under User Management in the Spotify app (step 4), and check the app owner still has Premium.' };
-    if (r.status === 429) return { ok: false, message: 'Spotify says to slow down. Try again in a minute.' };
+    if (r.status === 429) return { ok: false, message: spotifyWaitText() || 'Spotify says to slow down. Try again in a minute.' };
     return { ok: false, message: 'Spotify answered ' + r.status + '.' };
   } catch (e) {
     return { ok: false, message: e.code === 'invalid_grant' ? 'The Spotify sign-in expired or was revoked. Press Connect Spotify again.' : 'Could not reach Spotify: ' + (e.message || e) };
@@ -2703,6 +2726,7 @@ const server = http.createServer(async (req, res) => {
     const shown = spotifyItemsFor(cu);
     return json(res, {
       profile: cu.id, accounts,
+      rateLimit: spotifyBackoffInfo ? Object.assign({}, spotifyBackoffInfo, { until: new Date(spotifyBackoffInfo.until).toISOString(), at: new Date(spotifyBackoffInfo.at).toISOString(), active: Date.now() < spotifyBackoffInfo.until }) : null,
       server: { showing: shown.map((x) => ({ title: x.title, player: x.Player.title, id: x.Player.machineIdentifier, account: (spotifyConn(x._spotifyAcct) || {}).name || '',
         playerRow: (cu.players || []).find((p) => p.id === x.Player.machineIdentifier) || 'not in list yet' })) },
     });
