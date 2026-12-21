@@ -2,7 +2,8 @@
  * look) and the admin's Google Calendar page.
  * Kept out of config.html's main script: config.html only adds the two pages' empty sections, their nav links and one
  * call, NPCalSettings.show(profile, me, setStatus), whenever the picked profile changes.
- * Everything here saves straight to /api/calendar/* (its own Save button), not through the main Save.
+ * Everything here saves straight to /api/calendar/* as soon as it changes (no Save button of its own), not through the
+ * main Save settings button.
  */
 (function () {
   'use strict';
@@ -122,7 +123,7 @@
     if (window.NPCalView) [['month', '#cvPrevMonth'], ['week', '#cvPrevWeek']].forEach(function (x) { var b = $(x[1]); if (b) cvPrev.push(window.NPCalView.mount(b, { view: x[0], user: PROF.id })); });
   }
   function saveBar(k) {
-    return '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="button" data-save="' + k + '">Save</button><button class="btn ghost" type="button" data-refresh="' + k + '">Refresh now</button>' +
+    return '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn ghost" type="button" data-refresh="' + k + '">Refresh now</button>' +
       '<span class="dim" data-msg="' + k + '">' + status() + '</span></div></div>';
   }
   function collect(sec) {
@@ -144,7 +145,6 @@
       if (!confirm('Disconnect Google Calendar from this profile? Its displays stop showing those events.')) return;
       postJson('/api/calendar/disconnect', { user: PROF.id }).then(function (v) { if (v && v.ok) { V = v; draw(); ST('Google Calendar disconnected', 'ok'); } else ST((v && v.error) || 'Could not disconnect', 'err'); });
     };
-    sec.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { b.closest('[data-ical]').remove(); msg.textContent = 'Removed. Save to keep the change.'; }; });
     // The Events look saves as soon as it changes, like the rest of Settings appears to: picking a Background (or
     // style, range...) and then using the page's main Save button used to lose it, because that button only saves
     // the profile, not the calendar settings.
@@ -159,7 +159,7 @@
     });
     // Connections > Calendar: ticking a calendar, Hide declined and the privacy picks save at once too. They used to
     // wait for this section's own Save button, so ticking one and then pressing the page's main Save settings lost it
-    // (that button only saves the profile). iCal names and addresses still save with the Save button.
+    // (that button only saves the profile).
     if (k === 'cal') {
       var seq = 0;
       sec.querySelectorAll('[data-cal],[data-k],[data-disp]').forEach(function (e) {
@@ -174,13 +174,26 @@
         });
       });
     }
-    var sv = $('[data-save="' + k + '"]', sec); if (sv) sv.onclick = function () {
-      msg.textContent = 'Saving…';
-      postJson('/api/calendar/settings', collect(sec)).then(function (v) {
-        if (v && v.ok) { V = v; draw(); if (window.NP_EVCAL_SET) window.NP_EVCAL_SET(v); ST((k === 'cal' ? 'Calendar' : 'Events') + ' settings saved ✓', 'ok'); }
-        else { msg.textContent = (v && v.error) || 'Could not save'; ST((v && v.error) || 'Could not save', 'err'); }
+    // iCal addresses save as soon as a name, colour or address changes, or one is removed (this section used to have its
+    // own Save button for them). A new address saves when its box loses focus; the list then redraws with it in.
+    if (k === 'cal' && $('#evIcal', sec)) {
+      var saveIcal = function (redraw) {
+        msg.textContent = 'Saving…';
+        postJson('/api/calendar/settings', collect(sec)).then(function (v) {
+          if (v && v.ok) {
+            V = v; if (window.NP_EVCAL_SET) window.NP_EVCAL_SET(v);
+            if (redraw) { draw(); ST('Calendar saved ✓', 'ok'); } else { msg.textContent = 'Saved ✓ ' + status(); drawEvents(); drawCalViews(); }
+          } else { msg.textContent = (v && v.error) || 'Could not save'; ST((v && v.error) || 'Could not save', 'err'); }
+        });
+      };
+      sec.querySelectorAll('[data-ical] [data-f]').forEach(function (e) {
+        e.addEventListener('change', function () { saveIcal(e.getAttribute('data-f') === 'url' && !!e.value.trim()); });
       });
-    };
+      sec.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { b.closest('[data-ical]').remove(); saveIcal(true); }; });
+      var nu = $('#evNewUrl', sec), nl = $('#evNewLabel', sec);
+      nu.addEventListener('change', function () { if (nu.value.trim()) saveIcal(true); });
+      nl.addEventListener('change', function () { if (nu.value.trim()) saveIcal(true); });
+    }
     $('[data-refresh="' + k + '"]', sec).onclick = function () {
       msg.textContent = 'Checking…';
       postJson('/api/calendar/refresh', { user: PROF.id }).then(function (v) { if (v && v.ok) { V = v; draw(); var m = $('[data-msg="' + k + '"]'); if (m) m.textContent = v.message || ''; } else msg.textContent = (v && (v.message || v.error)) || 'Could not refresh'; });
@@ -216,19 +229,23 @@
       '<div class="sh">3. Paste them here</div><div class="row" style="align-items:flex-end">' +
       '<div class="f"><label class="lbl">Client ID</label><input type="text" id="gcId" autocomplete="off" spellcheck="false" value="' + esc(a.clientId || '') + '"' + (a.fromEnv ? ' disabled' : '') + '></div>' +
       '<div class="f"><label class="lbl">Client secret</label><input type="password" id="gcSecret" autocomplete="new-password" spellcheck="false" placeholder="' + (a.hasSecret ? 'Saved (paste a new one to replace it)' : '') + '"' + (a.fromEnv ? ' disabled' : '') + '></div>' +
-      '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="gcSave"' + (a.fromEnv ? ' disabled' : '') + '>Save</button></div></div>' +
-      '<div class="dim" id="gcMsg" style="margin-top:8px">' + (a.fromEnv ? 'Set on the server with GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.' : '') + '</div>' +
+      '</div>' +
+      '<div class="dim" id="gcMsg" style="margin-top:8px">' + (a.fromEnv ? 'Set on the server with GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.' : 'Saves as soon as you paste them.') + '</div>' +
       '<div class="sh">4. Connect each person</div><div class="dim">Each person opens their profile\'s <b>Connections › Calendar</b> page and presses <b>Connect Google Calendar</b>. On “Google hasn\'t verified this app”, press <b>Advanced</b> › <b>Go to Now Playing</b>, then allow it to see calendars. It only gets read access, and the displays never sign in.</div>' +
       '</div>';
     $('#gcCopy').onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(redir); ST('Redirect URI copied', 'ok'); };
-    var sv = $('#gcSave'); if (sv) sv.onclick = function () {
+    // The keys save as soon as either box changes (no Save button). A new Client ID waits for its secret.
+    var saveKeys = function () {
       var id = $('#gcId').value.trim(), sec2 = $('#gcSecret').value.trim();
-      if (id && !sec2 && !a.hasSecret) { $('#gcMsg').textContent = 'Paste the Client secret too.'; return; }
-      if (a.clientId && id !== a.clientId && !confirm('Changing the Client ID disconnects everyone\'s Google Calendar. Continue?')) return;
+      if (id === (a.clientId || '') && !sec2) return;
+      if (id && !sec2 && !a.hasSecret) { $('#gcMsg').textContent = 'Now paste the Client secret. It saves as soon as you do.'; return; }
+      if (a.clientId && id !== a.clientId && !confirm('Changing the Client ID disconnects everyone\'s Google Calendar. Continue?')) { $('#gcId').value = a.clientId; return; }
+      $('#gcMsg').textContent = 'Saving…';
       postJson('/api/calendar/app', { clientId: id, clientSecret: sec2 }).then(function (r) {
         if (r && r.ok) { adminPage(); ST(id ? 'Google keys saved ✓' : 'Google keys removed', 'ok'); } else $('#gcMsg').textContent = (r && r.error) || 'Could not save';
       });
     };
+    if (!a.fromEnv) ['#gcId', '#gcSecret'].forEach(function (k) { $(k).addEventListener('change', saveKeys); });
   }
 
   // Back from Google's sign-in: ?gcal=ok|denied|expired|failed|nokeys|noscope
