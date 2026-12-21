@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Photos no longer say "No photos yet" when photos are set up. The Photo widget and Photos background now say why nothing shows: "Loading photos…" while a big library (Plex) is still being read, "No photo sources are turned on" or "This screen's photo album isn't set up any more" when nothing is mapped, "Photos couldn't be loaded: <reason>" when the source fails, and "Photos are set up, but they didn't load: <reason>" when the list is fine but the pictures fail. One picture that fails no longer leaves the space empty (up to four are tried), and a failed or still-loading list is asked for again in seconds instead of after 20 minutes. /api/photos answers within a few seconds while a slow source keeps loading.
+
 ### Added
 
 - The remote has a Style button again on Now Playing: it cycles Album Cover, LP Record, Picture Vinyl, Cassette, Picture Cassette, 8-Track, CD, Picture CD, Digital Player, Phone, Random, Cycle and By Era. It shows whenever album art is on screen (in a layout slot or rotation, or classic Now Playing not set to Details Only) and, like the remote's other look changes, lasts on that display until it reloads without touching saved settings.

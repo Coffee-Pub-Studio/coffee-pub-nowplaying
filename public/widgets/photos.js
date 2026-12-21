@@ -16,46 +16,86 @@
 
   // One list per photo set, shared by every user of it, reloaded every 20 minutes. Photos come in a shuffled order
   // and every photo is shown once before any repeats.
+  // F.status says why there is nothing to show: loading (not asked yet, or a source is still being read) | ok |
+  // none (this screen's photo set maps to no source) | empty (sources set up, no photos in them) | error (the list
+  // could not be read; F.error says why) | locked (the display isn't linked to a profile). F.photoErr is set when the
+  // list has photos but the pictures themselves don't load.
   var FEEDS = {};
   function feed(set) {
     set = set || 'all';
     if (FEEDS[set]) return FEEDS[set];
-    var F = { set: set, list: [], order: [], at: 0, busy: null, status: 'loading' };
+    var F = { set: set, list: [], order: [], at: 0, busy: null, status: 'loading', error: '', photoErr: '', srvLoading: 0 };
     function load() {
       if (F.busy) return F.busy;
       F.busy = fetch(url('/api/photos?set=' + encodeURIComponent(set)), { cache: 'no-store', credentials: 'same-origin', headers: hdr() })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          return r.json().catch(function () { throw new Error('the server answered ' + r.status); });
+        })
         .then(function (d) {
-          F.list = (d && d.photos) || []; F.status = (d && d.status) || 'empty'; F.at = Date.now();
+          F.list = (d && d.photos) || []; F.status = (d && d.status) || (F.list.length ? 'ok' : 'empty'); F.error = (d && d.error) || '';
+          F.srvLoading = (d && d.loading) || 0; F.at = Date.now();
           var ids = {}; F.list.forEach(function (p) { ids[p.id] = 1; });
           F.order = F.order.filter(function (id) { return ids[id]; });
         })
-        .catch(function () { F.status = F.list.length ? 'ok' : 'error'; F.at = Date.now(); })
+        .catch(function (e) {
+          if (!F.list.length) { F.status = 'error'; F.error = 'Could not reach the server (' + ((e && e.message) || 'network error') + ')'; }
+          F.at = Date.now();
+        })
         .then(function () { F.busy = null; });
       return F.busy;
     }
+    // How long a list is kept: 20 minutes when it has photos (sooner while a source is still being read), and only
+    // a little while when it doesn't, so a slow source or a fixed setting shows up without a restart.
+    function ttl() {
+      if (F.status === 'loading' || F.srvLoading) return 8000;
+      if (F.status === 'ok') return 20 * 60 * 1000;
+      return F.status === 'error' ? 30000 : 60000;
+    }
+    function fetchOne(id, meta, w) {
+      var q = '/api/photo?id=' + encodeURIComponent(id) + '&w=' + Math.round(Math.min(3840, Math.max(320, w || 1920)));
+      return fetch(url(q), { credentials: 'same-origin', headers: hdr() })
+        .then(function (r) { if (!r.ok) throw new Error('the server answered ' + r.status); return r.blob(); })
+        .then(function (b) {
+          var u = URL.createObjectURL(b);
+          return new Promise(function (res, rej) {
+            var im = new Image();
+            im.onload = function () { res({ id: id, url: u, w: im.naturalWidth, h: im.naturalHeight, date: (meta && meta.date) || '', done: function () { URL.revokeObjectURL(u); } }); };
+            im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('this display could not open the picture')); };
+            im.src = u;
+          });
+        });
+    }
+    // The next photo, or null. One picture that fails to load doesn't leave a gap: up to four are tried.
     F.next = function (w) {
-      var ready = (!F.at || Date.now() - F.at > 20 * 60 * 1000) ? load() : Promise.resolve();
+      var ready = (!F.at || Date.now() - F.at > ttl()) ? load() : Promise.resolve();
       return ready.then(function () {
-        if (!F.list.length) return null;
-        if (!F.order.length) F.order = shuffle(F.list.map(function (p) { return p.id; }));
-        var id = F.order.shift(), meta = null;
-        F.list.forEach(function (p) { if (p.id === id) meta = p; });
-        var q = '/api/photo?id=' + encodeURIComponent(id) + '&w=' + Math.round(Math.min(3840, Math.max(320, w || 1920)));
-        return fetch(url(q), { credentials: 'same-origin', headers: hdr() })
-          .then(function (r) { if (!r.ok) throw new Error('photo ' + r.status); return r.blob(); })
-          .then(function (b) {
-            var u = URL.createObjectURL(b);
-            return new Promise(function (res) {
-              var im = new Image();
-              im.onload = function () { res({ id: id, url: u, w: im.naturalWidth, h: im.naturalHeight, date: (meta && meta.date) || '', done: function () { URL.revokeObjectURL(u); } }); };
-              im.onerror = function () { URL.revokeObjectURL(u); res(null); };
-              im.src = u;
-            });
-          })
-          .catch(function () { return null; });
+        var tries = 0;
+        function one() {
+          if (!F.list.length) return null;
+          if (!F.order.length) F.order = shuffle(F.list.map(function (p) { return p.id; }));
+          var id = F.order.shift(), meta = null;
+          F.list.forEach(function (p) { if (p.id === id) meta = p; });
+          return fetchOne(id, meta, w).then(function (p) { F.photoErr = ''; return p; }, function (e) {
+            F.photoErr = (e && e.message) || 'error';
+            return ++tries < Math.min(4, F.list.length) ? one() : null;
+          });
+        }
+        return one();
       });
     };
+    // Why nothing shows, in words for the screen ('' when photos are showing or about to).
+    F.why = function () {
+      var where = ' on Settings > Connections > Photos.';
+      if (F.list.length) return F.photoErr ? 'Photos are set up, but they didn\'t load: ' + F.photoErr + '. Trying again\u2026' : '';
+      if (F.status === 'loading') return 'Loading photos\u2026';
+      if (F.status === 'locked') return 'This display isn\'t linked to a profile, so it can\'t show photos.';
+      if (F.status === 'error') return 'Photos couldn\'t be loaded: ' + (F.error || 'unknown error') + '. Trying again\u2026';
+      if (F.status === 'none') return F.set === 'all' ? 'No photo sources are turned on for this profile. Pick some' + where
+        : 'This screen\'s photo album isn\'t set up any more. Pick another in its Photos settings, or turn it back on' + where;
+      return 'The photo sources for this screen have no photos yet' + (F.error ? ' (' + F.error + ')' : '') + '. Add some' + where;
+    };
+    // How soon to try again when nothing could be shown (ms), or 0 to wait for the normal change.
+    F.retryIn = function () { return F.status === 'loading' || F.srvLoading ? 5000 : (F.status === 'error' || F.photoErr) ? 30000 : 60000; };
     F.reload = function () { F.at = 0; };
     FEEDS[set] = F;
     return F;
@@ -174,7 +214,7 @@
   function scr() { return Math.min(window.innerWidth || 1920, window.innerHeight || 1080) || 1080; }
   function mountWidget(el, o) {
     css();
-    var W = { o: o || {}, tiles: [], bigAt: null, sinceBig: 0, timer: 0, gen: 0, dead: false, turn: 0, z: 1, kb: Math.floor(Math.random() * 4), seeds: [] };
+    var W = { o: o || {}, tiles: [], retry: 0, bigAt: null, sinceBig: 0, timer: 0, gen: 0, dead: false, turn: 0, z: 1, kb: Math.floor(Math.random() * 4), seeds: [] };
     for (var si = 0; si < 40; si++) W.seeds.push({ dx: Math.random() - 0.5, dy: Math.random() - 0.5, r: (Math.random() * 2 - 1) * 9 });
     el.innerHTML = '';
     var box = document.createElement('div'); el.appendChild(box);
@@ -261,10 +301,20 @@
       }
     }
     function want(t) { var r = window.devicePixelRatio || 1, q = O(); return Math.min(q.lite ? 1920 : 3840, Math.round(Math.max((t.b && t.b.w) || 800, (t.b && t.b.h) || 600) * Math.min(r, 2) * (q.arr === 'askew' ? 1.1 : 1))); }
+    // Nothing on screen yet: say why (still loading, nothing set up, an error) and try the empty tiles again soon.
+    function say(text) { if (W.tiles.some(function (x) { return x.cur; })) { msg.style.display = 'none'; return; } msg.textContent = text; msg.style.display = text ? '' : 'none'; }
+    function retry(F) {
+      if (W.retry || W.dead) return;
+      var g = W.gen; W.retry = setTimeout(function () { W.retry = 0; if (W.dead || g !== W.gen) return; W.tiles.forEach(function (t) { if (!t.cur) fill(t, g); }); }, F.retryIn());
+    }
     function fill(t, g) {
-      feed(O().set).next(want(t)).then(function (p) {
+      var F = feed(O().set);
+      // Asking takes a moment (a big Plex library): say so instead of showing an empty space.
+      var slow = setTimeout(function () { if (!W.dead && g === W.gen && msg.style.display === 'none') say('Loading photos\u2026'); }, 2500);
+      F.next(want(t)).then(function (p) {
+        clearTimeout(slow);
         if (W.dead || g !== W.gen) { if (p) p.done(); return; }
-        if (!p) { if (!W.tiles.some(function (x) { return x.cur; })) { msg.textContent = 'No photos yet. Add some on Settings > Connections > Photos.'; msg.style.display = ''; } return; }
+        if (!p) { say(F.why() || 'Loading photos\u2026'); retry(F); return; }
         msg.style.display = 'none'; put(t, p);
       });
     }
@@ -293,7 +343,7 @@
       },
       fit: function () { layout(); },
       unmount: function () {
-        W.dead = true; W.gen++; if (W.timer) clearInterval(W.timer); if (ro) ro.disconnect();
+        W.dead = true; W.gen++; if (W.timer) clearInterval(W.timer); if (W.retry) clearTimeout(W.retry); if (ro) ro.disconnect();
         [].slice.call(box.querySelectorAll('.pf')).forEach(function (pf) { if (pf._p) pf._p.done(); });
         el.innerHTML = '';
       }
