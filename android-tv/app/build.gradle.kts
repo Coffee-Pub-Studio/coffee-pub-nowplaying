@@ -19,6 +19,10 @@ android {
         //   ./gradlew assembleDebug -PdefaultUrl="https://nowplaying.example.com/?user=dad"
         val url = (project.findProperty("defaultUrl") as String?) ?: ""
         buildConfigField("String", "DEFAULT_URL", "\"" + url.replace("\"", "") + "\"")
+        // Where the app looks for newer versions (CI publishes version.json next to the APK). Empty = never update.
+        val upd = (project.findProperty("updateUrl") as String?)
+            ?: "https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying/releases/download/android-tv/version.json"
+        buildConfigField("String", "UPDATE_URL", "\"" + upd.replace("\"", "") + "\"")
     }
 
     // One permanent signing key, so a new APK installs over the old one. CI provides it from the

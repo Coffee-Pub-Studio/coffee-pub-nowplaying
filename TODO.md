@@ -196,4 +196,6 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Thin WebView app for NVIDIA Shield / Android TV (`android-tv/`, built by the "Build Android TV app" workflow) — **not yet built or tested on a real Shield**
 - [x] Stable APK download (`android-tv` GitHub Release, `/tv` short link) and install guide in Settings
 - [x] Sign the APK with a fixed key so updates install over the old version (secrets TV_KEYSTORE_B64 / TV_KEYSTORE_PASSWORD)
+- [x] App updates itself: checks version.json on the android-tv release every 6 h, downloads, banner "press OK to install" (then Android's own Install prompt); Back menu > Check for updates
+- [ ] Verify self-update on the Shield and a Fire TV (unknown-sources prompt, reopening after the update)
 - [ ] Overscan / safe-area margin setting for TVs

@@ -3,7 +3,7 @@ name: Build Android TV app
 # Builds the sideloadable APK in android-tv/ and attaches it to the run as an artifact.
 # Plain builds (no baked-in address) are also published to the "android-tv" GitHub Release as
 # NowPlayingTV.apk, so https://github.com/<repo>/releases/download/android-tv/NowPlayingTV.apk
-# (and the server's /tv short link) always serves the newest app.
+# (and the server's /tv short link) always serves the newest app. version.json beside it lets installed apps update themselves.
 # Only runs when the app changes (or on demand).
 
 on:
@@ -47,7 +47,7 @@ jobs:
       - name: Build APK
         env:
           TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
-        run: gradle --no-daemon assembleDebug -PbuildNumber=${{ github.run_number }} -PdefaultUrl="${{ github.event.inputs.default_url }}"
+        run: gradle --no-daemon assembleDebug -PbuildNumber=${{ github.run_number }} -PdefaultUrl="${{ github.event.inputs.default_url }}" -PupdateUrl="https://github.com/${{ github.repository }}/releases/download/android-tv/version.json"
       - name: Check the signature
         run: |
           ls app/build/outputs/apk/debug/
@@ -70,4 +70,9 @@ jobs:
               --latest=false
           fi
           gh release upload android-tv NowPlayingTV.apk --clobber
+          # The app checks this to update itself. Uploaded after the APK, so it never points at an older file.
+          printf '{"versionCode":%s,"versionName":"1.0.%s","commit":"%s","apk":"https://github.com/%s/releases/download/android-tv/NowPlayingTV.apk"}\n' \
+            "${{ github.run_number }}" "${{ github.run_number }}" "${GITHUB_SHA::7}" "${{ github.repository }}" > version.json
+          cat version.json
+          gh release upload android-tv version.json --clobber
           gh release edit android-tv --notes "Latest build of the Android TV app (commit ${GITHUB_SHA::7}). Install guide: Settings page, Android TV app section, or android-tv/README.md."
