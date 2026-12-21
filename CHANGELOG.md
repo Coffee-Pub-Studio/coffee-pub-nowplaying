@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sports: a team you follow that's in its off-season (an MLB team in December) no longer shows next season's opener months away. New setting Connections > Sports > Show a Team's Next Game: Never, within 3 days, a week (default), 2 weeks or a month (sports.nextDays).
 - Settings has one Save button again. The extra Save buttons are gone: iCal names and addresses (Connections > Calendar), the Google Calendar keys and Spotify keys (Admin), and the photo folders and storage limit (Admin > Photo Folders) now save as soon as you change them. Saving the Spotify keys no longer throws away profile edits you hadn't saved yet.
 - Connections > Calendar: ticking a calendar (e.g. Holidays in United States), Hide events I declined and the privacy picks now save as soon as you change them. Before, they only saved with the section's own Save button, so ticking one and pressing the page's Save settings lost it. iCal names and addresses still save with the section's Save button.
 
