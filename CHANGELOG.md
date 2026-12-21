@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Stocks: Yahoo Finance as a second quote source, no key needed. The admin picks under Connections > Stocks > Quotes From: Automatic (Finnhub when there's a key, else Yahoo), Finnhub, or Yahoo Finance. Yahoo also has market indexes (^GSPC, ^DJI, ^IXIC, shown by name) and crypto as BTC-USD; crypto typed either way (BTC-USD or BINANCE:BTCUSDT) works with both sources. Yahoo is unofficial, so it can change or block without warning. POST /api/feeds/key { source }.
 - News, Sports and Stocks widgets for any slot (Now Playing and every other screen, also in Rotate). Each has its own look per screen: List (as many as fit), One at a Time (bigger, changes every few seconds) or Ticker (one scrolling line), a Panel, and for News, pictures on or off. Sources are per profile under Connections and save as they change:
   - News: RSS / Atom feeds, no key. Tick Google News sections, BBC, NPR, New York Times or The Guardian, or paste any feed address (a local paper, a Google News search for your town). Headlines are newest first, taking turns between feeds.
   - Sports: ESPN's public scoreboards, no key (unofficial, so ESPN can change them without warning). NFL, NBA, MLB, NHL, WNBA, MLS, NWSL, college football and basketball, Premier League, La Liga, Bundesliga, Serie A, Champions League, World Cup. Optional teams to follow per league: then only their games, yesterday's result and their next game. Live games first, refreshed every 30-45 seconds while one is on.

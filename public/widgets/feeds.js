@@ -217,7 +217,7 @@
       if (!d) { note('Loading\u2026'); return; }
       if (d.status === 'locked') { note('Give this display its profile in Settings \u203a Displays'); return; }
       if (d.status === 'setup') { note(K.setup); return; }
-      if (d.status === 'nokey') { note('Stocks need a free Finnhub key: the admin adds it in Settings \u203a Connections \u203a Stocks'); return; }
+      if (d.status === 'nokey') { note('Stocks: the admin adds the Finnhub key in Settings \u203a Connections \u203a Stocks, or picks Yahoo Finance'); return; }
       var list = itemsOf(kind, d);
       if (!list.length) { note(d.status === 'empty' ? 'No games today or tomorrow' : (d.error || (d.errors && d.errors[0]) || 'Nothing to show right now')); return; }
       var tz = d.tz || '';

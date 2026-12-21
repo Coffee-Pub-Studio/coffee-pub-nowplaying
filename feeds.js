@@ -7,8 +7,9 @@
 //   - News: RSS or Atom feeds (no key). A few well-known feeds to tick, plus any feed address.
 //   - Sports: ESPN's public scoreboard JSON (no key, unofficial: it can change without warning). Leagues, and
 //     optionally teams to follow in each (none = every game in that league).
-//   - Stocks: Finnhub quotes (free key, about 60 calls a minute). The admin pastes the key once; FINNHUB_KEY in the
-//     environment works too. Prices on the free plan can run a little behind.
+//   - Stocks: Finnhub quotes (free key, about 60 calls a minute; the admin pastes the key once, FINNHUB_KEY in the
+//     environment works too) or Yahoo Finance (no key, unofficial: it can change or block without warning; also has
+//     market indexes like ^GSPC). The admin picks the source: Automatic = Finnhub when there's a key, else Yahoo.
 // Everything is fetched by the server only while a display asks for it, and cached so every display shares one fetch.
 //
 // Endpoints:
@@ -18,7 +19,7 @@
 //   GET  /api/feeds/settings?user=                 -> the profile's sources + choices         (Settings)
 //   POST /api/feeds/settings { user, news?, sports?, stocks? }
 //   GET  /api/feeds/teams?league=                   -> [{ abbr, name, logo }]                  (Settings)
-//   POST /api/feeds/key { key }                     (admin: the Finnhub key; '' removes it)
+//   POST /api/feeds/key { key?, source? }           (admin: the Finnhub key, '' removes it; source auto|finnhub|yahoo)
 const fs = require('fs');
 const path = require('path');
 const dns = require('dns').promises;
@@ -27,6 +28,8 @@ const net = require('net');
 const UA = 'CoffeePubNowPlaying/1.0 (+https://github.com/Coffee-Pub-Studio/coffee-pub-nowplaying)';
 const ESPN = process.env.ESPN_API_URL || 'https://site.api.espn.com/apis/site/v2/sports';
 const FINNHUB = process.env.FINNHUB_API_URL || 'https://finnhub.io/api/v1';
+const YAHOO = process.env.YAHOO_API_URL || 'https://query1.finance.yahoo.com';
+const STOCK_SOURCES = ['auto', 'finnhub', 'yahoo'];
 const NEWS_TTL = 15 * 60 * 1000;
 const MAX_FEEDS = 8, MAX_TEAMS = 12, MAX_SYMBOLS = 12, MAX_ITEMS = 40;
 
@@ -73,6 +76,8 @@ function createFeeds(h) {
     return r;
   }
   const finnhubKey = () => String(store.finnhubKey || process.env.FINNHUB_KEY || '').trim();
+  const stockSource = () => (STOCK_SOURCES.includes(store.stocksSource) ? store.stocksSource : 'auto');
+  const useYahoo = () => stockSource() === 'yahoo' || (stockSource() === 'auto' && !finnhubKey());
 
   // ---- What a profile may save ----
   function feedUrl(v) {
@@ -301,13 +306,47 @@ function createFeeds(h) {
       .then(() => { c.at = Date.now(); c.busy = null; return c; });
     return c.busy;
   }
-  function symLabel(s) { const i = s.indexOf(':'); let x = i >= 0 ? s.slice(i + 1) : s; if (i >= 0) x = x.replace(/(USDT|USD|BUSD)$/, ''); return x; }
+  // Yahoo spells crypto BTC-USD where Finnhub says BINANCE:BTCUSDT; a symbol typed either way works with both.
+  function forYahoo(s) { const m = /^[A-Z]+:([A-Z0-9]+?)(USDT|USD|BUSD)$/.exec(s); return m ? m[1] + '-USD' : s; }
+  function forFinnhub(s) { const m = /^([A-Z0-9]+)-USD$/.exec(s); return m ? 'BINANCE:' + m[1] + 'USDT' : s; }
+  const yCache = new Map(); // symbol -> { at, q, name, period, error, busy }
+  function yQuote(sym) {
+    let c = yCache.get(sym);
+    const open = c && c.period && Date.now() >= c.period.start && Date.now() < c.period.end;
+    const ttl = !c ? 0 : c.error ? 5 * 60000 : open || !c.period ? 60000 : 15 * 60000;
+    if (c && (c.busy || Date.now() - c.at < ttl)) return c.busy || Promise.resolve(c);
+    c = c || { at: 0, q: null, error: '' }; yCache.set(sym, c);
+    c.busy = getText(YAHOO + '/v8/finance/chart/' + encodeURIComponent(forYahoo(sym)) + '?range=1d&interval=1d', 10000).then((t) => JSON.parse(t))
+      .then((d) => {
+        const m = d && d.chart && d.chart.result && d.chart.result[0] && d.chart.result[0].meta;
+        if (!m || typeof m.regularMarketPrice !== 'number') { c.error = 'Unknown symbol'; return; }
+        const prev = typeof m.chartPreviousClose === 'number' ? m.chartPreviousClose : m.previousClose, chg = typeof prev === 'number' ? m.regularMarketPrice - prev : null;
+        c.q = { price: m.regularMarketPrice, chg, pct: typeof prev === 'number' && prev ? chg / prev * 100 : null, high: m.regularMarketDayHigh, low: m.regularMarketDayLow, prev, at: (m.regularMarketTime || 0) * 1000 };
+        c.name = String(m.shortName || '').slice(0, 40); c.type = m.instrumentType || '';
+        const tp = m.currentTradingPeriod || {};
+        c.period = tp.regular ? { start: tp.regular.start * 1000, end: tp.regular.end * 1000, pre: tp.pre ? tp.pre.start * 1000 : 0, post: tp.post ? tp.post.end * 1000 : 0 } : null;
+        c.error = '';
+      })
+      .catch((e) => { c.error = /404/.test(String(e.message)) ? 'Unknown symbol' : /429/.test(String(e.message)) ? 'Too many lookups; trying again soon' : 'Yahoo: ' + String(e.message || e).slice(0, 100); })
+      .then(() => { c.at = Date.now(); c.busy = null; return c; });
+    return c.busy;
+  }
+  function symLabel(s) { const i = s.indexOf(':'); let x = i >= 0 ? s.slice(i + 1) : s; if (i >= 0) x = x.replace(/(USDT|USD|BUSD)$/, ''); return x.replace(/-USD$/, '').replace(/^\^/, ''); }
   async function stocksFor(cu) {
     const r = rec(cu.id), key = finnhubKey();
     if (!r.stocks.symbols.length) return { status: 'setup', quotes: [] };
+    if (useYahoo()) {
+      const res = await Promise.all(r.stocks.symbols.map((s) => yQuote(s).then((c) => ({ s, c }))));
+      // Market open / closed from a US stock's trading hours (crypto trades all the time).
+      const eq = res.map((x) => x.c).find((c) => c.period && c.type !== 'CRYPTOCURRENCY'), now = Date.now();
+      const market = eq ? { open: now >= eq.period.start && now < eq.period.end, session: now >= eq.period.pre && now < eq.period.start ? 'pre-market' : now >= eq.period.end && now < eq.period.post ? 'post-market' : '', holiday: '' } : { open: null, session: '', holiday: '' };
+      const quotes = res.map(({ s, c }) => Object.assign({ sym: s, label: s.charAt(0) === '^' && c.name ? c.name : symLabel(s), error: c.q ? '' : c.error }, c.q || {}));
+      const ok = quotes.filter((q) => q.price != null);
+      return { status: ok.length ? 'ok' : 'error', source: 'yahoo', market, quotes, error: ok.length ? '' : (quotes[0] && quotes[0].error) || '' };
+    }
     if (!key) return { status: 'nokey', quotes: [] };
     const m = await marketStatus(key);
-    const res = await Promise.all(r.stocks.symbols.map((s) => quote(s, key, m.open).then((c) => ({ s, c }))));
+    const res = await Promise.all(r.stocks.symbols.map((s) => quote(forFinnhub(s), key, m.open).then((c) => ({ s, c }))));
     const quotes = res.map(({ s, c }) => Object.assign({ sym: s, label: symLabel(s), error: c.q ? '' : c.error }, c.q || {}));
     const ok = quotes.filter((q) => q.price != null);
     return { status: ok.length ? 'ok' : 'error', market: { open: m.open, session: m.session, holiday: m.holiday || '' }, quotes, error: ok.length ? '' : (quotes[0] && quotes[0].error) || '' };
@@ -320,7 +359,7 @@ function createFeeds(h) {
     return {
       ok: true, news: r.news, sports: r.sports, stocks: r.stocks, presets: NEWS_PRESETS.map((p) => ({ id: p.id, label: p.label, url: p.url })),
       leagues: Object.keys(LEAGUES).map((k) => ({ id: k, label: LEAGUES[k][1] })),
-      stocksReady: !!finnhubKey(), keyFromEnv: !store.finnhubKey && !!process.env.FINNHUB_KEY, admin: !!(s && s.role === 'admin'),
+      stocksReady: !!finnhubKey() || useYahoo(), finnhubKey: !!finnhubKey(), stocksSource: stockSource(), usingYahoo: useYahoo(), keyFromEnv: !store.finnhubKey && !!process.env.FINNHUB_KEY, admin: !!(s && s.role === 'admin'),
       max: { feeds: MAX_FEEDS, teams: MAX_TEAMS, symbols: MAX_SYMBOLS },
     };
   }
@@ -360,16 +399,22 @@ function createFeeds(h) {
     if (p === '/api/feeds/key' && req.method === 'POST') {
       const s = h.getSession(req); if (!s || s.role !== 'admin') return h.json(res, { ok: false, error: 'Admin sign-in required' }, 401), true;
       const b = await h.readJson(req, res); if (!b) return true;
+      if (b.source !== undefined) {
+        if (!STOCK_SOURCES.includes(b.source)) return h.json(res, { ok: false, error: 'Unknown source' }, 400), true;
+        if (b.source === 'finnhub' && !finnhubKey()) return h.json(res, { ok: false, error: 'Add a Finnhub key first' }), true;
+        store.stocksSource = b.source; save(); h.audit && h.audit('stocks source ' + b.source);
+        return h.json(res, { ok: true, stocksSource: stockSource(), usingYahoo: useYahoo(), finnhubKey: !!finnhubKey(), stocksReady: true, keyFromEnv: !store.finnhubKey && !!process.env.FINNHUB_KEY }), true;
+      }
       const key = String(b.key || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
       if (key) {
         // Check it before keeping it.
         try { const d = await getJson(FINNHUB + '/quote?symbol=AAPL&token=' + encodeURIComponent(key), 8000); if (!d || typeof d.c !== 'number') throw new Error('bad answer'); }
         catch (e) { return h.json(res, { ok: false, error: /401|403/.test(String(e.message)) ? 'Finnhub did not accept that key' : 'Could not check the key: ' + String(e.message || e).slice(0, 100) }), true; }
         store.finnhubKey = key;
-      } else delete store.finnhubKey;
+      } else { delete store.finnhubKey; if (store.stocksSource === 'finnhub' && !finnhubKey()) store.stocksSource = 'auto'; }
       qCache.clear(); market = { at: 0, open: null, session: '', busy: null };
       save(); h.audit && h.audit('finnhub key ' + (key ? 'set' : 'removed'));
-      return h.json(res, { ok: true, stocksReady: !!finnhubKey(), keyFromEnv: !store.finnhubKey && !!process.env.FINNHUB_KEY }), true;
+      return h.json(res, { ok: true, stocksReady: !!finnhubKey() || useYahoo(), finnhubKey: !!finnhubKey(), stocksSource: stockSource(), usingYahoo: useYahoo(), keyFromEnv: !store.finnhubKey && !!process.env.FINNHUB_KEY }), true;
     }
     return false;
   }

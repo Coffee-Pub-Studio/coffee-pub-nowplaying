@@ -131,33 +131,43 @@
   }
 
   // ---- Stocks ----
+  function pickK(r) { return { stocksReady: r.stocksReady, finnhubKey: r.finnhubKey, stocksSource: r.stocksSource, usingYahoo: r.usingYahoo, keyFromEnv: r.keyFromEnv }; }
   function drawStocks() {
     var sec = $('#stocksSec'); if (!sec || !V) return;
     var syms = V.stocks.symbols, full = syms.length >= V.max.symbols;
-    var h = '<div class="card"><div class="dim" style="margin-bottom:8px">Quotes for the Stocks widget, from Finnhub\u2019s free plan. Prices can run a few minutes behind.</div>';
+    var SRC = { auto: 'Automatic (Finnhub when there\u2019s a key, else Yahoo)', finnhub: 'Finnhub (free key)', yahoo: 'Yahoo Finance (no key)' };
+    var h = '<div class="card"><div class="dim" style="margin-bottom:8px">Quotes for the Stocks widget. Finnhub\u2019s free plan needs a key; Yahoo Finance needs none and also has market indexes, but it\u2019s unofficial, so Yahoo can change or block it without warning. Prices can run a few minutes behind either way.' +
+      (V.admin ? '' : ' Right now quotes come from ' + (V.usingYahoo ? 'Yahoo Finance' : 'Finnhub') + ' (the admin picks).') + '</div>';
     if (V.admin) {
+      h += '<div class="row"><div class="f" style="flex:0 1 380px"><label class="lbl">Quotes From (admin, every profile)</label><select id="fkSrc">' +
+        ['auto', 'finnhub', 'yahoo'].map(function (k) { return '<option value="' + k + '"' + (V.stocksSource === k ? ' selected' : '') + (k === 'finnhub' && !V.finnhubKey ? ' disabled' : '') + '>' + esc(SRC[k]) + (k === 'finnhub' && !V.finnhubKey ? ' \u2014 add a key first' : '') + '</option>'; }).join('') +
+        '</select></div></div><div class="dim" style="margin:6px 0 14px">Using ' + (V.usingYahoo ? 'Yahoo Finance' : 'Finnhub') + ' now.</div>';
       h += '<label class="lbl">Finnhub key (admin, shared by every profile)</label>' +
-        (V.stocksReady ? '<div class="dim" style="margin:4px 0 8px">' + (V.keyFromEnv ? 'Set on the server (FINNHUB_KEY).' : 'Connected.') + '</div>' : '<div class="dim" style="margin:4px 0 8px">Get a free key: sign up at finnhub.io, then copy the API key from your dashboard and paste it here.</div>') +
-        '<div class="row" style="align-items:flex-end"><div class="f"><input type="password" id="fkKey" placeholder="' + (V.stocksReady ? 'Paste a new key to replace it' : 'Paste your Finnhub API key') + '" autocomplete="off" spellcheck="false"></div>' +
-        '<div class="f" style="flex:0 0 auto;display:flex;gap:8px"><button class="btn" type="button" id="fkSave">Connect</button>' + (V.stocksReady && !V.keyFromEnv ? '<button class="btn danger" type="button" id="fkOff">Remove key</button>' : '') + '</div></div>';
-    } else if (!V.stocksReady) h += '<div class="dim" style="margin-bottom:8px">Stocks need a free Finnhub key, which the admin adds here.</div>';
+        (V.finnhubKey ? '<div class="dim" style="margin:4px 0 8px">' + (V.keyFromEnv ? 'Set on the server (FINNHUB_KEY).' : 'Connected.') + '</div>' : '<div class="dim" style="margin:4px 0 8px">Get a free key: sign up at finnhub.io, then copy the API key from your dashboard and paste it here.</div>') +
+        '<div class="row" style="align-items:flex-end"><div class="f"><input type="password" id="fkKey" placeholder="' + (V.finnhubKey ? 'Paste a new key to replace it' : 'Paste your Finnhub API key') + '" autocomplete="off" spellcheck="false"></div>' +
+        '<div class="f" style="flex:0 0 auto;display:flex;gap:8px"><button class="btn" type="button" id="fkSave">Connect</button>' + (V.finnhubKey && !V.keyFromEnv ? '<button class="btn danger" type="button" id="fkOff">Remove key</button>' : '') + '</div></div>';
+    }
     h += '</div><div class="card"><label class="lbl">Symbols</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">' +
       (syms.length ? syms.map(function (s) { return '<button class="btn ghost" type="button" data-rmsym="' + esc(s) + '" title="Remove">' + esc(s) + ' \u00d7</button>'; }).join('') : '<span class="dim">None yet.</span>') + '</div>' +
       '<div class="row" style="align-items:flex-end"><div class="f" style="flex:0 1 260px"><input type="text" id="fkSym" maxlength="24" placeholder="AAPL" autocomplete="off" spellcheck="false" style="text-transform:uppercase"' + (full ? ' disabled' : '') + '></div>' +
       '<div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="fkAdd"' + (full ? ' disabled' : '') + '>Add</button></div></div>' +
-      '<div class="dim" style="margin-top:8px">US stock and fund symbols (up to ' + V.max.symbols + '). Market indexes aren\u2019t on the free plan, so use the funds that follow them: SPY (S&amp;P 500), QQQ (Nasdaq 100), DIA (Dow). Crypto: BINANCE:BTCUSDT, BINANCE:ETHUSDT.</div></div>';
+      '<div class="dim" style="margin-top:8px">Stock and fund symbols (up to ' + V.max.symbols + '). Crypto: BTC-USD, ETH-USD. Market indexes work with Yahoo only: ^GSPC (S&amp;P 500), ^DJI (Dow), ^IXIC (Nasdaq); with Finnhub use the funds that follow them: SPY, DIA, QQQ.</div></div>';
     sec.innerHTML = HEAD.stocks + h;
     var ks = $('#fkSave', sec);
     if (ks) ks.addEventListener('click', function () {
       var k = $('#fkKey', sec).value.trim(); if (!k) { ST('Paste the key first', 'err'); return; }
       ST('Checking the key\u2026'); postJson('/api/feeds/key', { key: k }).then(function (r) {
-        if (r && r.ok) { V.stocksReady = r.stocksReady; V.keyFromEnv = r.keyFromEnv; drawStocks(); ST('Finnhub connected.', 'ok'); } else ST((r && r.error) || 'Could not save the key', 'err');
+        if (r && r.ok) { Object.assign(V, pickK(r)); drawStocks(); ST('Finnhub connected.', 'ok'); } else ST((r && r.error) || 'Could not save the key', 'err');
       });
+    });
+    var sr = $('#fkSrc', sec);
+    if (sr) sr.addEventListener('change', function () {
+      postJson('/api/feeds/key', { source: sr.value }).then(function (r) { if (r && r.ok) { Object.assign(V, pickK(r)); drawStocks(); ST('Saved.', 'ok'); } else { ST((r && r.error) || 'Could not save', 'err'); drawStocks(); } });
     });
     var ko = $('#fkOff', sec);
     if (ko) ko.addEventListener('click', function () {
-      if (!confirm('Remove the Finnhub key? Stocks stop updating for every profile.')) return;
-      postJson('/api/feeds/key', { key: '' }).then(function (r) { if (r && r.ok) { V.stocksReady = r.stocksReady; V.keyFromEnv = r.keyFromEnv; drawStocks(); ST('Key removed.', 'ok'); } });
+      if (!confirm('Remove the Finnhub key? Stocks switch to Yahoo Finance unless the source is set to Finnhub.')) return;
+      postJson('/api/feeds/key', { key: '' }).then(function (r) { if (r && r.ok) { Object.assign(V, pickK(r)); drawStocks(); ST('Key removed.', 'ok'); } });
     });
     sec.querySelectorAll('[data-rmsym]').forEach(function (b) {
       b.addEventListener('click', function () { var s = b.getAttribute('data-rmsym'); V.stocks.symbols = V.stocks.symbols.filter(function (x) { return x !== s; }); save('stocks'); });
