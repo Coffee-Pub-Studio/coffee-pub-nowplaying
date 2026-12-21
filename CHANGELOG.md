@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Photo can go in more than one slot (up to three: Photo, Photo 2, Photo 3). Picking Photo in a second slot makes it Photo 2 instead of moving the first one. Photo 2 and 3 get their own card in the screen's Photos section (photos, size, layout, animation, timing, frame; "Same as Photo" by default), stored per screen in amPhoto2/amPhoto3/npPhoto2/npPhoto3. Every other widget still appears once per screen.
 - "Your Photos" as tile art: Sliding Tiles, Cover Mosaic and the Album Covers clock face can show the profile's photos (All photos) instead of album covers, with the same animations. Up to 48 photos are loaded small and refreshed every 30 minutes; most-played covers show until they arrive. TilesArt / clockArt accept "photos".
 - Photos: frame borders, corners and the gap between photos are now the same size on every photo, big or small (measured against the screen; only tiny Wall tiles get a thinner one so the photo still shows). Mosaic: every few changes the big photo moves to another spot; the small photos it lands on fade out and new ones load where it was.
 - Week calendar: smaller type across the whole widget (about a quarter smaller in a wide slot, a little less in a tall one), so event titles like "William blood draw" fit on one line instead of wrapping.

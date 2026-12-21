@@ -583,7 +583,7 @@
   /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
   #aevents, #aweek, #amonth { position: relative; width: 100%; height: 100%; }
   /* Photo widget (public/widgets/photos.js): fills its slot, the photo centred in it */
-  #aphoto { position: relative; width: 100%; height: 100%; }
+  #aphoto, #aphoto2, #aphoto3 { position: relative; width: 100%; height: 100%; }
   html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
   html.vert.am-slots #ambient { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--amrows, auto auto); align-content: stretch; }
   /* The clock and the top lists keep their usual size and proportions and are scaled as a whole to fit their slot
@@ -880,7 +880,7 @@
         </div>
       </div>
     </div>
-    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div></div>
+    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div><div id="aphoto2"></div><div id="aphoto3"></div></div>
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
@@ -2154,7 +2154,7 @@
     if(off){ ss[0].style.gridColumn='1 / -1'; ss[0].style.gridRow='1 / -1'; }
     for(var i=off;i<ss.length;i++){ var c=CORNER_CELLS[i-off]; if(!c) break; ss[i].style.gridColumn=c[0]; ss[i].style.gridRow=c[1]; ss[i].style.zIndex='1'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
-  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto'};
+  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
   var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
   // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
@@ -2192,7 +2192,7 @@
     var legacy=(layout!=='corner'&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
     h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
-    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     if(legacy){
       amb.insertBefore($('aleft'),park);
@@ -2223,11 +2223,11 @@
   // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
   // No npLayout (older profiles) = the classic view (npView), exactly as before.
   // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
-  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto'};
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3'};
   // Lyrics with Song Info on screen too = its own slot (#lyrw, lines only); alone it is Song Info with the lyrics on.
   function npEl(w){ return (w==='lyrics'&&!NP.split)?'info':NP_WIDGET[w]; }
-  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo'];
-  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto'];
+  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo','photo2','photo3'];
+  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3'];
   var SHARE={owner:'am'};
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
@@ -2373,20 +2373,26 @@
   }
   // Photo widget: mounted only while a slot uses it. Which photos and how long each come from the screen that is up
   // (its Photos settings, shared with the Photos background); the frame is the widget's own setting.
-  var PHW=null, PHW_KEY='';
+  // Photo can be in up to three slots (photo, photo2, photo3); Photo 2 and 3 take the screen's Photos settings with
+  // their own differences (d.amPhoto2 / npPhoto3 = {set, secs, size, arr, anim, frame}).
+  var PHWS={}, PHOTO_W=['photo','photo2','photo3'];
   if(window.NPPhotos) NPPhotos.setEnv({api:api,token:deviceToken});
-  function photoOpts(){
-    var d=effD(), k=onAmbientScreen()?'am':'np';
+  function photoOpts(w){
+    var d=effD(), k=onAmbientScreen()?'am':'np', x=(w&&w!=='photo'&&d[k+'Photo'+w.slice(5)]&&typeof d[k+'Photo'+w.slice(5)]==='object')?d[k+'Photo'+w.slice(5)]:{};
     var fr=d[k+'PhotoFrame']||(d.photoFrame==='none'?'none':'');   // '' = automatic (the old shared 'none' still counts)
-    return {set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,size:d[k+'PhotoSize']||'',count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
+    var o={set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,size:d[k+'PhotoSize']||'',count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
       anim:d[k+'PhotoAnim']||(d[k+'PhotoMotion']==='still'?'fade':'zoom'),fit:d[k+'PhotoFit']==='fit'?'fit':'fill',frame:fr,lite:LITE};
+    ['set','secs','size','arr','anim','frame'].forEach(function(f){ if(x[f]!=null&&x[f]!=='') o[f]=x[f]; });
+    return o;
   }
   function photoSync(){
-    var on=usedNow().indexOf('photo')>=0&&!!window.NPPhotos;
-    if(!on){ if(PHW){ PHW.unmount(); PHW=null; PHW_KEY=''; } return; }
-    var o=photoOpts(), key=JSON.stringify(o);
-    if(!PHW){ PHW=NPPhotos.mountWidget($('aphoto'),o); PHW_KEY=key; }
-    else if(key!==PHW_KEY){ PHW_KEY=key; PHW.update(o); }
+    PHOTO_W.forEach(function(w){
+      var on=usedNow().indexOf(w)>=0&&!!window.NPPhotos, h=PHWS[w];
+      if(!on){ if(h){ h.w.unmount(); delete PHWS[w]; } return; }
+      var o=photoOpts(w), key=JSON.stringify(o);
+      if(!h) PHWS[w]={w:NPPhotos.mountWidget($('a'+w),o),key:key};
+      else if(key!==h.key){ h.key=key; h.w.update(o); }
+    });
   }
   // Fit each widget to its slot: the clock scales as a whole; facts and weather size from --fu
   // (1/100 of the slot's short side).
@@ -4079,7 +4085,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,onAmbientScreen()]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4470,7 +4476,7 @@
     var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
     return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;

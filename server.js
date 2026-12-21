@@ -196,13 +196,15 @@ const DISP_LAYOUTS = ['auto', 'horizontal', 'vertical'];
 const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
-const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'none', 'rotate'];
-const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo'];
+// Photo can be in up to three slots (photo, photo2, photo3), each with its own photos and timing (screen keys
+// Photo2 / Photo3 hold what differs from the Photos section); every other widget appears once per screen.
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
 // picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
-const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'none', 'rotate'];
-const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo'];
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3'];
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
@@ -289,7 +291,7 @@ const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'EvCals']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
@@ -525,6 +527,17 @@ function normalizeDisplay(d) {
       out[k + 'PhotoAnim'] = PHOTO_ANIMS.includes(d[k + 'PhotoAnim']) ? d[k + 'PhotoAnim'] : (out[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
       // Frame: '' = automatic (Soft corners for the widget, none behind, Polaroid for Askew); the old white print = Polaroid.
       out[k + 'PhotoFrame'] = d[k + 'PhotoFrame'] === 'print' ? 'polaroid' : PHOTO_FRAMES.includes(d[k + 'PhotoFrame']) ? d[k + 'PhotoFrame'] : '';
+      // Photo 2 / Photo 3 slots: only what differs from this screen's Photos settings.
+      ['Photo2', 'Photo3'].forEach(function (pk) {
+        const v = (d[k + pk] && typeof d[k + pk] === 'object') ? d[k + pk] : {}, o = {};
+        if (/^(all|uploads|(plex|folder|apple)-[A-Za-z0-9_-]{1,40})$/.test(String(v.set || ''))) o.set = v.set;
+        if ([10, 20, 30, 60, 120, 300, 600].includes(Number(v.secs))) o.secs = Number(v.secs);
+        if (PHOTO_SIZES.includes(v.size)) o.size = v.size;
+        if (PHOTO_ARRS.includes(v.arr)) o.arr = v.arr;
+        if (PHOTO_ANIMS.includes(v.anim)) o.anim = v.anim;
+        if (PHOTO_FRAMES.includes(v.frame)) o.frame = v.frame;
+        out[k + pk] = o;
+      });
       // Events widget on this screen: only these calendars (keys from calendar.js); empty = every calendar.
       out[k + 'EvCals'] = Array.isArray(d[k + 'EvCals']) ? d[k + 'EvCals'].map(String).filter(function (x, i, a) { return /^[0-9a-f]{10}$/.test(x) && a.indexOf(x) === i; }).slice(0, 40) : [];
     });

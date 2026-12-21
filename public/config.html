@@ -1253,6 +1253,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="dim amPhotoNote" style="margin-top:10px"></div>
     </div>
+    <div class="amPhotoExtra"></div>
   </section>
 
   <section class="sec page" data-page="np-photo">
@@ -1273,6 +1274,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="dim npPhotoNote" style="margin-top:10px"></div>
     </div>
+    <div class="npPhotoExtra"></div>
   </section>
 
   <section class="sec page wsec" data-w="clock" data-page="idle-clock">
@@ -1674,8 +1676,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(p==='np-events') return lay&&(np.indexOf('events')>=0||cv(np));
     // Photos: for the Photo widget or the Photos background on that screen.
     function bgPh(k){ var b=thRes(d,'background',d[k==='np'?'npBackground':'ambientBackground']); return b==='photos'||((b==='random'||b==='cycle')&&(d[k+'BgPool']||[]).indexOf('photos')>=0); }
-    if(p==='idle-photo') return am.indexOf('photo')>=0||bgPh('am');
-    if(p==='np-photo') return np.indexOf('photo')>=0||bgPh('np');
+    function anyPh(l){ return l.some(function(w){ return /^photo[23]?$/.test(w); }); }
+    if(p==='idle-photo') return anyPh(am)||bgPh('am');
+    if(p==='np-photo') return anyPh(np)||bgPh('np');
     if((m=/^idle-(clock|facts|weather|events)$/.exec(p))) return am.indexOf(m[1])>=0;
     if((m=/^np-(clock|facts|weather|events)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
@@ -2062,9 +2065,42 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ab=$('.'+k+'PhotoArrBox',node); if(!ab) return; ab.style.display=n>1?'':'none';
       $('.'+k+'PhotoFitBox',node).style.display=(ask&&n>1)?'none':'';
       $('.'+k+'PhotoSecsLbl',node).textContent=n>1?'Change a Photo Every':'Each Photo For';
-      var bgOn=inBg(k,function(b){ return b==='photos'; }), wOn=(k==='np'?npAll(d):amUsed(d)).indexOf('photo')>=0;
+      var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amUsed(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
+      photoExtra(k,uw);
       $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
         ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = Soft corners for the widget, Polaroid for Askew, none behind everything else. Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
+    // Photo 2 / Photo 3 slots: a card each, picking only what differs from the settings above ('' = same as Photo).
+    function photoExtra(k,uw){
+      var host=$('.'+k+'PhotoExtra',node); if(!host) return;
+      var want=['photo2','photo3'].filter(function(w){ return uw.indexOf(w)>=0; }), sig=want.join(',');
+      if(host._sig===sig) return; host._sig=sig; host.innerHTML='';
+      var F=[['size','Photo Size',[['single','Single photo'],['large','Large'],['medium','Medium'],['small','Small'],['tiny','Tiny'],['wall','Wall (lots)']]],
+        ['arr','Photo Layout',[['grid','Tiles'],['mosaic','Mosaic (one big)'],['askew','Askew (prints on a table)'],['strip','Side by side']]],
+        ['anim','Animation',[['fade','Fade'],['zoom','Fade, then slow pan and zoom'],['slide','Slide in'],['flip','Flip over'],['drop','Drop in'],['none','Instant']]],
+        ['secs','Change a Photo Every',[[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes'],[600,'10 minutes']]],
+        ['frame','Frame',[['none','None (edge to edge)'],['soft','Soft corners'],['line','Thin dark border'],['polaroid','Polaroid'],['glass','Frosted glass'],['mat','Gallery mat']]]];
+      want.forEach(function(w){
+        var key=k+'Photo'+w.slice(5); if(!d[key]||typeof d[key]!=='object') d[key]={};
+        var o=d[key], c=document.createElement('div'); c.className='card'; c.style.marginTop='14px';
+        c.innerHTML='<div class="sh" style="margin-top:0;padding-top:0;border-top:0">PHOTO '+w.slice(5)+'</div><div class="dim">Its own photos and timing. Anything on \u201cSame as Photo\u201d uses the settings above.</div>';
+        var row=document.createElement('div'); row.className='row'; row.style.marginTop='12px'; c.appendChild(row);
+        function field(lbl,se){ var f=document.createElement('div'); f.className='f'; f.style.flex='1 1 200px'; var l=document.createElement('label'); l.className='lbl'; l.textContent=lbl; f.appendChild(l); f.appendChild(se); row.appendChild(f); }
+        // Photos: the profile's photo sets (filled once Connections > Photos has loaded), with "Same as Photo" first.
+        var ps=document.createElement('select');
+        function sameFirst(){ if(!ps.querySelector('option[value=""]')){ var e=document.createElement('option'); e.value=''; e.textContent='Same as Photo'; ps.insertBefore(e,ps.firstChild); } ps.value=o.set||''; }
+        if(window.NPPhotoSettings) NPPhotoSettings.fillSets(ps,o.set||'all'); else ps.innerHTML='<option value="all">All photos</option>';
+        sameFirst(); setTimeout(sameFirst,800); setTimeout(sameFirst,3000);
+        ps.addEventListener('change',function(){ if(ps.value) o.set=ps.value; else delete o.set; pvKickSafe(); });
+        field('Photos',ps);
+        F.forEach(function(fd){ var se=document.createElement('select');
+          [['','Same as Photo']].concat(fd[2]).forEach(function(x){ var e=document.createElement('option'); e.value=String(x[0]); e.textContent=x[1]; se.appendChild(e); });
+          se.value=o[fd[0]]!=null?String(o[fd[0]]):'';
+          se.addEventListener('change',function(){ if(se.value==='') delete o[fd[0]]; else o[fd[0]]=fd[0]==='secs'?+se.value:se.value; pvKickSafe(); });
+          field(fd[1],se); });
+        host.appendChild(c);
+      });
+    }
+    function pvKickSafe(){ try{ if(typeof pvKick==='function') pvKick(); }catch(e){} }
     // Events on this screen: which of the profile's calendars it shows (none ticked = every calendar).
     var EVCAL=null;
     function evCalsBox(k){
@@ -2125,8 +2161,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Clock & Stats
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
     var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]],['triple','Triple',[1,1,1]],['corner','Corners',[1,1,1,1]],['fullcorner','Full + Corners',[1,1,1,1,1]]];
-    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
-    var ROTW=WIDGETS.slice(0,7);
+    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['rotate','Rotate…'],['none','Empty']];
+    var ROTW=WIDGETS.filter(function(w){ return w[0]!=='rotate'&&w[0]!=='none'; });
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
     if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'facts','weather']:['clock','facts','weather'];
     (function(){ var seen={}; d.amSlots=d.amSlots.map(function(w){ w=w==='stats'?'facts':w; if(w!=='none'&&w!=='rotate'){ if(seen[w]) return 'none'; seen[w]=1; } return w; }); })();
@@ -2163,6 +2199,8 @@ adb install -r NowPlayingTV.apk</code></pre>
         se.value=d.amSlots[i]||'none';
         se.addEventListener('change',function(){
           var v=se.value, was=d.amSlots[i];
+          // Photo already in another slot: this one becomes the next photo (Photo 2, then Photo 3) instead of moving it.
+          if(/^photo[23]?$/.test(v)&&takenBy(v,i)>=0){ var fp=['photo','photo2','photo3'].filter(function(x){ return takenBy(x,i)<0; })[0]; if(fp){ v=fp; se.value=v; } }
           if(v!=='none'&&v!=='rotate'){
             // One of each: picking something already in another slot swaps the two; out of a rotation it just moves.
             var j=takenBy(v,i);
@@ -2202,8 +2240,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
     // rotates. Lyrics without a Song Info slot falls back to Song Info; with one, it stays empty when there are none. With no npLayout the
     // profile keeps its classic view: the picker shows that view's shape, and nothing is saved until it is changed.
-    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['rotate','Rotate…'],['none','Empty']];
-    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo']];
+    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['rotate','Rotate…'],['none','Empty']];
+    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3']];
     var npSlots=Array.isArray(d.npSlots)?d.npSlots.slice(0,SLOT_MAX):npClassicSlots(d), npRot=Array.isArray(d.npRotate)?d.npRotate.map(function(l){ return Array.isArray(l)?l.slice():[]; }):[];
     while(npSlots.length<SLOT_MAX) npSlots.push('none'); while(npRot.length<SLOT_MAX) npRot.push([]);
     var npLay=AM_N[d.npLayout]?d.npLayout:'';
@@ -2245,6 +2283,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         se.value=npSlots[i]||'none';
         se.addEventListener('change',function(){
           var v=se.value, was=npSlots[i];
+          if(/^photo[23]?$/.test(v)&&npTaken(v,i,lay)>=0){ var fp=['photo','photo2','photo3'].filter(function(x){ return npTaken(x,i,lay)<0; })[0]; if(fp){ v=fp; se.value=v; } }
           if(v!=='none'&&v!=='rotate'){
             // One of each: picking something already in another slot swaps the two.
             var j=npTaken(v,i,lay);
@@ -2608,7 +2647,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // left and loads the new one (scrSwap). Saving puts the schedule's own screens back in those keys first, because the
   // server reads the schedule's music and default screens from them.
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   var SCR_MAX=24;
   function scrClone(v){ return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
   function scrOk(d){ return d&&Array.isArray(d.screens)&&d.screens.length&&d.schedule; }
