@@ -782,6 +782,10 @@
     opacity: 0; transition: opacity 0.6s ease; max-width: 86vw; text-align: center; pointer-events: none;
   }
   #connmsg.show { opacity: 1; }
+  /* Spotify's rate-limit pause: a quiet note in the corner, never over the music */
+  #spwait { position: fixed; right: 2.4vmin; bottom: 2vmin; z-index: 5; font-size: 1.5vmin; color: var(--muted);
+    opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+  #spwait.show { opacity: 0.55; }
 
 
   /* ---- Remote control overlay: appears on any remote/keyboard press (or a tap), hides itself after a few seconds ---- */
@@ -828,6 +832,7 @@
   <div id="vignette"></div>
   <div id="pausetag">Paused</div>
   <div id="connmsg"></div>
+  <div id="spwait"></div>
   <div id="remote" role="toolbar" aria-label="Remote control"></div>
   <div id="notice" role="status"></div>
 
@@ -4241,6 +4246,15 @@
 
   // Connection trouble: keep the current track up for a grace period, then show the clock with a calm message.
   var CONN={downSince:0,GRACE:25000};
+  // Spotify paused us (rate limit): "Spotify back at 9:40 PM" in the profile's time zone, quietly in a corner.
+  function spWaitNote(until){
+    var n=document.getElementById('spwait'); if(!n) return;
+    if(!until||until<Date.now()){ n.classList.remove('show'); return; }
+    var o={hour:'numeric',minute:'2-digit'}; if(CLOCK_TZ) o.timeZone=CLOCK_TZ;
+    var t; try{ t=new Date(until).toLocaleTimeString([],o); }catch(e){ t=new Date(until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); }
+    n.textContent='Spotify asked us to wait · back '+(until-Date.now()>12*3600000?'tomorrow ':'at ')+t;
+    n.classList.add('show');
+  }
   function connOk(){ CONN.downSince=0; el.connmsg.classList.remove('show'); }
   function connFail(){
     if(!CONN.downSince) CONN.downSince=Date.now();
@@ -4274,7 +4288,7 @@
       // Rebuild the open remote only when what it shows changed: rebuilding on every poll made the buttons flicker.
       var rmk=[d.state,d.title,d.canControl,d.player].join('|'); NP_LAST=d; if(rmShown()&&rmk!==RM.key){ RM.key=rmk; rmRender(); }
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
-      connOk();
+      connOk(); spWaitNote(d.spotifyWait);
       if(scrHold()&&(d.state==='playing'||d.state==='buffering'||d.state==='paused')){ pauseStart=0; showPauseTag(false); showAmbient(); return; }
       if(d.state==='playing'||d.state==='buffering'){ pauseStart=0; showPauseTag(false); showTrack(d); }
       else if(d.state==='paused'){

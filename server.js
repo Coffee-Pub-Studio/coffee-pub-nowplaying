@@ -3071,7 +3071,9 @@ const server = http.createServer(async (req, res) => {
       out = hit ? hit.track : { state: 'idle', last: (r.lastBy || {})[want] || null, updatedAt: Date.now() };
     }
     const disp = seeDisplay(req, id);
-    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {}));
+    // Spotify asked us to wait (rate limit): the display shows a small note until then, unless something is playing.
+    const spWait = Date.now() < spotifyBackoffUntil && out && out.state !== 'playing' && spotifyAccounts(id).length ? { spotifyWait: spotifyBackoffUntil } : {};
+    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }, spWait, disp ? { display: disp } : {}));
   }
   if (p === '/api/stats') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'locked' }, r ? 200 : 403); }
   if (p === '/api/weather') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }, r ? 200 : 403); }
