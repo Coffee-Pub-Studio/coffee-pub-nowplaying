@@ -28,6 +28,10 @@ Local build (needs the Android SDK + JDK 17): `gradle assembleDebug [-PdefaultUr
   profile this display belongs to. That's how YouTube Music shows up. Read-only: it never controls them. Code:
   `SpeakerListener.kt` (mDNS + the Cast protocol on port 8009, SSDP + UPnP AVTransport on port 1400); server side:
   `speakers.js`.
+- **Updates itself**: on start and every 6 hours it reads `version.json` on the `android-tv` release (CI writes it next to
+  the APK), downloads a newer APK in the background and shows a banner: OK installs (via PackageInstaller, so Android's
+  own Install prompt follows; first time it may ask to allow installing apps), Back hides it. Back menu → Check for updates.
+  After an update it tries to reopen itself; if Android blocks that, open Mantel from the app row. Code: `Updater.kt`.
 - Keeps the screen awake, hides system bars, retries every 15 s if the network drops.
 - "Start on boot" may be blocked on newer Android TV versions unless you also grant the app
   "Display over other apps".

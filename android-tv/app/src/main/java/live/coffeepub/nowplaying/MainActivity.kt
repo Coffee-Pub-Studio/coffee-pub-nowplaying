@@ -13,7 +13,9 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.ViewGroup
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
@@ -23,6 +25,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 
 /**
@@ -33,6 +37,7 @@ import android.widget.Toast
  *  - Speakers: watches Cast devices (Chromecast, Google TV, Nest speakers) and Sonos speakers on this network and
  *    reports what they play to the server, so YouTube Music and anything else cast shows up (SpeakerListener).
  *    On by default; the Back menu turns it off.
+ *  - Updates itself: checks for a newer app now and then (Updater), downloads it, then shows a banner; OK installs.
  */
 class MainActivity : Activity() {
     companion object {
@@ -58,6 +63,19 @@ class MainActivity : Activity() {
                 if (Regex("^[A-Za-z0-9_-]{32,128}$").matches(t)) l.token = t
             }
             handler.postDelayed(this, if (l?.token.isNullOrEmpty()) 5000 else 60000)
+        }
+    }
+
+    private lateinit var banner: TextView
+    private val updater by lazy { Updater(applicationContext) }
+    private val hideBanner = Runnable { banner.visibility = View.GONE }
+    private val checkUpdate = object : Runnable {
+        override fun run() {
+            Thread {
+                val r = updater.check()
+                if (r != null) runOnUiThread { showBanner(r) }
+            }.start()
+            handler.postDelayed(this, 6 * 3600_000L)
         }
     }
 
@@ -95,12 +113,56 @@ class MainActivity : Activity() {
                 }
             }
         }
-        setContentView(web)
+        banner = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            setPadding(40, 22, 40, 22)
+            setBackgroundColor(Color.argb(225, 20, 20, 24))
+            visibility = View.GONE
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(banner, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = 48 })
+        })
         hideSystemUi()
 
+        // Keep a baked-in address as the saved one, so a self-update to a plain build doesn't lose it.
+        if (prefs().getString(KEY_URL, null).isNullOrBlank() && BuildConfig.DEFAULT_URL.isNotBlank())
+            prefs().edit().putString(KEY_URL, BuildConfig.DEFAULT_URL).apply()
         if (savedUrl().isBlank()) askForUrl(firstRun = true) else loadDisplay()
         BuildInfo.version = BuildConfig.VERSION_NAME
         if (prefs().getBoolean(KEY_SPEAKERS, true)) startSpeakers()
+        handler.postDelayed(checkUpdate, 20_000)
+    }
+
+    /** "Update ready" banner at the bottom; OK on the remote installs, Back hides it until the next check. */
+    private fun showBanner(r: Updater.Ready) {
+        banner.text = "Mantel update ready (version ${r.versionName}). Press OK to install, Back for later."
+        banner.visibility = View.VISIBLE
+        handler.removeCallbacks(hideBanner); handler.postDelayed(hideBanner, 60_000)
+    }
+
+    private fun startUpdate() {
+        banner.visibility = View.GONE
+        val r = updater.ready ?: return
+        if (updater.allowedToInstall()) updater.install(r)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (banner.visibility == View.VISIBLE) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
+                    if (event.action == KeyEvent.ACTION_UP) startUpdate()
+                    return true
+                }
+                KeyEvent.KEYCODE_BACK -> {
+                    if (event.action == KeyEvent.ACTION_UP) { handler.removeCallbacks(hideBanner); banner.visibility = View.GONE }
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun origin(u: String): String = Regex("^(https?://[^/?#]+)").find(u)?.groupValues?.get(1).orEmpty()
@@ -184,6 +246,7 @@ class MainActivity : Activity() {
             "Change address",
             if (boot) "Start on boot: ON (tap to turn off)" else "Start on boot: off (tap to turn on)",
             if (spk) "Show music from speakers & TVs on this network: ON ($heard found, tap to turn off)" else "Show music from speakers & TVs on this network: off (tap to turn on)",
+            updater.ready?.let { "Install update (version ${it.versionName})" } ?: "Check for updates (this is version ${BuildConfig.VERSION_NAME})",
             "Exit"
         )
         AlertDialog.Builder(this)
@@ -194,10 +257,22 @@ class MainActivity : Activity() {
                     1 -> askForUrl(firstRun = false)
                     2 -> prefs().edit().putBoolean(KEY_BOOT, !boot).apply()
                     3 -> { prefs().edit().putBoolean(KEY_SPEAKERS, !spk).apply(); if (spk) stopSpeakers() else startSpeakers() }
-                    4 -> finish()
+                    4 -> if (updater.ready != null) startUpdate() else checkNow()
+                    5 -> finish()
                 }
             }
             .show()
+    }
+
+    private fun checkNow() {
+        Toast.makeText(this, "Checking for updates…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val r = updater.check()
+            runOnUiThread {
+                if (r != null) showBanner(r)
+                else Toast.makeText(this, "No newer version found (this is version ${BuildConfig.VERSION_NAME}).", Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
