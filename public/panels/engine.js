@@ -7,7 +7,7 @@
 //   });
 //
 // Write the CSS against the placeholder class .np-panel: the engine rewrites it to every surface that uses the panel
-// (#clockface, #info, #lyrw, #awx, each Fact Card, each Events card), so one rule styles them all. Pseudo-elements
+// (#clockface, #info, #lyrw, #awx, each Fact Card, each Events card, the News / Sports / Stocks cards), so one rule styles them all. Pseudo-elements
 // (.np-panel::after) and Lite rules (.lite .np-panel) work too. The surface already has the Frosted Glass layout
 // (padding, rounded corners, a round clock): a panel sets how it LOOKS (background, border, shadow, blur, text colour),
 // not its size. Shared CSS variables: --glass-bg, --glass-bg-lite, --glass-blur, --glass-sheen, --glass-shadow.
@@ -25,7 +25,7 @@
   // The surfaces a panel styles. The class is repeated so a panel's rules beat the core's Frosted Glass rules.
   function targets(id) {
     var c = '.pnl-' + cssId(id), k = c + c + c + c + c;
-    return ['#clockface' + k, '#info' + k, '#lyrw' + k, '#awx' + k, '#afacts' + k + ' .fcard', '.npev' + k + ' .npev-card'];
+    return ['#clockface' + k, '#info' + k, '#lyrw' + k, '#awx' + k, '#afacts' + k + ' .fcard', '.npev' + k + ' .npev-card', '.npfd' + k + ' .npfd-card'];
   }
   // Rewrites ".np-panel" in every top-level selector (and inside @media) to the real surfaces.
   function scope(css, id) {
