@@ -354,24 +354,40 @@ function createPhotos(h) {
     return id ? h.cfgUser(id) : null;
   }
 
-  // A profile's photos for one set ('all', 'uploads' or 'plex-<key>').
+  // A profile's photos for one set ('all', 'uploads' or 'plex-<key>'), and why there are none when there are none:
+  // { photos, sources (how many sources the set maps to), loading (sources still being read), errors: [text] }.
+  // A source that takes longer than a few seconds to list (a big Plex library) counts as loading and keeps reading
+  // in the background, so the display gets an answer quickly and asks again.
+  const STILL = {};
+  function soon(p, ms) { let t; return Promise.race([p, new Promise((r) => { t = setTimeout(() => r(STILL), ms); if (t.unref) t.unref(); })]).finally(() => clearTimeout(t)); }
   async function listFor(cu, set) {
-    const r = rec(cu.id), out = [];
+    const r = rec(cu.id), out = [], info = { sources: 0, loading: 0, errors: [] };
     const want = String(set || 'all');
-    if ((want === 'all' && r.uploads) || want === 'uploads') r.files.forEach((f) => out.push({ id: f.id, w: f.w || 0, h: f.h || 0, date: f.date || '' }));
+    if ((want === 'all' && r.uploads) || want === 'uploads') { info.sources++; r.files.forEach((f) => out.push({ id: f.id, w: f.w || 0, h: f.h || 0, date: f.date || '' })); }
     const mineF = foldersFor(cu.id).filter((f) => r.folders.includes(f.id));
     for (const f of (want === 'all' ? mineF : mineF.filter((x) => want === 'folder-' + x.id))) {
-      const items = await folderPhotos(f);
+      info.sources++;
+      const items = await soon(folderPhotos(f), 6000);
+      if (items === STILL) { info.loading++; continue; }
       (Array.isArray(items) ? items : []).forEach((x) => out.push({ id: x.id, w: 0, h: 0, date: x.date }));
+      const c = folderCache.get(f.id); if (c && c.error && !(c.items || []).length) info.errors.push((f.name || 'Folder') + ': ' + c.error);
     }
-    for (const al of (want === 'all' ? r.apple : r.apple.filter((x) => want === 'apple-' + x.id))) (al.items || []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
+    for (const al of (want === 'all' ? r.apple : r.apple.filter((x) => want === 'apple-' + x.id))) {
+      info.sources++;
+      (al.items || []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
+      if (!(al.items || []).length) { if (al.error) info.errors.push((al.name || 'Shared album') + ': ' + al.error); else if (!al.at || appleBusy.has(cu.id + '/' + al.id)) info.loading++; }
+    }
     const keys = want === 'all' ? r.plex : (/^plex-/.test(want) && r.plex.includes(want.slice(5)) ? [want.slice(5)] : []);
     for (const k of keys) {
-      if (!h.hasPlex(cu.id)) break;
-      const items = await plexPhotos(cu.id, k);
+      info.sources++;
+      if (!h.hasPlex(cu.id)) { info.errors.push('Plex is not connected for this profile (Settings > Sources > Plex)'); continue; }
+      const items = await soon(plexPhotos(cu.id, k), 6000);
+      if (items === STILL) { info.loading++; continue; }
       (Array.isArray(items) ? items : []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
+      const c = plexCache.get(ck(cu.id, k)); if (c && c.error && !(c.items || []).length) info.errors.push('Plex: ' + c.error);
     }
-    return out;
+    info.photos = out;
+    return info;
   }
   // Space used by a profile's copies (uploads + Google picks, Apple albums) and free space on the data disk.
   function storageOf(id) {
@@ -422,8 +438,12 @@ function createPhotos(h) {
     if (p === '/api/photos') {
       const cu = viewUser(req, u); if (!cu) return h.json(res, { status: 'locked', photos: [] }, 403), true;
       if (h.hasPlex(cu.id) && rec(cu.id).plex.length && !libsOf(cu.id).at) libraries(cu.id).catch(() => {});
-      const photos = await listFor(cu, u.searchParams.get('set'));
-      return h.json(res, { status: photos.length ? 'ok' : 'empty', photos: photos.slice(0, 6000) }), true;
+      // status: ok | none (this screen's photo set maps to no source: nothing ticked, or a source since removed) |
+      // loading (a source is still being read) | error (every source failed; error says why) | empty (sources fine,
+      // no photos in them). loading is also set beside ok while a source is still being read.
+      const set = String(u.searchParams.get('set') || 'all'), L = await listFor(cu, set), photos = L.photos;
+      const status = photos.length ? 'ok' : !L.sources ? 'none' : L.loading ? 'loading' : L.errors.length ? 'error' : 'empty';
+      return h.json(res, { status, set, loading: L.loading, error: L.errors.join('; ').slice(0, 300), photos: photos.slice(0, 6000) }), true;
     }
     if (p === '/api/photo') {
       const cu = viewUser(req, u); if (!cu) { res.writeHead(403); res.end('locked'); return true; }
