@@ -4,7 +4,8 @@
 //   { "id": "spooky", "name": "Spooky Season", "author": "Jane", "version": "1.0.0", "license": "CC-BY-4.0",
 //     "description": "optional", "items": [
 //       { "kind": "background" | "face" | "frame", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js",
-//         "group": "optional dropdown group", "chimes": true /* faces with chime songs */ } ] }
+//         "group": "optional dropdown group", "chimes": true /* faces with chime songs */ } ],
+//     "artStyle": "lp" /* optional: the Now Playing Style the theme suggests, one of ART_STYLES */ }
 //
 // Each item's saved id is "<pack>/<item>" (e.g. "spooky/pumpkin"), and its file must register exactly that id:
 // NPScene.register('spooky/pumpkin', ...), NPFace.register('spooky/pumpkin', ...) or NPFrame.register('spooky/pumpkin', ...).
@@ -22,6 +23,8 @@ const LIMITS = { fileBytes: 200 * 1024, packBytes: 1024 * 1024, files: 40, items
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const FILE_RE = /^[a-z0-9][a-z0-9_-]{0,59}\.js$/;
 const KINDS = { background: 'NPScene', face: 'NPFace', frame: 'NPFrame', panel: 'NPPanel' };
+// Now Playing Styles a theme can suggest ("artStyle"). Random / Cycle / By Era are the owner's own mixes, so not here.
+const ART_STYLES = ['standard', 'lp', 'picture', 'cassette', 'cassette-art', '8track', 'cd', 'cd-art', 'zune', 'phone'];
 // Things a theme may never do: reach the network, read or write the page's storage, run strings as code, or add pages.
 const FORBIDDEN = [
   [/\bfetch\s*\(/, 'fetch() (no network access)'],
@@ -106,6 +109,7 @@ function checkPack(files, opts) {
   if (m.id === 'builtin' || (opts.reserved || []).includes(m.id)) err('theme.json "id" "' + m.id + '" is taken; pick another.');
   ['name', 'author', 'version', 'license'].forEach((k) => { if (typeof m[k] !== 'string' || !m[k].trim()) err('theme.json needs "' + k + '" (text).'); });
   ['name', 'author', 'version', 'license', 'description'].forEach((k) => { if (typeof m[k] === 'string' && m[k].length > (k === 'description' ? 300 : 60)) err('theme.json "' + k + '" is too long.'); });
+  if (m.artStyle != null && !ART_STYLES.includes(m.artStyle)) err('theme.json "artStyle" (the suggested album art style, optional) must be one of: ' + ART_STYLES.join(', ') + '.');
   if (!Array.isArray(m.items) || !m.items.length) err('theme.json needs "items": a list of at least one background, face or frame.');
   const items = Array.isArray(m.items) ? m.items : [];
   if (items.length > LIMITS.items) err('A pack can hold at most ' + LIMITS.items + ' items.');
@@ -177,7 +181,7 @@ function zip(files, folder) {
   return Buffer.concat(parts.concat([cd, e]));
 }
 
-module.exports = { unzip, zip, checkPack, readDir, LIMITS, ID_RE };
+module.exports = { unzip, zip, checkPack, readDir, LIMITS, ID_RE, ART_STYLES };
 
 if (require.main === module) {
   const target = process.argv[2];

@@ -71,21 +71,23 @@
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
-    { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village',
+    // artStyle = the Now Playing Style the theme suggests (themes.js ART_STYLES). These all have a frame, and frames only
+    // show on Album Cover ('standard').
+    { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village', artStyle: 'standard',
       description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, the Holiday album art frame, and the red-and-gold present panel with a bow.',
       items: ['background:xmas', 'face:xmas', 'frame:holiday', 'panel:holiday'] },
-    { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll',
+    { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll', artStyle: 'standard',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock', 'panel:rock'] },
-    { kind: 'bundle', id: 'sunday-funnies', label: 'Sunday Funnies',
+    { kind: 'bundle', id: 'sunday-funnies', label: 'Sunday Funnies', artStyle: 'standard',
       description: 'A Sunday comics page background, the Sunday Strip and Four Panels clock faces with their cool-jazz chimes, and a comic-panel album art frame with a caption box.',
       items: ['background:sundayfunnies', 'face:funnies', 'face:panels', 'frame:funnies', 'panel:funnies'],
       // Two faces: the second gets a suffix so the dropdown can tell them apart.
       labels: { 'face:panels': 'Sunday Funnies Panels' } },
-    { kind: 'bundle', id: 'halloween', label: 'Halloween',
+    { kind: 'bundle', id: 'halloween', label: 'Halloween', artStyle: 'standard',
       description: 'The haunted-hill Halloween background, a carved jack-o\u2019-lantern clock face with a spooky waltz on the hour, and a cobweb album art frame with a spider.',
       items: ['background:halloween', 'face:halloween', 'frame:halloween', 'panel:halloween'] },
-    { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland',
+    { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland', artStyle: 'standard',
       description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and a frosted ice-blue album art frame with snow and icicles.',
       items: ['background:winter', 'face:pond', 'frame:winter', 'panel:winter'] },
   ];

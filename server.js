@@ -109,7 +109,7 @@ function loadPacks() {
     if (r.ok && m.id !== dir) r = { ok: false, errors: ['folder name ' + dir + ' does not match theme.json id ' + m.id], manifest: m };
     if (!r.ok) console.warn('[themes] pack ' + dir + ' failed its checks and is not loaded: ' + r.errors.join('; '));
     const hash = r.ok ? require('crypto').createHash('sha1').update(JSON.stringify(m) + m.items.map((it) => fs.statSync(path.join(PACKS_DIR, dir, it.file)).mtimeMs).join()).digest('hex').slice(0, 8) : '';
-    PACKS.push({ id: dir, name: String(m.name || dir), author: String(m.author || ''), version: String(m.version || ''), license: String(m.license || ''),
+    PACKS.push({ id: dir, name: String(m.name || dir), author: String(m.author || ''), version: String(m.version || ''), license: String(m.license || ''), artStyle: r.ok && m.artStyle || '',
       description: String(m.description || ''), enabled: r.ok && !off.includes(dir), error: r.ok ? '' : r.errors.join(' '),
       items: r.ok ? m.items.map((it) => ({ kind: it.kind, id: dir + '/' + it.id, label: String(it.label), group: String(it.group || m.name), file: it.file,
         chimes: it.kind === 'face' && !!it.chimes, src: '/themes/packs/' + dir + '/' + it.file + '?h=' + hash, pack: dir, author: String(m.author || '') })) : [] });
@@ -132,12 +132,15 @@ function rebuildThemes() {
     ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\n';
 }
 // Whole themes a profile can pick in Settings > Theme: built-in bundles and switched-on packs, each with the items that
-// are switched on now (a theme with none left is not offered).
+// are switched on now (a theme with none left is not offered). A theme that suggests a Now Playing Style (artStyle)
+// also lists it as "style:<npStyle>", so display.npStyle = 'theme' follows it like the other kinds.
 function themeSets() {
   const live = (k) => THEMES.some((x) => themeKey(x) === k);
   const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, description: b.description || '', builtin: true, items: b.items.filter(live) }));
   const packs = PACKS.filter((x) => x.enabled).map((x) => ({ id: 'pack:' + x.id, label: x.name, description: x.description, author: x.author, items: x.items.map(themeKey) }));
-  return bundles.concat(packs).filter((t) => t.items.length);
+  const sug = {};
+  BUILTIN_BUNDLES.forEach((b) => { sug['bundle:' + b.id] = b.artStyle; }); PACKS.forEach((x) => { sug['pack:' + x.id] = x.artStyle; });
+  return bundles.concat(packs).filter((t) => t.items.length).map((t) => { if (sug[t.id]) t.items = t.items.concat('style:' + sug[t.id]); return t; });
 }
 loadPacks();
 rebuildThemes();
@@ -454,6 +457,7 @@ function normalizeDisplay(d) {
     out.themeItems = {};
     const ti = (d.themeItems && typeof d.themeItems === 'object') ? d.themeItems : {};
     ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && /^[a-z0-9][a-z0-9_/-]{0,80}$/.test(ti[k])) out.themeItems[k] = ti[k]; });
+    if (PACK_TOOLS.ART_STYLES.includes(ti.style)) out.themeItems.style = ti.style;
     out.themeV = 1;
     const g = parseInt(d.pauseGraceMs, 10);
     out.pauseGraceMs = isFinite(g) ? Math.max(0, g) : 20000;
@@ -465,7 +469,7 @@ function normalizeDisplay(d) {
     out.overlayOpacity = isFinite(o) ? Math.max(0, Math.min(1, o)) : 0.5;
     out.clockStyle = (d.clockStyle === 'rounded') ? 'rounded' : 'default';
     out.artStyle = (d.artStyle === 'vinyl') ? 'vinyl' : 'monogram';
-    out.npStyle = NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';
+    out.npStyle = d.npStyle === 'theme' || NP_STYLES.indexOf(d.npStyle) >= 0 ? d.npStyle : 'standard';   // 'theme' = what the theme suggests
     out.npLpBase = ['classic', 'glass', 'bronze', 'wood'].includes(d.npLpBase) ? d.npLpBase : 'classic';
     out.npInfoPanel = panelVal(d.npInfoPanel, 'none', legacyPanels);
     out.npProgress = ['wave', 'line', 'dots', 'reflect', 'led', 'pill', 'ruler', 'ring', 'sil'].includes(d.npProgress) ? d.npProgress : 'wave';
@@ -2466,7 +2470,7 @@ function builtinView() {
 }
 function packView(pk) {
   const pre = '"' + pk.id + '/';
-  return { id: pk.id, name: pk.name, author: pk.author, version: pk.version, license: pk.license, description: pk.description,
+  return { id: pk.id, name: pk.name, author: pk.author, version: pk.version, license: pk.license, description: pk.description, artStyle: pk.artStyle,
     enabled: pk.enabled, error: pk.error, items: pk.items.map((it) => ({ kind: it.kind, id: it.id, label: it.label, chimes: !!it.chimes })),
     usedBy: config.users.filter((u) => JSON.stringify(u.display || {}).includes(pre)).map((u) => u.label) };
 }
@@ -2867,16 +2871,17 @@ const server = http.createServer(async (req, res) => {
   // Theme packs (Settings > Themes, admin only): list, upload (.zip body), switch on/off, remove.
   if (p === '/api/themes' || p.startsWith('/api/themes/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
-    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, description: b.description || '' })) });
+    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, description: b.description || '', artStyle: b.artStyle || '' })) });
     if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
-    // Apply: set theme items on profiles in one go, {users: [profile ids] | 'all', face?, frame?, background?}.
+    // Apply: set theme items on profiles in one go, {users: [profile ids] | 'all', face?, frame?, background?, panel?, style?}.
     // face -> Idle Mode clock and Now Playing's clock; frame -> album art frame; background -> both screens' backgrounds.
     // Each profile can still change any of them afterwards.
     if (p === '/api/themes/apply') {
       const b = await readJson(req, res); if (!b) return;
       const live = (kind, id) => !!id && THEMES.some((x) => x.kind === kind && x.id === id);
       const face = live('face', b.face) ? b.face : '', frame = live('frame', b.frame) ? b.frame : '', bg = live('background', b.background) ? b.background : '', panel = live('panel', b.panel) ? b.panel : '';
-      if (!face && !frame && !bg && !panel) return json(res, { ok: false, error: 'Pick something to apply.' }, 400);
+      const style = PACK_TOOLS.ART_STYLES.includes(b.style) ? b.style : '';
+      if (!face && !frame && !bg && !panel && !style) return json(res, { ok: false, error: 'Pick something to apply.' }, 400);
       const users = b.users === 'all' ? config.users : config.users.filter((u) => Array.isArray(b.users) && b.users.includes(u.id));
       if (!users.length) return json(res, { ok: false, error: 'Pick at least one profile.' }, 400);
       for (const u of users) {
@@ -2885,10 +2890,11 @@ const server = http.createServer(async (req, res) => {
         if (frame) d.npArtFrame = frame;
         if (bg) { d.npBackground = bg; d.ambientBackground = bg; if (Array.isArray(d.screens)) d.screens = d.screens.map((x) => Object.assign({}, x, { background: bg })); }
         if (panel) d.panelStyle = panel;
+        if (style) d.npStyle = style;
         u.display = normalizeDisplay(d);
       }
       saveConfig(); CONFIG_REV = Date.now().toString(36);
-      audit(`themes applied by ${s.user} to ${users.map((u) => u.id).join(', ')}: ${[face, frame, bg, panel].filter(Boolean).join(', ')}`);
+      audit(`themes applied by ${s.user} to ${users.map((u) => u.id).join(', ')}: ${[face, frame, bg, panel, style].filter(Boolean).join(', ')}`);
       return json(res, { ok: true, users: users.map((u) => u.label) });
     }
     // Switch built-in items on and off: {items: [{kind, id, enabled}]} (the defaults can't be switched off).
