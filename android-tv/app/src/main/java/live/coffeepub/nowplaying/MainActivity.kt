@@ -4,11 +4,15 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -26,18 +30,36 @@ import android.widget.Toast
  *  - First launch asks for the display address (or uses the one baked in at build time).
  *  - Press Back on the remote for a menu: Reload, Change address, Start on boot, Exit.
  *  - If the page can't load (network down), it retries every 15 seconds.
+ *  - Speakers: watches Cast devices (Chromecast, Google TV, Nest speakers) and Sonos speakers on this network and
+ *    reports what they play to the server, so YouTube Music and anything else cast shows up (SpeakerListener).
+ *    On by default; the Back menu turns it off.
  */
 class MainActivity : Activity() {
     companion object {
         const val PREFS = "nowplaying"
         const val KEY_URL = "url"
         const val KEY_BOOT = "boot"
+        const val KEY_SPEAKERS = "speakers"
     }
 
     private lateinit var web: WebView
     private val handler = Handler(Looper.getMainLooper())
     private var failed = false
     private val retry = Runnable { if (failed) { failed = false; loadDisplay() } }
+    private var listener: SpeakerListener? = null
+    private var mcLock: WifiManager.MulticastLock? = null
+    // The display page makes its own device token; the speaker reports use it, so the server knows which display
+    // (and so which profile) they come from. Read it now and then, since a fresh page only makes it on its first poll.
+    private val readToken = object : Runnable {
+        override fun run() {
+            val l = listener
+            if (l != null && !failed) web.evaluateJavascript("(function(){try{return localStorage.getItem('np-device-token')||''}catch(e){return ''}})()") { v ->
+                val t = v?.trim('"').orEmpty()
+                if (Regex("^[A-Za-z0-9_-]{32,128}$").matches(t)) l.token = t
+            }
+            handler.postDelayed(this, if (l?.token.isNullOrEmpty()) 5000 else 60000)
+        }
+    }
 
     private fun prefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun savedUrl(): String = prefs().getString(KEY_URL, null)?.takeIf { it.isNotBlank() } ?: BuildConfig.DEFAULT_URL
@@ -77,6 +99,42 @@ class MainActivity : Activity() {
         hideSystemUi()
 
         if (savedUrl().isBlank()) askForUrl(firstRun = true) else loadDisplay()
+        BuildInfo.version = BuildConfig.VERSION_NAME
+        if (prefs().getBoolean(KEY_SPEAKERS, true)) startSpeakers()
+    }
+
+    private fun origin(u: String): String = Regex("^(https?://[^/?#]+)").find(u)?.groupValues?.get(1).orEmpty()
+
+    private fun startSpeakers() {
+        if (listener != null) return
+        try {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            mcLock = wm.createMulticastLock("mantel-speakers").apply { setReferenceCounted(false); acquire() }
+        } catch (e: Exception) { Log.w("Mantel", "no multicast lock: $e") }
+        listener = SpeakerListener(scaleArt = ::shrink, log = { Log.i("MantelSpeakers", it) }).also {
+            it.serverBase = origin(savedUrl()); it.start()
+        }
+        handler.removeCallbacks(readToken); handler.postDelayed(readToken, 3000)
+    }
+
+    private fun stopSpeakers() {
+        handler.removeCallbacks(readToken)
+        listener?.stop(); listener = null
+        try { mcLock?.release() } catch (_: Exception) { }
+        mcLock = null
+    }
+
+    /** A cover picture, at most 640 px across, as JPEG (what the server keeps and the displays show). */
+    private fun shrink(b: ByteArray): ByteArray? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        if (o.outWidth <= 0) return null
+        var s = 1; while (o.outWidth / (s * 2) >= 640) s *= 2
+        val bm = BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+        val w = minOf(640, bm.width); val h = (bm.height.toLong() * w / bm.width).toInt().coerceAtLeast(1)
+        val sc = if (w != bm.width) Bitmap.createScaledBitmap(bm, w, h, true) else bm
+        val out = java.io.ByteArrayOutputStream(); sc.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        return out.toByteArray()
     }
 
     private fun loadDisplay() {
@@ -108,6 +166,7 @@ class MainActivity : Activity() {
                     askForUrl(firstRun)
                 } else {
                     prefs().edit().putString(KEY_URL, normalise(v)).apply()
+                    listener?.let { it.serverBase = origin(savedUrl()); it.token = "" }
                     failed = false
                     loadDisplay()
                 }
@@ -118,10 +177,13 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val boot = prefs().getBoolean(KEY_BOOT, false)
+        val spk = prefs().getBoolean(KEY_SPEAKERS, true)
+        val heard = listener?.snapshot()?.size ?: 0
         val items = arrayOf(
             "Reload",
             "Change address",
             if (boot) "Start on boot: ON (tap to turn off)" else "Start on boot: off (tap to turn on)",
+            if (spk) "Show music from speakers & TVs on this network: ON ($heard found, tap to turn off)" else "Show music from speakers & TVs on this network: off (tap to turn on)",
             "Exit"
         )
         AlertDialog.Builder(this)
@@ -131,7 +193,8 @@ class MainActivity : Activity() {
                     0 -> { failed = false; loadDisplay() }
                     1 -> askForUrl(firstRun = false)
                     2 -> prefs().edit().putBoolean(KEY_BOOT, !boot).apply()
-                    3 -> finish()
+                    3 -> { prefs().edit().putBoolean(KEY_SPEAKERS, !spk).apply(); if (spk) stopSpeakers() else startSpeakers() }
+                    4 -> finish()
                 }
             }
             .show()
@@ -157,5 +220,5 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); web.onResume(); web.resumeTimers() }
     override fun onPause() { web.onPause(); super.onPause() }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { stopSpeakers(); handler.removeCallbacksAndMessages(null); web.destroy(); super.onDestroy() }
 }

@@ -31,6 +31,7 @@
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
  *   POST /api/abs/connect|disconnect|test  a profile's own Audiobookshelf server (see audiobookshelf.js)
+ *   POST /api/speakers/report|art          the Android TV app reports Cast / Sonos speakers on its network (see speakers.js)
  *   POST /api/plex/pin|pin/check|servers|server|test|disconnect  a profile's own Plex sign-in and server (see plexauth.js)
  *   GET /api/calendar?user=, /api/calendar/settings, /calendar/connect ...   Events widget: Google Calendar / iCal (see calendar.js)
  *   GET /healthz              "ok"
@@ -45,6 +46,7 @@ const { createCalendar } = require('./calendar');
 const { createPhotos } = require('./photos');
 const { createFeeds } = require('./feeds');
 const { createAbs } = require('./audiobookshelf');
+const { createSpeakers } = require('./speakers');
 const { createPlexAuth } = require('./plexauth');
 
 // ---- Environment (connection + seed values) --------------------------------
@@ -883,7 +885,11 @@ async function plexFetch(plexPath, ctx) {
 // player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
 // Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
-  const mine = items.filter((x) => !x._spotify && !x._lb && !x._abs && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u), abs.itemsFor(u));
+  const own = items.filter((x) => !x._spotify && !x._lb && !x._abs && !x._spk && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u), abs.itemsFor(u));
+  // A speaker playing what another source already shows (Spotify or Plexamp cast to a Nest, say) would be the same song twice.
+  const same = (x) => (String(x.title || '') + '\n' + String(x.grandparentTitle || '')).toLowerCase();
+  const known = new Set(own.map(same));
+  const mine = own.concat(speakers.itemsFor(u).filter((x) => !known.has(same(x))));
   const now = Date.now(); let added = false;
   u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
@@ -921,9 +927,9 @@ function pickSession(items, u, r) {
 }
 function sessionMatchesUser(m, u, ignorePlayer) {
   if (m.type !== 'track') return false;
-  if (m._spotify || m._lb || m._abs) { // a Spotify / ListenBrainz / Audiobookshelf item already belongs to this profile; only the old player-name filter applies
+  if (m._spotify || m._lb || m._abs || m._spk) { // a Spotify / ListenBrainz / Audiobookshelf / speaker item already belongs to this profile; only the old player-name filter applies
     const pn = (u.playerName || '').toLowerCase();
-    return (m._spotify || m._lb || m._abs) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : 'spotify')).toLowerCase().includes(pn));
+    return (m._spotify || m._lb || m._abs || m._spk) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : m._spk ? m._spkKind : 'spotify')).toLowerCase().includes(pn));
   }
   const user = ((m.User && m.User.title) || '').toLowerCase();
   const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
@@ -946,7 +952,7 @@ function trackFromSession(m) {
   const media = (m.Media && m.Media[0]) || {};
   return {
     state: (m.Player && m.Player.state) || 'playing',
-    source: m._spotify ? 'spotify' : m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : 'plex',
+    source: m._spotify ? 'spotify' : m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : m._spk ? m._spkKind : 'plex', // cast / sonos: a speaker heard by a TV app
     book: m._absBook || undefined, // Audiobookshelf: { kind book|podcast, narrator, pct, left (s), chapter, chapters }
     title: m.title || '',
     artist: m.grandparentTitle || '',
@@ -1019,7 +1025,7 @@ async function pollOnce() {
     if (!r) continue;
     const ctx = plexCtx(u.id), g = ctx ? groups.get(ctx.key) : null;
     const items = g ? g.items : [], err = g ? g.err : null;
-    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
+    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length && !speakers.itemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items || [], u, r);
     if (m) {
       if (m._px) { if (m.User && m.User.id != null && ctx && !ctx.accountId) { plexAcct.setAccountId(u.id, m.User.id); refreshStatsFor(u.id).catch(() => {}); } }
@@ -1051,7 +1057,7 @@ async function pollOnce() {
 // One session as a display track, plus the player details for remote control.
 async function buildTrack(m, r, slot) {
   const track = trackFromSession(m);
-  if (track.rating == null && m.ratingKey && !m._spotify && !m._lb && !m._abs) { const c = plexCtxByKey(m._px || ''); if (c) track.rating = await lookupUserRating(m.ratingKey, c); }
+  if (track.rating == null && m.ratingKey && !m._spotify && !m._lb && !m._abs && !m._spk) { const c = plexCtxByKey(m._px || ''); if (c) track.rating = await lookupUserRating(m.ratingKey, c); }
   // Plex only refreshes viewOffset every ~10s. Between reports, advance it ourselves so
   // clients see a steady position instead of a stale one that jumps back on each poll.
   r.posBy = r.posBy || {};
@@ -1067,6 +1073,7 @@ async function buildTrack(m, r, slot) {
   const ls = m._abs ? '' : lyricsStatus(track); if (ls) track.lyrics = ls; // no lyrics for books
   const pl = m.Player || {};
   if (m._abs) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', audiobookshelf: true } }; } // read-only source
+  if (m._spk) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', speaker: m._spkKind } }; } // read-only for now
   if (m._lb) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', listenbrainz: true } }; } // read-only source
   if (m._spotify) {
     const player = { id: pl.machineIdentifier || '', spotifyUser: m._spotifyAcct || m._spotify, deviceId: pl.deviceId || '', restricted: !!pl.restricted };
@@ -1318,6 +1325,8 @@ const APP_UA = 'CoffeePubNowPlaying/' + BUILD_ID + ' ( https://github.com/Coffee
 const plexAcct = createPlexAuth({ DATA_DIR, APP_UA, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp,
   changed: (id) => { const r = runtime.get(id); if (r) r.accountId = (cfgUser(id) || {}).accountId || null; setTimeout(() => { poll().catch(() => {}); refreshStatsFor(id).catch(() => {}); }, 200); } });
 const abs = createAbs({ DATA_DIR, APP_UA, users: () => config.users, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp });
+// Cast devices and Sonos speakers, heard by the Android TV app on each home's network (see speakers.js). Read-only.
+const speakers = createSpeakers({ get displays() { return displays; }, deviceToken, sha256, json, readBody, audit, clientIp });
 const LB_PREFIX = 'lb:';
 const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
 const lbLive = new Map(); // userId -> { name, listen, at, nextAt, busy, error, first: { key, at } }
@@ -2213,6 +2222,11 @@ function refreshAllWeather(force) { for (const u of config.users) refreshWeather
 // ---- HTTP helpers ----------------------------------------------------------
 async function serveArt(res, u) {
   const p = u.searchParams.get('path') || '';
+  if (p.startsWith('spk/')) { // a speaker's picture, sent up by the TV app that hears it
+    const a = speakers.cover(p); if (!a) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': a.type, 'Cache-Control': 'public, max-age=86400' });
+    return res.end(a.buf);
+  }
   if (p.startsWith('abs/')) { // Audiobookshelf cover, read with that profile's own key
     try {
       const up = await abs.cover(p, parseInt(u.searchParams.get('w'), 10)); const ct = (up && up.headers.get('content-type')) || '';
@@ -2299,6 +2313,7 @@ function publicConfig(sess) {
       spotify: spotifyInfo(u.id),
       listenbrainz: lbInfo(u),
       audiobookshelf: abs.info(u),
+      speakers: speakers.info(u),
       plex: Object.assign(plexAcct.info(u), { shared: HAS_PLEX }),
     })),
     defaultUserId: config.defaultUserId,
@@ -2518,6 +2533,7 @@ const server = http.createServer(async (req, res) => {
   if ((p.startsWith('/api/photos') || p === '/api/photo') && await photos.handle(req, res, u, p)) return;
   if ((p === '/api/news' || p === '/api/sports' || p === '/api/stocks' || p.startsWith('/api/feeds/')) && await feeds.handle(req, res, u, p)) return;
   if (p.startsWith('/api/abs/') && await abs.handle(req, res, u, p)) return;
+  if (p.startsWith('/api/speakers/') && await speakers.handle(req, res, u, p)) return;
   if (p.startsWith('/api/plex/') && await plexAcct.handle(req, res, u, p)) return;
 
   // ---- sign-in endpoints
