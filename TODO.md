@@ -61,6 +61,13 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Verify on a real server: how quickly the phone apps' syncs show up, pause detection, podcasts
 - [ ] Maybe: a separate "Book" layout/screen if books should look different from music
 
+## Speakers & TVs (YouTube Music)
+
+- [x] Android TV app listens for Google Cast + Sonos on its own network, reports to /api/speakers/report; Players rows, art, Settings page
+- [ ] Check on real devices: YouTube Music cast to a Nest / Chromecast (what metadata the YouTube receiver sends), Sonos with YouTube Music (art via /getaa), a Cast speaker group, the Shield's multicast
+- [ ] Later: play/pause/skip for speakers (Cast media commands, Sonos AVTransport)
+- [ ] Later (Thomas chose TV app only for now): the same listener on Pi displays
+
 ## ListenBrainz
 - [x] Follow a public ListenBrainz username per profile (playing-now), art via Spotify oEmbed / Cover Art Archive
 - [ ] Verify with a real ListenBrainz account linked to Spotify (how late does playing-now show?)

@@ -22,7 +22,12 @@ Local build (needs the Android SDK + JDK 17): `gradle assembleDebug [-PdefaultUr
 3. Launch **Now Playing** from the app row. First run asks for the address.
 
 ## Using it
-- **Back** on the remote opens a menu: Reload · Change address · Start on boot · Exit.
+- **Back** on the remote opens a menu: Reload · Change address · Start on boot · Speakers & TVs · Exit.
+- **Speakers & TVs** (on by default): the app watches the Google Cast devices (Chromecast, Google TV, Nest speakers
+  and groups) and Sonos speakers on its own network and reports what they play to the server, filed under the
+  profile this display belongs to. That's how YouTube Music shows up. Read-only: it never controls them. Code:
+  `SpeakerListener.kt` (mDNS + the Cast protocol on port 8009, SSDP + UPnP AVTransport on port 1400); server side:
+  `speakers.js`.
 - Keeps the screen awake, hides system bars, retries every 15 s if the network drops.
 - "Start on boot" may be blocked on newer Android TV versions unless you also grant the app
   "Display over other apps".

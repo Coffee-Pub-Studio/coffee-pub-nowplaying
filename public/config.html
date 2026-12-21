@@ -313,6 +313,7 @@
       <a class="navlink" href="#src-spotify" data-page="src-spotify">Spotify</a>
       <a class="navlink" href="#src-lb" data-page="src-lb">ListenBrainz</a>
       <a class="navlink" href="#src-abs" data-page="src-abs">Audiobookshelf</a>
+      <a class="navlink" href="#src-spk" data-page="src-spk">Speakers &amp; TVs</a>
       <div class="navsub">Connections</div>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
@@ -705,7 +706,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="players">
     <h2><span class="grp">Sources</span>Players</h2>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz and Audiobookshelf apps (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz, Audiobookshelf apps and speakers &amp; TVs (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
     </div>
@@ -756,12 +757,27 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="src-lb">
     <h2><span class="grp">Sources</span>ListenBrainz</h2>
     <div class="card lbCard">
-      <div class="dim">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz, such as Web Scrobbler in a browser. Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
+      <div class="dim">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz. For <b>YouTube Music</b>: <a href="https://web-scrobbler.com" target="_blank" rel="noopener">Web Scrobbler</a> in a desktop browser (Chrome, Edge, Firefox, Safari), or <a href="https://kawaiidango.github.io/pano-scrobbler/" target="_blank" rel="noopener">Pano Scrobbler</a> on an Android phone or tablet. Turn on ListenBrainz in the scrobbler's settings and paste your ListenBrainz user token (listenbrainz.org, Settings). The YouTube Music app on an iPhone can't be followed this way, because iPhones don't let other apps see what's playing; cast it to a speaker instead (<a href="#src-spk" style="color:var(--accent)">Speakers &amp; TVs</a>). Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
       <div class="row" style="align-items:flex-end;margin-top:10px">
         <div class="f"><label class="lbl">ListenBrainz username</label><input type="text" class="lbName" autocomplete="off" spellcheck="false" placeholder="leave empty to not follow ListenBrainz"></div>
         <div class="f" style="flex:0 0 auto"><button class="btn lbCheck" type="button">Check</button></div>
       </div>
       <div class="dim lbMsg" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="sec page" data-page="src-spk">
+    <h2><span class="grp">Sources</span>Speakers &amp; TVs</h2>
+    <div class="card spkCard">
+      <div class="dim">Show what's playing on the Google Cast and Sonos speakers in this profile's home: Chromecasts, Google TVs, Nest speakers and speaker groups, and Sonos. This is the way to show <b>YouTube Music</b>, which has no connection of its own: cast it from the YouTube Music app on any phone (iPhone too), ask a Nest speaker to play it, or play it on Sonos. Anything else cast or played there shows too, but not films or TV shows.</div>
+      <ol class="gsteps dim" style="margin-top:10px">
+        <li>The listening is done by the <a href="#tvapp" style="color:var(--accent)">Android TV app</a>, on the same home network as the speakers. Install it on a TV box in that home and add it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> for this profile.</li>
+        <li>It's on by default. On the TV, press Back for the menu to see how many speakers it found, or to turn it off.</li>
+        <li>The speakers then show under <a href="#players" style="color:var(--accent)">Players</a> once something plays on them. Tick the ones to follow there.</li>
+      </ol>
+      <div class="dim" style="margin-top:8px">It only reads what's playing, so there's no pause or skip from here yet. A speaker in a Sonos group shows as the group's main speaker. Screens other than Android TV (iPad, Fire tablet, Raspberry Pi) can't listen for speakers. For YouTube Music on those, use <a href="#src-lb" style="color:var(--accent)">ListenBrainz</a> with a scrobbler app.</div>
+      <div class="sh">Heard right now</div>
+      <div class="spkList dim">Nothing yet.</div>
     </div>
   </section>
 
@@ -1709,7 +1725,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},plex:u.plex||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},spk:u.speakers||{},plex:u.plex||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -1757,7 +1773,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5};
@@ -1913,15 +1929,17 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Players: follow ticks + priority order (saved with Save settings)
     function ago(t){ if(!t) return 'not seen yet'; var m=Math.round((Date.now()-t)/60000); if(m<1) return 'seen just now'; if(m<60) return 'seen '+m+' min ago'; var h=Math.round(m/60); if(h<48) return 'seen '+h+' h ago'; return 'seen '+Math.round(h/24)+' days ago'; }
     // Which service a player row comes from, by its id: spotify:<device>, lb:<name>, '*' = any, else a Plex client.
-    function playerSource(p){ return p.id==='*'?'any':/^spotify:/.test(p.id)?'spotify':/^lb:/.test(p.id)?'listenbrainz':/^abs:/.test(p.id)?'audiobookshelf':'plex'; }
+    function playerSource(p){ return p.id==='*'?'any':/^spotify:/.test(p.id)?'spotify':/^lb:/.test(p.id)?'listenbrainz':/^abs:/.test(p.id)?'audiobookshelf':/^cast:/.test(p.id)?'cast':/^sonos:/.test(p.id)?'sonos':'plex'; }
     var SRC_ICON={
       plex:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1f1f1f"/><path d="M6.8 3.5h5.4l5.8 8.5-5.8 8.5H6.8l5.8-8.5z" fill="#e5a00d"/></svg>',
       spotify:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M6 9.2c4.3-1.3 8.9-.9 12.4 1.1M6.7 12.6c3.6-1 7.3-.6 10.3 1M7.4 15.8c2.9-.7 5.8-.4 8.2.9" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>',
       listenbrainz:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#353070"/><path d="M12 4 5 8v8l7 4z" fill="#eb743b"/><path d="M12 4l7 4v8l-7 4z" fill="#5b52a3"/></svg>',
       audiobookshelf:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#232a3b"/><path d="M6 5.5h3.2v13H6zM10.4 5.5h3.2v13h-3.2z" fill="#e8d9b0"/><path d="m15 6.6 3-.8 2.9 11.9-3 .8z" fill="#c9a66b"/></svg>',
+      cast:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1a73e8"/><path d="M5 9V7.5A1.5 1.5 0 0 1 6.5 6h11A1.5 1.5 0 0 1 19 7.5v9a1.5 1.5 0 0 1-1.5 1.5H13" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M5 12a6 6 0 0 1 6 6M5 15a3 3 0 0 1 3 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="5.4" cy="17.6" r="1.1" fill="#fff"/></svg>',
+      sonos:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#111"/><rect x="7" y="4" width="10" height="16" rx="2.5" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="13.5" r="3" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="7.3" r=".9" fill="#fff"/></svg>',
       any:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" opacity=".6"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>'
     };
-    var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',audiobookshelf:'Audiobookshelf',any:'Any source'};
+    var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',audiobookshelf:'Audiobookshelf',cast:'Google Cast',sonos:'Sonos',any:'Any source'};
     // Live: every few seconds while this page is open, ask which player the displays show and what each one plays.
     var PL_ROWS={}, PL_LIVE=null;
     function paintPlayers(){
@@ -2091,6 +2109,28 @@ adb install -r NowPlayingTV.apk</code></pre>
       tb.onclick=function(){ msg.textContent='Testing\u2026'; postJson('/api/plex/test',{user:u.id}).then(done); };
       off.onclick=function(){ if(!confirm('Disconnect '+personName(u)+'\u2019s own Plex? This profile goes back to the shared Plex server.')) return; polling++; postJson('/api/plex/disconnect',{user:u.id}).then(function(r){ list.style.display='none'; done(r); }); };
       render();
+    })();
+
+    // Speakers & TVs: what this profile's Android TV apps hear on their home networks (read-only list)
+    (function(){
+      var box=$('.spkList',node); if(!box) return;
+      var ls=(u.spk&&u.spk.listeners)||[];
+      box.textContent='';
+      if(!ls.length){ box.textContent='No Android TV app for this profile is reporting speakers yet. Once one is set up, the speakers it finds are listed here.'; return; }
+      ls.forEach(function(l){
+        var h=document.createElement('div'); h.style.marginTop='6px';
+        var b=document.createElement('b'); b.textContent=l.name||'Display'; h.appendChild(b);
+        h.appendChild(document.createTextNode(l.live?' \u00b7 listening, '+(l.speakers.length===1?'1 speaker':l.speakers.length+' speakers')+' found':' \u00b7 last heard from '+Math.round(l.secAgo/60)+' min ago'));
+        box.appendChild(h);
+        var ul=document.createElement('ul'); ul.style.margin='4px 0 0 18px';
+        l.speakers.forEach(function(s){
+          var li=document.createElement('li');
+          li.textContent=s.name+(s.model?' ('+s.model+')':'')+': '+(s.state==='idle'||!s.title?'nothing playing':(s.state==='paused'?'paused, ':'')+s.title+(s.artist?' \u2013 '+s.artist:'')+(s.app?' on '+s.app:''));
+          ul.appendChild(li);
+        });
+        if(!l.speakers.length){ var li=document.createElement('li'); li.textContent='No Cast or Sonos speakers found on its network.'; ul.appendChild(li); }
+        box.appendChild(ul);
+      });
     })();
 
     // Audiobookshelf: this profile's own server and API key (kept on the server, never shown again)

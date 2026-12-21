@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Speakers & TVs as a source, which is how YouTube Music shows up (it has no API of its own). The Android TV app now watches the Google Cast devices (Chromecast, Google TV, Nest speakers and groups) and Sonos speakers on its own home network and reports what they play to the server (POST /api/speakers/report and /api/speakers/art, with the display's own device token), so it works in every home that has the TV app, not just the server's. Speakers show under Players as Google Cast / Sonos rows for the profile the display belongs to, with cover art, progress and paused state. Films and TV shows cast to a TV are left out, a song another source already shows isn't shown twice, and grouped Sonos speakers show once. Read-only for now. New page Settings > Sources > Speakers & TVs lists what each TV app hears; the TV app's Back menu shows how many speakers it found and can turn it off. The ListenBrainz page now explains the YouTube Music scrobbler route (Web Scrobbler, Pano Scrobbler).
+
 - Settings > Profile > Sound: a volume for everything the displays play (the clock chimes), with a Test button, and Quiet Hours: between two times (profile time zone, may cross midnight) sounds play at a lower volume or not at all, while animations still play. Each display can also have its own volume (My Displays or Admin > Displays, More): Same as profile, 10% to 100%, or Muted. Quiet hours still turn a display's own volume down. The chime Preview plays at the profile's volume.
 
 ### Fixed
