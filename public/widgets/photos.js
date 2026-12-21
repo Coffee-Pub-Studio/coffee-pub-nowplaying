@@ -65,7 +65,10 @@
   // o: { set, secs (time between changes), size single|large|medium|small|tiny|wall (how big each photo is; the wall
   //      fills its space with as many as fit, so Wall is a dense mosaic; count = old 1-12 setting when size is missing),
   //      arr grid|mosaic|askew|strip, anim fade|slide|zoom|flip|drop|none, fit fill|fit,
-  //      frame none|soft|line|polaroid|glass|mat (print = polaroid), lite, bg (true = the Photos background) }
+  //      frame = '' (automatic) | none (clean = none, print = polaroid) | any album art frame id in the theme registry
+  //      (window.NP_THEMES kind 'frame', incl. theme packs), lite, bg (true = the Photos background) }
+  // None, Soft Corners, Thin Dark Border, Polaroid, Frosted Glass and Gallery Mat are drawn here; every other frame
+  // brings its own photo look (NPFrame.photo, public/frames/engine.js) and is drawn with class 'fx pfr-<id>'.
   // With several photos, one of them changes every `secs`, in turn, so the wall is never all new at once.
   var CSS = '.npph{position:relative;width:100%;height:100%;overflow:hidden}' +
     '.npph .tl{position:absolute;box-sizing:border-box;perspective:1400px}' +
@@ -90,6 +93,9 @@
     '.npph.glass .pf .pi{border-radius:calc(var(--rad,10px)*.55)}' +
     '.npph.mat .pf{background:#f2eee6;border:var(--mb,4px) solid #16130f;box-shadow:0 .8vmin 2.4vmin rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.15)}' +
     '.npph.mat .pf .pi{outline:1px solid rgba(0,0,0,.25);box-shadow:0 0 0 calc(var(--mb,4px)*.6 + 1px) #e6e0d4,0 0 0 calc(var(--mb,4px)*.6 + 2px) rgba(0,0,0,.12)}' +
+    // A registry frame's photo look (fx): its own CSS on .pfr-<id>; the core only gives it the shape.
+    '.npph.fx .pf{border-radius:var(--rad,10px)}' +
+    '.npph.fx .pf .pi{border-radius:calc(var(--rad,10px)*.5)}' +
     '.npph .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(255,255,255,.75);font:500 calc(var(--fu,8px)*4)/1.3 system-ui,sans-serif;padding:8%}' +
     '.npph.bg .pmsg{align-items:flex-end;padding-bottom:6vh;font-size:2.2vmin;color:rgba(255,255,255,.6)}' +
     '@keyframes npzA{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.15) translate(-2.5%,-1.5%)}}' +
@@ -152,6 +158,16 @@
     return out;
   }
   var FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'];
+  // A saved frame value -> { id: one of FRAMES, '' (automatic) or 'fx', fx: the registry frame's photo look }.
+  // ready() runs once a registry frame's file has loaded.
+  function frameOf(v, ready) {
+    v = v === 'print' ? 'polaroid' : v === 'clean' ? 'none' : v === 'theme' ? '' : (v || '');
+    if (!v || FRAMES.indexOf(v) >= 0) return { id: v };
+    if (!window.NPFrame || !NPFrame.has(v)) return { id: '' };
+    var ph = NPFrame.photo(v, ready);
+    if (ph && ph.fallback) return { id: 'soft' };
+    return { id: 'fx', fx: ph || { pad: 0.012, bottom: 1, cls: 'pfr-' + NPFrame.cssId(v) } };
+  }
   // Border width for a frame, as a share of the screen's short side: the same on every photo, big or small (Thomas).
   // Only tiles too small for it (a Wall of tiny photos) get a thinner one, so the photo still shows.
   var FRAME_PAD = { none: 0, soft: 0, line: 0.007, polaroid: 0.014, glass: 0.011, mat: 0.03 };
@@ -164,26 +180,29 @@
     var box = document.createElement('div'); el.appendChild(box);
     var msg = document.createElement('div'); msg.className = 'pmsg'; msg.style.display = 'none'; box.appendChild(msg);
     function O() { var x = W.o, lite = !!x.lite, anim = x.anim || 'fade'; if (lite && anim !== 'none') anim = 'fade';
-      var size = sizeOf(x), arr = x.arr || 'grid', fr = x.frame === 'print' ? 'polaroid' : FRAMES.indexOf(x.frame) >= 0 ? x.frame : '';
+      var size = sizeOf(x), arr = x.arr || 'grid', fo = frameOf(x.frame, refit), fr = fo.id;
       if (!fr) fr = arr === 'askew' && size !== 'single' ? 'polaroid' : x.bg ? 'none' : 'soft';
       var rc = cells(size, arr, el.clientWidth || 1, el.clientHeight || 1, lite);
-      return { set: x.set || 'all', secs: Math.max(10, x.secs || 30), size: size, rc: rc, n: boxCount(arr, rc), arr: arr, anim: anim, fit: arr === 'askew' ? 'fit' : (x.fit === 'fit' ? 'fit' : 'fill'), frame: fr, lite: lite, bg: !!x.bg }; }
-    function cls() { var q = O(); box.className = 'npph ' + q.frame + (q.bg ? ' bg' : '') + (q.lite ? ' lite' : '') + (q.arr === 'askew' ? '' : ' r'); }
+      return { set: x.set || 'all', secs: Math.max(10, x.secs || 30), size: size, rc: rc, n: boxCount(arr, rc), arr: arr, anim: anim, fit: arr === 'askew' ? 'fit' : (x.fit === 'fit' ? 'fit' : 'fill'), frame: fr, fx: fo.fx || null, lite: lite, bg: !!x.bg }; }
+    function cls() { var q = O(); box.className = 'npph ' + q.frame + (q.fx ? ' ' + q.fx.cls : '') + (q.bg ? ' bg' : '') + (q.lite ? ' lite' : '') + (q.arr === 'askew' ? '' : ' r'); }
+    // A registry frame's file has loaded: its border width is known now, so size every photo again.
+    function refit() { if (W.dead) return; cls(); layout(); }
     // The gap between photos is the same whatever their size; edge-to-edge photos only get a hairline.
     function gap() { var q = O(); if (q.n <= 1) return 0; var c = Math.min(el.clientWidth / q.rc.cols, el.clientHeight / q.rc.rows);
       return Math.max(1, Math.min(Math.round(c * 0.08), Math.round(scr() * (q.frame === 'none' ? (q.bg ? 0.003 : 0.007) : 0.014)))); }
     // Size a photo inside its tile: a print or 'whole photo' keeps the photo's shape; 'fill' crops it to the tile.
     function fitPf(t, pf) {
       var q = O(), p = pf._p, tw = t.b.w, th = t.b.h; if (!p || !tw || !th) return;
-      var mn = Math.min(tw, th), print = q.frame === 'polaroid', fp = FRAME_PAD[q.frame] || 0, pad = fp ? Math.max(2, Math.min(Math.round(mn * (print ? 0.06 : 0.12)), Math.round(scr() * fp))) : 0;
+      var bot = q.frame === 'polaroid' ? 3.4 : q.fx ? q.fx.bottom : 1, print = bot > 1;
+      var mn = Math.min(tw, th), fp = q.fx ? q.fx.pad : FRAME_PAD[q.frame] || 0, pad = fp ? Math.max(2, Math.min(Math.round(mn * (print ? 0.06 : 0.12)), Math.round(scr() * fp))) : 0;
       var mb = q.frame === 'mat' ? Math.max(2, Math.round(pad * 0.28)) : 0;
       pf.style.setProperty('--pb', (pad - mb) + 'px'); pf.style.setProperty('--mb', mb + 'px'); pf.style.setProperty('--rad', Math.max(3, Math.min(Math.round(mn * 0.06), Math.round(scr() * 0.012))) + 'px');
-      pf.style.setProperty('--pbb', print ? Math.round(pad * 3.4) + 'px' : (pad - mb) + 'px');
+      pf.style.setProperty('--pbb', print ? Math.round(pad * bot) + 'px' : (pad - mb) + 'px');
       var inset = !q.bg && q.n === 1 && q.arr !== 'askew' && q.frame !== 'none' ? 0.04 : 0;
       if (inset && q.fit === 'fill') { var ix = Math.round(tw * inset), iy = Math.round(th * inset); pf.classList.remove('fitin'); pf.style.left = ix + 'px'; pf.style.top = iy + 'px'; pf.style.width = (tw - ix * 2) + 'px'; pf.style.height = (th - iy * 2) + 'px'; return; }
       if (q.fit === 'fill') { pf.classList.remove('fitin'); pf.style.left = '0'; pf.style.top = '0'; pf.style.width = tw + 'px'; pf.style.height = th + 'px'; return; }
       if (q.fit === 'fit' && !print && q.bg && q.n === 1) { pf.classList.add('fitin'); pf.style.left = '0'; pf.style.top = '0'; pf.style.width = tw + 'px'; pf.style.height = th + 'px'; return; }
-      var ew = pad * 2, eh = print ? pad * 4.4 : pad * 2, aw = tw * (1 - inset * 2) - ew, ah = th * (1 - inset * 2) - eh;
+      var ew = pad * 2, eh = print ? pad * (1 + bot) : pad * 2, aw = tw * (1 - inset * 2) - ew, ah = th * (1 - inset * 2) - eh;
       var k = Math.min(aw / p.w, ah / p.h), iw = Math.max(10, Math.floor(p.w * k)), ih = Math.max(10, Math.floor(p.h * k));
       pf.classList.remove('fitin');
       pf.style.width = (iw + ew) + 'px'; pf.style.height = (ih + eh) + 'px';

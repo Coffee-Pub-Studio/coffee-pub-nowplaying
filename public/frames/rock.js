@@ -38,5 +38,13 @@
       '<circle cx="44.4" cy="94.8" r="0.45" fill="#ff3d8b"/><circle cx="55.6" cy="94.8" r="0.45" fill="#3fd6ff"/>' +
       '</svg>';
   }
-  NPFrame.register('rock', { css: css, front: front });
+  // Round photos (Photo widget, Photos background): see the photo contract in frames/engine.js.
+  var photo = { pad: 0.02, css:
+    // Black amp tolex with chrome piping and a neon-pink glow round the photo.
+    '.np-photo { background: radial-gradient(rgba(255,255,255,0.055) 0.06vmin, transparent 0.12vmin) 0 0 / 0.42vmin 0.42vmin,' +
+    ' radial-gradient(rgba(0,0,0,0.5) 0.08vmin, transparent 0.14vmin) 0.21vmin 0.21vmin / 0.42vmin 0.42vmin, linear-gradient(160deg, #26242a, #0d0c10 60%, #050507);' +
+    ' box-shadow: inset 0 0 0 0.18vmin rgba(255,255,255,0.08), 0 0.8vmin 2vmin rgba(0,0,0,0.55); }\n' +
+    '.np-photo-img { border-radius: 0.2vmin; box-shadow: 0 0 0 0.35vmin #d9d9df, 0 0 0 0.55vmin #4a4a52, 0 0 1.6vmin 0.5vmin rgba(255,61,139,0.45); }\n' +
+    '.lite .np-photo-img { box-shadow: 0 0 0 0.35vmin #d9d9df, 0 0 0 0.55vmin #4a4a52; }\n' };
+  NPFrame.register('rock', { css: css, front: front, photo: photo });
 })();

@@ -19,9 +19,24 @@
 // Shared CSS variables a frame may use: --glass-bg, --glass-bg-lite, --glass-blur, --glass-sheen, --glass-shadow
 // (Frosted Glass), --holiday-* (Holiday), --woodH / --woodV (walnut grain), --artglow (the cover's average colour, r,g,b).
 // K = { id, lite, rng(seed) }.
+//
+// The same frames go round photos too (the Photo widget and the Photos background). A frame says how with `photo`:
+//
+//   photo: {
+//     css: '.np-photo { ... }',   // one framed photo. Write it against the placeholder classes .np-photo (the print:
+//                                 // its padding IS the border, set by the core) and .np-photo-img (the picture inside);
+//                                 // .np-photo::before / ::after are free. Lite: '.lite .np-photo { ... }'.
+//     pad: 0.02,                  // border width as a share of the screen's short side (default 0.012), the same on
+//                                 // every photo whatever its size
+//     bottom: 1                   // bottom border as a multiple of pad (Polaroid-style prints use about 3.4)
+//   }
+//
+// Inside .np-photo, var(--pb) is the border width and var(--rad) a corner radius that suits the photo's size.
+// A frame without `photo` gets the plain Soft Corners look on photos. None, Soft Corners, Thin Dark Border, Polaroid,
+// Frosted Glass and Gallery Mat are drawn by the photo wall itself (public/widgets/photos.js).
 (function () {
   'use strict';
-  var DEFS = {}, LOADING = {}, CSS_DONE = {}, CUR = '', PAINTED = '';
+  var DEFS = {}, LOADING = {}, CSS_DONE = {}, PHOTO_DONE = {}, WAIT = {}, CUR = '', PAINTED = '';
   var BUILD = window.NP_BUILD || '';
   function entry(id) {
     var L = window.NP_THEMES || [];
@@ -68,7 +83,51 @@
   function register(id, def) {
     DEFS[id] = def || {};
     if (id === CUR) paint(id);
+    if (WAIT[id]) { var w = WAIT[id]; delete WAIT[id]; photoCss(id); w.forEach(function (f) { try { f(); } catch (e) {} }); }
+  }
+  // ---- photos ----
+  // Rewrites .np-photo-img / .np-photo in every selector (and inside @media) to the photo wall's own elements.
+  function photoScope(css, id) {
+    var box = '.npph.pfr-' + cssId(id);
+    function selectors(sel) {
+      return sel.split(',').map(function (s) {
+        if (s.indexOf('.np-photo') < 0) return s;
+        return s.split('.np-photo-img').join(box + ' .pf .pi').split('.np-photo').join(box + ' .pf');
+      }).join(',');
+    }
+    function block(c) {
+      var r = '', j = 0, m = c.length;
+      while (j < m) {
+        var open = c.indexOf('{', j); if (open < 0) { r += c.slice(j); break; }
+        var head = c.slice(j, open), d = 1, k = open + 1;
+        while (k < m && d) { if (c[k] === '{') d++; else if (c[k] === '}') d--; k++; }
+        var body = c.slice(open + 1, k - 1), h = head.trim();
+        if (/^@media|^@supports/.test(h)) r += head + '{' + block(body) + '}';
+        else if (h.charAt(0) === '@') r += head + '{' + body + '}';
+        else r += selectors(head) + '{' + body + '}';
+        j = k;
+      }
+      return r;
+    }
+    return block(String(css || ''));
+  }
+  function photoCss(id) {
+    var def = DEFS[id]; if (!def || !def.photo || !def.photo.css || PHOTO_DONE[id]) return;
+    var st = document.createElement('style'); st.id = 'npframe-photo-' + cssId(id); st.textContent = photoScope(def.photo.css, id);
+    document.head.appendChild(st); PHOTO_DONE[id] = true;
+  }
+  // The photo look of frame id: { pad, bottom, css: true } once its file is in (its CSS added to the page), { fallback:
+  // true } when the frame has no photo look, or null while the file loads (ready() is called once it has).
+  function photo(id, ready) {
+    var e = entry(id); if (!e) return { fallback: true };
+    var def = DEFS[id];
+    if (!def && !e.src) return { fallback: true };
+    if (!def) { if (ready) { WAIT[id] = WAIT[id] || []; if (WAIT[id].indexOf(ready) < 0) WAIT[id].push(ready); } load(id); return null; }
+    if (!def.photo || !def.photo.css) return { fallback: true };
+    photoCss(id);
+    var pad = Number(def.photo.pad), bottom = Number(def.photo.bottom);
+    return { pad: isFinite(pad) && pad >= 0 ? Math.min(pad, 0.06) : 0.012, bottom: isFinite(bottom) && bottom >= 1 ? Math.min(bottom, 6) : 1, css: true, cls: 'pfr-' + cssId(id) };
   }
   function list() { return (window.NP_THEMES || []).filter(function (x) { return x.kind === 'frame'; }); }
-  window.NPFrame = { register: register, apply: apply, list: list, has: function (id) { return !!entry(id); } };
+  window.NPFrame = { register: register, apply: apply, list: list, photo: photo, cssId: cssId, has: function (id) { return !!entry(id); } };
 })();

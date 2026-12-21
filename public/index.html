@@ -4385,7 +4385,10 @@
   // profile's theme (o.theme; o.themeItems = the item picked where a theme has several of a kind), or from the remote's
   // Theme pick while there is one. A theme without that kind (or none at all) leaves the default.
   var THEME_DEF={background:'album',face:'classic',frame:'clean',panel:'glass'};
-  function themeFollows(o){ return o.clockFace==='theme'||(o.npW&&o.npW.clockFace==='theme')||o.npArtFrame==='theme'||o.npBackground==='theme'||o.ambientBackground==='theme'||o.panelStyle==='theme'; }
+  // Photo frames (np/am PhotoFrame, and Photo 2 / Photo 3's own frame) follow the theme's frame too.
+  var PH_FR=['npPhotoFrame','amPhotoFrame'], PH_X=['npPhoto2','npPhoto3','amPhoto2','amPhoto3'];
+  function photoFollows(o){ return PH_FR.some(function(k){ return o[k]==='theme'; })||PH_X.some(function(k){ return o[k]&&o[k].frame==='theme'; }); }
+  function themeFollows(o){ return o.clockFace==='theme'||(o.npW&&o.npW.clockFace==='theme')||o.npArtFrame==='theme'||o.npBackground==='theme'||o.ambientBackground==='theme'||o.panelStyle==='theme'||photoFollows(o); }
   function themeOver(o){
     var TS=themeSetsLive(), find=function(id){ var r=null; TS.forEach(function(x){ if(x.id===id) r=x; }); return r; };
     var pick=find(THEME_PICK);
@@ -4409,6 +4412,8 @@
     if(o.npBackground==='theme') o.npBackground=res('background');
     if(o.ambientBackground==='theme') o.ambientBackground=res('background');
     if(o.panelStyle==='theme') o.panelStyle=res('panel');
+    PH_FR.forEach(function(k){ if(o[k]==='theme') o[k]=res('frame'); });
+    PH_X.forEach(function(k){ if(o[k]&&o[k].frame==='theme') o[k]=Object.assign({},o[k],{frame:res('frame')}); });
     return o; }
   // Screens (display.screens + display.schedule, see server.js): the schedule's music and default screens live in the
   // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the

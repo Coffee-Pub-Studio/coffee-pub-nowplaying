@@ -37,5 +37,13 @@
     return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
       web(0, 24) + web(180, 18) + spider + '</svg>';
   }
-  NPFrame.register('halloween', { css: css, front: front });
+  // Round photos (Photo widget, Photos background): see the photo contract in frames/engine.js.
+  var photo = { pad: 0.02, css:
+    // Dark weathered plate with a jack-o'-lantern glow round the photo and a cobweb in the top-left corner.
+    '.np-photo { background: radial-gradient(120% 90% at 30% 20%, #2a1d33, #120b18 70%, #08050b); box-shadow: inset 0 0 0 0.25vmin #3b2a45, 0 0.8vmin 2vmin rgba(0,0,0,0.55); }\n' +
+    '.np-photo-img { border-radius: 0.2vmin; box-shadow: 0 0 0 0.3vmin #0a0610, 0 0 1.8vmin 0.5vmin rgba(255,128,24,0.5); }\n' +
+    '.lite .np-photo-img { box-shadow: 0 0 0 0.3vmin #0a0610, 0 0 0 0.6vmin rgba(255,128,24,0.6); }\n' +
+    '.np-photo::after { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--pb) * 5 + 3vmin); height: calc(var(--pb) * 5 + 3vmin); pointer-events: none;' +
+    ' background: url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + web(0, 100).replace('stroke-width="0.28"', 'stroke-width="1.3"') + '</svg>') + '") 0 0 / 100% 100% no-repeat; }\n' };
+  NPFrame.register('halloween', { css: css, front: front, photo: photo });
 })();

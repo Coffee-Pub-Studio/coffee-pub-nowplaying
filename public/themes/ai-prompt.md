@@ -326,6 +326,23 @@ NPFrame.register('spooky-season/web', {
   `--woodH` / `--woodV` (walnut grain), `--artglow` (the cover's average colour as `r, g, b`, e.g.
   `rgba(var(--artglow), 0.5)`).
 - `K = { id, lite, rng(seed) }`.
+- **Photos.** The same frames go round photos (the Photo widget and the Photos background, from one big photo to a
+  wall of small ones), so give your frame a `photo` look too. It is CSS only, written against two placeholder classes:
+  `.np-photo` is one framed photo (its padding is the border, set for you: don't set padding or size) and
+  `.np-photo-img` is the picture inside it. `.np-photo::before` / `::after` are free for a small decoration (a bow, a
+  cobweb). Inside, `var(--pb)` is the border width and `var(--rad)` a corner radius that suits the photo's size.
+  `pad` is the border width as a share of the screen's short side (0.01 to 0.03 looks right; default 0.012), the same
+  on every photo; `bottom` makes the bottom border that many times wider (about 3.4 for an instant-photo print).
+  Add `.lite .np-photo` rules that drop blur and big glows. A frame without `photo` gets plain soft corners on photos.
+
+```js
+NPFrame.register('spooky-season/web', {
+  css: '...',                      // the album art look, as above
+  photo: { pad: 0.02, css:
+    '.np-photo { background: #141018; box-shadow: inset 0 0 0 0.2vmin #3b2a45, 0 0.8vmin 2vmin rgba(0,0,0,0.5); }\n' +
+    '.np-photo-img { box-shadow: 0 0 0 0.3vmin #0a0610; }\n' }
+});
+```
 
 ## 6. Panels (`"kind": "panel"`)
 
