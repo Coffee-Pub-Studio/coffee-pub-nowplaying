@@ -20,6 +20,11 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
 - [ ] Photos: try a real Google Photos pick (enable the Photos Picker API in the Cloud project) and a real iCloud shared album link (unofficial endpoints, unverified)
 
+## News, Sports and Stocks widgets
+
+- [x] News (RSS), Sports (ESPN scoreboards), Stocks (Finnhub) widgets with List / One at a Time / Ticker, sources under Connections
+- [ ] Check on the Shield/Pi (ticker smoothness) and with a real Finnhub key; ESPN and the news sites were only reached from the dev sandbox partly
+
 ## Now Playing designs
 - [x] Rotating LP view
 - [x] Picture-disc LP (image is the whole record)
