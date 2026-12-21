@@ -130,9 +130,11 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
     }
     return seq;
   }
-  function play(seq,c){
+  // lvl: volume 0..1 (Profile > Sound); squared so the slider sounds even (half way is clearly about half as loud).
+  function play(seq,c,lvl){
     if(!seq||!c) return;
-    var t=c.currentTime+0.06, out=c.createGain(); out.gain.value=0.5; out.connect(c.destination);
+    lvl=lvl==null?1:Math.max(0,Math.min(1,+lvl||0)); if(!lvl) return;
+    var t=c.currentTime+0.06, out=c.createGain(); out.gain.value=0.5*lvl*lvl; out.connect(c.destination);
     seq.ev.forEach(function(e){ if(!e.v) return; var x={t0:t+e.t,v:e.v,f:e.f,len:e.len,vol:e.vol};
       if(e.v==='jingle') jingle(c,out,x); else if(DRUMS[e.v]) DRUMS[e.v](c,out,x); else tone(c,out,x); });
   }

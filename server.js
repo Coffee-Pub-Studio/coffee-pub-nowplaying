@@ -428,7 +428,7 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1 };
+  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1, soundVol: 100, quietOn: false, quietFrom: '22:00', quietTo: '07:00', quietVol: 0 };
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
@@ -497,6 +497,13 @@ function normalizeDisplay(d) {
     out.clockEventSound = !evOff && d.clockEventSound === true;
     out.clockEventAnim = !evOff && d.clockEventAnim !== false;
     out.clockHourCount = d.clockHourCount !== false;
+    // Sound (Profile > Sound): volume 0-100 for everything the display plays, and quiet hours (profile time zone)
+    // when sounds play at quietVol at most (0 = silent). A display can have its own volume (displays.json vol).
+    out.soundVol = clampVol(d.soundVol, 100);
+    out.quietOn = d.quietOn === true;
+    out.quietFrom = HHMM.test(d.quietFrom || '') ? d.quietFrom : '22:00';
+    out.quietTo = HHMM.test(d.quietTo || '') ? d.quietTo : '07:00';
+    out.quietVol = clampVol(d.quietVol, 0);
     // clockShape is gone: each face owns its backing shape (round analogue, square covers, rectangle time faces).
     out.clockArtMins = [0, 1, 5, 10, 15, 30, 45, 60].includes(Number(d.clockArtMins)) ? Number(d.clockArtMins) : 0;
     // Sliding tiles: own art source, refresh and speed for each screen (np = Now Playing, am = Clock & Stats).
@@ -1643,7 +1650,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', layout: DISP_LAYOUTS.includes(d.layout) ? d.layout : '', lyrOff: clampLyrOff(d.lyrOff), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', layout: DISP_LAYOUTS.includes(d.layout) ? d.layout : '', lyrOff: clampLyrOff(d.lyrOff), vol: dispVol(d.vol), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -1657,6 +1664,10 @@ function dispSched(v) {
 }
 // What each display says it is showing (X-Display-Showing: "<screen id>|<why>"), for Settings > Displays.
 const showingNow = new Map();
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function clampVol(v, def) { const n = Math.round(Number(v)); return v === '' || v == null || !isFinite(n) ? def : Math.max(0, Math.min(100, n)); }
+// A display's own volume: null = the profile's Sound volume.
+function dispVol(v) { return v === '' || v == null || !isFinite(Number(v)) ? null : clampVol(v, 100); }
 function clampLyrOff(v) { const n = Math.round(Number(v) / 50) * 50; return isFinite(n) ? Math.max(-5000, Math.min(5000, n)) : 0; }
 function saveDisplays() {
   const p = displaysPath(); displaysDirty = false; displaysSavedAt = Date.now(); if (!p) return;
@@ -1691,7 +1702,7 @@ function clearlyDisplay(req, hash, serial) {
 // A display that was only ever a passing tab: nothing set on it, no Pi, not paired, seen for under DISPLAY_PROVE_MS.
 // Unset displays also go after 30 days unseen.
 function strayDisplay(d, now) {
-  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.layout || d.lyrOff || pairedAnywhere(d.hash)) return false;
+  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.layout || d.lyrOff || d.vol != null || pairedAnywhere(d.hash)) return false;
   return (d.lastSeen - d.firstSeen) < DISPLAY_PROVE_MS || now - d.lastSeen > 30 * 86400000;
 }
 function pruneDisplays() {
@@ -1737,6 +1748,7 @@ function seeDisplay(req, userId) {
   out.perf = d.perf || 'full';
   out.layout = d.layout || 'auto';
   out.lyrOff = d.lyrOff || 0;
+  out.vol = d.vol == null ? null : d.vol;
   out.sched = d.sched || null;
   const shw = String(req.headers['x-display-showing'] || '').slice(0, 120);
   if (shw) showingNow.set(id, shw);
@@ -1779,7 +1791,7 @@ function claimCodeUse(raw, uid) {
   const id = c.hash.slice(0, 12), now = Date.now();
   let d = displays.get(id);
   if (!d) {
-    d = { id, hash: c.hash, name: '', autoName: c.autoName || 'Browser', ip: c.ip || '', screen: c.screen || '', user: '', assigned: null, assignRev: '', serial: c.serial || '', perf: null, res: '', layout: '', lyrOff: 0, sched: null, firstSeen: now, lastSeen: c.at || now };
+    d = { id, hash: c.hash, name: '', autoName: c.autoName || 'Browser', ip: c.ip || '', screen: c.screen || '', user: '', assigned: null, assignRev: '', serial: c.serial || '', perf: null, res: '', layout: '', lyrOff: 0, vol: null, sched: null, firstSeen: now, lastSeen: c.at || now };
     displays.set(id, d);
   }
   claimDisplay(d, uid);
@@ -1870,7 +1882,7 @@ function displayList(onlyUser) {
   const all = onlyUser == null;
   return [...displays.values()].filter((d) => all || d.assigned === onlyUser).sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: all ? d.ip : '', screen: d.screen, user: all || d.user === onlyUser ? d.user : '', userLabel: all || d.user === onlyUser ? label(d.user) : '',
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || 'full', layout: d.layout || 'auto', res: d.res || '', lyrOff: d.lyrOff || 0, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || 'full', layout: d.layout || 'auto', res: d.res || '', lyrOff: d.lyrOff || 0, vol: d.vol == null ? null : d.vol, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -2948,6 +2960,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/displays/update') {
         if (typeof b.name === 'string') d.name = b.name.replace(/[^\w .,'()&-]/g, '').trim().slice(0, 40);
         if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
+        if (b.vol !== undefined) d.vol = dispVol(b.vol);
         if (b.sched !== undefined) d.sched = dispSched(b.sched);
         if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || 'full'} by ${s.user}`); }
         if (b.layout !== undefined) d.layout = DISP_LAYOUTS.includes(b.layout) ? b.layout : '';

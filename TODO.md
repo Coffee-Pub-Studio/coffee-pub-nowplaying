@@ -104,6 +104,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Full screen clock (Clock & Stats View: Clock Only)
 - [x] Rework the clock chimes (sounds) and the clock event animations (hour/half/quarter), per analogue face, with a Settings preview
 - [x] Check the clock chimes' sound and animations on the Shield and the Pi (Thomas confirmed on the Shield and the Pi, 2026-12-17)
+- [x] Sound settings: profile volume, quiet hours, per-display volume (Profile > Sound)
+- [ ] Check volume and quiet hours on the Shield and the Pi
 - [x] Album Art Frame (Clean, Frosted Glass, Wooden Frame, Shadow Box, Polaroid) and Track Details glass panel
 
 ## Stats

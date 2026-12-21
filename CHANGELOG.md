@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Profile > Sound: a volume for everything the displays play (the clock chimes), with a Test button, and Quiet Hours: between two times (profile time zone, may cross midnight) sounds play at a lower volume or not at all, while animations still play. Each display can also have its own volume (My Displays or Admin > Displays, More): Same as profile, 10% to 100%, or Muted. Quiet hours still turn a display's own volume down. The chime Preview plays at the profile's volume.
+
 ### Fixed
 
 - Settings has one Save button again. The extra Save buttons are gone: iCal names and addresses (Connections > Calendar), the Google Calendar keys and Spotify keys (Admin), and the photo folders and storage limit (Admin > Photo Folders) now save as soon as you change them. Saving the Spotify keys no longer throws away profile edits you hadn't saved yet.
