@@ -2084,6 +2084,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function evCalsAll(){ evCalsBox('np'); evCalsBox('am'); }
     if(u.id) fetch('/api/calendar/settings?user='+encodeURIComponent(u.id),{cache:'no-store',credentials:'same-origin'}).then(function(r){ return r.json(); })
       .then(function(v){ EVCAL=(v&&v.ok!==false)?v:{}; evCalsAll(); }).catch(function(){ EVCAL={}; evCalsAll(); });
+    window.NP_EVCAL_SET=function(v){ EVCAL=(v&&v.ok!==false)?v:{}; evCalsAll(); }; // Connections > Calendar saved: refresh "Calendars on this screen"
     var bgRef=showBg; BG_REFRESH=function(){ bgRef(); evCalsAll(); };
 
     // Now Playing: presentation

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Connections > Calendar: ticking a calendar (e.g. Holidays in United States), Hide events I declined and the privacy picks now save as soon as you change them. Before, they only saved with the section's own Save button, so ticking one and pressing the page's Save settings lost it. iCal names and addresses still save with the section's Save button.
+
 ### Changed
 
 - "Your Photos" as tile art: Sliding Tiles, Cover Mosaic and the Album Covers clock face can show the profile's photos (All photos) instead of album covers, with the same animations. Up to 48 photos are loaded small and refreshed every 30 minutes; most-played covers show until they arrive. TilesArt / clockArt accept "photos".
