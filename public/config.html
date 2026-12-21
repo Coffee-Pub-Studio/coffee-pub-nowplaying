@@ -305,6 +305,7 @@
       <a class="navlink" href="#mydisplays" data-page="mydisplays">My Displays</a>
       <a class="navlink" href="#tvapp" data-page="tvapp">Android TV app</a>
       <a class="navlink" href="#theme" data-page="theme">Theme</a>
+      <a class="navlink" href="#sound" data-page="sound">Sound</a>
       <a class="navlink" href="#remote" data-page="remote">Remote Control</a>
       <div class="navsub">Sources</div>
       <a class="navlink" href="#players" data-page="players">Players</a>
@@ -649,6 +650,32 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
     </div>
     <div class="thPick"></div>
+  </section>
+
+  <section class="sec page" data-page="sound">
+    <h2><span class="grp">Profile</span>Sound</h2>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Volume</div>
+      <div class="dim">How loud this profile's displays play their sounds (the clock chimes). Each display can have its own volume too: My Displays, More.</div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div class="f" style="flex:0 1 340px"><label class="lbl">Volume <span class="sndVolPct"></span></label><input type="range" class="soundVol" min="0" max="100" step="5" style="width:100%"></div>
+        <div style="flex:0 0 auto;padding-bottom:2px"><button class="btn sndTest" type="button">Test</button></div>
+      </div>
+      <div class="dim sndNote" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Quiet Hours</div>
+      <div class="dim">Between these times sounds play quieter, or not at all. Animations still play. Uses this profile's time zone (Connections, Time Zone).</div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" class="quietOn"> Use quiet hours</label>
+      <div class="quietBox">
+        <div class="row" style="margin-top:12px;align-items:flex-end">
+          <div class="f" style="flex:0 1 150px"><label class="lbl">From</label><input type="time" class="quietFrom" step="900"></div>
+          <div class="f" style="flex:0 1 150px"><label class="lbl">Until</label><input type="time" class="quietTo" step="900"></div>
+          <div class="f" style="flex:0 1 300px"><label class="lbl">Volume in quiet hours <span class="quietVolPct"></span></label><input type="range" class="quietVol" min="0" max="100" step="5" style="width:100%"></div>
+        </div>
+        <div class="dim quietSum" style="margin-top:8px"></div>
+      </div>
+    </div>
   </section>
 
   <section class="sec page" data-page="players">
@@ -1615,7 +1642,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1647,7 +1674,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       var snd=m.querySelector('[data-x="snd"]').checked;
       if(snd&&!CHIME_CTX){ var C=window.AudioContext||window.webkitAudioContext; if(C) try{ CHIME_CTX=new C(); }catch(err){} }
       if(CHIME_CTX&&CHIME_CTX.state==='suspended') CHIME_CTX.resume();
-      try{ fr.contentWindow.NPChimePreview(t,CHIME_CTX,snd,d.clockHourCount!==false); }catch(err){}
+      var pv=(u&&u.display&&u.display.soundVol!=null)?u.display.soundVol:(d.soundVol!=null?d.soundVol:100);
+      try{ fr.contentWindow.NPChimePreview(t,CHIME_CTX,snd,d.clockHourCount!==false,pv/100); }catch(err){}
     });
     document.body.appendChild(m);
   }
@@ -1705,7 +1733,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5};
@@ -2213,6 +2241,41 @@ adb install -r NowPlayingTV.apk</code></pre>
       .then(function(v){ EVCAL=(v&&v.ok!==false)?v:{}; evCalsAll(); }).catch(function(){ EVCAL={}; evCalsAll(); });
     window.NP_EVCAL_SET=function(v){ EVCAL=(v&&v.ok!==false)?v:{}; evCalsAll(); }; // Connections > Calendar saved: refresh "Calendars on this screen"
     var bgRef=showBg; BG_REFRESH=function(){ bgRef(); evCalsAll(); };
+
+    // Profile > Sound: volume + quiet hours (the display works out the volume in soundLevel()).
+    (function(){
+      function vol(v,def){ var n=Math.round(Number(v)); return v==null||v===''||!isFinite(n)?def:Math.max(0,Math.min(100,n)); }
+      var HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+      d.soundVol=vol(d.soundVol,100); d.quietVol=vol(d.quietVol,0); d.quietOn=d.quietOn===true;
+      if(!HM.test(d.quietFrom||'')) d.quietFrom='22:00'; if(!HM.test(d.quietTo||'')) d.quietTo='07:00';
+      function t12(t){ var h=+t.slice(0,2), m=t.slice(3); return ((h%12)||12)+(m==='00'?'':':'+m)+(h<12?' AM':' PM'); }
+      function show(){
+        $('.sndVolPct',node).textContent=d.soundVol?'('+d.soundVol+'%)':'(muted)';
+        $('.quietVolPct',node).textContent=d.quietVol?'('+d.quietVol+'%)':'(silent)';
+        $('.quietBox',node).style.display=d.quietOn?'':'none';
+        $('.sndNote',node).textContent=(d.clockEventSound||(d.npW&&d.npW.clockEventSound))?'':'The clock chimes have Play Sounds turned off (Clock page), so nothing plays yet.';
+        $('.quietSum',node).textContent=d.quietFrom===d.quietTo?'From and Until are the same time, so quiet hours never start.'
+          :'Every day from '+t12(d.quietFrom)+' until '+t12(d.quietTo)+(d.quietFrom>d.quietTo?' the next morning':'')+', sounds are '+(d.quietVol?'turned down to '+d.quietVol+'%':'off')+'.';
+      }
+      var sv=$('.soundVol',node), qv=$('.quietVol',node), qo=$('.quietOn',node), qf=$('.quietFrom',node), qt=$('.quietTo',node);
+      sv.value=d.soundVol; qv.value=d.quietVol; qo.checked=d.quietOn; qf.value=d.quietFrom; qt.value=d.quietTo;
+      sv.addEventListener('input',function(){ d.soundVol=vol(sv.value,100); show(); });
+      qv.addEventListener('input',function(){ d.quietVol=vol(qv.value,0); show(); });
+      qo.addEventListener('change',function(){ d.quietOn=qo.checked; show(); });
+      [[qf,'quietFrom'],[qt,'quietTo']].forEach(function(p){ p[0].addEventListener('change',function(){ var v=String(p[0].value||'').slice(0,5); if(HM.test(v)) d[p[1]]=v; else p[0].value=d[p[1]]; show(); }); });
+      // Test: a two-note ding at the picked volume (same loudness curve as the display: 0.5 x volume squared).
+      $('.sndTest',node).addEventListener('click',function(){
+        var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+        if(!CHIME_CTX) try{ CHIME_CTX=new C(); }catch(e){ return; }
+        var c=CHIME_CTX; if(c.state==='suspended') c.resume();
+        var lv=d.soundVol/100, g0=0.5*lv*lv; if(!g0) return;
+        [['E5',0],['C5',0.32]].forEach(function(n){ var f=n[0]==='E5'?659.25:523.25, t=c.currentTime+0.05+n[1], o=c.createOscillator(), g=c.createGain();
+          o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35*g0,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+1.4);
+          o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+1.5); });
+      });
+      node.addEventListener('change',function(e){ if(e.target&&e.target.classList&&e.target.classList.contains('clockEventSound')) setTimeout(show,0); });
+      show();
+    })();
 
     // Now Playing: presentation
     sel('.artStyle',d.artStyle==='vinyl'?'vinyl':'monogram',function(v){ d.artStyle=v==='vinyl'?'vinyl':'monogram'; });
@@ -3099,6 +3162,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           '<div class="row" style="align-items:flex-end">'+
             '<div class="f" style="flex:0 1 230px"><label class="lbl">Orientation</label><select class="dly"><option value="auto">Auto: follow the screen shape</option><option value="horizontal">Landscape: side by side</option><option value="vertical">Portrait: stacked</option></select></div>'+
             '<div class="f" style="flex:0 1 260px"><label class="lbl">Performance</label><select class="dl"><option value="full">Full: every effect and animation</option><option value="balanced">Balanced: lighter effects</option><option value="light">Light: still backgrounds (Pi 3, Fire tablet)</option></select></div>'+
+            '<div class="f" style="flex:0 1 200px"><label class="lbl">Volume</label><select class="dvol"><option value="">Same as profile</option>'+[100,90,80,70,60,50,40,30,20,10].map(function(v){ return '<option value="'+v+'">'+v+'%</option>'; }).join('')+'<option value="0">Muted</option></select></div>'+
             '<div class="f" style="flex:0 1 240px"><label class="lbl">Lyrics Timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
           '</div>'+
           '<div class="dim" style="margin-top:6px">Lyrics timing makes up for speakers that play a little behind (or ahead of) the screen.</div>'+
@@ -3127,6 +3191,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       lyo.value=((x.lyrOff||0)/1000).toFixed(1); lyLbl();
       lyo.addEventListener('input',lyLbl);
       lyo.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,lyrOff:Math.round(parseFloat(lyo.value)*1000)},'Lyrics timing saved. The display picks it up within a few seconds.'); });
+      var dvol=r.querySelector('.dvol'); dvol.value=typeof x.vol==='number'?String(Math.round(x.vol/10)*10):'';
+      dvol.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,vol:dvol.value===''?null:+dvol.value},dvol.value===''?'This display follows the profile\u2019s volume (Profile, Sound).':'Volume saved. Quiet hours still turn it down at night.'); });
       var dl=r.querySelector('.dl'); dl.value=x.perf||'full';
       dl.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,perf:dl.value},'Performance saved. The display reloads within a few seconds.'); });
       dn.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });

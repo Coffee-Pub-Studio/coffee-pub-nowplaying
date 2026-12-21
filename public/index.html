@@ -3967,6 +3967,21 @@
   // switch each half on. Each face's sounds and animation cues live in public/scenes/chimes.js. Browsers only allow
   // sound after the page has been tapped/clicked once, so the first touch unlocks it.
   var EV_SOUND=false, EV_ANIM=true, EV_COUNT=true, ACTX=null;
+  // Sound (Profile > Sound): the profile's volume, or this display's own (My Displays > More), and quiet hours in the
+  // profile's time zone, when sounds play at the quiet volume at most (0 = silent). Returns 0..1.
+  var SOUND={vol:100,quiet:false,from:'22:00',to:'07:00',qvol:0}, DISP_VOL=null;
+  function hhmm(t){ var m=/^(\d\d):(\d\d)$/.exec(t||''); return m?(+m[1])*60+(+m[2]):-1; }
+  function inQuietHours(d){
+    if(!SOUND.quiet) return false;
+    var f=hhmm(SOUND.from), t=hhmm(SOUND.to), m=d.getHours()*60+d.getMinutes(); if(f<0||t<0||f===t) return false;
+    return f<t?(m>=f&&m<t):(m>=f||m<t);
+  }
+  function soundLevel(d){
+    var v=DISP_VOL!=null?DISP_VOL:SOUND.vol;
+    if(inQuietHours(d||clockNow())) v=Math.min(v,SOUND.qvol);
+    return Math.max(0,Math.min(100,v))/100;
+  }
+  window.NPSoundLevel=soundLevel;
   function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
   var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
@@ -3985,7 +4000,7 @@
   function fireClockEvent(tier,o){
     o=o||{}; if(!window.NPChimes||!NPChimes.has(FACE)) return;
     var seq=NPChimes.get(FACE,tier,{hour:o.hour,pos:o.pos,count:EV_COUNT}); if(!seq) return;
-    if(o.sound){ var c=o.ctx||audioCtx(); if(c) NPChimes.play(seq,c); }
+    if(o.sound){ var lv=o.vol!=null?o.vol:soundLevel(); if(lv>0){ var c=o.ctx||audioCtx(); if(c) NPChimes.play(seq,c,lv); } }
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
     clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
@@ -4011,10 +4026,11 @@
       for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
-  window.NPChimePreview=function(tier,ctx,sound,count){
+  // vol (0..1, optional): Settings passes the profile's (maybe unsaved) volume, without quiet hours.
+  window.NPChimePreview=function(tier,ctx,sound,count,vol){
     var d=clockNow(), pos=tier==='quarter-to'?9:3; if(tier==='quarter-to') tier='quarter';
     if(count!=null) EV_COUNT=count!==false;   // Settings passes its (maybe unsaved) Chime the Hour box
-    fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:pos,sound:sound!==false,anim:true,ctx:ctx});
+    fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:pos,sound:sound!==false,anim:true,ctx:ctx,vol:vol==null?null:Math.max(0,Math.min(1,+vol||0))});
   };
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
@@ -4099,6 +4115,7 @@
   }
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
+    SOUND={vol:d.soundVol==null?100:+d.soundVol,quiet:d.quietOn===true,from:d.quietFrom||'22:00',to:d.quietTo||'07:00',qvol:d.quietVol==null?0:+d.quietVol};   // before the change check: it's not in the key
     var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
@@ -4310,6 +4327,7 @@
     try{ hl=localStorage.getItem('np-perf')||''; if(wl!==hl){ if(wl) localStorage.setItem('np-perf',wl); else localStorage.removeItem('np-perf'); location.reload(); return true; } }catch(e){}
     var xl=(x.layout==='horizontal'||x.layout==='vertical'||x.layout==='auto')?x.layout:'';
     if(xl!==DISP_LAYOUT){ DISP_LAYOUT=xl; try{ if(xl) localStorage.setItem('np-layout',xl); else localStorage.removeItem('np-layout'); }catch(e){} applyLayout(); }
+    DISP_VOL=typeof x.vol==='number'?x.vol:null;
     if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
     var ds=x.sched||null; if(JSON.stringify(ds)!==JSON.stringify(SCREEN.dsched)){ SCREEN.dsched=ds; scrTick(true); }
     var idn=$('identify');
