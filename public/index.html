@@ -4354,7 +4354,7 @@
 
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
-  // Top row sends play/pause/next/prev to the person's Plex player; below it Lyrics, Theme, Screen Set, Screen and Player, then lyrics timing.
+  // Top row sends play/pause/next/prev to the person's Plex player; below it Style, Lyrics, Theme, Screen Set, Screen and Player, then lyrics timing.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4395,10 +4395,12 @@
     next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
-  // The remote is for couch changes only: playback, Lyrics, lyrics timing, Theme and Screen Set. Every other look
-  // (layout, style, frame, panel, progress, background, profile) is set once in Settings.
+  // The remote is for couch changes only: playback, Style, Lyrics, lyrics timing, Theme and Screen Set. Every other look
+  // (layout, frame, panel, progress, background, profile) is set once in Settings.
   var SETTINGS={
     np:[
+      // Style: how the album art plays (cover, LP, cassette...). Shown while album art is on screen.
+      {k:'npStyle',label:'Style',opts:[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone'],['random','Random'],['cycle','Cycle'],['decade','By Era']],art:true},
       {k:'npLyrics',label:'Lyrics',opts:[['off','Off'],['lines','On']],classic:true},
       {k:'npInfoLyr',label:'Lyrics',opts:[[false,'Off'],[true,'On']],infoLyr:true}
     ],
@@ -4567,6 +4569,8 @@
       if(st.infoLyr&&!(NP.on&&!NP.lyrics&&NP.slots.indexOf('info')>=0)) return;
       // Classic Now Playing has View and Lyrics; a profile with a Now Playing layout has Layout instead.
       if((st.classic&&NP.on)||(st.slots&&!NP.on)) return;
+      // Style only when album art shows: in a layout slot (or a rotation), or classic Now Playing not set to Details Only.
+      if(st.art&&(NP.on?NP.used.indexOf('art')<0:d.npView==='details')) return;
       var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
       var b=document.createElement('button'); b.className='sb';
       b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
