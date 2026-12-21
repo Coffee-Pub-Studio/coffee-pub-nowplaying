@@ -101,7 +101,10 @@ function createFeeds(h) {
       const t = (s.teams && Array.isArray(s.teams[lg])) ? s.teams[lg] : [];
       teams[lg] = t.map((x) => String(x || '').toUpperCase().replace(/[^A-Z0-9&.-]/g, '').slice(0, 8)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, MAX_TEAMS);
     });
-    return { leagues, teams };
+    // A followed team with no game in the three days shows its next one only when it's this close (days; 0 = never).
+    // Off-season teams otherwise show next season's opener months away (MLB in December: a game in March).
+    const nextDays = [0, 3, 7, 14, 30].includes(Number(s.nextDays)) ? Number(s.nextDays) : 7;
+    return { leagues, teams, nextDays };
   }
   function normStocks(s) {
     s = (s && typeof s === 'object') ? s : {};
@@ -258,7 +261,8 @@ function createFeeds(h) {
     for (const lg of r.sports.leagues) for (const t of (r.sports.teams[lg] || [])) {
       if (games.some((g) => g.league === lg && (g.home.abbr === t || g.away.abbr === t))) continue;
       const s = await teamNext(lg, t);
-      const nx = s.events.filter((g) => g.state !== 'post' && g.at > now - 4 * 3600000).sort((a, b) => a.at - b.at)[0];
+      if (!r.sports.nextDays) continue;
+      const nx = s.events.filter((g) => g.state !== 'post' && g.at > now - 4 * 3600000 && g.at < now + r.sports.nextDays * 864e5).sort((a, b) => a.at - b.at)[0];
       if (nx && !seen.has(nx.id)) { seen.add(nx.id); nx.later = true; extra.push(nx); }
     }
     // Live games first, then the followed teams' games, then the rest; upcoming by time, finals newest first.

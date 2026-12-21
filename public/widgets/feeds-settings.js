@@ -106,9 +106,14 @@
           '</div></div>';
         if (!list && !TEAMS['_' + lg]) loadTeams(lg);
       });
+      var ND = [[0, 'Never'], [3, 'Within 3 days'], [7, 'Within a week'], [14, 'Within 2 weeks'], [30, 'Within a month']];
+      h += '<div class="row" style="margin-top:14px"><div class="f" style="flex:0 1 320px"><label class="lbl">Show a Team\u2019s Next Game</label><select id="spNext">' +
+        ND.map(function (o) { return '<option value="' + o[0] + '"' + (+sp.nextDays === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '</select></div></div><div class="dim" style="margin-top:6px">When a team you follow has no game today or tomorrow, its next game shows only if it\u2019s this soon, so a team in its off-season doesn\u2019t show a game months away.</div>';
       h += '</div>';
     }
     sec.innerHTML = HEAD.sports + h;
+    var nd = $('#spNext', sec); if (nd) nd.addEventListener('change', function () { sp.nextDays = +nd.value; save('sports'); });
     sec.querySelectorAll('input[data-lg]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         var lg = cb.getAttribute('data-lg');
