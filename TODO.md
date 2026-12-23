@@ -97,7 +97,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Pattern backgrounds: check scroll smoothness on the Nvidia Shield (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Ambient backgrounds: Neon Swirl, Psychedelic, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen)
 - [x] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
-- [x] Landscape backgrounds: Forest, Mountains, Beach, Ocean; Big City and Farmland since removed (public/scenes/<id>.js)
+- [x] Landscape backgrounds: Forest, Mountains, Ocean, and Beach (now Summer, under Seasons); Big City and Farmland since removed (public/scenes/<id>.js)
 - [x] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Displays list only real screens (passing browser tabs no longer register)
 - [x] Settings > Displays: name a display and assign its profile remotely; Identify shows its name on screen

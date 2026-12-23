@@ -1,4 +1,4 @@
-/* Beach: a tropical beach at sunset. A low sun sinking into the sea, a glittering sun path, wet sand, and palms
+/* Summer (id beach): a tropical beach at sunset. A low sun sinking into the sea, a glittering sun path, wet sand, and palms
    leaning in from both edges so the middle stays open.
    Motion (canvas): waves washing up the sand and sliding back, palm fronds swaying in the breeze, sun-path
    glitter, a sailboat crossing the horizon very slowly, and a few gulls gliding. */
