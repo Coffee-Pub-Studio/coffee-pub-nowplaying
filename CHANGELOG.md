@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Two backgrounds have new names and groups: Geometric Shapes is now New Wave, under Pop Culture, and Plaid is now Wrapping Paper, under Holidays. Screens that use them keep them.
+
 ### Removed
 
 - Eight backgrounds: Fireside, Fireplace, Birthday, Easter, St Patrick's Day, Thanksgiving, Farmland and Big City. A screen that used one now shows Blurred Album, and they drop out of any Random or Cycle list.

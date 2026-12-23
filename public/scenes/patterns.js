@@ -238,7 +238,7 @@
     }
   }
 
-  // ---- Plaid (tartan) ---------------------------------------------------------------------------------------
+  // ---- Wrapping Paper (tartan; id pat-plaid) ---------------------------------------------------------------------------------------
   function patPlaid(c) {
     c.fillStyle = '#163d2a'; c.fillRect(0, 0, U, U);
     // sett, repeated twice across the tile: [start, width, colour]
@@ -254,9 +254,9 @@
   var PATS = {
     'pat-xmas': { label: 'Christmas Wrap', draw: patXmas, size: 0.62 },
     'pat-rock': { label: 'Rock & Roll', draw: patRock, size: 0.62 },
-    'pat-shapes': { label: 'Geometric Shapes', draw: patShapes, size: 0.62 },
+    'pat-shapes': { label: 'New Wave', draw: patShapes, size: 0.62 },
     'pat-waves': { label: 'Waves', draw: patWaves, size: 0.5 },
-    'pat-plaid': { label: 'Plaid', draw: patPlaid, size: 0.7 }
+    'pat-plaid': { label: 'Wrapping Paper', draw: patPlaid, size: 0.7 }
   };
 
   // ---- the layer ---------------------------------------------------------------------------------------------
