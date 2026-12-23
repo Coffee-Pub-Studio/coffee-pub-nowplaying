@@ -17,8 +17,8 @@
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Ambient', file: 'ambient' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
-    { id: 'beach', label: 'Beach', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
+    { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
