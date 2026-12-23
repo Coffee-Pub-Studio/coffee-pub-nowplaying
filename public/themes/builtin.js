@@ -49,7 +49,6 @@
     { kind: 'background', id: 'tiles', label: 'Sliding Tiles', group: 'Album Art', core: true },
     { kind: 'background', id: 'mosaic', label: 'Cover Mosaic', group: 'Album Art', core: true },
     { kind: 'background', id: 'xmas', label: 'Christmas Village', group: 'Christmas', core: true },
-    { kind: 'background', id: 'fireside', label: 'Fireside', group: 'Christmas', core: true },
     { kind: 'background', id: 'aurora', label: 'Northern Lights', group: 'Christmas', core: true },
     { kind: 'background', id: 'window', label: 'Window View', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },

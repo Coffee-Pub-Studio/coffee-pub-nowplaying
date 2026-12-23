@@ -483,7 +483,7 @@ function normalizeDisplay(d) {
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
-    const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'fireside', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
+    const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
     out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(d.npBackground) ? d.npBackground : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
     // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.

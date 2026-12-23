@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Eight backgrounds: Fireside, Fireplace, Birthday, Easter, St Patrick's Day, Thanksgiving, Farmland and Big City. A screen that used one now shows Blurred Album, and they drop out of any Random or Cycle list.
+
 ### Fixed
 
 - Photos no longer say "No photos yet" when photos are set up. The Photo widget and Photos background now say why nothing shows: "Loading photos…" while a big library (Plex) is still being read, "No photo sources are turned on" or "This screen's photo album isn't set up any more" when nothing is mapped, "Photos couldn't be loaded: <reason>" when the source fails, and "Photos are set up, but they didn't load: <reason>" when the list is fine but the pictures fail. One picture that fails no longer leaves the space empty (up to four are tried), and a failed or still-loading list is asked for again in seconds instead of after 20 minutes. /api/photos answers within a few seconds while a slow source keeps loading.
