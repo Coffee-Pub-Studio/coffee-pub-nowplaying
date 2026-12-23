@@ -895,7 +895,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             </optgroup>
             <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
-              <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
               <option value="window">Window View</option>
               <option value="pat-xmas">Christmas Wrap</option>
@@ -1176,7 +1175,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             </optgroup>
             <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
-              <option value="fireside">Fireside</option>
               <option value="aurora">Northern Lights</option>
               <option value="window">Window View</option>
               <option value="pat-xmas">Christmas Wrap</option>
@@ -2175,7 +2173,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','fireside','aurora','window'], PATS=['pat-xmas','pat-rock','pat-shapes','pat-waves','pat-plaid'], PK=PACK.map(function(x){ return x.id; }), NPBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK), AMBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK);
+    var SCN=['xmas','aurora','window'], PATS=['pat-xmas','pat-rock','pat-shapes','pat-waves','pat-plaid'], PK=PACK.map(function(x){ return x.id; }), NPBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK), AMBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function inBg(k,f){ var b=thRes(d,'background',d[k==='np'?'npBackground':'ambientBackground']); if(b==='random'||b==='cycle') return (d[k+'BgPool']||[]).some(f); return f(b||''); }
     function showBg(){

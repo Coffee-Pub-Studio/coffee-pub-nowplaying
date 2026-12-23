@@ -5,15 +5,10 @@
 (function (root) {
   var SCENES = [
     // { id: 'my-scene', label: 'My Scene', group: 'Holidays' },  // file defaults to the id; set file: 'x' to share one
-    { id: 'fireplace', label: 'Fireplace', group: 'Christmas' },
     // Holidays
     { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
-    { id: 'birthday', label: 'Birthday', group: 'Holidays' },
     { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
-    { id: 'stpatrick', label: 'St Patrick\u2019s Day', group: 'Holidays' },
-    { id: 'easter', label: 'Easter', group: 'Holidays' },
     { id: 'july4', label: '4th of July', group: 'Holidays' },
-    { id: 'thanksgiving', label: 'Thanksgiving', group: 'Holidays' },
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'amb-neon', label: 'Neon Swirl', group: 'Ambient', file: 'ambient' },
     { id: 'amb-psyche', label: 'Psychedelic', group: 'Ambient', file: 'ambient' },
@@ -24,8 +19,6 @@
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'beach', label: 'Beach', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
-    { id: 'city', label: 'Big City', group: 'Landscapes' },
-    { id: 'farmland', label: 'Farmland', group: 'Landscapes' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
