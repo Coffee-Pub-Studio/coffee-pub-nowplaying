@@ -53,9 +53,9 @@
     { kind: 'background', id: 'window', label: 'Window View', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-rock', label: 'Rock & Roll', group: 'Patterns', core: true },
-    { kind: 'background', id: 'pat-shapes', label: 'Geometric Shapes', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-shapes', label: 'New Wave', group: 'Pop Culture', core: true },
     { kind: 'background', id: 'pat-waves', label: 'Waves', group: 'Patterns', core: true },
-    { kind: 'background', id: 'pat-plaid', label: 'Plaid', group: 'Patterns', core: true },
+    { kind: 'background', id: 'pat-plaid', label: 'Holiday Plaid', group: 'Holidays', core: true },
     { kind: 'background', id: 'color', label: 'Solid Colour', group: 'Plain', core: true },
     // Panels: the surface behind a widget (clock backing, Song Info, Lyrics, Weather, Events, Fact Cards). Drawn by the
     // core for now (index.html + widgets/events.js, from the shared --glass-* / --holiday-* values). "None" is not an item.
