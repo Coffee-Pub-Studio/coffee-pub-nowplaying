@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Two backgrounds have new names and groups: Geometric Shapes is now New Wave, under Pop Culture, and Plaid is now Wrapping Paper, under Holidays. Screens that use them keep them.
+- Two backgrounds have new names and groups: Geometric Shapes is now New Wave, under Pop Culture, and Plaid is now Holiday Plaid, under Holidays. Screens that use them keep them.
 
 ### Removed
 
