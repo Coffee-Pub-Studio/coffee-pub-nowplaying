@@ -349,8 +349,6 @@
   @keyframes xsock { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
   #xmas .xscrim { position: absolute; inset: 0; opacity: var(--scrimo,1); background: radial-gradient(ellipse at 50% 45%, rgba(3,14,17,0.45) 0%, rgba(3,14,17,0.18) 42%, rgba(3,14,17,0) 68%); }
   #xmas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #xmas .xover { position: absolute; inset: 0; will-change: transform; }
-  #xmas .xover > svg { position: absolute; inset: 0; display: block; }
   #xmas .xstage > svg + canvas.xback + svg { background: none; }
   /* Scenes in their own files (public/scenes/, drawn by scenes/engine.js into #npscene). */
   #npscene { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; }
@@ -362,10 +360,10 @@
   html.scene-light #npscene .sscrim { opacity: calc(var(--scrimo,1) * 0.6); }
   html.scene-light #vignette { opacity: 0.45; }
   html.am-bg-scene #spages,
-  html.am-bg-xmas #spages, html.am-bg-aurora #spages, html.am-bg-window #spages,
+  html.am-bg-xmas #spages, html.am-bg-aurora #spages,
   html.am-bg-tiles #spages { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: 2vmin; padding: 2vmin; }
   /* Same frosted glass as the clock plate (#clockface). Lite: no blur, so a denser tint like the clock's. */
-  .lite.am-bg-scene #spages, .lite.am-bg-xmas #spages, .lite.am-bg-aurora #spages, .lite.am-bg-window #spages,
+  .lite.am-bg-scene #spages, .lite.am-bg-xmas #spages, .lite.am-bg-aurora #spages,
   .lite.am-bg-tiles #spages { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-lite); }
 
   /* ============ Clock faces & shapes (see "Clock faces" in the script) ============ */
@@ -3128,7 +3126,7 @@
   // and a shooting star are drawn on one canvas at 30 fps (18 in Lite), and the hanging ornaments sway with CSS.
   var XMAS={wins:[],sc:{},scene:'',deers:[],on:false,key:'',raf:0,last:0,host:null,cv:null,ctx:null,W:0,H:0,s:1,dpr:1,flakes:[],glows:[],bulbs:[],stars:[],chims:[],puffs:[],shoot:null,nextShoot:0,spr:null,snow:'normal',extras:true,nFlakes:-1};
   var XMAS_CFG={np:{snow:'normal',extras:true,santa:'off'},am:{snow:'normal',extras:true,santa:'off'}};
-  var XMAS_SNOW={off:0,light:0.5,normal:1,heavy:1.8}, XMAS_SCENES=['xmas','aurora','window'];
+  var XMAS_SNOW={off:0,light:0.5,normal:1,heavy:1.8}, XMAS_SCENES=['xmas','aurora'];
   // Scenes in their own files (public/scenes/manifest.js), drawn by NPScene (public/scenes/engine.js).
   function isPack(s){ return !!(s&&window.NPScene&&NPScene.has(s)); }
   var PACK_OPTS=((window.NPScene&&NPScene.list)||[]).map(function(x){ return [x.id,x.label]; });
@@ -3156,7 +3154,7 @@
       var sp=Math.sin(t*(0.33+p*0.04)+p*23); if(sp>0.992) a=Math.min(1,a+(sp-0.992)*60); // a rare, soft sparkle
       var r=b.r||2.6, z=r*6.5*s; c.globalAlpha=a; c.drawImage(spr.bulb[b.c],b.x*s-z/2,b.y*s-z/2,z,z); c.globalAlpha=a*0.9; z=r*2.2*s; c.drawImage(spr.bulb[b.c],b.x*s-z/2,b.y*s-z/2,z,z); });
   }
-  function xmasScene(VW,VH,opt){
+  function xmasScene(VW,VH){
     var R=xrng(1225), P=[], G=[], B=[], S=[], C=[], O=[], Wn=[];
     function rn(a,b){ return a+R()*(b-a); }
     function pick(a){ return a[(R()*a.length)|0]; }
@@ -3330,55 +3328,12 @@
       stems+='<polyline points="'+pts(pts2)+'" fill="none" stroke="#3a2a22" stroke-width="'+(depth?3:5)+'" stroke-linecap="round"/>';
     }
     var bl=Math.min(420,VW*0.3);
-    if(!(opt&&opt.window)){
     branch(-30,-10,0.34,bl,44,0,1); branch(-30,70,0.08,bl*0.7,36,0,1); branch(40,-30,1.05,bl*0.5,36,0,-1);
     branch(VW+30,-10,Math.PI-0.34,bl,44,0,-1); branch(VW+30,80,Math.PI-0.1,bl*0.7,36,0,-1); branch(VW-40,-30,Math.PI-1.05,bl*0.5,36,0,1);
     P.push(stems);
     npaths.forEach(function(d,j){ P.push('<path d="'+d+'" stroke="'+NEEDLE[j]+'" stroke-width="3.2" stroke-linecap="round" fill="none"/>'); });
-    }
     var CL=[]; for(i=0;i<Math.max(3,Math.round(VW/380));i++) CL.push({x:rn(0,VW),y:rn(VH*0.08,Math.min(VH*0.4,VH-420)),w:rn(180,320),v:rn(3,7),seed:i});
     return {back:P.slice(0,backN).join(''),svg:P.slice(backN).join(''),glows:G,bulbs:B,stars:S,chims:C,orn:O,wins:Wn,moon:MOON,clouds:CL,santa:true};
-  }
-  // ---- Window View: the whole screen is a paned window looking out on the snowy village; frost in the corners ----
-  function sceneWindow(VW,VH){
-    var sc=xmasScene(VW,VH,{window:true}), K=xkit(4242), f=K.f, P=K.P, port=VW<VH, i, j;
-    var cols=port?2:3, rows=port?3:2, edge=44, sill=78, mun=20, gx0=edge, gy0=edge, gw=VW-2*edge, gh=VH-edge-sill;
-    var pw=(gw-(cols-1)*mun)/cols, ph=(gh-(rows-1)*mun)/rows, WOOD='#5a3422', LITEW='#7a4a2e', DARKW='#3a2116';
-    // Glass: a faint sheen, then frost creeping in from every pane's corners and a little snow on each lower ledge.
-    for(j=0;j<rows;j++) for(i=0;i<cols;i++){
-      var x=gx0+i*(pw+mun), y=gy0+j*(ph+mun), m=Math.min(pw,ph);
-      P.push('<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(pw)+'" height="'+f(ph)+'" fill="url(#wsheen)"/>');
-      [[x,y,0.24],[x+pw,y,0.2],[x,y+ph,0.34],[x+pw,y+ph,0.3]].forEach(function(c){ K.circ(c[0],c[1],m*c[2],'url(#wfrost)'); });
-      for(var q=0;q<4;q++){ var cx=q%2?x+pw:x, cy=q<2?y:y+ph, sx=q%2?-1:1, sy=q<2?1:-1, d='';
-        for(var b=0;b<7;b++){ var a=K.rn(0.15,1.4), L=m*K.rn(0.06,0.14)*(q>=2?1.3:1), px=cx+sx*K.rn(0,m*0.05), py=cy+sy*K.rn(0,m*0.05), ex=px+sx*Math.cos(a)*L, ey=py+sy*Math.sin(a)*L;
-          d+='M'+f(px)+' '+f(py)+'L'+f(ex)+' '+f(ey);
-          for(var t=1;t<4;t++){ var u=t/4, mx=px+(ex-px)*u, my=py+(ey-py)*u, l2=L*0.22*(1-u*0.5); d+='M'+f(mx)+' '+f(my)+'l'+f(sx*Math.cos(a+0.7)*l2)+' '+f(sy*Math.sin(a+0.7)*l2)+'M'+f(mx)+' '+f(my)+'l'+f(sx*Math.cos(a-0.7)*l2)+' '+f(sy*Math.sin(a-0.7)*l2); } }
-        P.push('<path d="'+d+'" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round" fill="none"/>'); }
-      var sn='M'+f(x)+' '+f(y+ph); for(var sx2=0;sx2<=pw;sx2+=pw/8) sn+=' L'+f(x+sx2)+' '+f(y+ph-K.rn(6,16)-Math.sin(sx2/pw*Math.PI)*12); sn+=' L'+f(x+pw)+' '+f(y+ph)+'z';
-      P.push('<path d="'+sn+'" fill="#f3f8fa" fill-opacity=".92"/>');
-    }
-    // Frame: outer casing, muntins, and a deep sill.
-    var fr='M0 0H'+f(VW)+'V'+f(VH)+'H0z M'+f(gx0)+' '+f(gy0)+'V'+f(gy0+gh)+'H'+f(gx0+gw)+'V'+f(gy0)+'z';
-    P.push('<path d="'+fr+'" fill="'+WOOD+'" fill-rule="evenodd"/>');
-    for(i=1;i<cols;i++){ var mx2=gx0+i*pw+(i-1)*mun; K.rect(mx2,gy0,mun,gh,WOOD); K.rect(mx2,gy0,4,gh,LITEW); K.rect(mx2+mun-4,gy0,4,gh,DARKW); }
-    for(j=1;j<rows;j++){ var my2=gy0+j*ph+(j-1)*mun; K.rect(gx0,my2,gw,mun,WOOD); K.rect(gx0,my2,gw,4,LITEW); K.rect(gx0,my2+mun-4,gw,4,DARKW);
-      for(i=0;i<cols;i++){ var sx3=gx0+i*(pw+mun), sn2='M'+f(sx3)+' '+f(my2+1); for(var k2=0;k2<=6;k2++) sn2+=' L'+f(sx3+pw*k2/6)+' '+f(my2-K.rn(5,12)); sn2+=' L'+f(sx3+pw)+' '+f(my2+1)+'z'; P.push('<path d="'+sn2+'" fill="#f3f8fa"/>'); } }
-    K.rect(gx0-6,gy0-6,gw+12,6,DARKW); K.rect(gx0-6,gy0-6,6,gh+12,DARKW); K.rect(gx0+gw,gy0-6,6,gh+12,LITEW);
-    K.rect(0,VH-sill,VW,sill,'#6a3d26'); K.rect(0,VH-sill,VW,10,'#8a5634'); K.rect(0,VH-sill+10,VW,5,'#000',' fill-opacity=".3"');
-    // Garland with lights along the top, a lit wreath on the middle, candles and greenery on the sill.
-    var gN=Math.max(2,Math.round(VW/520)); for(i=0;i<gN;i++) K.garland([VW*i/gN-20,edge*0.5],[VW*(i+1)/gN+20,edge*0.5],34,34,true);
-    for(i=0;i<=gN;i++) K.bow(Math.min(VW-40,Math.max(40,VW*i/gN)),edge*0.55,38);
-    var wcx=port?VW/2:gx0+pw+mun+pw/2, wcy=port?gy0+ph+mun/2:gy0+ph*0.42; var wr=Math.min(port?105:125,Math.min(pw,ph)*0.36);
-    K.P.push('<rect x="'+f(wcx-6)+'" y="'+f(gy0-4)+'" width="12" height="'+f(wcy-wr-gy0+6)+'" fill="#c8323c"/><rect x="'+f(wcx-6)+'" y="'+f(gy0-4)+'" width="4" height="'+f(wcy-wr-gy0+6)+'" fill="#000" fill-opacity=".18"/>');
-    K.wreath(wcx,wcy,wr,true); K.bow(wcx,gy0+2,30);
-    K.garland([gx0-10,VH-sill+4],[gx0+gw+10,VH-sill+4],-10,26,true);
-    [[0.12,70],[0.19,48],[0.82,58],[0.88,40]].forEach(function(c){ var cx2=VW*c[0], top=VH-sill-c[1]; K.rect(cx2-9,top,18,c[1],'#efe2c4'); K.rect(cx2,top,9,c[1],'#000',' fill-opacity=".1"');
-      K.P.push('<ellipse cx="'+f(cx2)+'" cy="'+f(top-10)+'" rx="5" ry="11" fill="#ffd36e"/>'); K.G.push({x:cx2,y:top-10,r:44,w:9,ph:K.rn(0,6.3),fast:1}); });
-    for(i=0;i<8;i++){ var bx=VW*(0.08+i*0.12)+K.rn(-20,20); K.circ(bx,VH-sill-6,7,['#b52f3b','#d8a24a','#3d8c86','#efe2c4'][i%4]); }
-    sc.over=P.join(''); sc.overDefs='<radialGradient id="wfrost"><stop offset="0" stop-color="#ffffff" stop-opacity=".6"/><stop offset="0.45" stop-color="#eef6fa" stop-opacity=".22"/><stop offset="1" stop-color="#eef6fa" stop-opacity="0"/></radialGradient>'+
-      '<linearGradient id="wsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="0.6" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
-    sc.overBulbs=K.B; sc.overGlows=K.G; // their glow is drawn on a canvas above the frame
-    return sc;
   }
   // Small drawing kit for the Northern Lights scene (village units, like xmasScene).
   function xkit(seed){
@@ -3593,16 +3548,15 @@
   function xmasBuild(){
     var host=$('xmas'); if(!host) return;
     var W=window.innerWidth, H=window.innerHeight, s=Math.min(W,H)/900, VW=W/s, VH=H/s;
-    var sc=(XMAS.scene==='aurora'?sceneAurora:XMAS.scene==='window'?sceneWindow:xmasScene)(VW,VH);
+    var sc=(XMAS.scene==='aurora'?sceneAurora:xmasScene)(VW,VH);
     var vb='<svg viewBox="0 0 '+VW.toFixed(1)+' '+VH.toFixed(1)+'" width="100%" height="100%" preserveAspectRatio="none">';
     var defs='<defs><linearGradient id="xsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03131a"/><stop offset="0.55" stop-color="#0a2a31"/><stop offset="1" stop-color="#18494d"/></linearGradient>'+
       '<radialGradient id="xmoon"><stop offset="0" stop-color="#f7ecd0" stop-opacity=".35"/><stop offset="1" stop-color="#f7ecd0" stop-opacity="0"/></radialGradient>'+(sc.defs||'')+'</defs>';
     host.innerHTML='<div class="xstage">'+(sc.back?vb+defs+sc.back+'</svg><canvas class="xback"></canvas>':'')+vb+(sc.back?'':defs)+
-      sc.svg+'</svg>'+sc.orn.map(function(o){ return xmasOrnament(o,VW,VH); }).join('')+'</div><div class="xscrim"></div><canvas class="xfront"></canvas>'+(sc.over?'<div class="xover">'+vb+'<defs>'+sc.overDefs+'</defs>'+sc.over+'</svg></div><canvas class="xlights"></canvas>':'');
+      sc.svg+'</svg>'+sc.orn.map(function(o){ return xmasOrnament(o,VW,VH); }).join('')+'</div><div class="xscrim"></div><canvas class="xfront"></canvas>';
     XMAS.sc=sc; XMAS.deers=[]; XMAS.santa=null; XMAS.cloudSpr=null; XMAS.nextDeer=performance.now()/1000+8+Math.random()*20;
     XMAS.bctx=null; if(sc.back){ var bc=host.querySelector('canvas.xback'), bd=Math.min(window.devicePixelRatio||1,1); bc.width=Math.round(W*bd); bc.height=Math.round(H*bd); XMAS.bctx=bc.getContext('2d'); XMAS.bdpr=bd; }
     XMAS.W=W; XMAS.H=H; XMAS.s=s; XMAS.dpr=Math.min(window.devicePixelRatio||1, LITE?1:1.5);
-    XMAS.lctx=null; if(sc.over){ var lc=host.querySelector('canvas.xlights'); lc.width=Math.round(W*XMAS.dpr); lc.height=Math.round(H*XMAS.dpr); XMAS.lctx=lc.getContext('2d'); }
     XMAS.cv=host.querySelector('canvas.xfront'); XMAS.cv.width=Math.round(W*XMAS.dpr); XMAS.cv.height=Math.round(H*XMAS.dpr); XMAS.ctx=XMAS.cv.getContext('2d');
     XMAS.glows=sc.glows; XMAS.bulbs=sc.bulbs; XMAS.stars=sc.stars; XMAS.puffs=[]; XMAS.wins=[]; XMAS.shoot=null;
     var now=performance.now()/1000;
@@ -3673,15 +3627,6 @@
     if(XMAS.sc.snowBox) c.restore();
     c.globalAlpha=1;
     if(XMAS.bctx) xmasBack(t,dt);
-    if(XMAS.lctx) xmasOverLights(t);
-  }
-  // Window View: halos for the lights, wreath and candles that sit on the window frame (above the glass and snow).
-  function xmasOverLights(t){
-    var c=XMAS.lctx, s=XMAS.s, spr=XMAS.spr, sc=XMAS.sc, a, z;
-    c.setTransform(XMAS.dpr,0,0,XMAS.dpr,0,0); c.clearRect(0,0,XMAS.W,XMAS.H); c.globalCompositeOperation='lighter';
-    sc.overGlows.forEach(function(g){ c.globalAlpha=Math.max(0,0.5+0.1*Math.sin(t*g.w+g.ph)+(g.fast?0.12*Math.sin(t*23+g.ph):0)); z=g.r*s*2; c.drawImage(spr.glow,g.x*s-z/2,g.y*s-z/2,z,z); });
-    xmasBulbs(c,sc.overBulbs,t,s,spr);
-    c.globalCompositeOperation='source-over'; c.globalAlpha=1;
   }
   // Northern Lights: reindeer (1-3) walk along the far ridge now and then.
   function xmasDeer(c,t,dt){
@@ -3820,7 +3765,7 @@
     var cl=document.documentElement.classList, onAm=!el.ambient.classList.contains('hidden-hard');
     var bg=effBg(onAm?'am':'np'), amEff=onAm?bg:(isMix(AM_BG)?'':AM_BG); BG_SHOWN=bg;
     cl.toggle('show-saver',bg==='tiles'||bg==='mosaic'); var isScene=XMAS_SCENES.indexOf(bg)>=0; cl.toggle('show-xmas',isScene); cl.toggle('bg-solid',bg==='color'); cl.toggle('bg-busy',isScene||isPat(bg)||isPack(bg)||bg==='mosaic');
-    ['album','tiles','color','xmas','aurora','window'].forEach(function(k){ cl.toggle('am-bg-'+k, amEff===k||(k==='tiles'&&amEff==='mosaic')); });
+    ['album','tiles','color','xmas','aurora'].forEach(function(k){ cl.toggle('am-bg-'+k, amEff===k||(k==='tiles'&&amEff==='mosaic')); });
     cl.toggle('am-bg-scene', isPack(amEff));
     cl.toggle('clock-tiles', FACE==='covers');
     document.documentElement.style.setProperty('--bgc',BG_COLOR);
