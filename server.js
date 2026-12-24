@@ -497,7 +497,8 @@ function normalizeDisplay(d) {
     const oldTiles = d.clockFill === 'tiles' || (d.clockFill == null && amBg === 'framed');
     out.clockFill = panelVal(d.clockFill === 'tiles' ? 'frosted' : d.clockFill, 'frosted', legacyPanels);
     out.bgColor = /^#[0-9a-fA-F]{6}$/.test(d.bgColor || '') ? d.bgColor.toLowerCase() : '#14243b';
-    out.clockFace = d.clockFace === 'theme' || FACE_IDS.includes(d.clockFace) ? d.clockFace : 'classic';
+    const face = d.clockFace === 'led' ? 'digital' : d.clockFace;   // the LED clock is gone; saved settings with it get Digital
+    out.clockFace = face === 'theme' || FACE_IDS.includes(face) ? face : 'classic';
     if (oldTiles && out.clockFace === 'classic') out.clockFace = 'covers';
     // Clock chimes (analogue faces): frequency '60' (on the hour), '30' (+ half hours) or '15' (+ quarters), with the
     // sound and the animation switched separately. Old configs had 'off', which now means both switched off.

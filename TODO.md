@@ -83,9 +83,9 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 
 ## Now Playing / clock
 - [x] Use background art on the clock screen (Clock Art setting + timed changes)
-- [x] Clock faces overhaul: new Classic dial (brass bezel, frosted plate, steel/lume hands), Sunburst, Ball, Modern, Flip, Digital, LED
+- [x] Clock faces overhaul: new Classic dial (brass bezel, frosted plate, steel/lume hands), Sunburst, Ball, Modern, Flip, Digital, LED (LED since removed)
 - [x] Clock shapes: Square, Rounded Square, Circle, Arch, Hexagon (Clock Face / Clock Shape settings, per person)
-- [ ] Not yet seen on the real iPad: flip animation, frosted dial plate (backdrop blur), 7-segment LED
+- [ ] Not yet seen on the real iPad: flip animation, frosted dial plate (backdrop blur)
 - [x] Screensaver view (Clock & Stats View: Screensaver — Sliding Tiles): full-screen album tiles slide around like a sliding puzzle with the clock face floating on top
 - [x] Christmas Village background (code-drawn paper-cut village, snow, twinkle, swaying ornaments, smoke, shooting stars; Snowfall + extras options per screen)
 - [x] Christmas Village: windows that switch on/off, steady chimney smoke; Background dimming slider per screen; grouped background dropdowns
