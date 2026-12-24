@@ -21,12 +21,17 @@
     { kind: 'face', id: 'button', label: 'Button Dial', group: 'Analog', src: '/faces/button.js', chimes: true },
     { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
+    { kind: 'face', id: 'xmas-flip', label: 'Christmas Flip', group: 'Digital', src: '/faces/xmas.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'xmas-digital', label: 'Christmas Digital', group: 'Digital', src: '/faces/xmas.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
     { kind: 'face', id: 'halloween', label: 'Halloween', group: 'Analog', src: '/faces/halloween.js', chimes: true },
     { kind: 'face', id: 'spring', label: 'Spring', group: 'Analog', src: '/faces/spring.js', chimes: true },
     { kind: 'face', id: 'spring-flip', label: 'Spring Flip', group: 'Digital', src: '/faces/spring.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'spring-digital', label: 'Spring Digital', group: 'Digital', src: '/faces/spring.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'forest', label: 'Forest', group: 'Analog', src: '/faces/forest.js', chimes: true },
+    { kind: 'face', id: 'lava', label: 'Lava Lamp', group: 'Analog', src: '/faces/lava.js', chimes: true },
+    { kind: 'face', id: 'lava-flip', label: 'Lava Lamp Flip', group: 'Digital', src: '/faces/lava.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'lava-digital', label: 'Lava Lamp Digital', group: 'Digital', src: '/faces/lava.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -51,6 +56,7 @@
     { kind: 'frame', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     { kind: 'frame', id: 'spring', label: 'Spring', src: '/frames/spring.js' },
     { kind: 'frame', id: 'forest', label: 'Forest', src: '/frames/forest.js' },
+    { kind: 'frame', id: 'lava', label: 'Lava Lamp', src: '/frames/lava.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -77,14 +83,16 @@
     { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     { kind: 'panel', id: 'spring', label: 'Spring', src: '/panels/spring.js' },
     { kind: 'panel', id: 'forest', label: 'Forest', src: '/panels/forest.js' },
+    { kind: 'panel', id: 'lava', label: 'Lava Lamp', src: '/panels/lava.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
     // artStyle = the Now Playing Style the theme suggests (themes.js ART_STYLES). These all have a frame, and frames only
     // show on Album Cover ('standard').
     { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village', artStyle: 'standard',
-      description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, the Holiday album art frame, and the red-and-gold present panel with a bow.',
-      items: ['background:xmas', 'face:xmas', 'frame:holiday', 'panel:holiday'] },
+      description: 'The Christmas village background, three clocks (dial, Flip and Digital) that chime Jingle Bells, the Holiday album art frame, and the red-and-gold present panel with a bow.',
+      items: ['background:xmas', 'face:xmas', 'face:xmas-flip', 'face:xmas-digital', 'frame:holiday', 'panel:holiday'],
+      labels: { 'face:xmas-flip': 'Christmas Village Flip', 'face:xmas-digital': 'Christmas Village Digital' } },
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll', artStyle: 'standard',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock', 'panel:rock'] },
@@ -106,6 +114,10 @@
     { kind: 'bundle', id: 'forest', label: 'Forest', artStyle: 'standard',
       description: 'A pine forest by moonlight with drifting mist and fireflies, a clock cut from a mossy log with an owl that wakes and hoots on the hour, a clear glass album art frame with a woodland garland, and a dark plank panel edged with bark.',
       items: ['background:forest', 'face:forest', 'frame:forest', 'panel:forest'] },
+    { kind: 'bundle', id: 'lava-lamp', label: 'Lava Lamp', artStyle: 'standard',
+      description: 'The moving Lava Lamp background, three clocks made of wax (hands that melt together, Flip, and Digital figures that melt into the next minute) with a slow late-sixties chime, and a clear glass frame and panel with wax in them.',
+      items: ['background:amb-lava', 'face:lava', 'face:lava-flip', 'face:lava-digital', 'frame:lava', 'panel:lava'],
+      labels: { 'face:lava-flip': 'Lava Lamp Flip', 'face:lava-digital': 'Lava Lamp Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
