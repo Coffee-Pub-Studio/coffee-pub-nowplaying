@@ -21,6 +21,8 @@
     { kind: 'face', id: 'button', label: 'Button Dial', group: 'Analog', src: '/faces/button.js', chimes: true },
     { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
+    { kind: 'face', id: 'xmas-flip', label: 'Christmas Flip', group: 'Digital', src: '/faces/xmas.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'xmas-digital', label: 'Christmas Digital', group: 'Digital', src: '/faces/xmas.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
     { kind: 'face', id: 'halloween', label: 'Halloween', group: 'Analog', src: '/faces/halloween.js', chimes: true },
     { kind: 'face', id: 'spring', label: 'Spring', group: 'Analog', src: '/faces/spring.js', chimes: true },
@@ -80,8 +82,9 @@
     // artStyle = the Now Playing Style the theme suggests (themes.js ART_STYLES). These all have a frame, and frames only
     // show on Album Cover ('standard').
     { kind: 'bundle', id: 'christmas-village', label: 'Christmas Village', artStyle: 'standard',
-      description: 'The Christmas village background, the Christmas clock face with its Jingle Bells chimes, the Holiday album art frame, and the red-and-gold present panel with a bow.',
-      items: ['background:xmas', 'face:xmas', 'frame:holiday', 'panel:holiday'] },
+      description: 'The Christmas village background, three clocks (dial, Flip and Digital) that chime Jingle Bells, the Holiday album art frame, and the red-and-gold present panel with a bow.',
+      items: ['background:xmas', 'face:xmas', 'face:xmas-flip', 'face:xmas-digital', 'frame:holiday', 'panel:holiday'],
+      labels: { 'face:xmas-flip': 'Christmas Village Flip', 'face:xmas-digital': 'Christmas Village Digital' } },
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll', artStyle: 'standard',
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock', 'panel:rock'] },
