@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<meta charset="utf-8"><title>Forest wood pictures</title>
-<!-- Paints the wood and bark pictures the Forest theme uses (public/themes/art/forest-*.webp). Not part of the app: open it
-     in Chrome, wait a few seconds, then save each picture under the name shown. The same code always paints the same wood. -->
+<meta charset="utf-8"><title>Forest pictures</title>
+<!-- Paints the wood, bark and night-view pictures the Forest theme uses (public/themes/art/forest-*.webp). Not part of the app: open it
+     in Chrome, wait a few seconds, then save each picture under the name shown. The same code always paints the same pictures. -->
 <body style="background:#234;color:#fff;font:16px sans-serif">
 <script>
 window.WOOD = (function () {
@@ -81,8 +81,125 @@ window.WOOD = (function () {
     });
   }
 
+  // A board cut lengthwise from the log: 188 x 108, bark all round, the grain bending round a knot at (94, 90).
+  function board(N) {
+    var U = 188 / N, PL = [[146, 92, 44], [232, 196, 140], [249, 229, 186]];
+    return paint(N, Math.round(N * 108 / 188), 'image/png', function (X, Y) {
+      var x = X * U - 94, y = Y * U - 54, ax = Math.abs(x), ay = Math.abs(y), aa = U * .9, R = 15, qx = ax - 94 + R, qy = ay - 54 + R, cor = qx > 0 && qy > 0;
+      var d = cor ? R - Math.sqrt(qx * qx + qy * qy) : Math.min(94 - ax, 54 - ay), side, s;
+      // distance along the edge, for bark that runs round without a seam at the corners
+      var L1 = 158, L2 = 78, q = R * 1.5708, an, P = 2 * (L1 + L2) + 4 * q;
+      if (cor) { an = Math.atan2(qy, qx) / 1.5708; s = x > 0 ? (y > 0 ? L1 / 2 + q + L2 + an * q : L1 / 2 + (1 - an) * q) : (y > 0 ? L1 * 1.5 + 2 * q + L2 + (1 - an) * q : L1 * 1.5 + 3 * q + 2 * L2 + an * q); }
+      else if (94 - ax < 54 - ay) s = x > 0 ? L1 / 2 + q + y + L2 / 2 : L1 * 1.5 + 3 * q + L2 + (L2 / 2 - y);
+      else s = y < 0 ? (x + P) % P : L1 + 2 * q + L2 - x;
+      s = ((s / P) % 1 + 1) % 1;
+      d -= .7 + (fbm(s * 60, 4, 60) - .5) * 1.9 + (noise(s * 240, 7, 240) - .5) * .5; if (d < -aa) return [0, 0, 0, 0];
+      var E = 6.4 + (fbm(s * 40, 14, 40) - .5) * 1.2, c, b;
+      if (d > E - aa) {
+        var kx = x, ky = y - 36, rr = (kx * kx * .32 + ky * ky), v = ky * (1 - 70 / (rr + 74)) , w = fbm(x * .018 + 3, v * .045 + 5) - .5;
+        var t = (v + w * 26) * .3 + 40, i = Math.floor(t), p = t - i, line = Math.pow(p, 5) * (.3 + .7 * hash(i, 77)) * (p > .95 ? (1 - p) / .05 : 1), fib = noise(x * .42, v * 7) * .6 + noise(x * .9, v * 14) * .4;
+        c = mix(PL[1], PL[2], fbm(x * .02, v * .14 + 40) * 1.5 - .3 + (hash(i, 9) - .5) * .25); c = mix(c, PL[0], line * .5 + (fib > .6 ? (fib - .6) * .8 : 0) + .28 * Math.exp(-rr / 190));
+        var l = (1 + (-x * .4 - y * .8) / 700) * (1 - .3 * step(3.4, 0, d - E)); c = [Math.min(255, c[0] * l), Math.min(255, c[1] * l), Math.min(255, c[2] * l)]; if (d > E + aa) return c;
+      }
+      var g = cor ? Math.atan2(qy, qx) : 94 - ax < 54 - ay ? 0 : 1.5708, nx = Math.cos(g) * (x < 0 ? -1 : 1), ny = Math.sin(g) * (y < 0 ? -1 : 1), ld = -.55 * nx - .8 * ny, ls = -.8 * nx + .55 * ny;
+      var m = Math.max(1 - Math.abs(s - .3) * 6, 1 - Math.abs(s - .8) * 6, 1 - Math.abs(s - .06) * 9) * .9 + (fbm(s * 70, 9, 70) - .5) * .5;
+      b = d > E - 1.2 ? mix([88, 46, 26], [132, 78, 44], noise(s * 900, d * 2.4, 900)) : bark(s * 62, (E - d) / 3.3, ls, -ld, m, 62);
+      if (d <= E - 1.2) { var e = 1 - .5 * step(1.5, 0, E - 1.2 - d) - .5 * step(1.5, 0, d); b = [b[0] * e, b[1] * e, b[2] * e]; }
+      if (c) b = mix(b, c, (d - E + aa) / (2 * aa)); b[3] = d < aa ? Math.max(0, (d + aa) / (2 * aa)) : 1; return b;
+    });
+  }
+  // Plain bark, lit from the upper left, for the twig numerals.
+  function barkTile(w, h) { return paint(w, h, 'image/png', function (X, Y) { var c = bark(X / w * 9, Y / 46, -.6, -.7, 0, 9); return [Math.min(255, c[0] * 1.02), c[1] * .98, c[2] * .92]; }); }
+  // A standing trunk by moonlight, light from the right. Deep upright cracks, moss low down and on the dark side.
+  function trunk(w, h) {
+    return paint(w, h, 'image/png', function (X, Y) {
+      var u = X / w * 2 - 1, y = Y / h, a = Math.asin(Math.max(-.999, Math.min(.999, u))), m = .5 * step(.35, 1, y) + .35 * step(.1, -.9, u) + (fbm(a * 4 + 7, Y / 60) - .5) * .9 - .1;
+      var c = bark(a * 3.1 + 20 + (fbm(3, Y / 190) - .5) * .9, Y / 74, .8, -.3, m), k = .16 + .2 * step(-1, .2, u) + 1.1 * step(.25, .93, u) * (1 - .55 * step(.93, 1, u));
+      return [c[0] * k * .62, c[1] * k * .86, c[2] * k * 1.12];
+    });
+  }
+
+  // ---- the night view behind the Forest background ----
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+  function f(n) { return Math.round(n * 10) / 10; }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function mixi(a, b, t) { return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }); }
+  // One spruce painted on its own canvas: drooping boughs hung with needles, lit from one side.
+  function spruce(R, h, dark, base, lit) {
+    var w = h * .5, c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h + 4); var g = c.getContext('2d'), cx = w / 2, rows = Math.round(12 + h / 13), i, s, k, n;
+    g.lineCap = 'round'; g.strokeStyle = rgba(dark, 1); g.lineWidth = Math.max(1, h * .02); g.beginPath(); g.moveTo(cx, h * .04); g.lineTo(cx, h + 4); g.stroke();
+    for (i = rows; i >= 0; i--) {
+      var t = i / rows, y = h * (.03 + t * .87), hw = w * .47 * Math.pow(t, .82) * (.72 + R() * .42) + h * .008;
+      for (k = 0; k < 4; k++) {
+        s = k % 2 ? 1 : -1; var L = hw * (k < 2 ? 1 : .35 + R() * .4), drop = L * (.24 + R() * .16), x1 = cx + s * L, y0 = y + (k < 2 ? 0 : h * .012), pts = [], q;
+        for (q = 0; q <= 1.001; q += 1 / Math.max(3, Math.round(L / 2.6))) pts.push([cx + s * L * q, y0 + drop * Math.sin(q * 1.9) * (1.05 - q * .25)]);
+        [0, 1, 2].forEach(function (pass) {   // needles hanging from the bough: shadow, body, moonlit tips
+          var col = pass === 0 ? dark : pass === 1 ? base : lit, sun = s > 0 ? 1 : .28; g.strokeStyle = rgba(col, pass === 2 ? .75 * sun : 1); g.lineWidth = pass === 2 ? .8 : 1.35; g.beginPath();
+          pts.forEach(function (p, j) { var u = j / pts.length; for (n = 0; n < (pass === 2 ? 1 : 3); n++) { if (pass === 2 && u < .35) continue; var len = (h * .018 + L * .1) * (.6 + R() * .7) * (1 - u * .45), a = 1.57 - s * (.25 + R() * .75); if (pass === 2) { len *= .55; a -= s * .35; } g.moveTo(p[0], p[1] + (pass === 0 ? 1.5 : 0)); g.lineTo(p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len * (pass === 2 ? .45 : 1)); } });
+          g.stroke();
+        });
+      }
+    }
+    return c;
+  }
+  // The whole night view behind the live parts (stars, mist, fireflies) and the near trunks and plants. Units: the short
+  // side of the screen is 900. Wide is 16:9 and tall is 3:4; the scene crops them round the moon to fit any screen.
+  function night(VW, VH, port, Z) {
+    var c = document.createElement('canvas'), g, R = rng(7311), i, x, y, gy = VH * (port ? .66 : .6), mx = VW * (port ? .74 : .8), my = VH * (port ? .16 : .2), gr;
+    c.width = Math.round(VW * Z); c.height = Math.round(VH * Z); g = c.getContext('2d'); g.scale(Z, Z);
+    gr = g.createLinearGradient(0, 0, 0, gy + 60); [[0, '#07121f'], [.4, '#10293b'], [.75, '#2a5160'], [1, '#6d9a9d']].forEach(function (s) { gr.addColorStop(s[0], s[1]); }); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    function glow(x, y, r, st) { var q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(function (s) { q.addColorStop(s[0], s[1]); }); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    // thin cloud drawn out across the sky, brightest near the moon
+    g.save(); g.filter = 'blur(' + 9 * Z + 'px)';
+    for (i = 0; i < 46; i++) { x = R() * VW; y = VH * (.05 + R() * .38); var near = Math.max(0, 1 - Math.hypot((x - mx) / 620, (y - my) / 210)); g.fillStyle = 'rgba(178,206,212,' + f(100 * (.035 + near * .12)) / 100 + ')'; g.beginPath(); g.ellipse(x, y, 90 + R() * 210, 3 + R() * 8, -.05, 0, 6.3); g.fill(); }
+    g.restore();
+    glow(mx, my, VH * .62, [[0, 'rgba(240,238,214,.55)'], [.1, 'rgba(214,226,214,.3)'], [.35, 'rgba(160,196,200,.13)'], [1, 'rgba(120,170,180,0)']]);
+    // the moon, with its seas and a soft edge
+    g.save(); g.beginPath(); g.arc(mx, my, 44, 0, 6.3); gr = g.createRadialGradient(mx + 12, my - 12, 6, mx, my, 46); gr.addColorStop(0, '#fffbec'); gr.addColorStop(.7, '#f1e9cf'); gr.addColorStop(1, '#cfc8ae'); g.fillStyle = gr; g.fill(); g.clip(); g.filter = 'blur(' + 3.4 * Z + 'px)'; g.fillStyle = 'rgba(150,150,138,.24)';
+    [[-14, -12, 13, 10], [-20, 8, 9, 12], [4, -20, 9, 6], [10, 2, 10, 8], [-2, 20, 11, 6], [22, -10, 5, 7], [24, 16, 4, 4]].forEach(function (m) { g.beginPath(); g.ellipse(mx + m[0], my + m[1], m[2], m[3], .4, 0, 6.3); g.fill(); }); g.restore();
+
+    function mist(y, h, a, col) { var q = g.createLinearGradient(0, y - h, 0, y + h * .8); q.addColorStop(0, rgba(col, 0)); q.addColorStop(.62, rgba(col, a)); q.addColorStop(1, rgba(col, a * .55)); g.fillStyle = q; g.fillRect(0, y - h, VW, h * 1.8); }
+    var ph = [R() * 6, R() * 6, R() * 6, R() * 6, R() * 6];
+    function land(x, li) { return Math.sin(x / 260 + ph[li]) * 13 + Math.sin(x / 97 + ph[li] * 2) * 5; }
+    // two hazy ridges, then five ranks of spruce coming nearer, mist lying between them
+    [[-128, 46, '#5f8d95'], [-88, 34, '#55828b']].forEach(function (r, k) { g.fillStyle = r[2]; g.beginPath(); g.moveTo(0, VH); for (x = 0; x <= VW + 8; x += 8) g.lineTo(x, gy + r[0] + r[1] * (.62 * Math.sin(x / 270 + ph[k]) + .3 * Math.sin(x / 110 + ph[k + 1])) - noise(x / 5, k * 9) * 9); g.lineTo(VW, VH); g.fill(); mist(gy + r[0] + 80, 70, .5, [122, 164, 168]); });
+    var FAR = [92, 136, 142], NEAR = [9, 24, 25], LAY = [[-34, 58, 96, 13, 0], [-6, 84, 138, 19, .3], [VH * .05, 118, 196, 29, .55], [VH * .115, 170, 280, 47, .78], [VH * .2, 270, 430, 96, 1]];
+    LAY.forEach(function (L, li) {
+      var b = mixi(FAR, NEAR, Math.pow(L[4], .72)), dk = mixi(b, [4, 12, 16], .35 + L[4] * .2), lt = mixi(b, [176, 214, 204], .5 - L[4] * .12), SP = [], n = li < 2 ? 5 : 6;
+      for (i = 0; i < n; i++) SP.push(spruce(R, (L[1] + (L[2] - L[1]) * i / (n - 1)) * Z, dk, b, lt));
+      var gy2 = gy + L[0];
+      for (x = -30; x < VW + 40; x += L[3] * (.7 + R() * .75)) {
+        var side = Math.abs(x - VW / 2) / (VW / 2), k = Math.max(0, Math.min(n - 1, Math.round((li > 1 ? side * 1.25 - .28 : .5) * (n - 1) + (R() - .5) * 2.6)));
+        if (li > 2 && side < (port ? .3 : .34)) continue; if (li === 4 && side < .62) continue;   // the clearing
+        var S = SP[k], w = S.width / Z, h = S.height / Z, z = .9 + R() * .2; g.drawImage(S, x - w * z / 2, gy2 + land(x, li) + 5 - h * z, w * z, h * z);
+      }
+      if (li < 4) { g.fillStyle = rgba(li < 3 ? b : dk, 1); g.beginPath(); g.moveTo(0, VH); for (x = 0; x <= VW + 10; x += 10) g.lineTo(x, gy2 + land(x, li)); g.lineTo(VW, VH); g.fill(); }
+      if (li < 4) mist(gy2 + 14, [60, 66, 74, 84][li], [.62, .5, .4, .26][li], [128 - li * 12, 170 - li * 14, 172 - li * 12]);
+    });
+    mist(gy + VH * .135, 58, .5, [104, 142, 142]);
+    // moonbeams slanting down through the trees
+    g.save(); g.globalCompositeOperation = 'screen'; g.filter = 'blur(' + 13 * Z + 'px)';
+    for (i = 0; i < 8; i++) { var a = (port ? 1.75 : 2.02) + (i - 3.5) * .12 + R() * .04, w1 = .012 + R() * .02, l = VH * 1.15; gr = g.createRadialGradient(mx, my, 60, mx, my, l); gr.addColorStop(0, 'rgba(190,222,214,0)'); gr.addColorStop(.3, 'rgba(190,222,214,' + (.1 + R() * .08) + ')'); gr.addColorStop(1, 'rgba(190,222,214,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a - w1) * l, my + Math.sin(a - w1) * l); g.lineTo(mx + Math.cos(a + w1) * l, my + Math.sin(a + w1) * l); g.fill(); }
+    g.restore();
+    // forest floor: moonlit moss and grass, darker towards the front, a worn path running up to the trees
+    var fy = gy + VH * .13; function floorY(x) { return fy + land(x, 3) * .5 + Math.pow(Math.abs(x / VW - .5) * 2, 2) * 16; }
+    gr = g.createLinearGradient(0, fy - 10, 0, VH); [[0, '#5d8175'], [.1, '#426355'], [.28, '#2b4a3c'], [.6, '#152d25'], [1, '#091614']].forEach(function (s) { gr.addColorStop(s[0], s[1]); });
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, VH); for (x = 0; x <= VW + 10; x += 10) g.lineTo(x, floorY(x)); g.lineTo(VW, VH); g.fill();
+    function pathX(q) { return VW * (.52 + .045 * Math.sin(q * 4.2 + .4) * (.3 + q) - .02 * q); } function pathW(q) { return 5 + Math.pow(q, 1.5) * VW * (port ? .15 : .085); }
+    var H = VH - fy, q; function edge(s) { var o = []; for (q = 0; q <= 1.05; q += .02) o.push([pathX(q) + s * pathW(q) * (1 + (noise(q * 22, s * 5 + 9) - .5) * .4), fy + 2 + q * H]); return o; }
+    gr = g.createLinearGradient(0, fy, 0, VH); gr.addColorStop(0, '#93aa98'); gr.addColorStop(.35, '#566a5e'); gr.addColorStop(1, '#1f2a27'); g.fillStyle = gr; g.beginPath(); edge(-1).concat(edge(1).reverse()).forEach(function (p, j) { g[j ? 'lineTo' : 'moveTo'](p[0], p[1]); }); g.fill();
+    for (i = 0; i < 420; i++) { q = Math.pow(R(), .7); x = pathX(q) + (R() - .5) * 1.85 * pathW(q); y = fy + 4 + q * H; var sz = .8 + q * 5 * R(); g.fillStyle = 'rgba(8,18,18,.5)'; g.beginPath(); g.ellipse(x - sz * .2, y + sz * .4, sz * 1.25, sz * .6, 0, 0, 6.3); g.fill(); g.fillStyle = rgba(mixi([148, 168, 156], [52, 66, 62], q * .9), .8); g.beginPath(); g.ellipse(x, y, sz, sz * .52, 0, 0, 6.3); g.fill(); }
+    // grass, back to front
+    var B = []; for (i = 0; i < 5200; i++) B.push(Math.pow(R(), .62)); B.sort();
+    for (i = 0; i < B.length; i++) { q = B[i]; x = R() * VW; y = floorY(x) + q * (VH + 24 - fy); var off = Math.abs(x - pathX(q)) / pathW(q); if (off < 1.02) continue; var len = (3 + q * 40 * (.5 + R() * .7)) * (off < 1.7 ? .6 : 1), bend = (R() - .4) * len * .75, litg = R();
+      g.strokeStyle = rgba(mixi(litg > .8 ? [156, 190, 150] : litg > .4 ? [66, 104, 74] : [30, 58, 46], litg > .8 ? [58, 92, 68] : [9, 24, 20], q * (litg > .8 ? .8 : .95)), .85); g.lineWidth = .7 + q * 1.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bend * .2, y - len * .6, x + bend, y - len); g.stroke(); }
+    return c.toDataURL('image/webp', .86);
+  }
+
   return { 'forest-log': function () { return slab(1140); }, 'forest-plank': function () { return darkPlank(1100, 700); },
-    'forest-bark-top': function () { return barkStrip(1200, 72, false); }, 'forest-bark-bottom': function () { return barkStrip(1200, 72, true); } };
+    'forest-bark-top': function () { return barkStrip(1200, 72, false); }, 'forest-bark-bottom': function () { return barkStrip(1200, 72, true); },
+    'forest-board': function () { return board(1400); }, 'forest-bark': function () { return barkTile(420, 420); }, 'forest-trunk': function () { return trunk(260, 1100); },
+    'forest-night-wide': function () { return night(1600, 900, false, 1.5); }, 'forest-night-tall': function () { return night(1200, 1600, true, 1.35); } };
 })();
 if (!/paint=0/.test(location.search)) Object.keys(WOOD).forEach(function (n) {
   var p = document.createElement('p'), i = new Image(); i.src = WOOD[n](); i.style.display = 'block'; p.append(n + '.webp', i); document.body.append(p);
