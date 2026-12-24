@@ -92,6 +92,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Fireside (since removed) and Northern Lights scenes; Santa flyby (hour/half/quarter); village moon glow + clouds
 - [ ] Christmas Village: check smoothness on the Nvidia Shield and the Fire tablet (try Lite mode if it stutters)
 - [x] Performance modes Full / Balanced / Light (Light = still backgrounds) and Pi screen resolution in Settings > Displays
+- [ ] Later: make the heaviest scenes run better, and have every scene draw more or less to match the display's Performance level (Full / Balanced / Light). Start with Moonlit Ocean (Thomas, 2026-12-24: Ocean works but is rough)
 - [ ] Performance: confirm on the Pi 3 that Light + 720p makes Now Playing smooth, and that Plex's photo transcoder answers /art?w= (else it falls back to full-size art)
 - [x] Pattern backgrounds: Christmas Wrap, Rock and Roll, New Wave (was Geometric Shapes), Waves, Holiday Plaid (was Plaid) (scrolling wrapping paper; speed + direction per screen) (Waves is a complete theme: seaside pool clocks, frame, panel, surf guitar chime)
 - [x] Pattern backgrounds: check scroll smoothness on the Nvidia Shield (Thomas confirmed on the Shield and the Pi, 2026-12-17)
@@ -199,3 +200,4 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] App updates itself: checks version.json on the android-tv release every 6 h, downloads, banner "press OK to install" (then Android's own Install prompt); Back menu > Check for updates
 - [ ] Verify self-update on the Shield and a Fire TV (unknown-sources prompt, reopening after the update)
 - [ ] Overscan / safe-area margin setting for TVs
+- [ ] Idea for later: the TV app as a launcher. It opens when the TV starts and shows the apps you picked, such as Plex or Netflix (Thomas, 2026-12-24)
