@@ -20,6 +20,8 @@
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
+    // Two views of the sea, both in the Ocean theme: 'ocean-night' is the painted one, 'ocean' the original drawing.
+    { id: 'ocean-night', label: 'Moonlit Ocean', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
