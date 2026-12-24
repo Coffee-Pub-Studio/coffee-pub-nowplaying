@@ -26,6 +26,9 @@
     { kind: 'face', id: 'spring', label: 'Spring', group: 'Analog', src: '/faces/spring.js', chimes: true },
     { kind: 'face', id: 'spring-flip', label: 'Spring Flip', group: 'Digital', src: '/faces/spring.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'spring-digital', label: 'Spring Digital', group: 'Digital', src: '/faces/spring.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'lava', label: 'Lava Lamp', group: 'Analog', src: '/faces/lava.js', chimes: true },
+    { kind: 'face', id: 'lava-flip', label: 'Lava Lamp Flip', group: 'Digital', src: '/faces/lava.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'lava-digital', label: 'Lava Lamp Digital', group: 'Digital', src: '/faces/lava.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -49,6 +52,7 @@
     { kind: 'frame', id: 'halloween', label: 'Halloween', src: '/frames/halloween.js' },
     { kind: 'frame', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     { kind: 'frame', id: 'spring', label: 'Spring', src: '/frames/spring.js' },
+    { kind: 'frame', id: 'lava', label: 'Lava Lamp', src: '/frames/lava.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -74,6 +78,7 @@
     { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },
     { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     { kind: 'panel', id: 'spring', label: 'Spring', src: '/panels/spring.js' },
+    { kind: 'panel', id: 'lava', label: 'Lava Lamp', src: '/panels/lava.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -100,6 +105,10 @@
       description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, three clocks (dial, Flip and Digital) with a vine of twelve blossoms that open with the marimba chimes, a flowering vine album art frame, and a leaf-green panel.',
       items: ['background:spring', 'face:spring', 'face:spring-flip', 'face:spring-digital', 'frame:spring', 'panel:spring'],
       labels: { 'face:spring-flip': 'Spring Flip', 'face:spring-digital': 'Spring Digital' } },
+    { kind: 'bundle', id: 'lava-lamp', label: 'Lava Lamp', artStyle: 'standard',
+      description: 'The moving Lava Lamp background, three clocks made of wax (hands that melt together, Flip, and Digital figures that melt into the next minute) with a slow late-sixties chime, and a clear glass frame and panel with wax in them.',
+      items: ['background:amb-lava', 'face:lava', 'face:lava-flip', 'face:lava-digital', 'frame:lava', 'panel:lava'],
+      labels: { 'face:lava-flip': 'Lava Lamp Flip', 'face:lava-digital': 'Lava Lamp Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
