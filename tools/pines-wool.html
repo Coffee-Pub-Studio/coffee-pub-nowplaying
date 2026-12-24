@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Snowy Pines pictures</title>
+<!-- Knits the pictures the Snowy Pines theme uses (public/themes/art/pines-*.webp), stitch by stitch: the clocks, the fox, the
+     frame and the panel's wool. Not part of the app: open it in Chrome, wait a few seconds, then save each picture under the name
+     shown. The same code always knits the same pictures. -->
+<body style="background:#234;color:#fff;font:16px sans-serif">
+<script>
+window.PINES = (function () {
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  // Yarn colours: one letter each, as in a knitting chart.
+  var YARN = { n: [30, 52, 92], c: [240, 233, 218], s: [252, 251, 247], g: [30, 92, 80], d: [21, 68, 62], t: [112, 78, 56], r: [206, 100, 44], w: [250, 240, 226], k: [58, 38, 36], m: [226, 164, 58], o: [226, 216, 196], p: [22, 40, 72] };
+
+  // ---- one stitch: two plump legs of three-ply yarn that meet in a V. Painted once per colour in eight variants. ----
+  var SZ = 112, memo = {};
+  function stitch(col, v) {
+    var key = col + v; if (memo[key]) return memo[key];
+    var c = canvas(SZ, SZ), g = c.getContext('2d'), im = g.createImageData(SZ, SZ), D = im.data, R = rng(97 + v * 131), C = YARN[col], x, y, k, dark = C[0] + C[1] + C[2] < 300;
+    var tilt = .36 + (R() - .5) * .05, ph = [R() * 6, R() * 6], fat = [.265 + R() * .02, .265 + R() * .02], tone = 1 + (R() - .5) * (dark ? .16 : .06);
+    for (y = 0; y < SZ; y++) for (x = 0; x < SZ; x++) {
+      var X = (x + .5) / SZ * 1.7 - .85, Y = (y + .5) / SZ * 2 - 1.0, best = -1, sh = 0, al = 0;   // the box is 1.7 wide and 2 tall; a stitch is 1 x 1
+      for (k = 0; k < 2; k++) {
+        var sd = k ? 1 : -1, bend = .05 * Math.cos(Y * 1.7), cx = sd * (.245 - (Y + .1) * tilt * .42 + bend), a = Math.atan(tilt * .42) * sd;
+        var u = (X - cx) * Math.cos(a) , q = (Y + .06) / .84, r = fat[k] * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), 3.2)), .5);
+        if (r <= .01) continue; var e = u / r; if (Math.abs(e) >= 1) continue;
+        var z = Math.sqrt(1 - e * e), tw = Math.sin((Y * 9.5 + sd * e * 2.1 + ph[k])), ply = .5 + .5 * tw;
+        var light = .5 + .44 * z - .13 * e + .17 * Math.pow(ply, .7) * z - .1 * Math.pow(1 - ply, 3), edge = cl((1 - Math.abs(e)) * r * SZ / 1.7 / 1.3);
+        light *= 1 - .22 * cl((Math.abs(q) - .55) / .45);
+        if (z * r > best) { best = z * r; sh = light; al = Math.max(al, edge); }
+      }
+      if (best < 0) continue;
+      var n = (R() - .5) * .06, s = (sh + n) * tone, i = (y * SZ + x) * 4;
+      for (k = 0; k < 3; k++) { var b = C[k] * s; if (s > .98) b += (255 - b) * (s - .98) * (dark ? .42 : .9); D[i + k] = Math.min(255, b + (dark ? 0 : (1 - cl(s)) * (k === 2 ? 14 : 2))); }
+      D[i + 3] = 255 * al;
+    }
+    g.putImageData(im, 0, 0); return memo[key] = c;
+  }
+  // Puts a stitch at x, y: w wide, h from one row to the next, turned by rot (radians). Its V points down at rot 0.
+  function put(g, col, x, y, w, h, rot, R) {
+    if (!col || col === '.') return;
+    g.save(); g.translate(x + (R() - .5) * w * .05, y + (R() - .5) * h * .05); g.rotate(rot + (R() - .5) * .05); var j = 1 + (R() - .5) * .06;
+    g.drawImage(stitch(col, Math.floor(R() * 8)), -.85 * w * j, -.93 * h * 1.12, 1.7 * w * j, 2 * h * 1.12); g.restore();
+  }
+  // Loose fibres that stand off the wool.
+  function fuzz(g, x, y, s, col, R, n) {
+    var C = YARN[col]; if (!C) return; g.lineWidth = Math.max(.4, s * .025);
+    for (var i = 0; i < n; i++) { var a = R() * 6.28, b = a + (R() - .5) * 2.4, l = s * (.35 + R() * .6), px = x + (R() - .5) * s * 1.1, py = y + (R() - .5) * s * 1.1; g.strokeStyle = 'rgba(' + C.map(function (q) { return Math.min(255, q + 34); }).join(',') + ',' + (.12 + R() * .2).toFixed(2) + ')';
+      g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * l * .5, py + Math.sin(a) * l * .5, px + Math.cos(a) * l * .5 + Math.cos(b) * l * .5, py + Math.sin(a) * l * .5 + Math.sin(b) * l * .5); g.stroke(); }
+  }
+  // Knits a chart: rows of letters, bottom row first in time, x0,y0 = top left corner, turned about it by rot.
+  function knit(g, rows, x0, y0, w, h, rot, R, fz) {
+    var c = Math.cos(rot || 0), s = Math.sin(rot || 0), i, j;
+    for (j = rows.length - 1; j >= 0; j--) for (i = 0; i < rows[j].length; i++) { var X = (i + .5) * w, Y = (j + .5) * h, ch = rows[j].charAt(i); if (ch === '.') continue; put(g, ch, x0 + X * c - Y * s, y0 + X * s + Y * c, w, h, rot || 0, R); }
+    if (fz) for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) { X = (i + .5) * w; Y = (j + .5) * h; fuzz(g, x0 + X * c - Y * s, y0 + X * s + Y * c, w, rows[j].charAt(i), R, fz); }
+  }
+
+  // ---- the charts ----
+  var TREE = ['.....s.....', '....sss....', '....ggg....', '...ggggg...', '....sss....', '...sgsgs...', '...ggggg...', '..ggggggg..', '...sssss...', '..sgsgsgs..', '..ggggggg..', '.ggggggggg.', '.....t.....'];
+  var BARE = ['.....g.....', '....ggg....', '....ggg....', '...dgggd...', '....ggg....', '...ggggg...', '...ggggg...', '..ddgggdd..', '...ggggg...', '..ggggggg..', '..ggggggg..', '.ddggggddd.', '.....t.....'];
+  var SMALL = ['...s...', '..sss..', '..ggg..', '...s...', '..sss..', '.ggggg.', '...t...'];
+  var STAR = (function () { var h = ['......', '...s..', '...ss.', '...sss', '.ssss.', '..sss.'].map(function (q) { return q + '.' + q.split('').reverse().join(''); }); return h.concat(['......m......'], h.slice().reverse()); })();
+  var FOX = [
+    ['................r.r..', '................rrr..', 'ww..............rrkr.', 'wrrr...........rrrwwk', '.rrrr..rrrrrrrrrrww..', '..rrrrrrrrrrrrrrww...', '....rrrrrrrrrrrrw....', '.....rrrwwwwrrrr.....', '.....rr.......rrr....', '....kk..........kk...', '...kk.............kk.'],
+    ['................r.r..', '................rrr..', '................rrkr.', 'www............rrrwwk', 'wrrrrrrrrrrrrrrrrww..', '..rrrrrrrrrrrrrrww...', '....rrrrrrrrrrrrw....', '.....rrrwwwwrrrr.....', '......rrr....rrr.....', '.......kkk..kkk......', '........k....k.......']];
+
+  function shade(g, path, blur, col, clip) {   // a soft shadow falling inwards from the edge of path
+    g.save(); if (clip) { path(g); g.clip(); } g.shadowColor = col; g.shadowBlur = blur; g.lineWidth = blur * .5; g.strokeStyle = col; path(g); g.stroke(); g.stroke(); g.restore();
+  }
+  // The rim: a cast-off edge of thick wool, one chain of big stitches running round. pts = function(distance) -> x, y, angle.
+  function rim(g, at, len, w, R, col) {
+    var n = Math.round(len / (w * .5)), i, p, st = len / n;
+    for (i = 0; i < n; i++) { p = at((i + .5) * st); put(g, col, p[0], p[1], w, st * 1.0, p[2], R); }
+    for (i = 0; i < n * 5; i++) { p = at(R() * len); fuzz(g, p[0], p[1], w * .8, col, R, 1); }
+  }
+
+  // ---- the round dial, 100 units across: a small snowy planet with the pines standing on it ----
+  // Every round has the same number of stitches, so they grow with the radius and the pines keep their shape.
+  var N = 180, R0 = 25, DR = .0302, rad = function (j) { return R0 * Math.exp(DR * j); };
+  function dialStitch(g, U, R, ch, i, j) { var a = i * 2 * Math.PI / N, r = rad(j + .5); put(g, ch, 50 * U + Math.sin(a) * r * U, 50 * U - Math.cos(a) * r * U, 2 * Math.PI * r / N * U, (rad(j + 1) - rad(j)) * U, a, R); }
+  function dial() {
+    var U = 12, c = canvas(100 * U, 100 * U), g = c.getContext('2d'), R = rng(2112), i, j, a, r, ch;
+    g.fillStyle = '#c9c0ae'; g.beginPath(); g.arc(50 * U, 50 * U, 27 * U, 0, 7); g.fill();
+    g.fillStyle = '#0f1d38'; g.beginPath(); g.arc(50 * U, 50 * U, 46 * U, 0, 7); g.arc(50 * U, 50 * U, 24 * U, 0, 7, true); g.fill();
+    // the snowfield in the middle: rounds that lose half their stitches towards the centre
+    [[30, 3, 6.2], [60, 6.2, 12.2], [120, 12.2, 25]].forEach(function (q) {
+      var k = Math.round(Math.log(q[2] / q[1]) / (2 * Math.PI / q[0] * .84)), d = Math.log(q[2] / q[1]) / k;
+      for (j = 0; j < k; j++) { r = q[1] * Math.exp(d * (j + .5)); for (i = 0; i < q[0]; i++) { a = (i + .5) * 2 * Math.PI / q[0]; put(g, 'c', 50 * U + Math.sin(a) * r * U, 50 * U - Math.cos(a) * r * U, 2 * Math.PI * r / q[0] * U, r * d * U, a, R); } }
+    });
+    // the band: 15 stitches to the hour, the pine on the middle eleven
+    var dots = { '0,7': 1, '14,11': 1, '1,14': 1, '13,5': 1, '0,3': 0, '12,15': 1 };
+    for (j = 0; j < 19; j++) for (i = 0; i < N; i++) {
+      var k = (i + 7) % 15, h = Math.abs(k - 7); ch = 'n';
+      if (j === 0 || (j === 1 && h > 4) || (j === 2 && h > 6)) ch = 's';
+      else if (j <= 13 && k > 1 && k < 13) { var q = TREE[13 - j].charAt(k - 2); if (q !== '.') ch = q; }
+      if (ch === 'n' && dots[k + ',' + j]) ch = 's';
+      if (j === 17 && i % 3 === 0) ch = i % 15 === 0 ? 'm' : 's';   // a white stitch for each minute, gold for each hour
+      dialStitch(g, U, R, ch, i, j);
+    }
+    for (i = 0; i < 5200; i++) { a = R() * 6.283; r = Math.sqrt(R()) * 41; fuzz(g, 50 * U + Math.sin(a) * r * U, 50 * U - Math.cos(a) * r * U, 1.1 * U, r > 25 ? 'n' : 's', R, 1); }
+    // light from the upper left, and the shadow of the rim
+    var lg = g.createLinearGradient(20 * U, 10 * U, 80 * U, 92 * U); lg.addColorStop(0, 'rgba(255,250,235,.1)'); lg.addColorStop(.5, 'rgba(255,250,235,0)'); lg.addColorStop(1, 'rgba(8,16,40,.22)'); g.fillStyle = lg; g.beginPath(); g.arc(50 * U, 50 * U, 46 * U, 0, 7); g.fill();
+    function ring(x) { x.beginPath(); x.arc(50 * U, 50 * U, 44.2 * U, 0, 7); } shade(g, ring, 2.4 * U, 'rgba(4,10,28,.75)');
+    rim(g, function (d) { var t = d / (46.4 * U); return [50 * U + Math.sin(t) * 46.4 * U, 50 * U - Math.cos(t) * 46.4 * U, t + Math.PI / 2 + Math.PI]; }, 2 * Math.PI * 46.4 * U, 6.1 * U, R, 'c');
+    return c;
+  }
+  // The pine at twelve without its snow, on nothing: laid over the dial when it shakes.
+  function shaken() {
+    var U = 12, c = canvas(14 * U, 17 * U), g = c.getContext('2d'), R = rng(77), i, j; g.translate(-43 * U, -9 * U);
+    for (j = 1; j <= 13; j++) for (i = 0; i < 11; i++) { var ch = BARE[13 - j].charAt(i); if (ch !== '.') dialStitch(g, U, R, ch, i - 5, j); else if (TREE[13 - j].charAt(i) !== '.') dialStitch(g, U, R, 'n', i - 5, j); }
+    return c;
+  }
+
+  // ---- the plate of the Flip and Digital clocks, 188 x 108 ----
+  var PL = { x: 22, y: 21.5, w: 1.6, h: 1.3, cols: 90, rows: 50, bw: 1.2, bh: 1 };   // the field, and the border's smaller stitch
+  function strip(cols, trees, saps, seed) {   // a border chart, 16 rows, ground at the foot
+    var R = rng(seed), g = [], i, j; for (j = 0; j < 16; j++) { g.push([]); for (i = 0; i < cols; i++) g[j].push(j === 15 ? 's' : 'n'); }
+    function lay(ch, x) { ch.forEach(function (r, j) { for (i = 0; i < r.length; i++) if (r.charAt(i) !== '.') g[15 - ch.length + j][x + i] = r.charAt(i); }); }
+    for (i = 0; i < cols; i++) if (Math.sin(i * .42 + seed) > .35) g[14][i] = 's';
+    saps.forEach(function (x) { lay(SMALL, x - 3); }); trees.forEach(function (x) { lay(TREE, x - 5); });
+    for (i = 0; i < cols * .7; i++) { var a = Math.floor(R() * cols), b = 1 + Math.floor(R() * 10), ok = 1, p, q; for (p = -1; p < 2; p++) for (q = -1; q < 2; q++) if (((g[b + p] || [])[a + q] || 'n') !== 'n') ok = 0; if (ok) g[b][a] = 's'; }
+    return g.map(function (r) { return r.join(''); });
+  }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+  function plate() {
+    var U = 8, c = canvas(188 * U, 108 * U), g = c.getContext('2d'), R = rng(515), i, rows = [], B = 16;
+    g.fillStyle = '#0f1d38'; rrect(g, 3 * U, 3 * U, 182 * U, 102 * U, 11 * U); g.fill();
+    g.save(); rrect(g, 3.4 * U, 3.4 * U, 181.2 * U, 101.2 * U, 10.5 * U); g.clip();
+    g.fillStyle = '#c9c0ae'; g.fillRect(21 * U, 21 * U, 146 * U, 66 * U);
+    for (i = 0; i < PL.rows; i++) rows.push(new Array(PL.cols + 1).join('c'));
+    knit(g, rows, PL.x * U, PL.y * U, PL.w * U, PL.h * U, 0, R, .5);
+    var top = strip(121, [12, 36, 60, 84, 108], [24, 48, 72, 96], 3), bot = strip(121, [12, 36, 60, 84, 108], [24, 48, 72, 96], 8), le = strip(55, [27], [9, 45], 5), ri = strip(55, [27], [9, 45], 6), sw = 1.2, sh = 65 / 55;
+    knit(g, top, 21.4 * U, 5.5 * U, sw * U, U, 0, R, .5); knit(g, bot, 166.6 * U, 102.5 * U, sw * U, U, Math.PI, R, .5);
+    knit(g, ri, 182 * U, 21.5 * U, sh * U, U, Math.PI / 2, R, .5); knit(g, le, 6 * U, 86.5 * U, sh * U, U, -Math.PI / 2, R, .5);
+    [[6, 5.5], [166, 5.5], [6, 86.5], [166, 86.5]].forEach(function (p) {   // a star in each corner
+      var r = [], j; for (j = 0; j < 16; j++) r.push('nnnnnnnnnnnnn'); STAR.forEach(function (q, j) { r[j + 1] = q.replace(/\./g, 'n'); }); knit(g, r, p[0] * U, p[1] * U, 16 / 13 * U, U, 0, R, .5); });
+    var lg = g.createLinearGradient(30 * U, 0, 150 * U, 108 * U); lg.addColorStop(0, 'rgba(255,250,235,.08)'); lg.addColorStop(.5, 'rgba(255,250,235,0)'); lg.addColorStop(1, 'rgba(8,16,40,.2)'); g.fillStyle = lg; g.fillRect(0, 0, c.width, c.height); g.restore();
+    shade(g, function (x) { rrect(x, 5 * U, 5 * U, 178 * U, 98 * U, 8.5 * U); }, 2.2 * U, 'rgba(4,10,28,.75)');
+    // round the edge: straight sides and quarter circles
+    var m = 3.1, r = 9.5, W = 188 - 2 * m, H = 108 - 2 * m, q = Math.PI * r / 2, seg = [W - 2 * r, q, H - 2 * r, q, W - 2 * r, q, H - 2 * r, q], tot = seg.reduce(function (a, b) { return a + b; }, 0);
+    rim(g, function (d) {
+      d /= U; for (var k = 0; k < 7 && d > seg[k]; k++) d -= seg[k]; var s = k >> 1, a = s * Math.PI / 2, x, y, t = 0;
+      var cx = [188 - m - r, 188 - m - r, m + r, m + r][s], cy = [m + r, 108 - m - r, 108 - m - r, m + r][s];
+      if (k % 2) { t = d / r; x = cx + Math.sin(a + t) * r; y = cy - Math.cos(a + t) * r; }
+      else { x = [m + r + d, 188 - m, 188 - m - r - d, m][s]; y = [m, m + r + d, 108 - m, 108 - m - r - d][s]; }
+      return [x * U, y * U, a + t + Math.PI * 1.5];
+    }, tot * U, 5.3 * U, R, 'c');
+    return c;
+  }
+  // One bare pine for the plate's border, 13.2 x 13 units.
+  function shakenFlat() {
+    var U = 12, c = canvas(14.4 * U, 15 * U), g = c.getContext('2d'), R = rng(78); g.translate(.6 * U, U);
+    knit(g, TREE.map(function (r) { return r.replace(/[^.]/g, 'n'); }), 0, 0, 1.2 * U, U, 0, R); knit(g, BARE, 0, 0, 1.2 * U, U, 0, R, .4); return c;
+  }
+  // Two poses of the fox side by side, 21 x 11 stitches each with a stitch to spare all round.
+  function fox() {
+    var u = 18, c = canvas(46 * u, 13 * u * .84), g = c.getContext('2d'), R = rng(41); FOX.forEach(function (f, i) { knit(g, f, (1 + i * 23) * u, u * .84, u, u * .84, 0, R, .5); }); return c;
+  }
+  // Navy wool the size of one figure, on the field's own stitches (13 x 26), for the Digital clock to cut its figures from.
+  function figure() {
+    var u = 20, c = canvas(15 * u, 28 * u * .8125), g = c.getContext('2d'), R = rng(63), r = [], i; for (i = 0; i < 28; i++) r.push('ppppppppppppppp'); g.fillStyle = '#0b1730'; g.fillRect(0, 0, c.width, c.height); knit(g, r, 0, 0, u, u * .8125, 0, R, .4); return c;
+  }
+  // A flip card, 66 x 100: navy wool with a cream blanket stitch round it.
+  function card() {
+    var U = 7, c = canvas(66 * U, 100 * U), g = c.getContext('2d'), R = rng(909), r = [], i, w = 66 / 24, h = 100 / 44; for (i = 0; i < 46; i++) r.push('nnnnnnnnnnnnnnnnnnnnnnnnnn');
+    g.fillStyle = '#0f1d38'; g.fillRect(0, 0, c.width, c.height); knit(g, r, -w * U, -h * U, w * U, h * U, 0, R, .7);
+    function thread(x0, y0, x1, y1, t) { var l = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), k; g.save(); g.translate(x0 * U, y0 * U); g.rotate(a); g.fillStyle = 'rgba(4,10,24,.6)'; g.beginPath(); g.roundRect(-t * U * .5, -t * U * .3, (l + t) * U, t * U * 1.15, t * U * .5); g.fill();
+      var q = g.createLinearGradient(0, -t * U / 2, 0, t * U / 2); q.addColorStop(0, '#fffaf0'); q.addColorStop(.55, '#ece2cd'); q.addColorStop(1, '#a4977f'); g.fillStyle = q; g.beginPath(); g.roundRect(-t * U * .5, -t * U * .5, (l + t) * U, t * U, t * U * .5); g.fill(); g.strokeStyle = 'rgba(120,104,78,.5)'; g.lineWidth = t * U * .13;
+      for (k = 0; k < l / t * 1.6; k++) { g.beginPath(); g.moveTo(k * t * U * .62, -t * U * .42); g.lineTo((k * .62 + .4) * t * U, t * U * .42); g.stroke(); } g.restore(); }
+    for (i = 0; i < 8; i++) { var x = 5 + i * 8; thread(x, 1.6, x, 6.4, 1.2); thread(x, 98.4, x, 93.6, 1.2); } for (i = 0; i < 12; i++) { var y = 6 + i * 8; thread(1.6, y, 6.4, y, 1.2); thread(64.4, y, 59.6, y, 1.2); }
+    thread(1.4, 1.4, 64.6, 1.4, 1.3); thread(1.4, 98.6, 64.6, 98.6, 1.3); thread(1.4, 1.4, 1.4, 98.6, 1.3); thread(64.6, 1.4, 64.6, 98.6, 1.3); return c;
+  }
+  // Cream wool that repeats, for the figures on the cards.
+  function tile(col, cols, rows, u, k, seed) {
+    var c = canvas(cols * u, rows * u * k), g = c.getContext('2d'), r = [], i, j, R; for (i = 0; i < rows + 4; i++) r.push(new Array(cols + 5).join(col));
+    // draw a bigger piece in which the edge stitches repeat, then keep the middle
+    R = rng(seed); var big = canvas((cols + 4) * u, (rows + 4) * u * k), b = big.getContext('2d'), S = []; for (i = 0; i < cols * rows; i++) S.push(1 + Math.floor(R() * 2e6));
+    b.fillStyle = col === 'n' || col === 'p' ? '#0d1a34' : '#b9ae98'; b.fillRect(0, 0, big.width, big.height);
+    for (j = rows + 3; j >= 0; j--) for (i = 0; i < cols + 4; i++) put(b, col, (i + .5) * u, (j + .5) * u * k, u, u * k, 0, rng(S[((j + rows - 2) % rows) * cols + (i + cols - 2) % cols] * 7919 % 2147483646 + 1));
+    g.drawImage(big, -2 * u, -2 * u * k); return c;
+  }
+  // The foot of the panel: snow with a row of little pines on it, repeating every 24 stitches.
+  function foot() {
+    var u = 14, k = .84, rows = [], j, i, H = 13; for (j = 0; j < H; j++) { var r = ''; for (i = 0; i < 48; i++) { var top = H - 3 + Math.round(Math.sin(i / 48 * 6.283 * 2) * .9); r += j >= top ? 'o' : '.'; } rows.push(r.split('')); }
+    [[4, SMALL], [13, SMALL], [30, SMALL], [38, SMALL]].forEach(function (q) { q[1].forEach(function (r, j) { for (var i = 0; i < 7; i++) if (r.charAt(i) !== '.') rows[H - 3 - 7 + j + (q[0] === 13 || q[0] === 38 ? 1 : 0)][q[0] + i] = r.charAt(i) === 's' ? 'o' : r.charAt(i); }); });
+    [[1, 2], [12, 1], [23, 3], [27, 0], [37, 1], [46, 2], [21, 6]].forEach(function (p) { rows[p[1]][p[0]] = 'o'; });
+    var c = canvas(48 * u, (H - 1) * u * k), g = c.getContext('2d'), R = rng(12); for (j = H - 1; j >= 0; j--) for (i = -1; i < 49; i++) if (rows[j][(i + 48) % 48] !== '.') put(g, rows[j][(i + 48) % 48], (i + .5) * u, (j + .5) * u * k, u, u * k, 0, rng((((i + 48) % 48) + j * 60 + 5) * 7919)); return c;
+  }
+
+  // ---- the frame: the background's own view worked in wool on clear glass; the cover hides the middle ----
+  function frame() {
+    var U = 11, n = 100, w = 100 / n, hh = .84 * w, m = Math.floor(100 / hh), c = canvas(100 * U, 100 * U), g = c.getContext('2d'), R = rng(2027), G = [], i, j, S = rng(31);
+    for (j = 0; j < m; j++) { G.push([]); for (i = 0; i < n; i++) G[j].push('.'); }
+    function lay(ch, x, base) { ch.forEach(function (r, j) { for (var i = 0; i < r.length; i++) { var q = r.charAt(i), y = base - ch.length + 1 + j; if (q !== '.' && G[y] && x + i >= 0 && x + i < n) G[y][x + i] = q; } }); }
+    function hill(i) { return m - 5 - Math.round(1.6 * Math.sin(i / 100 * 6.283 * 1.25 + 1.9) + .9 * Math.sin(i * .19)); }
+    // falling snow, thinner towards the foot
+    for (i = 0; i < 210; i++) { var a = Math.floor(S() * n), b = Math.floor(Math.pow(S(), 1.3) * (m - 8)), ok = 1, p, q; for (p = -1; p < 2; p++) for (q = -1; q < 2; q++) if ((G[b + p] || [])[a + q] && G[b + p][a + q] !== '.') ok = 0; if (ok) G[b][a] = 's'; }
+    // the moon, top right
+    for (j = 0; j < 9; j++) for (i = 0; i < 8; i++) if (Math.hypot((i - 3.5), (j - 4) * .9) < 3.9) G[2 + j][89 + i] = 'w';
+    // tall pines at the sides: tiers stacked as in the background
+    function tall(tiers) { var out = [], z, half = 4, o = []; out.push('....s....'); for (z = 0; z < tiers; z++) { var W = Math.min(4, 2 + Math.floor(z * 3 / tiers)); [[Math.max(1, W - 2), 's'], [Math.max(1, W - 1), 's'], [W - 1, 'x'], [W, 'g'], [W, 'g']].forEach(function (q, zz) { var r = '', e; for (e = -half; e <= half; e++) { var A = Math.abs(e); r += A > q[0] ? '.' : q[1] === 'x' ? (A % 2 ? 's' : 'g') : q[1]; } out.push(r); }); } out.push('....t....', '....t....'); return out; }
+    [[0, tall(5), 1], [91, tall(4), 2], [11, SMALL, 0], [19, SMALL, 1], [30, SMALL, 0], [47, SMALL, 1], [60, SMALL, 0], [71, SMALL, 1], [81, SMALL, 0]].forEach(function (t) { lay(t[1], t[0], hill(t[0] + 4) + t[2]); });
+    for (i = 0; i < n; i++) for (j = hill(i) + 1; j < m; j++) G[j][i] = 's';
+    knit(g, G.map(function (r) { return r.join(''); }), 0, (100 - m * hh) * U, w * U, hh * U, 0, R, .5);
+    // Only the border shows. A soft shadow under the stitches lifts them off the glass.
+    var d = canvas(c.width, c.height), x = d.getContext('2d'); x.shadowColor = 'rgba(2,8,24,.65)'; x.shadowBlur = .7 * U; x.shadowOffsetY = .35 * U; x.drawImage(c, 0, 0); x.shadowColor = 'transparent'; x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(10.4 * U, 10.4 * U, 79.2 * U, 79.2 * U, 1.4 * U); x.fill();
+    x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.roundRect(0, 0, 100 * U, 100 * U, 5 * U); x.fill(); return d;
+  }
+  // A clump of pines on a bank of snow, for the corners of photos.
+  function clump() {
+    var u = 14, k = .84, c = canvas(26 * u, 18 * u * k), g = c.getContext('2d'), R = rng(8), G = [], i, j; for (j = 0; j < 18; j++) { G.push([]); for (i = 0; i < 26; i++) G[j].push(j > 15 + (i > 14) + (i > 21) - (i < 5) ? 's' : '.'); }
+    [[13, SMALL, 16], [2, TREE, 15], [19, SMALL.slice(3), 17]].forEach(function (t) { t[1].forEach(function (r, j) { for (var i = 0; i < r.length; i++) if (r.charAt(i) !== '.') G[t[2] - t[1].length + 1 + j][t[0] + i] = r.charAt(i); }); });
+    g.shadowColor = 'rgba(2,8,24,.5)'; g.shadowBlur = 5; knit(g, G.map(function (r) { return r.join(''); }), 0, 0, u, u * k, 0, R, 0); return c;
+  }
+  return { dial: dial, shaken: shaken, plate: plate, shakenflat: shakenFlat, fox: fox, figure: figure, card: card, cream: function () { return tile('c', 12, 12, 16, .84, 5); }, navy: function () { return tile('p', 24, 24, 14, .84, 9); }, foot: foot, frame: frame, clump: clump };
+})();
+if (!/quiet/.test(location.hash)) Object.keys(PINES).forEach(function (n) {
+  var p = document.createElement('p'), i = new Image(); p.textContent = 'pines-' + n + '.webp'; i.src = PINES[n]().toDataURL('image/webp', .8); i.style.cssText = 'display:block;max-width:600px'; p.appendChild(i); document.body.appendChild(p);
+});
+</script>
