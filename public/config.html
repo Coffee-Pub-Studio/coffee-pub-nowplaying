@@ -821,6 +821,11 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="remote">
     <h2><span class="grp">Profile</span>Remote Control</h2>
     <div class="card">
+      <div class="dim" style="margin-bottom:10px">Every display has an on-screen menu. On a TV, press any arrow or Select on the remote. It shows up on screens with a mouse too: click anywhere (or tap, on a touch screen).</div>
+      <label class="chk"><input type="checkbox" class="menuClockTest"> Show clock tests in the menu</label>
+      <div class="dim" style="margin-top:6px">Adds a last row that plays the clock's hour, half hour or quarter hour chime and animation right away, with this profile's sound settings.</div>
+    </div>
+    <div class="card">
       <div class="dim" style="margin-bottom:8px">Displays that may send play, pause, next and previous to the player this profile follows. Press a playback button on a display (Select on the TV remote) and it shows a 4-digit code here to approve.</div>
       <div class="pairPending"></div>
       <div class="pairDevices"></div>
@@ -1408,7 +1413,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </div>
           <div style="flex:0 0 auto"><button class="btn chimePreview" type="button">Preview</button></div>
         </div>
-        <div class="dim" style="margin-top:6px">Each theme's clocks have their own chime: the big one on the hour (with Chime the Hour on, it then strikes once for each hour: three strikes at 3 o'clock), a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.<span class="evWithSound"> On Classic Flip and Classic Digital the animation only plays along with the sound.</span> To try it on a real display without waiting, use Test Clock Animations in <a href="#mydisplays" style="color:var(--accent)">My Displays</a>, under More.</div>
+        <div class="dim" style="margin-top:6px">Each theme's clocks have their own chime: the big one on the hour (with Chime the Hour on, it then strikes once for each hour: three strikes at 3 o'clock), a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.<span class="evWithSound"> On Classic Flip and Classic Digital the animation only plays along with the sound.</span> To try it on a real display without waiting, turn on the clock tests in <a href="#remote" style="color:var(--accent)">Remote Control</a>.</div>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f clockFillBox" style="flex:0 0 240px">
@@ -2376,6 +2381,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     window.NP_EVCAL_SET=function(v){ EVCAL=(v&&v.ok!==false)?v:{}; evCalsAll(); }; // Connections > Calendar saved: refresh "Calendars on this screen"
     var bgRef=showBg; BG_REFRESH=function(){ bgRef(); evCalsAll(); };
 
+    // Profile > Remote Control: the clock tests row in the displays' menu.
+    (function(){ var mt=$('.menuClockTest',node); mt.checked=d.menuClockTest===true; mt.addEventListener('change',function(){ d.menuClockTest=mt.checked; }); })();
     // Profile > Sound: volume + quiet hours (the display works out the volume in soundLevel()).
     (function(){
       function vol(v,def){ var n=Math.round(Number(v)); return v==null||v===''||!isFinite(n)?def:Math.max(0,Math.min(100,n)); }
@@ -3334,9 +3341,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             '<div class="f" style="flex:0 1 240px"><label class="lbl">Lyrics Timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
           '</div>'+
           '<div class="dim" style="margin-top:6px">Lyrics timing makes up for speakers that play a little behind (or ahead of) the screen.</div>'+
-          '<div style="margin-top:12px"><label class="lbl">Test Clock Animations</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+
-            [['hour','On the Hour'],['half','Half Hour'],['quarter','Quarter Past'],['quarter-to','Quarter To']].map(function(t){ return '<button class="btn ghost dct" type="button" data-t="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>'+
-            '<div class="dim" style="margin-top:6px">Plays the chime and animation on this display now, with its saved settings, as if the clock had reached that time.</div></div>'+
         '</div>';
       var dn=r.querySelector('.dn'), dp=r.querySelector('.dp'), more=r.querySelector('.dmore'), mb=r.querySelector('.dmb');
       dn.value=x.name; dn.placeholder=x.autoName;
@@ -3369,7 +3373,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       dn.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,name:dn.value},'Name saved.'); });
       if(dp) dp.addEventListener('change',function(){ var v=dp.value==='__none'?null:dp.value; post('/api/displays/update',{id:x.id,assigned:v},v?'Profile set. The display switches within a few seconds'+(on?'.':' of coming online.'):'Profile cleared. The display shows a set-up code.'); });
       r.querySelector('.di').addEventListener('click',function(){ post('/api/displays/identify',{id:x.id},on?'Look for the name on the screen.':'That display is offline right now; it shows its name if it comes online in the next 20 seconds.'); });
-      r.querySelectorAll('.dct').forEach(function(b){ b.addEventListener('click',function(){ post('/api/displays/chime',{id:x.id,tier:b.getAttribute('data-t')},on?'Sent. The clock plays it within a few seconds.':'That display is offline right now; it plays the chime if it comes online in the next 20 seconds.'); }); });
       r.querySelector('.dr').addEventListener('click',function(){
         var nm=x.name||x.autoName;
         if(sc.admin){ if(confirm('Forget '+nm+'? It reappears if it opens Mantel again.')) post('/api/displays/remove',{id:x.id},'Forgotten.'); }

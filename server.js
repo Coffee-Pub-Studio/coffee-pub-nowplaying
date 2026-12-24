@@ -23,7 +23,7 @@
  *   POST /api/pair/request    a display asks to control playback; GET /api/pair/status  has it been approved?
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
  *   POST /api/agent           a Raspberry Pi helper checks in (status) and picks up a queued command
- *   GET /api/displays, POST /api/displays/update|identify|chime|command|remove   every display that checked in; name it, set its profile (admin)
+ *   GET /api/displays, POST /api/displays/update|identify|command|remove   every display that checked in; name it, set its profile (admin)
  *   GET /art?path=...         proxied Plex image (or album art from i.scdn.co / coverartarchive.org)
  *   GET /spotify/connect?user=, /spotify/callback   connect a profile's Spotify account (sign-in required)
  *   POST /api/spotify/app, /api/spotify/disconnect  Spotify app keys (admin); disconnect a profile's Spotify
@@ -520,6 +520,7 @@ function normalizeDisplay(d) {
     out.clockEventSound = !evOff && d.clockEventSound === true;
     out.clockEventAnim = !evOff && d.clockEventAnim !== false;
     out.clockHourCount = d.clockHourCount !== false;
+    out.menuClockTest = d.menuClockTest === true;   // the display's menu has a row of clock tests (Remote Control page)
     // Sound (Profile > Sound): volume 0-100 for everything the display plays, and quiet hours (profile time zone)
     // when sounds play at quietVol at most (0 = silent). A display can have its own volume (displays.json vol).
     out.soundVol = clampVol(d.soundVol, 100);
@@ -1691,8 +1692,6 @@ function pickViewId(req, reqId) {
 // applied by the display once (it carries a revision); a profile picked later on the display's own remote still sticks.
 const displays = new Map(); // id -> { id, hash, name, autoName, ip, screen, user, assigned, assignRev, firstSeen, lastSeen }
 const identifyUntil = new Map(); // id -> ms; "Identify" in Settings shows the display's name on its screen
-const CHIME_TESTS = ['hour', 'half', 'quarter', 'quarter-to'];
-const chimeTests = new Map(); // id -> { tier, rev, until }; "Test Clock Animations" in Settings. The display plays each rev once
 let displaysDirty = false, displaysSavedAt = 0;
 function displaysPath() { return DATA_DIR ? path.join(DATA_DIR, 'displays.json') : ''; }
 function loadDisplays() {
@@ -1808,8 +1807,6 @@ function seeDisplay(req, userId) {
   const shw = String(req.headers['x-display-showing'] || '').slice(0, 120);
   if (shw) showingNow.set(id, shw);
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
-  const ct = chimeTests.get(id);
-  if (ct) { if (ct.until > now) out.chime = { tier: ct.tier, rev: ct.rev }; else chimeTests.delete(id); }
   return out;
 }
 // Give a display to a profile (My Displays). Its own schedule belonged to the old profile's screens, so it goes, and so
@@ -3018,9 +3015,6 @@ const server = http.createServer(async (req, res) => {
         displaysDirty = true;
       } else if (p === '/api/displays/identify') {
         identifyUntil.set(d.id, Date.now() + 20000);
-      } else if (p === '/api/displays/chime') {
-        if (!CHIME_TESTS.includes(b.tier)) return json(res, { ok: false, error: 'Unknown chime' }, 400);
-        chimeTests.set(d.id, { tier: b.tier, rev: crypto.randomBytes(4).toString('hex'), until: Date.now() + 20000 });
       } else if (p === '/api/displays/command') {
         const a = d.serial && agents.get(d.serial), cmd = String(b.cmd || '');
         if (!a) return json(res, { ok: false, error: 'This display has no Pi helper installed.' }, 400);
@@ -3033,7 +3027,7 @@ const server = http.createServer(async (req, res) => {
         audit(`display ${d.id} removed from ${mine} by ${s.user} ip=${clientIp(req)}`);
       } else if (p === '/api/displays/remove') {
         if (d.serial && agents.has(d.serial)) { agents.delete(d.serial); agentsDirty = true; }
-        displays.delete(d.id); identifyUntil.delete(d.id); chimeTests.delete(d.id); displaysDirty = true;
+        displays.delete(d.id); identifyUntil.delete(d.id); displaysDirty = true;
         audit(`display ${d.id} forgotten by ${s.user} ip=${clientIp(req)}`);
       } else return json(res, { ok: false, error: 'not found' }, 404);
     }
