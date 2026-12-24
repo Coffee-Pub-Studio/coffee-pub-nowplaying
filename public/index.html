@@ -3867,19 +3867,16 @@
   window.NPSoundLevel=soundLevel;
   function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
-  var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
+  var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_STOP=null, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
   // The plain Flip and Digital clocks animate only along with the sound (animWithSound, public/faces/classic.js).
   function evAnimOn(){ return EV_ANIM&&(EV_SOUND||!(NPFace.get(FACE)||{}).animWithSound); }
-  // Settings > My Displays > More > Test Clock Animations: plays a chime now on this display, just as the clock would
-  // (same Play Sounds / Play Animations, volume and quiet hours; only Chime Frequency is ignored). When something keeps
-  // it from being seen or heard, a note on the screen says what.
-  // Each test plays once, even when the page reloads while the server is still sending it.
-  var CHIME_REV=(function(){ try{ return sessionStorage.getItem('np-chime')||''; }catch(e){ return ''; } })();
-  function chimeTest(x){
-    if(!x||x.rev===CHIME_REV) return; CHIME_REV=x.rev; try{ sessionStorage.setItem('np-chime',x.rev); }catch(e){}
-    var cf=$('clockface'), anim=evAnimOn(), pos=x.tier==='quarter-to'?9:3, tier=x.tier==='quarter-to'?'quarter':x.tier;
+  // The clock tests in the display's menu (Remote Control page > Show clock tests): plays a chime now, just as the clock
+  // would (same Play Sounds / Play Animations, volume and quiet hours; only Chime Frequency is ignored). When something
+  // keeps it from being seen or heard, a note on the screen says what.
+  function chimeTest(t){
+    var cf=$('clockface'), anim=evAnimOn(), pos=t==='quarter-to'?9:3, tier=t==='quarter-to'?'quarter':t;
     if(!cf||!cf.getClientRects().length){ notice('Clock test: no clock on this screen right now',6000); return; }
     if(!window.NPChimes||!NPChimes.has(FACE)){ notice('Clock test: this clock has no chime',6000); return; }
     if(!EV_SOUND&&!anim){ notice('Clock test: Play Sounds and Play Animations are off for this clock',6000); return; }
@@ -3902,7 +3899,8 @@
   function fireClockEvent(tier,o){
     o=o||{}; if(!window.NPChimes||!NPChimes.has(FACE)) return;
     var seq=NPChimes.get(FACE,tier,{hour:o.hour,pos:o.pos,count:EV_COUNT}); if(!seq) return;
-    if(o.sound){ var lv=o.vol!=null?o.vol:soundLevel(); if(lv>0){ var c=o.ctx||audioCtx(); if(c) NPChimes.play(seq,c,lv); } }
+    if(EV_STOP){ EV_STOP(); EV_STOP=null; }   // one chime at a time
+    if(o.sound){ var lv=o.vol!=null?o.vol:soundLevel(); if(lv>0){ var c=o.ctx||audioCtx(); if(c) EV_STOP=NPChimes.play(seq,c,lv); } }
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
     clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
@@ -4257,7 +4255,6 @@
       idn.innerHTML='<div></div><div style="font-size:3.6vmin;font-weight:500;opacity:.7"></div>';
       idn.firstChild.textContent=x.name||'This display'; idn.lastChild.textContent='Display '+x.id;
     } else if(idn) idn.remove();
-    if(x.chime) chimeTest(x.chime);
     return false;
   }
 
@@ -4570,6 +4567,15 @@
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
+    // Clock tests: play a chime and its animation now. The menu closes so the clock is in full view.
+    if(LAST_D&&LAST_D.menuClockTest){
+      var tr=document.createElement('div'); tr.className='rrow'; var trow=[];
+      [['hour','On the hour'],['half','Half hour'],['quarter','Quarter past'],['quarter-to','Quarter to']].forEach(function(x){
+        var b=document.createElement('button'); b.className='sb'; b.innerHTML='<span class="k">Test clock</span><span class="v"></span>'; b.querySelector('.v').textContent=x[1];
+        b._act=function(){ rmHide(); chimeTest(x[0]); }; b._key='clock-'+x[0]; tr.appendChild(b); trow.push(b);
+      });
+      host.appendChild(tr); rmFitRow(host,tr,trow,rows);
+    }
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);

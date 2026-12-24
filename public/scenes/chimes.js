@@ -254,6 +254,8 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
       if((i>=notes.length&&!live.length)||c.state==='closed'||Date.now()>until) clearInterval(timer);   // until: sound that never got unlocked
     }
     timer=setInterval(feed,EVERY); feed();
+    // Returned to the caller: stops the song with a quick fade (a new chime starting while this one still plays).
+    return function(){ i=notes.length; out.gain.setTargetAtTime(0,c.currentTime,0.05); };
   }
   // A clock face file (public/faces/<id>.js) registers its chimes: {hour, half, quarter, strike?, ownCount?}.
   function register(face,F){ if(!F) return; FACES[face]=F; if(F.strike) STRIKE[face]=F.strike; if(F.ownCount) OWN_COUNT[face]=1; }
