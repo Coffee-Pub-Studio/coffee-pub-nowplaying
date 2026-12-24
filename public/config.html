@@ -940,16 +940,22 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row npTileOpts" style="margin-top:12px;display:none">
         <div class="f">
-          <label class="lbl">Tile Art</label>
+          <label class="lbl">Tiles Show</label>
+          <select class="npTilesSrc">
+            <option value="album">Album Art</option>
+            <option value="photos">Photos</option>
+          </select>
+        </div>
+        <div class="f npTilesArtBox">
+          <label class="lbl">Albums</label>
           <select class="npTilesArt">
             <option value="top">Most Played</option>
             <option value="recent">Recently Played</option>
             <option value="library">Random from Library</option>
-            <option value="photos">Your Photos</option>
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Change Tile Art</label>
+          <label class="lbl">Change the Pictures</label>
           <select class="npTilesMins">
             <option value="0">Never</option>
             <option value="1">1 Min</option>
@@ -970,6 +976,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
+      <div class="dim npTilesNote" style="margin-top:6px;display:none">Tiles show this profile's photos from Connections &gt; Photos. Until there are some, they show album art.</div>
       <div class="row npAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -1221,16 +1228,22 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row amTileOpts" style="margin-top:12px;display:none">
         <div class="f">
-          <label class="lbl">Tile Art</label>
+          <label class="lbl">Tiles Show</label>
+          <select class="amTilesSrc">
+            <option value="album">Album Art</option>
+            <option value="photos">Photos</option>
+          </select>
+        </div>
+        <div class="f amTilesArtBox">
+          <label class="lbl">Albums</label>
           <select class="amTilesArt">
             <option value="top">Most Played</option>
             <option value="recent">Recently Played</option>
             <option value="library">Random from Library</option>
-            <option value="photos">Your Photos</option>
           </select>
         </div>
         <div class="f">
-          <label class="lbl">Change Tile Art</label>
+          <label class="lbl">Change the Pictures</label>
           <select class="amTilesMins">
             <option value="0">Never</option>
             <option value="1">1 Min</option>
@@ -1251,6 +1264,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
+      <div class="dim amTilesNote" style="margin-top:6px;display:none">Tiles show this profile's photos from Connections &gt; Photos. Until there are some, they show album art.</div>
       <div class="row amAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -2235,6 +2249,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.amBgColorBox',node).style.display=inBg('am',function(b){ return b==='color'; })?'':'none';
       $('.npTileOpts',node).style.display=inBg('np',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       $('.amTileOpts',node).style.display=inBg('am',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
+      ['np','am'].forEach(function(k){ var ph=d[k+'TilesArt']==='photos', on=$('.'+k+'TileOpts',node).style.display!=='none'; $('.'+k+'TilesArtBox',node).style.display=ph?'none':''; $('.'+k+'TilesNote',node).style.display=ph&&on?'':'none'; });
       photoShow(); scrSecRefresh();
       $('.npAmbOpts',node).style.display=inBg('np',function(b){ return /^amb-/.test(b); })?'':'none';
       $('.amAmbOpts',node).style.display=inBg('am',function(b){ return /^amb-/.test(b); })?'':'none';
@@ -2269,7 +2284,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
     ['np','am'].forEach(function(k){
-      sel('.'+k+'TilesArt',['recent','library','photos'].indexOf(d[k+'TilesArt'])>=0?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
+      // One saved value (TilesArt): which albums, or 'photos'. Going back to Album Art brings back the albums picked before (Most Played after a save).
+      var artSel=sel('.'+k+'TilesArt',['recent','library'].indexOf(d[k+'TilesArt'])>=0?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
+      sel('.'+k+'TilesSrc',d[k+'TilesArt']==='photos'?'photos':'album',function(v){ d[k+'TilesArt']=v==='photos'?'photos':artSel.value; showBg(); });
       sel('.'+k+'TilesMins',[0,1,5,10,15,30,45,60].indexOf(+d[k+'TilesMins'])>=0?+d[k+'TilesMins']:0,function(v){ d[k+'TilesMins']=+v||0; });
       var bd=Math.round((d[k+'BgDim']!=null?d[k+'BgDim']:0.5)*100), be=$('.'+k+'BgDim',node); be.value=bd; $('.'+k+'BgDimPct',node).textContent=bd;
       be.addEventListener('input',function(e){ d[k+'BgDim']=(parseInt(e.target.value,10)||0)/100; $('.'+k+'BgDimPct',node).textContent=e.target.value; });
@@ -2623,7 +2640,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function q(k,c){ return $(c,sec(k)); }
       function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
       function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
-      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.some(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })?'':'none'; q('clock','.framedOpts').style.display=cv; q('clock','.artOpts').style.display=cv; }
+      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.filter(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })[0]; q('clock','.framedOpts').style.display=cv&&cv.covers!=='one'?'':'none'; q('clock','.artOpts').style.display=cv?'':'none'; }
       pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
@@ -2718,7 +2735,8 @@ adb install -r NowPlayingTV.apk</code></pre>
           var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'');
           // The picture shows the clock picked below; clicking it opens the full preview.
           var shot=document.createElement('button'); shot.type='button'; shot.className='thshot'; shot.setAttribute('aria-label','Preview '+t.label); c.appendChild(shot);
-          function shoot(){ themeShot(shot,{id:t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
+          // The stored pictures show the theme's first background; another one gets a live picture.
+          function shoot(){ var bg=t.items.find(function(k){ return k.indexOf('background:')===0; }), other=bg&&ch.background&&bg!=='background:'+ch.background; themeShot(shot,{id:!other&&t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
           var hd=document.createElement('div'); hd.className='tht';
           var b=document.createElement('b'); b.textContent=t.label; hd.appendChild(b);
           var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'':t.author?'by '+t.author:''; if(by.textContent) hd.appendChild(by);
@@ -2739,6 +2757,14 @@ adb install -r NowPlayingTV.apk</code></pre>
             else r.appendChild(document.createTextNode(its[0].label));
             if(kind==='face'&&its.length>1){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
           });
+          // Sliding Tiles and Cover Mosaic: what the pictures are, for the background on both screens and the clocks that show some.
+          var pics=null;
+          if(t.items.some(function(k){ return k==='background:tiles'||k==='background:mosaic'; })){
+            var pr=document.createElement('div'), pl=document.createElement('span'); pr.className='thclk'; pl.className='dim'; pl.textContent='Tiles show'; pr.appendChild(pl);
+            pics=document.createElement('select'); pics.className='thPics'; pics.setAttribute('aria-label',t.label+' tiles show');
+            [['album','Album Art'],['photos','Photos']].forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; pics.appendChild(o); });
+            pics.value=d.amTilesArt==='photos'||d.npTilesArt==='photos'?'photos':'album'; pr.appendChild(pics); c.appendChild(pr);
+          }
           // The album art style the theme suggests: taken unless "Keep" is picked.
           var sug=thKind(t,'style')[0], mine=thRes(d,'style',d.npStyle||'standard');
           if(sug){
@@ -2763,6 +2789,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             if(ch.frame){ d.npArtFrame='theme'; photoTheme(d,'np'); photoTheme(d,'am'); }
             if(ch.background){ d.npBackground='theme'; d.ambientBackground='theme'; }
             if(ch.panel) d.panelStyle='theme';
+            if(pics) [[d,'npTilesArt'],[d,'amTilesArt'],[d,'clockArt'],[d.npW,'clockArt']].forEach(function(x){ if(pics.value==='photos') x[0][x[1]]='photos'; else if(x[0][x[1]]==='photos') x[0][x[1]]='top'; });
             save(t.label+' applied and saved. Anything set to "Theme" follows it; pick something else on a screen to override it there.');
           });
           ac.appendChild(ap);

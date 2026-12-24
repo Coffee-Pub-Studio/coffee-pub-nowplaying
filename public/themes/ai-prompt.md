@@ -131,9 +131,13 @@ House rules (not machine-checked, but follow them):
 - **Make one set of pieces and use it everywhere.** If the theme has a pattern background or a cast of objects, let the hour marks,
   the frame's corners and the panel use the same pieces in the same colours, drawn with more depth than the background so they
   stand out from it (a shadow, an edge, a highlight).
+- To wrap a pattern of tiles or scales round a dial without squashing it, use the angle as x and `Math.log(radius)` as y (both in
+  radians): every tile keeps its shape and just gets smaller towards the centre.
 - Draw a natural thing in several kinds, not one stamped twelve times: twelve different leaves, each with its own veins, blotches
   and lean, look real where twelve copies look like clip art. Build a landscape in layers from far to near, each a little less
   hazy, with patches of sun and cloud shadow over it.
+- If a round object spins, keep its highlights and shadow in a separate layer on top that stays still. Light that turns with the
+  object is what makes it look like a sticker.
 - For neon or anything that glows, draw the line three to six times in widening, fainter strokes with a pale thin one on top. It
   looks like light, costs nothing, and needs no SVG `filter` or animated `box-shadow`.
 - Parts are also drawn small, in the Settings previews. Inside an SVG animate `scale` and `rotate`, not `translate` in px,
@@ -211,6 +215,11 @@ Both kinds work in a pack. Pick the simplest that does the job:
 - **Animated wallpaper** (drifting clouds, water, falling snow, twinkling lights, a slow pan): use the drawn scene
   above. `drawBack` and `draw` run every frame, so the whole picture can move; the core handles the frame rate,
   pausing, Lite, Light and dimming for you.
+- **Still water that mirrors a scene**: paint everything above the shore upside down on a small canvas, then copy it to the
+  water in thin rows (1 unit high far off, 5 close by), each shifted a little by a slow `Math.sin`. It looks like a real
+  reflection, and moving things (fireworks, lights) are mirrored for free.
+- **Light that comes and goes on a painted scene**: make the picture twice, dull and sunlit, lay one on the other and change only
+  the top one's opacity, in small steps every second or so. While `html.ev-hour` is set, let it rise to full.
 - **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
   own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
   - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
@@ -302,7 +311,8 @@ NPFace.register('spooky-season/pumpkin', {
 - **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
   face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
   plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
-  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once.
+  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once. It works for a
+  background too: folds of cloth, flowers or shells seen from above, laid round the edges with a calm middle.
 - **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
   hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
   of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)
@@ -370,6 +380,12 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - The weather line is cut with an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use
   `overflow: clip` with `overflow-clip-margin: 60px`.
 - The digital clock's `data-date` is optional; the core puts no date on the flip clock, but your `tick` can.
+- A flip clock doesn't have to flip. To let the figures arrive another way (slide up, drop in, fade), hide the core's halves
+  (`.fc .h`, `.fc::after { display: none; }`) and in `tick` read each card's figure from its `.u span`; when it changes, put your own
+  element in the card, bring it in and push the old one out. Give the card `overflow: hidden`. No figure means a one-figure hour.
+- Something that keeps time with the tune (a puzzle solving, a door opening bit by bit) works best in steps: give the clock a
+  few invisible elements with ids, cue them from the notes (`s.cue(t, '#pkstep3')`), and take one step on each `animationstart`.
+  Work out where things stand from the clock's own time in `tick`, so a page that has just loaded is right at once.
 - Look at 1:11, 10:09, 12:58 and 12:34: no figure, date or weather line should touch
   the twelve marks or the edge of its window. Text over a textured or shaded drawing needs a light colour with a dark outline
   (in SVG: `stroke` with `paint-order: stroke`).
@@ -388,6 +404,16 @@ NPFace.register('spooky-season/pumpkin-digital', {
   animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
 - Something may change slowly through the hour and reset with the hour's chime (a tide that creeps in, a candle burning down):
   set a CSS variable from the minutes in `tick(date)`. Keep it clear of the digital time and weather at both ends.
+- A tune need not keep a steady beat. Notes that come a little sooner each time (each gap about 5% shorter) sound like something
+  rolling, spinning or falling. Work the note times out once and build both the song and the `@keyframes` percentages from the same
+  list, and the moving thing passes each hour mark exactly on its note.
+- For a second hand that isn't a hand (a marble in a channel, a boat, a comet), leave `#hsec` as an empty `<g>` and put an element in
+  `dial` with a 60-second linear CSS rotation, its `animation-delay` set from the seconds in `tick`. It glides, and costs almost nothing.
+- For a wave of light that runs round the dial or across the plate, lay a brighter copy of the pattern over the dial and show it
+  through a soft `mask-image` (`conic-gradient` for a round dial, `linear-gradient` for a plate). Move the masked box and move the
+  copy inside it the opposite way, so the picture stays put and only the light travels. Keep the hour marks above it.
+- The three clocks' styles are all on the page at once, so if they share one css function, give any keyframes that differ between
+  them different names, or the last clock's will win.
 - When the marks themselves take part in the show (leaves that fall, flakes that melt), let them go on the beat, and land each one
   back on its own hour by the end, so the clock is whole again.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
@@ -470,9 +496,10 @@ a few lines of code. `C` is the chime kit:
   a note from D3 to G3, 2 seconds or more),
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
+  `twang` (a surf guitar: a bright string with tremolo and a spring echo; best from A2 to B4, for a lively tune),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds), `clink` (two glass marbles touching; lay it quietly under a `glock` note), `roll` (a marble rolling in a bowl for `len` seconds, quicker and higher towards the end), `card` (a photo or playing card put down on a table), `splash` (something light dropped in a pool, with a few bubbles; `len` about 1.5), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
 - A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
   every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.

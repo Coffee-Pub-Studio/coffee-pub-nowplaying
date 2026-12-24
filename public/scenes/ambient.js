@@ -1,4 +1,4 @@
-/* Ambient backgrounds: slow psychedelic swirls and a lava lamp, drawn by a WebGL fragment shader
+/* Ambient backgrounds: slow swirls of colour and a lava lamp, drawn by a WebGL fragment shader
  * (one full-screen triangle, rendered below screen resolution and scaled up), with a small 2D-canvas
  * fallback for devices without WebGL. Lite mode drops resolution, noise octaves and frame rate.
  *
@@ -13,12 +13,11 @@
 
   var LIST = [
     { id: 'amb-neon', label: 'Neon Swirl' },
-    { id: 'amb-psyche', label: 'Psychedelic' },
     { id: 'amb-groove', label: 'Retro Groove' },
     { id: 'amb-lava', label: 'Lava Lamp' },
     { id: 'amb-liquid', label: 'Liquid Light' }
   ];
-  var MODE = { 'amb-neon': 0, 'amb-psyche': 1, 'amb-groove': 2, 'amb-lava': 3, 'amb-liquid': 4 };
+  var MODE = { 'amb-neon': 0, 'amb-groove': 1, 'amb-lava': 2, 'amb-liquid': 3 };
   var SPEED = { slow: 0.5, normal: 1, fast: 1.9 };
 
   // ---------------------------------------------------------------- shaders
@@ -55,23 +54,7 @@
       '  return c*(.80+.25*v);',
       '}'
     ].join('\n'),
-    // 1 Psychedelic: warped contour bands with dark outlines that slowly ripple outward.
-    [
-      'vec3 pc(float i){ i=mod(i,7.);',
-      '  if(i<1.) return vec3(.42,.08,.72); if(i<2.) return vec3(1.,.25,.78); if(i<3.) return vec3(.12,.95,.55);',
-      '  if(i<4.) return vec3(1.,.52,.08); if(i<5.) return vec3(.98,.94,.62); if(i<6.) return vec3(.2,.55,1.); return vec3(.25,.09,.05); }',
-      'vec3 pal(vec2 uv,float t){',
-      '  vec2 p=uv*1.25; float s=t*.03;',
-      '  vec2 q=vec2(fbm(p+vec2(s*.8,s*.5)), fbm(p+vec2(3.1,7.4)-s*.6));',
-      '  float v=fbm(p*1.1+1.8*q+vec2(s*.3,-s*.2));',
-      '  float b=v*22.+t*.12;',
-      '  float id=floor(b), f=fract(b), e=min(f,1.-f);',
-      '  float aa=clamp(16./min(uRes.x,uRes.y),.04,.2);',
-      '  vec3 c=mix(pc(id),pc(id+1.),step(.5,f));',
-      '  return mix(vec3(.04,.02,.05),c,smoothstep(aa*.3,aa*1.3,e));',
-      '}'
-    ].join('\n'),
-    // 2 Retro Groove: soft pastel 70s waves, slowly undulating.
+    // 1 Retro Groove: soft pastel 70s waves, slowly undulating.
     [
       'vec3 pc(float i){ i=mod(i,8.);',
       '  if(i<1.) return vec3(.97,.64,.42); if(i<2.) return vec3(.96,.70,.78); if(i<3.) return vec3(.99,.84,.79);',
@@ -88,7 +71,7 @@
       '  return mix(pc(id),pc(id+1.),smoothstep(1.-aa,1.,f));',
       '}'
     ].join('\n'),
-    // 3 Lava Lamp: warm wax blobs rising, merging and sinking in a glowing tube.
+    // 2 Lava Lamp: warm wax blobs rising, merging and sinking in a glowing tube.
     [
       'vec3 pal(vec2 uv,float t){',
       '  vec2 ex=.5*uRes/min(uRes.x,uRes.y);',
@@ -111,7 +94,7 @@
       '  return mix(bg,wax,inside);',
       '}'
     ].join('\n'),
-    // 4 Liquid Light: calm oil-projector glow in deep blues, teal and violet.
+    // 3 Liquid Light: calm oil-projector glow in deep blues, teal and violet.
     [
       'vec3 pal(vec2 uv,float t){',
       '  vec2 p=uv*1.3; float s=t*.03;',
@@ -126,7 +109,7 @@
     ].join('\n')
   ];
 
-  var OCTS = [[4, 3], [3, 2], [3, 2], [2, 2], [4, 3]]; // noise octaves per mode [full, lite]
+  var OCTS = [[4, 3], [3, 2], [2, 2], [4, 3]]; // noise octaves per mode [full, lite]
 
   function fragSrc(mode, lite, hp) {
     return [
@@ -195,8 +178,7 @@
 
   // ---------------------------------------------------------------- 2D fallback (cheap sine-plasma versions)
   var PAL2 = {
-    1: [[107, 20, 184], [255, 64, 199], [31, 242, 140], [255, 133, 20], [250, 240, 158], [51, 140, 255], [64, 23, 13]],
-    2: [[247, 163, 107], [245, 179, 199], [252, 214, 201], [255, 247, 240], [186, 181, 219], [176, 209, 235], [255, 247, 240], [237, 158, 184]]
+    1: [[247, 163, 107], [245, 179, 199], [252, 214, 201], [255, 247, 240], [186, 181, 219], [176, 209, 235], [255, 247, 240], [237, 158, 184]]
   };
   function hsv(h) {
     h = h - Math.floor(h);
@@ -208,7 +190,7 @@
     if (!S.img) S.img = c.createImageData(w, h);
     var d = S.img.data, m = Math.min(w, h), B = S.bright, mode = S.mode, i = 0, x, y, u, v, wx, wy, f, col, id, s = t * 0.05;
     var balls = [];
-    if (mode === 3) for (var k = 0; k < 6; k++) {
+    if (mode === 2) for (var k = 0; k < 6; k++) {
       var ph = t * (0.018 + ((k * 0.37) % 1) * 0.016) + k * 0.61;
       balls.push([((k * 0.53) % 1 - 0.5) * (w / m) * 0.75, -Math.cos(ph * 6.2831) * 0.52, 0.08 + ((k * 0.29) % 1) * 0.06]);
     }
@@ -216,7 +198,7 @@
       v = (h * 0.5 - y) / m;
       for (x = 0; x < w; x++) {
         u = (x - w * 0.5) / m;
-        if (mode === 3) {
+        if (mode === 2) {
           f = 0; for (var b = 0; b < balls.length; b++) { var dx = u - balls[b][0], dy = v - balls[b][1]; f += balls[b][2] * balls[b][2] / (dx * dx + dy * dy + 1e-4); }
           if (v < -0.4) f += (-0.4 - v) * 12;
           var g = v + 0.5;
@@ -226,8 +208,7 @@
           wy = v * 1.6 + 0.6 * Math.sin(u * 2.1 - s * 1.1) + 0.3 * Math.cos(u * 3.7 + s * 1.5);
           f = 0.5 + 0.25 * (Math.sin(wx * 2.1 + s * 0.7) + Math.sin(wy * 1.9 - s * 0.6));
           if (mode === 0) col = hsv(f * 2.4 + s * 0.2);
-          else if (mode === 1) { f = f * 9 + t * 0.09; id = Math.floor(f); col = PAL2[1][((id % 7) + 7) % 7]; if (f - id < 0.08 || f - id > 0.92) col = [13, 5, 15]; }
-          else if (mode === 2) { f = (v + 0.3 * Math.sin(u * 2.2 + s * 1.3 + Math.sin(v * 1.8 - s) * 1.3) + u * 0.35) * 7.5 + s * 1.6; id = Math.floor(f); col = PAL2[2][((id % 8) + 8) % 8]; }
+          else if (mode === 1) { f = (v + 0.3 * Math.sin(u * 2.2 + s * 1.3 + Math.sin(v * 1.8 - s) * 1.3) + u * 0.35) * 7.5 + s * 1.6; id = Math.floor(f); col = PAL2[1][((id % 8) + 8) % 8]; }
           else col = [5 + f * 60 + Math.max(0, f - 0.6) * 300, 10 + f * 110, 33 + f * 140];
         }
         d[i++] = col[0] * B; d[i++] = col[1] * B; d[i++] = col[2] * B; d[i++] = 255;
