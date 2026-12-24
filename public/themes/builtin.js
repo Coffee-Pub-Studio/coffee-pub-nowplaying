@@ -54,6 +54,9 @@
     { kind: 'face', id: 'fjord', label: 'Northern Lights', group: 'Analog', src: '/faces/fjord.js', chimes: true },
     { kind: 'face', id: 'fjord-flip', label: 'Northern Lights Flip', group: 'Digital', src: '/faces/fjord.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'fjord-digital', label: 'Northern Lights Digital', group: 'Digital', src: '/faces/fjord.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'pole', label: 'North Pole', group: 'Analog', src: '/faces/pole.js', chimes: true },
+    { kind: 'face', id: 'pole-flip', label: 'North Pole Flip', group: 'Digital', src: '/faces/pole.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'pole-digital', label: 'North Pole Digital', group: 'Digital', src: '/faces/pole.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -82,6 +85,7 @@
     { kind: 'frame', id: 'liquid', label: 'Liquid Light', src: '/frames/liquid.js' },
     { kind: 'frame', id: 'lamps', label: 'Twelve Lamps', src: '/frames/lamps.js' },
     { kind: 'frame', id: 'fjord', label: 'Northern Lights', src: '/frames/fjord.js' },
+    { kind: 'frame', id: 'pole', label: 'North Pole', src: '/frames/pole.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -113,6 +117,7 @@
     { kind: 'panel', id: 'liquid', label: 'Liquid Light', src: '/panels/liquid.js' },
     { kind: 'panel', id: 'lamps', label: 'Twelve Lamps', src: '/panels/lamps.js' },
     { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
+    { kind: 'panel', id: 'pole', label: 'North Pole', src: '/panels/pole.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -128,6 +133,10 @@
       description: 'The moving Christmas wrapping paper, three kraft-paper clocks (dial, Flip and Digital) with twelve presents that open to The Twelve Days of Christmas, a clear glass album art frame tied with ribbon and a bow, and a cranberry glass panel.',
       items: ['background:pat-xmas', 'face:wrap', 'face:wrap-flip', 'face:wrap-digital', 'frame:wrap', 'panel:wrap'],
       labels: { 'face:wrap-flip': 'Christmas Wrap Flip', 'face:wrap-digital': 'Christmas Wrap Digital' } },
+    { kind: 'bundle', id: 'north-pole', label: 'North Pole', group: 'Holidays', artStyle: 'standard',
+      description: 'A log cabin with a Christmas tree and a snowman under the northern lights, three clocks of red velvet and white fur (dial, Flip and Digital) with twelve sleigh bells that ring Up on the Housetop while Santa\u2019s sleigh flies round, a clear glass album art frame with Santa\u2019s hat on the corner, and a velvet panel trimmed with fur.',
+      items: ['background:aurora', 'face:pole', 'face:pole-flip', 'face:pole-digital', 'frame:pole', 'panel:pole'],
+      labels: { 'face:pole-flip': 'North Pole Flip', 'face:pole-digital': 'North Pole Digital' } },
     { kind: 'bundle', id: 'rock-and-roll', label: 'Rock & Roll', group: 'Pop Culture', artStyle: 'standard',
       description: 'The Rock & Roll pattern background, three clocks (a vinyl record dial, Flip and Digital) with a power-chord riff on the hour, an amp-cabinet album art frame, and a black panel with a chrome edge.',
       items: ['background:pat-rock', 'face:rock', 'face:rock-flip', 'face:rock-digital', 'frame:rock', 'panel:rock'],
