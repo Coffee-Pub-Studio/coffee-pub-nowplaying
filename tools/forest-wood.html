@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Forest wood pictures</title>
+<!-- Paints the wood and bark pictures the Forest theme uses (public/themes/art/forest-*.webp). Not part of the app: open it
+     in Chrome, wait a few seconds, then save each picture under the name shown. The same code always paints the same wood. -->
+<body style="background:#234;color:#fff;font:16px sans-serif">
+<script>
+window.WOOD = (function () {
+  // ---- wood and bark ----
+  function hash(x, y) { var n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
+  // Smooth noise 0..1; px (optional) makes it repeat every px cells across.
+  function noise(x, y, px) {
+    var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, i1 = i + 1; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    if (px) { i = (i % px + px) % px; i1 = (i1 % px + px) % px; }
+    var a = hash(i, j), b = hash(i1, j), c = hash(i, j + 1), d = hash(i1, j + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y, px) { return noise(x, y, px) * .55 + noise(x * 2 + 17, y * 2 + 5, px && px * 2) * .28 + noise(x * 4 + 3, y * 4 + 41, px && px * 4) * .17; }
+  function mix(a, b, t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function step(a, b, x) { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+  function paint(w, h, type, px) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, k = 0, x, y, p;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++, k += 4) { p = px(x + .5, y + .5); d[k] = p[0]; d[k + 1] = p[1]; d[k + 2] = p[2]; d[k + 3] = p[3] == null ? 255 : p[3] * 255; }
+    g.putImageData(im, 0, 0); return c.toDataURL('image/webp', .88);
+  }
+  // Bark height at s along the trunk's edge, d across it (both in "plate" units). Deep cracks between rough plates.
+  function barkH(s, d, px) {
+    var w = fbm(s * 1 + 9, d * .8, px) - .5, r = 1 - Math.abs(2 * noise(s * 2 + w * 1.5, d * .75 + w * 2.6, px && px * 2) - 1);
+    var r2 = 1 - Math.abs(2 * noise(s * 4 + 31 + w * 2.4, d * 1.6 + w * 3, px && px * 4) - 1);
+    return .62 * (1 - Math.pow(r, 5)) + .2 * (1 - Math.pow(r2, 6)) + .3 * (fbm(s * 7, d * 5, px && px * 7) - .5);
+  }
+  var B0 = [26, 17, 12], B1 = [92, 66, 46], B2 = [164, 132, 100], M0 = [36, 50, 24], M1 = [122, 138, 66];
+  // Colour of bark, lit from (ls, ld); moss 0..1.
+  function bark(s, d, ls, ld, moss, px) {
+    var h = barkH(s, d, px), l = (h - barkH(s - .05 * ls, d - .05 * ld, px)) * 3.4, c = h < .5 ? mix(B0, B1, h * 2) : mix(B1, B2, (h - .5) * 1.7);
+    if (moss > 0) { var t = noise(s * 34, d * 26, px && px * 34), m = mix(M0, M1, t * .75 + h * .35); c = mix(c, m, step(.34, .7, moss + (t - .5) * .42 + (h - .5) * .45)); }
+    l = 1 + (l > .5 ? .5 : l < -.5 ? -.5 : l); return [Math.min(255, c[0] * l), Math.min(255, c[1] * l), Math.min(255, c[2] * l)];
+  }
+  // A plank with the grain running along x. x, y in units where the plank is a few units tall; pal = [dark line, base, light].
+  function plank(x, y, pal, con) {
+    var w = fbm(x * .22 + 3, y * .55 + 11), t = (y + w * 2.4) * 3.6, i = Math.floor(t), p = t - i, line = Math.pow(p, 5) * (.35 + .65 * hash(i, 77));
+    var fib = noise(x * 2.2, y * 46) * .6 + noise(x * 5, y * 90) * .4, c = mix(pal[1], pal[2], fbm(x * .3, y * 1.4 + 40) * 1.3 - .15);
+    c = mix(c, pal[0], line * con + (fib > .62 ? (fib - .62) * con * 1.5 : 0)); var g = .95 + fib * .1; return [Math.min(255, c[0] * g), Math.min(255, c[1] * g), Math.min(255, c[2] * g)];
+  }
+  var PALE = [[150, 98, 50], [226, 186, 128], [246, 220, 172]], DARK = [[18, 11, 7], [50, 33, 22], [74, 50, 33]];
+
+  // A slice of a log, seen from the cut end. The picture is 113.6 units wide with the centre in the middle: wood out to
+  // 47.6, then bark to about 55.6 with moss on two sides.
+  function slab(N) {
+    return paint(N, N, 'image/png', function (X, Y) {
+      var x = (X / N - .5) * 113.6, y = (Y / N - .5) * 113.6, r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x), aa = 113.6 / N, an = (a / 6.28318531 + .5); aa *= 1.4;
+      var ro = 56 + (fbm(an * 26, 2, 26) - .5) * 1.5 + (noise(an * 110, 7, 110) - .5) * .5; if (r > ro + aa) return [0, 0, 0, 0];
+      var light = 1 + (-x * .55 - y * .8) / 420, c, k;
+      if (r < 47.6 + aa) {
+        k = 1 - r / 47.6; k = k > 0 ? k : 0;
+        var ox = x + 4 * k, oy = y + 3.4 * k, q = Math.sqrt(ox * ox + oy * oy) + (fbm(x * .055 + 9, y * .055 + 9) - .5) * 6 * k * (1 - k) * 2.4 + (noise(x * .35, y * .35) - .5) * .35;
+        var t = q / 1.62 + noise(q * .16, 3) * 5, i = Math.floor(t), p = t - i, line = Math.pow(p, 4) * (.3 + .7 * hash(i, 5)) * (p > .94 ? (1 - p) / .06 : 1);
+        var ray = noise(an * 420, r * .22, 420), grain = noise(x * 5.5, y * 5.5);
+        c = mix([222, 172, 108], [249, 228, 184], r / 40 + (hash(i, 9) - .5) * .28);
+        c = mix(c, [142, 88, 42], line * .46 + (ray > .7 ? (ray - .7) * .42 : 0) + (grain > .74 ? (grain - .74) * .4 : 0));
+        var sh = 1 - step(45.6, 47.6, r) * .14; c = [c[0] * sh * light, c[1] * sh * light, c[2] * sh * light];
+        if (r < 47.6 - aa) return c;
+      }
+      // inner bark (a thin red-brown ring), then the rough outside
+      var s = an * 22, d = (r - 47.6) / 3.1, m = Math.max(1 - Math.abs(an - .36) * 5.2, 1 - Math.abs(an - .84) * 7) * .9 + (fbm(an * 40, 9, 40) - .5) * .5;
+      var lx = -.55 * -Math.sin(a) + -.8 * Math.cos(a), ld = -.55 * Math.cos(a) + -.8 * Math.sin(a), b;
+      b = r < 48.9 ? mix([88, 46, 26], [132, 78, 44], noise(an * 300, r * 2.4, 300)) : bark(s, d, lx, ld, r > 49.8 ? m : 0, 22);
+      if (r >= 48.9) { var e = 1 - .55 * step(1.6, 0, r - 48.9) - .5 * step(-1.3, 0, r - ro); b = [b[0] * e, b[1] * e, b[2] * e]; }
+      if (c) b = mix(c, b, (r - 47.6 + aa) / (2 * aa));
+      b[3] = r > ro - aa ? Math.max(0, Math.min(1, (ro + aa - r) / (2 * aa))) : 1; return b;
+    });
+  }
+  // The panel's dark plank, and the strip of bark along its edge (repeats sideways; the wood side is wavy).
+  function darkPlank(w, h) { return paint(w, h, 'image/jpeg', function (X, Y) { return plank(X / 90, Y / 90, DARK, .85); }); }
+  function barkStrip(w, h, flip) {
+    return paint(w, h, 'image/png', function (X, Y) {
+      if (flip) Y = h - Y; var s = X / w, e = h * (.66 + (fbm(s * 9, flip ? 3 : 8, 9) - .5) * .5), y = Y / h;
+      if (Y > e + 9) return [0, 0, 0, 0];
+      if (Y > e) return [8, 5, 3, .6 * (1 - (Y - e) / 9)];
+      if (Y > e - 5) return mix([84, 44, 25], [136, 80, 46], noise(s * 260, Y * .4, 260));
+      var m = .15 + .95 * fbm(s * 5, flip ? 21 : 33, 5) + (flip ? -.25 : .12) - y * .2, c = bark(s * 14, y * 2.1, -.5, flip ? .85 : -.85, m, 14), k = 1 - .4 * step(h * .16, 0, Y); return [c[0] * k, c[1] * k, c[2] * k];
+    });
+  }
+
+  return { 'forest-log': function () { return slab(1140); }, 'forest-plank': function () { return darkPlank(1100, 700); },
+    'forest-bark-top': function () { return barkStrip(1200, 72, false); }, 'forest-bark-bottom': function () { return barkStrip(1200, 72, true); } };
+})();
+if (!/paint=0/.test(location.search)) Object.keys(WOOD).forEach(function (n) {
+  var p = document.createElement('p'), i = new Image(); i.src = WOOD[n](); i.style.display = 'block'; p.append(n + '.webp', i); document.body.append(p);
+});
+</script>
