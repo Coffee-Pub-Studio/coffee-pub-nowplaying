@@ -158,6 +158,9 @@ These come from building the themes that ship with the app, and from what the pe
   and leave a clear band for the hour marks. (Hands sweep over the dial, and a chime's moving parts may pass.)
 - **The time reads first.** From across a room, the hands or figures must stand out against the dial at once: strong
   contrast, no busy art behind them, plain readable numerals.
+- **A plain theme is a good theme.** The idea can be as small as one material and one line. If you go quiet, keep one
+  detail and repeat it: a fine brass rim on the clock, the same brass line just inside the panel's edge, and nothing
+  else. Leave a part undecorated rather than fill it.
 - **Quiet most of the day.** The theme hangs in a living room for hours. Slow, small background movement; save the big
   moment for the chime.
 
@@ -291,6 +294,12 @@ NPFace.register('spooky-season/pumpkin', {
   Your own hands: `<g class="hlow"><g id="hhour" class="hand">...</g><g id="hmin" class="hand">...</g></g>` then
   `K.secHand('#ff8264') + K.capHub()`.
 - Your own gradient or element ids must start with a prefix unique to your pack.
+- The core puts a drop shadow on the hands (`#analog .hlow` and `.hhigh`) that turns into a grey smudge round the middle of a pale dial. Give
+  your face its own: `html.face-<pack>--<item> #analog .hlow { filter: drop-shadow(.3px .6px .4px rgba(0,0,0,.4)); }` (SVG units).
+- **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
+  face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
+  plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
+  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once.
 - **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
   hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
   of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)
@@ -306,6 +315,15 @@ NPFace.register('spooky-season/pumpkin', {
   on the other two, so leave those ids out and one rule serves all three). While any chime plays the page has
   `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
   (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+- **A dial that is alive.** `dial` may hold a `<canvas>` you draw yourself: water, a sky, a fish tank behind glass. Start your
+  own `requestAnimationFrame` loop from `tick(date)`, find the canvas by its id on every frame and stop when it is gone,
+  size it from `offsetWidth` times the device pixel ratio, and skip frames as for shader backgrounds (30 a second, 18 with
+  `html.lite`, one still picture with `html.light`, nothing while `document.hidden`). To let things on the canvas answer the
+  chime, give the marks with `data-h` an invisible animation on `.evp` with a name of your own and listen for `animationstart`
+  on `document`: it fires on every cue, and `event.target.getAttribute('data-h')` says which mark. Keep the picture darker
+  and quieter than the hands: light hands with a dark edge read over anything that moves.
+- A digital clock's figures may be drawn on such a canvas too (from the time `tick` gives you; leave `data-d` out). They must
+  be readable from across a room, and settle within a few seconds when the minute changes.
 
 ### The flip and digital clocks
 
@@ -352,11 +370,36 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - Look at 1:11, 10:09, 12:58 and 12:34: no figure, date or weather line should touch
   the twelve marks or the edge of its window. Text over a textured or shaded drawing needs a light colour with a dark outline
   (in SVG: `stroke` with `paint-order: stroke`).
-- Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
+- Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign, piped in icing),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
+- The plate can be an object instead of a plain board (the side of a drum, a jar, a barrel). To make it look round, space things
+  across it by the sine of their angle so they crowd at the sides, let its bands sag a little in the middle, and shade both sides.
+- Figures drawn as one stroke can write themselves when they change: `pathLength="100"`, `stroke-dasharray: 100 200`, and an
+  animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
+- Something may change slowly through the hour and reset with the hour's chime (a tide that creeps in, a candle burning down):
+  set a CSS variable from the minutes in `tick(date)`. Keep it clear of the digital time and weather at both ends.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
+
+### A clock made of the listener's own album covers (optional)
+
+Any of the three clocks can show covers from the listener's own music. Register `covers` beside the other functions:
+
+```js
+covers: function (urls, o) { /* put them into elements your dial, face or analog drew */ },
+```
+
+- The core calls it when the clock goes up and whenever the covers change. `urls` = up to 60 picture addresses, shuffled,
+  no cover twice. `o.tiles` = 1, 9 or 25, how many the listener likes to see; `o.big` = the first cover in full size (for
+  one large picture); `o.ease` = true when you should crossfade or flip to the new ones instead of jumping.
+- **`urls` can be short or empty** (someone new, or no music server). Always draw a few plain sleeves of your own and use
+  them in the gaps: put one as a second `background-image` under each cover, so a cover that is loading or missing never
+  leaves a hole. Don't let one cover touch itself.
+- Covers come in every colour. Put a dark wash over them (`background: var(--covers-overlay)` is the one the listener
+  chose), and give figures and marks a dark outline as well as a shadow. Try all-white, all-black and very busy covers.
+- For the chime, give the element that holds them `data-tiles`: the cue `'tiles'` adds the class `tglow` to it for you to
+  animate, and the cue `'reshuffle'` brings a new set through `covers` with `o.ease` true.
 
 ### Special dates (optional)
 
@@ -382,6 +425,8 @@ a flickering dot or a glow on every hour mark:
   the strong beats with cues `0`-`11`, `'hour'` or `'pos'`. Motion that spans the whole song keys off
   `html.clock-ev.ev-hour` and `var(--ev-dur)`, with keyframes that come back to rest at 100% so nothing is left
   half-open when the chime ends.
+- **Move on the beat.** Give a looping movement (marching, tapping sticks, a bounce) a length of exactly one beat of the song, and
+  start it on a beat, so it stays in step to the end.
 - **Scale it.** The hour gets the full show, the half a shorter version, the quarter a small gesture (a peek, a
   wiggle).
 - **All three clocks need a show.** An animation written for the round face has nothing to move on the wide plate, so
@@ -403,14 +448,20 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
+  `kantele` (a plucked northern harp), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
+  runs out), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
-  that holds its note; keep each note of a chord near 0.05),
+  that holds its note; keep each note of a chord near 0.05), `uke` (a ukulele string: strum a chord by starting its notes about
+  0.02 seconds apart, each near 0.05), `pan` (a steel drum),
+  `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo;
+  a note from D3 to G3, 2 seconds or more),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
+- A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
+  every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
