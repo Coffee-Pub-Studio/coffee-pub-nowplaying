@@ -410,6 +410,14 @@ NPFace.register('spooky-season/pumpkin-digital', {
   the hour's chime plays (`html.ev-hour`) before starting again.
 - If a picture takes long to draw (more than about 20 ms on a computer; a TV is many times slower), draw it in small pieces with
   `setTimeout` between them, keep the canvas, and only add to it.
+- A crowd of small people or animals reads best as one flat, inked silhouette each: draw every figure once per view (side, front, back) to
+  its own small canvas, then only move, scale and flip those pictures along slow paths, the far ones smaller and drawn first. Give
+  them different coats, skin tones, sizes and speeds, and a faint upside-down copy for a reflection. Draw fewer in `lite`.
+- A figure can be written instead of switched: keep each numeral as one path, and move the thing that writes it (a skater, a pen, a
+  chalk) along that path with `getPointAtLength` while `stroke-dashoffset` uncovers the line behind it. Finish in two or three
+  seconds, and show the finished figures at once when the page loads.
+- When something hangs and sways (a mitten on a line, a sign), put the `transform` that places it on an outer `<g>` and the swaying
+  animation on an inner one. A CSS animation replaces the `transform` attribute of the same element, so it would fly off to the corner.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - The twelve marks can be one continuous scene instead of twelve separate objects: a skyline, a coast or a hedge that runs round
   the dial and joins up with itself, with its high points at the hours. Draw it twice, plain and lit, and give each hour a
