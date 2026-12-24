@@ -93,6 +93,11 @@
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
       [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
       noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
+    // A wah-wah guitar: a bright plucked string through a filter that opens and closes again ("wah").
+    wah:function(c,out,e){ var t=e.t0, L=Math.max(0.12,e.len), bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.Q.value=3.2;
+      bp.frequency.setValueAtTime(420,t); bp.frequency.exponentialRampToValueAtTime(1900,t+L*0.4); bp.frequency.exponentialRampToValueAtTime(520,t+L);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol*2,t+0.008); g.gain.setTargetAtTime(e.vol*0.9,t+0.02,0.08); g.gain.setTargetAtTime(0.0001,t+L,0.035); bp.connect(g); g.connect(out);
+      [-4,4].forEach(function(d){ var o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d; o.connect(bp); o.start(t); o.stop(t+L+0.3); }); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

@@ -233,7 +233,8 @@ NPFace.register('spooky-season/pumpkin', {
   sits centred in the lower part (about 63% from the top). The owner can turn each off per profile ("Show digital
   time", "Show weather on the clock"), so your face must look complete without them. Plan your dial around those
   two zones: keep busy art, cut-outs and moving objects out of them, or move the text to a clear spot of your
-  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). If text
+  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). The core's
+  text is light with a dark shadow: on a pale dial give both a dark `color` and `text-shadow: none`. If text
   over your face can't work (a busy scene, or the face shows the time its own way), set `digital: false` and/or
   `weather: false` in the register call and the core hides them on your face whatever the owner picked.
 - Animation hooks during a chime: the element hit by a cue gets the class `evp` for one animation, so style
@@ -263,7 +264,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - **Digital** (`"time": "digital"`): `face` is your layout. The core fills `data-d="0"` to `"3"` (the four figures; the
   first is empty for a one-figure hour, and `#timeface` then has the class `h1`), `data-ap` (AM/PM) and `data-date`.
   `digit(n)` returns one numeral, 0 to 9: SVG shapes, LED segments, or plain text. If `data-d` sits on an SVG `<g>`,
-  return SVG content. `tick(date)` can move extras, such as a line that fills through each minute.
+  return SVG content. One path per figure is enough for a rich numeral: draw it several times, one on top of another, with
+  the stroke a little thinner and another colour each time, and it becomes nested stripes, a tube or a channel. `tick(date)` can move extras, such as a line that fills through each minute.
 - Size everything with `calc(var(--art) * 0.2)` (`--art` is the clock's width). When weather is on, a one-line
   `#aweather` sits at the bottom of the plate and the page has `html.has-wx`; leave room or move it in css.
 
@@ -309,7 +311,7 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
-  `piano`, `kantele` (a plucked northern harp), `flute` (wooden; holds its note, so give it the length you want to hear), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
+  `piano`, `kantele` (a plucked northern harp), `flute` (wooden; holds its note, so give it the length you want to hear), `bass`, `wah` (a wah-wah guitar; short chops of about 0.16 seconds at a low volume, 0.04 to 0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
   `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
