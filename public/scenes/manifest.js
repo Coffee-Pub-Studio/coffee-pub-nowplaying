@@ -40,6 +40,7 @@
     { id: 'photos', label: 'Photos', group: 'Everyday' },
     // Prints on a table: the same photos when there are any, else the theme's own pictures.
     { id: 'polaroid', label: 'Polaroid', group: 'Everyday' },
+    { id: 'button', label: 'Button Dial', group: 'Everyday' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
