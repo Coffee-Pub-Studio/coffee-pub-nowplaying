@@ -57,6 +57,24 @@
   .thp .badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:#000;border-radius:999px;padding:2px 9px}
   .thp .thi{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
   .thp .thi select{max-width:260px}
+  /* Themes by group: a heading, then a card per theme with a little picture of its screen. */
+  .thgh{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:700;margin:26px 0 12px}
+  .thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+  .thgrid .card{margin:0;padding:12px 14px 14px;min-width:0}
+  .thshot{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:9px;overflow:hidden;background:#000;color:inherit}
+  button.thshot{cursor:pointer}
+  button.thshot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .thshot img{display:block;width:100%;height:100%;object-fit:cover}
+  .thshot iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+  .thgrid .thshot{margin-bottom:12px}
+  .thp .thclk{margin-top:10px;display:flex;align-items:center;gap:10px}
+  .thp .thclk select{flex:1 1 0;min-width:0}
+  .thp details{margin-top:12px;font-size:13px}
+  .thp summary{cursor:pointer;color:var(--muted)}
+  .thbd{display:flex;gap:16px;align-items:flex-start}
+  .thbd .thshot{flex:0 0 200px;width:200px}
+  .thbd>div:last-child{flex:1 1 0;min-width:0}
+  @media (max-width:620px){ .thbd{flex-direction:column;gap:12px} .thbd .thshot{flex:none;width:100%} .thbd>div:last-child{width:100%} }
   .thp .tha{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   /* A screen's page: every section for that screen shows at once, under one heading (scr-head). */
   .scrnum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;background:var(--panel2);color:var(--fg);font-weight:700;font-size:13px;flex:0 0 auto;}
@@ -893,12 +911,10 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="tiles">Sliding Tiles</option>
               <option value="mosaic">Cover Mosaic</option>
             </optgroup>
-            <optgroup label="Christmas">
+            <optgroup label="Holidays">
               <option value="xmas">Christmas Village</option>
               <option value="aurora">North Pole</option>
               <option value="pat-xmas">Christmas Wrap</option>
-            </optgroup>
-            <optgroup label="Holidays">
               <option value="pat-plaid">Holiday Plaid</option>
             </optgroup>
             <optgroup label="Patterns">
@@ -1176,12 +1192,10 @@ adb install -r NowPlayingTV.apk</code></pre>
               <option value="tiles">Sliding Tiles</option>
               <option value="mosaic">Cover Mosaic</option>
             </optgroup>
-            <optgroup label="Christmas">
+            <optgroup label="Holidays">
               <option value="xmas">Christmas Village</option>
               <option value="aurora">North Pole</option>
               <option value="pat-xmas">Christmas Wrap</option>
-            </optgroup>
-            <optgroup label="Holidays">
               <option value="pat-plaid">Holiday Plaid</option>
             </optgroup>
             <optgroup label="Patterns">
@@ -1667,6 +1681,38 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(c){ c.value='none'; c.textContent='None (edge to edge)'; } return se.innerHTML; })();
   tpl.content.querySelectorAll('select.amPhotoFrame, select.npPhotoFrame').forEach(function(se){ se.innerHTML='<option value="">Automatic</option>'+PHOTO_FRAME_HTML; });
   function photoFrameOk(v){ return v==='theme'||v==='none'||(v!=='clean'&&themeIds('frame').indexOf(v)>=0); }
+  // Theme groups, in the order Settings shows them; a group that isn't listed comes after these, theme packs last.
+  var THEME_GROUPS=['Classic','Everyday','Landscapes','Retro','Patterns','Pop Culture','Seasons','Holidays'], PACK_GROUP='Theme packs';
+  // list -> [[group, [themes]], ...]
+  function themeGroups(list){ var by={}, names=[];
+    list.forEach(function(t){ var g=t.group||PACK_GROUP; if(!by[g]){ by[g]=[]; names.push(g); } by[g].push(t); });
+    function rank(g){ var i=THEME_GROUPS.indexOf(g); return g===PACK_GROUP?1e3:i<0?1e2:i; }
+    return names.sort(function(a,b){ return rank(a)-rank(b); }).map(function(g){ return [g,by[g]]; }); }
+  // A little picture of a theme's screen in el: the one taken for the built-in theme and clock (public/themes/previews),
+  // else (theme packs, or no picture yet) a small live preview that runs only while it is in view.
+  // t = {id: bundle id or '', label, ch: {background, face, frame, panel, style}}
+  function themeShot(el,t){
+    if(el._stop) el._stop(); el.innerHTML='';
+    function live(){
+      el.innerHTML='';
+      var ch=t.ch, q=['preview=chime','pvscreen=np','nplayout=triple','npslots=art,clock,info','np='+(ch.style||'standard')];
+      [['npbg','background'],['face','face'],['artframe','frame'],['panel','panel']].forEach(function(k){ q.push(k[0]+'='+encodeURIComponent(ch[k[1]]||TH_DEF[k[1]])); });
+      var fr=null;
+      function show(on){
+        if(on&&!fr){ fr=document.createElement('iframe'); fr.tabIndex=-1; fr.title=t.label+' preview'; fr.setAttribute('aria-hidden','true'); fr.src='/?'+q.join('&'); el.appendChild(fr); }
+        else if(!on&&fr){ fr.remove(); fr=null; }
+        if(fr) fr.style.transform='scale('+(el.clientWidth/1280)+')'; }
+      if(!window.IntersectionObserver){ show(true); return; }
+      var io=new IntersectionObserver(function(es){ show(es[es.length-1].isIntersecting); }); io.observe(el);
+      var ro=window.ResizeObserver?new ResizeObserver(function(){ if(fr) show(true); }):null; if(ro) ro.observe(el);
+      el._stop=function(){ io.disconnect(); if(ro) ro.disconnect(); el._stop=null; };
+    }
+    if(!t.id||!t.ch.face) return live();
+    var im=document.createElement('img'); im.loading='lazy'; im.alt=t.label+' theme'; im.width=640; im.height=360;
+    im.addEventListener('error',function(){ if(im.parentNode===el) live(); });
+    im.src='/themes/previews/'+t.id+'-'+t.ch.face+'.webp?v=__BUILD__'; el.appendChild(im);
+  }
+  window.NPThemeShot=themeShot; window.NPThemeGroups=themeGroups;
   function thSet(d){ var r=null; (window.NP_THEME_SETS||[]).forEach(function(t){ if(t.id===(d&&d.theme)) r=t; }); return r; }
   function thKind(t,kind){ return t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(function(k){ return k.slice(kind.length+1); }); }
   // What 'theme' means right now for a kind ('background' | 'face' | 'frame' | 'panel'); v = a saved value.
@@ -2662,14 +2708,24 @@ adb install -r NowPlayingTV.apk</code></pre>
           curEl.appendChild(a);
         }
         if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }
-        SETS.forEach(function(t){
+        themeGroups(SETS).forEach(function(g){
+          var gh=document.createElement('h3'), grid=document.createElement('div'); gh.className='thgh'; gh.textContent=g[0]; grid.className='thgrid'; box.appendChild(gh); box.appendChild(grid);
+          g[1].forEach(function(t){ grid.appendChild(card(t)); });
+        });
+      }
+      function card(t){
           var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'');
+          // The picture shows the clock picked below; clicking it opens the full preview.
+          var shot=document.createElement('button'); shot.type='button'; shot.className='thshot'; shot.setAttribute('aria-label','Preview '+t.label); c.appendChild(shot);
+          function shoot(){ themeShot(shot,{id:t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
           var hd=document.createElement('div'); hd.className='tht';
           var b=document.createElement('b'); b.textContent=t.label; hd.appendChild(b);
-          var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'Built-in':'Theme pack'+(t.author?' by '+t.author:''); hd.appendChild(by);
+          var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'':t.author?'by '+t.author:''; if(by.textContent) hd.appendChild(by);
           if(inUse(t)){ var bd=document.createElement('span'); bd.className='badge'; bd.textContent='In use'; hd.appendChild(bd); }
           c.appendChild(hd);
-          if(t.description){ var ds=document.createElement('div'); ds.className='dim'; ds.style.marginTop='6px'; ds.textContent=t.description; c.appendChild(ds); }
+          // Description and the other parts fold away under "What's in it"; the clock pick stays on the card.
+          var de=document.createElement('details'), sm=document.createElement('summary'); sm.textContent='What\u2019s in it'; de.appendChild(sm);
+          if(t.description){ var ds=document.createElement('div'); ds.className='dim'; ds.style.marginTop='6px'; ds.textContent=t.description; de.appendChild(ds); }
           var li=document.createElement('div'), ch={}; li.className='thi';
           ['background','face','frame','panel'].forEach(function(kind){
             var its=t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(item); if(!its.length) return;
@@ -2678,9 +2734,9 @@ adb install -r NowPlayingTV.apk</code></pre>
             ch[kind]=(its.find(function(x){ return x.id===cur; })||its[0]).id;
             if(its.length>1){ var se=document.createElement('select');
               its.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); });
-              se.value=ch[kind]; se.addEventListener('change',function(){ ch[kind]=se.value; }); r.appendChild(se); }
+              se.value=ch[kind]; se.setAttribute('aria-label',t.label+' '+KN[kind].toLowerCase()); se.addEventListener('change',function(){ ch[kind]=se.value; shoot(); }); r.appendChild(se); }
             else r.appendChild(document.createTextNode(its[0].label));
-            li.appendChild(r);
+            if(kind==='face'&&its.length>1){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
           });
           // The album art style the theme suggests: taken unless "Keep" is picked.
           var sug=thKind(t,'style')[0], mine=thRes(d,'style',d.npStyle||'standard');
@@ -2693,7 +2749,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               ss.value=ch.style; ss.addEventListener('change',function(){ ch.style=ss.value; }); sr.appendChild(ss); }
             li.appendChild(sr);
           }
-          c.appendChild(li);
+          de.appendChild(li); c.appendChild(de);
           var ac=document.createElement('div'); ac.className='tha';
           var ap=document.createElement('button'); ap.type='button'; ap.className='btn primary'; ap.textContent=inUse(t)?'Apply again':'Apply';
           ap.addEventListener('click',function(){
@@ -2715,12 +2771,11 @@ adb install -r NowPlayingTV.apk</code></pre>
             if(ch.face||ch.background) NPOpenPreview('/?preview=chime&amview=clock'+(ch.face?'&face='+encodeURIComponent(ch.face):'')+(ch.background?'&ambg='+encodeURIComponent(ch.background):''),t.label,!!(fc&&fc.chimes),fc&&fc.chimes?'Idle Mode clock and background. Press a chime to hear it.':'Idle Mode clock and background.');
             else NPOpenPreview('/?preview=chime&pvscreen=np&np='+(ch.style||mine)+'&npbg=album&artframe='+encodeURIComponent(ch.frame||'clean'),t.label,false,'Now Playing with a made-up song and a sample cover.');
           });
-          if(ch.face||ch.background||ch.frame||sug) ac.appendChild(pv);
+          if(ch.face||ch.background||ch.frame||sug){ ac.appendChild(pv); shot.addEventListener('click',function(){ pv.click(); }); }
           if((ch.frame||sug)&&(ch.face||ch.background)){ var pf=document.createElement('button'); pf.type='button'; pf.className='btn ghost'; pf.textContent='Preview album art';
             pf.addEventListener('click',function(){ NPOpenPreview('/?preview=chime&pvscreen=np&np='+(ch.style||mine)+'&npbg='+encodeURIComponent(ch.background||'album')+'&artframe='+encodeURIComponent(ch.frame||'clean'),t.label,false,'Now Playing with a made-up song and a sample cover.'); });
             ac.appendChild(pf); }
-          c.appendChild(ac); box.appendChild(c);
-        });
+          c.insertBefore(ac,de); shoot(); return c;
       }
       draw();
       // Panel Style: the profile's one pick; every widget's Panel follows it unless set otherwise.
@@ -3614,14 +3669,23 @@ adb install -r NowPlayingTV.apk</code></pre>
   var BUNDLES=[], bundleHost=document.getElementById('thBundles');
   function renderBundles(list){
     bundleHost.innerHTML='';
-    BUNDLES.forEach(function(bd){
+    NPThemeGroups(BUNDLES).forEach(function(g){
+      var had=bundleHost.children.length, gh=document.createElement('h3'); gh.className='thgh'; gh.textContent=g[0]; bundleHost.appendChild(gh);
+      g[1].forEach(function(bd){ bundleCard(bd,list); });
+      if(bundleHost.children.length===had+1) gh.remove();
+    });
+  }
+  function bundleCard(bd,list){
       var items=list.filter(function(x){ return x.bundle===bd.id; }); if(!items.length) return;
-      var ord={background:0,face:1,frame:2}; items.sort(function(a,b){ return ord[a.kind]-ord[b.kind]; });
+      var ord={background:0,face:1,frame:2,panel:3}; items.sort(function(a,b){ return ord[a.kind]-ord[b.kind]; });
       var c=document.createElement('div'); c.className='card';
       var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
       var t=document.createElement('div'); var nm=document.createElement('b'); nm.textContent=bd.label; t.appendChild(nm);
       var by=document.createElement('div'); by.className='dim'; by.textContent='Built-in theme'; t.appendChild(by);
       top.appendChild(t);
+      function first(k){ var x=items.find(function(y){ return y.kind===k; }); return x?x.id:''; }
+      var bw=document.createElement('div'), shot=document.createElement('div'), body=document.createElement('div'); bw.className='thbd'; shot.className='thshot'; bw.appendChild(shot); bw.appendChild(body);
+      NPThemeShot(shot,{id:bd.id,label:bd.label,ch:{background:first('background'),face:first('face'),frame:first('frame'),panel:first('panel'),style:bd.artStyle}});
       var apHost=document.createElement('div'), live=items.filter(function(x){ return x.on; });
       var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:12px;align-items:center';
       // Enabled = the whole theme on or off; each item below still has its own switch.
@@ -3629,12 +3693,11 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(live.length){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
         ap.addEventListener('click',function(){ applyPanel({items:live,artStyle:bd.artStyle},apHost); }); acts.appendChild(ap); }
       top.appendChild(acts);
-      c.appendChild(top);
-      if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; c.appendChild(d); }
+      body.appendChild(top);
+      if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; body.appendChild(d); }
       var grid=document.createElement('div'); grid.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:6px';
       items.forEach(function(x){ grid.appendChild(builtinRow(x,false)); });
-      c.appendChild(grid); c.appendChild(apHost); bundleHost.appendChild(c);
-    });
+      body.appendChild(grid); body.appendChild(apHost); c.appendChild(bw); bundleHost.appendChild(c);
   }
   function renderBuiltin(list){
     renderBundles(list||[]);

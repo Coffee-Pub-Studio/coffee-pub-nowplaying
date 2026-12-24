@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Profile > Theme and Settings > Themes show a little picture of each theme's screen (album art frame, clock, panel and background), and the themes sit under groups: Classic, Landscapes, Retro, Pop Culture, Seasons and Holidays, with theme packs last. On Profile > Theme the picture follows the clock you pick, clicking it opens the preview, and the description folds away under "What's in it". The background dropdowns use the same groups (Ambient is now Retro, Winter is in Seasons, Christmas is in Holidays).
 - The Winter Wonderland theme has a new background, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. The original background is still there, unchanged, now named Snowy Pines, and screens that used it keep it.
 - The Winter Wonderland theme has a clock of its own, a frozen pond in a bank of snow, in place of the Skating Pond comic clock. Skating Pond is still there as a clock face, and screens that use it keep it.
 - The Forest background is redrawn, less like paper cut-outs: the same moonlit clearing with real-looking spruces, bark on the near trunks, moonbeams, ferns and toadstools, and the same drifting mist and fireflies.
