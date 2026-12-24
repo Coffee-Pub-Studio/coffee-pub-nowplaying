@@ -67,6 +67,9 @@
       g.gain.setValueAtTime(e.vol*0.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.15);
       noise(c,out,t,0.22,2,'highpass',1600,0.7,e.vol); },
     crash:function(c,out,e){ noise(c,out,e.t0,e.len,1.6,'highpass',5200,0.5,e.vol); noise(c,out,e.t0,e.len*0.6,2.5,'bandpass',3400,0.8,e.vol*0.5); },
+    // A songbird's chirp: a short whistle that slides between two pitches (f = [from, to] in Hz).
+    chirp:function(c,out,e){ var t=e.t0, o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(e.f[0],t); o.frequency.exponentialRampToValueAtTime(e.f[1],t+e.len);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol,t+e.len*0.3); g.gain.exponentialRampToValueAtTime(0.0001,t+e.len+0.03); o.connect(g); g.connect(out); o.start(t); o.stop(t+e.len+0.05); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

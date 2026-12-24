@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A new built-in theme, Spring: a cherry orchard at sunrise (swaying flowers, drifting petals, two butterflies), a clock face with a vine of twelve blossoms that fold to buds and open with the chime, an album art frame with a flowering vine (photos get one too), and a leaf-green panel. Apply it from Profile > Theme, or pick its parts one by one.
+
 - A new analogue clock face, Button Dial: a cream dial with coloured buttons for the hours, taken from the Neighborhood Notes theme pack. It comes with its own chimes, a marimba tune on the hour that pops the buttons in turn.
 
 - Themes can suggest an album art style. A theme pack says so with `"artStyle"` in theme.json (Album Cover, LP Record, Cassette, ...). Profile > Theme shows the suggestion when you apply a theme, with a choice to keep your own style. Now Playing Style has a new "Theme" option that follows whatever the theme suggests (Album Cover when it suggests nothing). A style you pick yourself always wins, and saved profiles are unchanged. The built-in themes all suggest Album Cover, the only style that shows their frames.

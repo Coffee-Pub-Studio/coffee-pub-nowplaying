@@ -18,6 +18,7 @@
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
+    { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
