@@ -136,7 +136,7 @@ function rebuildThemes() {
 // also lists it as "style:<npStyle>", so display.npStyle = 'theme' follows it like the other kinds.
 function themeSets() {
   const live = (k) => THEMES.some((x) => themeKey(x) === k);
-  const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, description: b.description || '', builtin: true, items: b.items.filter(live) }));
+  const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, group: b.group || '', description: b.description || '', builtin: true, items: b.items.filter(live) }));
   const packs = PACKS.filter((x) => x.enabled).map((x) => ({ id: 'pack:' + x.id, label: x.name, description: x.description, author: x.author, items: x.items.map(themeKey) }));
   const sug = {};
   BUILTIN_BUNDLES.forEach((b) => { sug['bundle:' + b.id] = b.artStyle; }); PACKS.forEach((x) => { sug['pack:' + x.id] = x.artStyle; });
@@ -2899,7 +2899,7 @@ const server = http.createServer(async (req, res) => {
   // Theme packs (Settings > Themes, admin only): list, upload (.zip body), switch on/off, remove.
   if (p === '/api/themes' || p.startsWith('/api/themes/')) {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
-    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, description: b.description || '', artStyle: b.artStyle || '' })) });
+    if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, group: b.group || '', description: b.description || '', artStyle: b.artStyle || '' })) });
     if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
     // Apply: set theme items on profiles in one go, {users: [profile ids] | 'all', face?, frame?, background?, panel?, style?}.
     // face -> Idle Mode clock and Now Playing's clock; frame -> album art frame; background -> both screens' backgrounds.
@@ -3114,12 +3114,14 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
-  // Pictures the built-in themes use (public/themes/art/*.webp), versioned like the scenes.
-  if (p.startsWith('/themes/art/')) {
-    const name = p.slice(12);
+  // Pictures the built-in themes use (public/themes/art/*.webp) and the little screen pictures of them in Settings
+  // (public/themes/previews/*.webp), versioned like the scenes.
+  const picDir = ['art', 'previews'].find((x) => p.startsWith('/themes/' + x + '/'));
+  if (picDir) {
+    const name = p.slice(('/themes/' + picDir + '/').length);
     if (/^[a-z0-9-]+\.webp$/.test(name)) {
       try {
-        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'themes', 'art', name));
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'themes', picDir, name));
         res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
         return res.end(buf);
       } catch (e) { /* fall through to 404 */ }
