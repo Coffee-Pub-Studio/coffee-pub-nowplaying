@@ -292,7 +292,8 @@ NPFace.register('spooky-season/pumpkin', {
   sits centred in the lower part (about 63% from the top). The owner can turn each off per profile ("Show digital
   time", "Show weather on the clock"), so your face must look complete without them. Plan your dial around those
   two zones: keep busy art, cut-outs and moving objects out of them, or move the text to a clear spot of your
-  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). If text
+  design with `html.face-<pack>--<item>.face-analog #aweather { top: 62%; color: ... }` (and `#digital`). The core's
+  text is light with a dark shadow: on a pale dial give both a dark `color` and `text-shadow: none`. If text
   over your face can't work (a busy scene, or the face shows the time its own way), set `digital: false` and/or
   `weather: false` in the register call and the core hides them on your face whatever the owner picked.
 - Animation hooks during a chime: the element hit by a cue gets the class `evp` for one animation, so style
@@ -327,6 +328,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
   `digit(n)` returns one numeral, 0 to 9: SVG shapes or plain text. If `data-d` sits on an SVG `<g>`,
   return SVG content. `tick(date)` can move extras, such as a line that fills through each minute.
   Don't draw the figures as an old seven-segment LED clock; give them the theme's own character.
+  One line per figure is enough for a rich numeral: draw the same path several times on top of itself, each time with a
+  thinner stroke in another colour, and it becomes nested stripes, a tube or a carved channel.
 - **Make the three clocks relatives, not copies.** Take the lettering, colours and hour marks from the round face, then give
   Flip and Digital one idea each that a dial can't have. Two that work well: a small picture on each flip card (one
   `background-image` per card with `.fl > :nth-child(1)`, `(2)`, `(4)`, `(5)`; the colon is 3 and AM/PM is 6; give both
@@ -395,7 +398,8 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
+  `kantele` (a plucked northern harp), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
+  0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
