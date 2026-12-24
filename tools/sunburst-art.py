@@ -269,6 +269,8 @@ def render(name, quality=84, alpha=True):
     im = im.convert('RGBA' if alpha else 'RGB')
     if alpha:   # the shadows fade out for good instead of leaving a haze of noise over the whole picture
         im.putalpha(im.getchannel('A').point(lambda a: 0 if a < 10 else a if a > 40 else round((a - 10) * 40 / 30)))
+    else:   # a little lighter: the app dims a background behind its widgets
+        im = im.point(lambda v: round(255 * (1 - (1 - v / 255) ** 1.4)))
     im.save(os.path.join(OUT, 'sunburst-%s.webp' % name), quality=quality, alpha_quality=80, method=6)
     print('done', name, flush=True)
 
