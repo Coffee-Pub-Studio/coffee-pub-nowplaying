@@ -21,6 +21,7 @@
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
+    { id: 'glass', label: 'Glass', group: 'Classic' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
