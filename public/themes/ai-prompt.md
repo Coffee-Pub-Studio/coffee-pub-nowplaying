@@ -131,6 +131,8 @@ House rules (not machine-checked, but follow them):
 - **Make one set of pieces and use it everywhere.** If the theme has a pattern background or a cast of objects, let the hour marks,
   the frame's corners and the panel use the same pieces in the same colours, drawn with more depth than the background so they
   stand out from it (a shadow, an edge, a highlight).
+- To wrap a pattern of tiles or scales round a dial without squashing it, use the angle as x and `Math.log(radius)` as y (both in
+  radians): every tile keeps its shape and just gets smaller towards the centre.
 - Draw a natural thing in several kinds, not one stamped twelve times: twelve different leaves, each with its own veins, blotches
   and lean, look real where twelve copies look like clip art. Build a landscape in layers from far to near, each a little less
   hazy, with patches of sun and cloud shadow over it.
@@ -394,6 +396,11 @@ NPFace.register('spooky-season/pumpkin-digital', {
   animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
 - Something may change slowly through the hour and reset with the hour's chime (a tide that creeps in, a candle burning down):
   set a CSS variable from the minutes in `tick(date)`. Keep it clear of the digital time and weather at both ends.
+- For a wave of light that runs round the dial or across the plate, lay a brighter copy of the pattern over the dial and show it
+  through a soft `mask-image` (`conic-gradient` for a round dial, `linear-gradient` for a plate). Move the masked box and move the
+  copy inside it the opposite way, so the picture stays put and only the light travels. Keep the hour marks above it.
+- The three clocks' styles are all on the page at once, so if they share one css function, give any keyframes that differ between
+  them different names, or the last clock's will win.
 - When the marks themselves take part in the show (leaves that fall, flakes that melt), let them go on the beat, and land each one
   back on its own hour by the end, so the clock is whole again.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
@@ -476,9 +483,10 @@ a few lines of code. `C` is the chime kit:
   a note from D3 to G3, 2 seconds or more),
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
+  `twang` (a surf guitar: a bright string with tremolo and a spring echo; best from A2 to B4, for a lively tune),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds), `card` (a photo or playing card put down on a table), `splash` (something light dropped in a pool, with a few bubbles; `len` about 1.5), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
 - A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
   every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
