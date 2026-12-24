@@ -82,6 +82,12 @@ Apply) and leaves its items out of the general Built-in list; the dropdowns grou
 item takes the theme's name; when a theme has two items of the same kind, name the extra one with
 `labels: { 'face:panels': 'Sunday Funnies Panels' }`.
 
+`group` on the bundle is the heading the theme sits under in Settings: Classic, Everyday, Landscapes, Retro, Patterns,
+Pop Culture, Seasons or Holidays (`THEME_GROUPS` in `public/config.html` has the order). Each theme also has a little
+picture of its screen per clock, `public/themes/previews/<theme>-<clock>.webp`. Take them with
+`node tools/theme-previews.js` (see the top of that file) when you add a theme or change its looks. Without a picture,
+and for theme packs, Settings shows a small live preview.
+
 ## The rules
 
 The checker (a text check: a guard rail, not a sandbox; only the admin can install packs) rejects a pack that:
