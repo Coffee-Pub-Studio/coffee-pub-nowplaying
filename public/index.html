@@ -73,7 +73,14 @@
   #stage, #ambient { transform: translateZ(0); }
   #backdrop, #saver, #xmas, #npscene, #patbg { pointer-events: none; }
   /* Over a drawn scene or pattern, a soft shadow keeps the track text readable. */
-  html.bg-busy #info, html.bg-busy #aright { text-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
+  :root { --busy-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
+  html.bg-busy #info, html.bg-busy #aright { text-shadow: var(--busy-shadow); }
+  /* The progress bar wears the same shadow as the text, and like the text loses it on a panel. --bar-filter is
+     --busy-shadow as a filter, for bars made of separate shapes (a filter's blur is half a text-shadow's for the same
+     softness); --bar-box is for bars that are one solid box; --bar-rest makes
+     the unplayed part solid, because a see-through shape casts a see-through shadow. Change them together. */
+  #info { --bar-filter: none; --bar-box: 0 0 transparent; --bar-rest: initial; }
+  html.bg-busy #info { --bar-filter: drop-shadow(0 0.15vmin 0.4vmin rgba(0,0,0,0.85)) drop-shadow(0 0 1.2vmin rgba(0,0,0,0.5)); --bar-box: var(--busy-shadow); --bar-rest: #5d5a60; }
   #art-wrap {
     width: var(--art); height: var(--art); border-radius: 2.4vmin; overflow: hidden;
     box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06) inset;
@@ -103,7 +110,7 @@
   html.np-std:not(.vert) #info { justify-content: center; }
   /* Track Details = Frosted Glass (display.npInfoPanel): the text sits on a frosted panel like the clock's plate. */
   html.info-glass #info {
-    height: auto; align-self: center; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none;
+    height: auto; align-self: center; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none; --bar-filter: none; --bar-box: 0 0 transparent; --bar-rest: initial;
     background-color: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     background-image: var(--glass-sheen);
     box-shadow: var(--glass-shadow);
@@ -146,8 +153,11 @@
   .lite #lp-arm { transition: none; }
   #info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; height: 100%; text-align: left; }
 
+  /* The padding (taken back by the margin) gives letters that hang below the line, and the text's shadow, room inside
+     the clipped box; more than 0.18em at the bottom would show the top of a clamped third line. */
   #title {
-    font-size: 5vmin; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; max-width: 100%;
+    font-size: 5vmin; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; max-width: calc(100% + 0.36em);
+    box-sizing: border-box; padding: 0.18em; margin: -0.18em;
     overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   }
   #artist { font-size: 3.4vmin; font-weight: 600; opacity: 0.92; margin-top: 3vmin; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,7 +174,9 @@
   #wave { display: flex; align-items: center; gap: 0.5%; height: var(--wh); width: 100%; }
   #wave .bar { flex: 1 1 auto; border-radius: 999px; background: rgba(255,255,255,0.20); transition: background-color 0.25s linear; min-width: 0; }
   #wave .bar.played { background: var(--accent); }
-  html.bg-busy #wave .bar:not(.played) { background: #5d5a60; box-shadow: 0 0 0.6vmin rgba(0,0,0,0.6); }
+  html.bg-busy #wave .bar:not(.played) { background: #5d5a60; }
+  html:not(.prog-led):not(.prog-pill):not(.prog-ruler) #wave { filter: var(--bar-filter); text-shadow: none; }
+  html.prog-led #wave, .pg-pill, .pg-ruler { box-shadow: var(--bar-box); }
   /* ---- Progress styles (display.npProgress; html.prog-<id>). wave = the segmented waveform above. ---- */
   html.prog-dots #wave { display: grid; grid-template-columns: repeat(32, 1fr); gap: calc(var(--wh) * 0.12); height: auto; }
   html.prog-dots #wave .bar { aspect-ratio: 1; border-radius: 50%; transition: background-color 0.35s, box-shadow 0.35s; }
@@ -177,7 +189,7 @@
   html.prog-led #wave .bar.played { background: var(--accent); box-shadow: 0 0 0.8vmin var(--accent); }
   html.prog-led #wave .bar.played.hot { background: #ff6a3d; box-shadow: 0 0 0.8vmin #ff6a3d; }
   html.prog-led.bg-busy #wave .bar:not(.played) { background: #2a1d10; box-shadow: none; }
-  .pg-line { position: relative; width: 100%; height: calc(var(--wh) * 0.08); min-height: 3px; border-radius: 9px; background: rgba(255,255,255,0.2); }
+  .pg-line { position: relative; width: 100%; height: calc(var(--wh) * 0.08); min-height: 3px; border-radius: 9px; background: var(--bar-rest, rgba(255,255,255,0.2)); }
   .pg-line b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 9px; }
   .pg-line u { position: absolute; top: 50%; width: calc(var(--wh) * 0.3); height: calc(var(--wh) * 0.3); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 0 1.4vmin var(--accent); }
   .pg-pill { position: relative; width: 100%; height: calc(var(--wh) * 0.55); border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
@@ -198,12 +210,12 @@
   html.np-info .pg-ring, .aslot > #info .pg-ring { margin: 0 auto; }
   .pg-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pg-ring circle { fill: none; stroke-width: 6; }
-  .pg-ring .t { stroke: rgba(255,255,255,0.2); } .pg-ring .p { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .pg-ring .t { stroke: var(--bar-rest, rgba(255,255,255,0.2)); } .pg-ring .p { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
   .pg-ring .big { position: relative; font-size: calc(var(--wh) * 0.5); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .pg-ring .of { position: relative; font-size: calc(var(--wh) * 0.2); color: var(--muted); }
   .pg-sil { display: flex; align-items: center; gap: calc(var(--wh) * 0.2); width: 100%; font-size: calc(var(--wh) * 0.26); color: var(--muted); font-variant-numeric: tabular-nums; }
   .pg-sil svg { flex: 1 1 auto; height: var(--wh); display: block; min-width: 0; }
-  .pg-sil .up { fill: rgba(255,255,255,0.16); } .pg-sil .pl { fill: var(--accent); } .pg-sil line { stroke: rgba(255,255,255,0.5); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .pg-sil .up { fill: var(--bar-rest, rgba(255,255,255,0.16)); } .pg-sil .pl { fill: var(--accent); } .pg-sil line { stroke: rgba(255,255,255,0.5); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   /* The bar sits as far below the details line as the details sit below the album line (#detail margin-top). */
   #wave { margin-top: var(--pgap); }
   html.prog-line #wave, html.prog-pill #wave, html.prog-ruler #wave, html.prog-sil #wave { display: block; height: auto; }
@@ -623,11 +635,11 @@
   html.np-slots.np-lyr.info-glass:not(.lyr-glass) .aslot > #info { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; padding: 0; }
   html.np-slots.np-lyr.info-holiday:not(.lyr-holiday) .aslot > #info::after { display: none; }
   html.lyr-glass #lyrw, html.np-slots.np-lyr.lyr-glass .aslot > #info {
-    padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none;
+    padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none; --bar-filter: none; --bar-box: 0 0 transparent; --bar-rest: initial;
     background-color: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     background-image: var(--glass-sheen); box-shadow: var(--glass-shadow); }
   .lite.lyr-glass #lyrw, html.lite.np-slots.np-lyr.lyr-glass .aslot > #info { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
-  html:root.lyr-holiday #lyrw, html:root.np-slots.np-lyr.lyr-holiday .aslot > #info { position: relative; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none; background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
+  html:root.lyr-holiday #lyrw, html:root.np-slots.np-lyr.lyr-holiday .aslot > #info { position: relative; padding: 4.5vmin 5vmin; border-radius: 2.6vmin; text-shadow: none; --bar-filter: none; --bar-box: 0 0 transparent; --bar-rest: initial; background-color: var(--holiday-base); background-image: var(--holiday-paper); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--holiday-shadow); }
   html.lyr-holiday #lyrw::after, html.np-slots.np-lyr.lyr-holiday .aslot > #info::after { content: ''; display: block; position: absolute; left: 50%; top: 0; width: 13vmin; height: 9vmin; transform: translate(-50%, -58%);
     background: var(--holiday-bow) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
   html.lyr-holiday #lyrw #lyr-lines div.on, html.np-slots.np-lyr.lyr-holiday .aslot > #info #lyr-lines div.on { color: var(--holiday-gold); }
@@ -709,7 +721,7 @@
     background-image: var(--glass-sheen);
     box-shadow: var(--glass-shadow); }
   .lite #afacts.fglass .fcard { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-bg-lite); }
-  html.bg-busy #afacts:not(.fglass):not(.fholiday) { text-shadow: 0 0.15vmin 0.8vmin rgba(0,0,0,0.85), 0 0 2.4vmin rgba(0,0,0,0.5); }
+  html.bg-busy #afacts:not(.fglass):not(.fholiday) { text-shadow: var(--busy-shadow); }
   /* Holiday: the card is a wrapped present: deep green paper, a red ribbon round it and a bow on top. */
   #afacts.fholiday .fcard:not(.fc-caption) { padding: calc(var(--fu) * 8.4) calc(var(--fu) * 7.6) calc(var(--fu) * 7) calc(var(--fu) * 12.6); border-radius: 2vmin; }
   #afacts.fholiday .fcard { background-color: var(--holiday-base);
@@ -896,6 +908,7 @@
 <script src="/scenes/gala.js?v=__BUILD__"></script>
 <script src="/scenes/santa.js?v=__BUILD__"></script>
 <script src="/scenes/deep.js?v=__BUILD__"></script>
+<script src="/scenes/newwave.js?v=__BUILD__"></script>
 <script src="/scenes/corona.js?v=__BUILD__"></script>
 <script src="/frames/engine.js?v=__BUILD__"></script>
 <script src="/panels/engine.js?v=__BUILD__"></script>
