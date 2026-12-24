@@ -294,6 +294,12 @@ NPFace.register('spooky-season/pumpkin', {
   Your own hands: `<g class="hlow"><g id="hhour" class="hand">...</g><g id="hmin" class="hand">...</g></g>` then
   `K.secHand('#ff8264') + K.capHub()`.
 - Your own gradient or element ids must start with a prefix unique to your pack.
+- The core puts a drop shadow on the hands (`#analog .hlow` and `.hhigh`) that turns into a grey smudge round the middle of a pale dial. Give
+  your face its own: `html.face-<pack>--<item> #analog .hlow { filter: drop-shadow(.3px .6px .4px rgba(0,0,0,.4)); }` (SVG units).
+- **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
+  face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
+  plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
+  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once.
 - **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
   hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
   of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)
@@ -364,7 +370,7 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - Look at 1:11, 10:09, 12:58 and 12:34: no figure, date or weather line should touch
   the twelve marks or the edge of its window. Text over a textured or shaded drawing needs a light colour with a dark outline
   (in SVG: `stroke` with `paint-order: stroke`).
-- Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
+- Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign, piped in icing),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - The plate can be an object instead of a plain board (the side of a drum, a jar, a barrel). To make it look round, space things
@@ -423,7 +429,8 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
+  `kantele` (a plucked northern harp), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
+  runs out), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
