@@ -6,6 +6,8 @@
 // Needs Playwright with Chromium (not a dependency of the app) and a running server:
 //   PLEX_BASE_URL=http://127.0.0.1:1 PLEX_TOKEN=x PLEX_USERNAME=demo DATA_DIR=/tmp/np-demo node server.js
 //   node tools/theme-previews.js [http://127.0.0.1:8097] [theme id ...]
+// The Photos theme shows a profile's own photos: PHOTO=/path/to/any.jpg stands in for them (without it the picture shows
+// the background it has when no photos are connected).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -34,6 +36,10 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
     const Real = Date, off = Real.UTC(2027, 5, 15, 10, 9, 24) - Real.now();
     window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
   });
+  if (process.env.PHOTO) {
+    await ctx.route('**/api/photos?*', (r) => r.fulfill({ json: { status: 'ok', photos: [{ id: 'sample', date: '' }] } }));
+    await ctx.route('**/api/photo?*', (r) => r.fulfill({ path: process.env.PHOTO, contentType: 'image/jpeg' }));
+  }
   const enc = await ctx.newPage();
   let failed = 0;
   await Promise.all(Array.from({ length: PAGES }, async () => {
