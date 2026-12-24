@@ -393,6 +393,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - The weather line is cut with an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use
   `overflow: clip` with `overflow-clip-margin: 60px`.
 - The digital clock's `data-date` is optional; the core puts no date on the flip clock, but your `tick` can.
+- Minute marks round a rectangular plate look right when each lies on the line from the middle at its real angle (minute x 6
+  degrees) and runs between two round-cornered rectangles, one inside the other. The 2, 4, 8 and 10 then land in the corners.
 - A flip clock doesn't have to flip. To let the figures arrive another way (slide up, drop in, fade), hide the core's halves
   (`.fc .h`, `.fc::after { display: none; }`) and in `tick` read each card's figure from its `.u span`; when it changes, put your own
   element in the card, bring it in and push the old one out. Give the card `overflow: hidden`. No figure means a one-figure hour.
@@ -407,6 +409,22 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - One picture can run across all four flip cards or all four figures (one wide `background-image` or SVG `pattern`, each part
   showing its own slice), and it can change with the hour from `tick(date)`. On figures filled with a picture, a thick pale
   outline is what makes them readable, whatever the picture.
+- Figures can also be holes: `color: transparent; -webkit-background-clip: text; background-clip: text` with a picture (darkened by about
+  half) as the `background-image` shows it through the numbers of a pale card, and two small `filter: drop-shadow`s, one light and one
+  dark, make the cut edge. Turn the filter off in `html.lite`.
+- A face can keep going through the hour, not only on it: a picture that is painted, a candle that burns down, a glass that fills. Work
+  out how far along it is from the time in `tick(date)`, so it is right after a reload, and keep the finished state up while
+  the hour's chime plays (`html.ev-hour`) before starting again.
+- If a picture takes long to draw (more than about 20 ms on a computer; a TV is many times slower), draw it in small pieces with
+  `setTimeout` between them, keep the canvas, and only add to it.
+- A crowd of small people or animals reads best as one flat, inked silhouette each: draw every figure once per view (side, front, back) to
+  its own small canvas, then only move, scale and flip those pictures along slow paths, the far ones smaller and drawn first. Give
+  them different coats, skin tones, sizes and speeds, and a faint upside-down copy for a reflection. Draw fewer in `lite`.
+- A figure can be written instead of switched: keep each numeral as one path, and move the thing that writes it (a skater, a pen, a
+  chalk) along that path with `getPointAtLength` while `stroke-dashoffset` uncovers the line behind it. Finish in two or three
+  seconds, and show the finished figures at once when the page loads.
+- When something hangs and sways (a mitten on a line, a sign), put the `transform` that places it on an outer `<g>` and the swaying
+  animation on an inner one. A CSS animation replaces the `transform` attribute of the same element, so it would fly off to the corner.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - The twelve marks can be one continuous scene instead of twelve separate objects: a skyline, a coast or a hedge that runs round
   the dial and joins up with itself, with its high points at the hours. Draw it twice, plain and lit, and give each hour a
@@ -422,6 +440,12 @@ NPFace.register('spooky-season/pumpkin-digital', {
   list, and the moving thing passes each hour mark exactly on its note.
 - For a second hand that isn't a hand (a marble in a channel, a boat, a comet), leave `#hsec` as an empty `<g>` and put an element in
   `dial` with a 60-second linear CSS rotation, its `animation-delay` set from the seconds in `tick`. It glides, and costs almost nothing.
+- Let the thing that counts the seconds be something that really measures or moves by itself: a tape measure that slides out of its
+  case a mark a second (nought at the tip, so the number at the mouth of the case is the second), a candle, a filling glass. One
+  long picture in a box with `overflow: hidden`, moved by a 60-second linear CSS animation, is all it takes.
+- To send something along a path in time with the tune (a needle sewing round the edge, a train), use `offset-path: path('...')` and
+  write the `offset-distance` keyframes from the note times, so it reaches each hour mark on that mark's note. A line that appears
+  behind it is a second copy of the path inside a `mask` whose `stroke-dashoffset` uses the same keyframes.
 - For a wave of light that runs round the dial or across the plate, lay a brighter copy of the pattern over the dial and show it
   through a soft `mask-image` (`conic-gradient` for a round dial, `linear-gradient` for a plate). Move the masked box and move the
   copy inside it the opposite way, so the picture stays put and only the light travels. Keep the hour marks above it.
