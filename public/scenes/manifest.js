@@ -18,6 +18,7 @@
     { id: 'amb-lava', label: 'Lava Lamp', group: 'Retro', file: 'ambient' },
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Retro', file: 'ambient' },
     { id: 'lounge', label: 'Twelve Lamps', group: 'Retro' },
+    { id: 'sunburst', label: 'Sunburst', group: 'Retro' },
     { id: 'ball', label: 'Ball', group: 'Retro' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     // Two views of one theme: 'mountains-lake' is the painted one, 'mountains' the first, cut-paper one.

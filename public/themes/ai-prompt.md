@@ -226,6 +226,13 @@ Both kinds work in a pack. Pick the simplest that does the job:
   without WebGL, and in Light mode (`E.still`) draw once more when the pictures have loaded.
 - **Light that comes and goes on a painted scene**: make the picture twice, dull and sunlit, lay one on the other and change only
   the top one's opacity, in small steps every second or so. While `html.ev-hour` is set, let it rise to full.
+- **A picture that follows the day, for almost nothing**: an own-DOM scene can be two still pictures of the same view in different
+  light (morning, noon, evening, night), one fading over the other by the real time, checked twice a minute. Movement is then a
+  few small elements that only change `opacity` and `transform` in CSS (a spark on the metal, a patch that brightens). No canvas
+  and no frame loop, so it stays smooth on slow displays.
+- **A background that answers the clock**: listen for `animationstart` on `document`. When `event.target.closest('#clockface [data-h]')`
+  finds a mark, a chime has just played that hour's note, so light up something in the scene in the same direction. Remove
+  the listener in `unmount`, and leave it out when `opts.still`.
 - **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
   own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
   - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
