@@ -221,8 +221,8 @@ window.AUTUMN = (function () {
   function frame() {   // 1000 square: a long sprig round the lower left corner, a shorter one top right; all on the outer 10%
     var c = canvas(1000, 1000), g = c.getContext('2d'), big = LEAF.map(function (l, i) { return leaf(i, 150); }), R = rng(77); g.imageSmoothingQuality = 'high';
     var L = [0, 5, 2, 10, 1, 9, 6, 8];
-    sprig(g, [[60, 940], [44, 820], [56, 700], [44, 590], [54, 500]], R, big, { w: 9, gap: 48, size: 88, leaves: L, berry: 1 }); sprig(g, [[60, 940], [190, 956], [320, 944], [440, 956], [540, 946]], R, big, { w: 9, gap: 48, size: 88, leaves: L, from: 3, berry: 1 });
-    sprig(g, [[944, 56], [956, 150], [944, 240], [954, 320]], R, big, { w: 8, gap: 46, size: 84, leaves: L, from: 5, berry: 1 }); sprig(g, [[944, 56], [850, 44], [760, 56], [690, 46]], R, big, { w: 8, gap: 46, size: 84, leaves: L, from: 1, berry: 1 });
+    sprig(g, [[60, 940], [44, 820], [56, 700], [44, 590], [54, 500]], R, big, { w: 9, gap: 48, size: 78, leaves: L, berry: 1 }); sprig(g, [[60, 940], [190, 956], [320, 944], [440, 956], [540, 946]], R, big, { w: 9, gap: 48, size: 78, leaves: L, from: 3, berry: 1 });
+    sprig(g, [[944, 56], [956, 150], [944, 240], [954, 320]], R, big, { w: 8, gap: 46, size: 74, leaves: L, from: 5, berry: 1 }); sprig(g, [[944, 56], [850, 44], [760, 56], [690, 46]], R, big, { w: 8, gap: 46, size: 74, leaves: L, from: 1, berry: 1 });
     return c;
   }
   function corner(second) {   // 420 square, for the bottom right corner of the panel and of photos, or its top right corner

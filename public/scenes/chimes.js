@@ -28,6 +28,9 @@
     epiano: {p:[[1,1],[2,0.3],[3,0.07],[7.1,0.025]], a:0.004, trem:4.2},
     piano:  {p:[[1,1],[2,0.42],[3,0.16],[4,0.09],[5,0.04],[6.02,0.02]], a:0.004},
     kantele:{p:[[1,1],[1.0035,0.5],[2,0.5],[3.002,0.26],[4.006,0.13],[5.01,0.08],[6.02,0.05]], a:0.002},   // a plucked northern harp
+    musicbox:{p:[[1,1],[2.004,0.14],[3.01,0.05],[6.27,0.16],[9.4,0.04]], a:0.002},   // a plucked steel comb: a sweet, plain tone with a tick of metal
+    uke:    {p:[[1,1],[2,0.55],[3,0.2],[4,0.12],[5.01,0.05]], a:0.003},   // a ukulele's nylon string
+    pan:    {p:[[1,1],[2.003,0.6],[3.01,0.16],[4.02,0.1],[1.006,0.25]], a:0.007},   // a steel drum
     bass:   {p:[[1,1],[2,0.38],[3,0.1]], a:0.012}
   };
   function tone(c,out,e){
@@ -56,6 +59,7 @@
     for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,shape); return b; }
   function noise(c,out,t,secs,shape,type,freq,q,vol){ var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
     s.buffer=noiseBuf(c,secs,shape); f.type=type; f.frequency.value=freq; f.Q.value=q; g.gain.value=vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); }
+  var STRINGS={};
   var DRUMS={
     gtr:function(c,out,e){ var t=e.t0, pre=c.createGain(), ws=c.createWaveShaper(), hp=c.createBiquadFilter(), lp=c.createBiquadFilter(), env=c.createGain();
       pre.gain.value=0.5; ws.curve=distCurve(); ws.oversample='4x'; hp.type='highpass'; hp.frequency.value=90; lp.type='lowpass'; lp.frequency.value=e.len<0.4?1500:2800; lp.Q.value=0.8;
@@ -83,16 +87,32 @@
       noise(c,out,t+0.02,0.5,3,'highpass',4200,0.6,e.vol*0.22); },
     // A firework far off: a low thump that rolls away, then a crackle.
     boom:function(c,out,e){ noise(c,out,e.t0,1.6,2.6,'lowpass',190,0.8,e.vol*2.2); noise(c,out,e.t0+0.45,1.1,1.6,'highpass',5200,0.7,e.vol*0.06); },
+    // A wave running up a beach and sliding back, over len seconds: a deep swell, then the hiss of foam.
+    surf:function(c,out,e){ var t=e.t0, L=e.len; [['lowpass',420,0.42,1.5],['bandpass',1500,0.5,0.5],['highpass',4200,0.62,0.16]].forEach(function(p){ var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+      s.buffer=noiseBuf(c,L,0); f.type=p[0]; f.frequency.value=p[1]; f.Q.value=0.5; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*p[3],t+L*p[2]); g.gain.linearRampToValueAtTime(e.vol*p[3]*0.4,t+L*(p[2]+0.2)); g.gain.linearRampToValueAtTime(0.0001,t+L); s.connect(f); f.connect(g); g.connect(out); s.start(t); }); },
     // A camera shutter: two crisp clicks a tenth of a second apart, over a soft mechanical knock.
     shutter:function(c,out,e){ [[0,1],[0.1,0.75]].forEach(function(p){ var t=e.t0+p[0], o=c.createOscillator(), g=c.createGain(); noise(c,out,t,0.035,3.5,'bandpass',2900,1.6,e.vol*p[1]); noise(c,out,t+0.012,0.05,3,'bandpass',1250,2.2,e.vol*0.7*p[1]);
       o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },
     // Winding the film on: a quick run of small ratchet clicks, speeding up a little, for len seconds.
     wind:function(c,out,e){ var k=Math.max(4,Math.round(e.len*22)); for(var i=0;i<k;i++) noise(c,out,e.t0+e.len*Math.pow(i/k,0.85),0.014,4,'bandpass',i%2?3600:3000,3,e.vol*(0.6+0.4*i/k)); },
+    // An alphorn: a warm brass note that slides up into place, swells a little and rounds off.
+    horn:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lp=c.createBiquadFilter(), up=Math.min(0.09,L*0.3); lp.type='lowpass'; lp.Q.value=0.7;
+      lp.frequency.setValueAtTime(e.f*1.6,t); lp.frequency.linearRampToValueAtTime(e.f*4.2,t+up+0.08); lp.frequency.linearRampToValueAtTime(e.f*2.6,t+L+0.15);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*0.85,t+up); g.gain.linearRampToValueAtTime(e.vol,t+up+L*0.35); g.gain.linearRampToValueAtTime(e.vol*0.7,t+L); g.gain.linearRampToValueAtTime(0.0001,t+L+0.22); g.connect(lp); lp.connect(out);
+      [[1,0.8],[2,0.5],[3,0.3],[4,0.17],[5,0.1],[6,0.05]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.setValueAtTime(e.f*0.965*p[0],t); o.frequency.exponentialRampToValueAtTime(e.f*p[0],t+up); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.25); }); },
     // A wooden flute: a breath of air, then a held tone with a little vibrato.
     flute:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.1; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(e.f*0.005,t+Math.min(0.5,L)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.2);
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
       [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
       noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
+    // A concertina: two reeds a hair apart, softened, with the bellows swelling and closing. Holds its note.
+    concertina:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.min(5200,e.f*6); lp.Q.value=0.4;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*0.8,t+0.04); g.gain.linearRampToValueAtTime(e.vol,t+L*0.45); g.gain.linearRampToValueAtTime(e.vol*0.7,t+L); g.gain.linearRampToValueAtTime(0.0001,t+L+0.09); lp.connect(g); g.connect(out);
+      [[1,-5,0.3],[1,6,0.3],[2,3,0.1]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); o.type='sawtooth'; o.frequency.value=e.f*p[0]; o.detune.value=p[1]; v.gain.value=p[2]; o.connect(v); v.connect(lp); o.start(t); o.stop(t+L+0.12); }); },
+    // A whale far off: a round moan that climbs, holds and slides away, with its echo.
+    whale:function(c,out,e){ [[0,1],[0.42,0.35],[0.84,0.14]].forEach(function(p){ var t=e.t0+p[0], L=e.len, o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), v=c.createGain(); v.gain.value=0.18;
+      [[o,1],[o2,2]].forEach(function(q){ q[0].frequency.setValueAtTime(e.f*0.8*q[1],t); q[0].frequency.exponentialRampToValueAtTime(e.f*1.06*q[1],t+L*0.32); q[0].frequency.linearRampToValueAtTime(e.f*q[1],t+L*0.55); q[0].frequency.exponentialRampToValueAtTime(e.f*0.72*q[1],t+L); q[0].start(t); q[0].stop(t+L+0.05); });
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*p[1],t+L*0.3); g.gain.linearRampToValueAtTime(e.vol*p[1]*0.75,t+L*0.6); g.gain.linearRampToValueAtTime(0.0001,t+L); o.connect(g); o2.connect(v); v.connect(g); g.connect(out); }); },
     // An early-eighties synth: two saws a hair apart through a filter that opens and closes with each note.
     synth:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), g=c.createGain(), top=Math.min(9000,e.f*9+700); lp.type='lowpass'; lp.Q.value=3;
       lp.frequency.setValueAtTime(e.f*2,t); lp.frequency.exponentialRampToValueAtTime(top,t+0.02); lp.frequency.exponentialRampToValueAtTime(Math.max(180,e.f*1.6),t+0.12+L);
@@ -109,6 +129,16 @@
       bp.frequency.setValueAtTime(420,t); bp.frequency.exponentialRampToValueAtTime(1900,t+L*0.4); bp.frequency.exponentialRampToValueAtTime(520,t+L);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol*2,t+0.008); g.gain.setTargetAtTime(e.vol*0.9,t+0.02,0.08); g.gain.setTargetAtTime(0.0001,t+L,0.035); bp.connect(g); g.connect(out);
       [-4,4].forEach(function(d){ var o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d; o.connect(bp); o.start(t); o.stop(t+L+0.3); }); },
+    // A steel-string guitar, plucked with a fingertip: a short burst of noise going round and round a string-long loop (Karplus-Strong).
+    // Each pitch is worked out once and kept.
+    guitar:function(c,out,e){ var sr=c.sampleRate, N=Math.max(2,Math.round(sr/e.f-0.5)), len=Math.min(2.9,e.len), key=sr+'|'+N, b=STRINGS[key], s=c.createBufferSource(), g=c.createGain(), lp=c.createBiquadFilter(), body=c.createBiquadFilter();
+      if(!b){ var L=Math.round(sr*3.3), i, y=0, keep=Math.pow(0.001,1/(e.f*3.4)), d, q, P=Math.round(N*0.21); b=STRINGS[key]=c.createBuffer(1,L,sr); d=b.getChannelData(0);
+        for(i=0;i<N;i++){ y+=((Math.random()*2-1)-y)*0.42; d[i]=y; } q=d.slice(0,N); for(i=0;i<N;i++) d[i]=q[i]-q[(i+N-P)%N];   // plucked a fifth of the way along
+        for(i=N;i<L;i++) d[i]=keep*0.5*(d[i-N]+(i>N?d[i-N-1]:d[0])); }
+      s.buffer=b; s.playbackRate.value=e.f*(N+0.5)/sr; lp.type='lowpass'; lp.frequency.value=Math.min(6500,1800+e.f*5); body.type='peaking'; body.frequency.value=190; body.Q.value=1.1; body.gain.value=5;
+      g.gain.setValueAtTime(e.vol*1.7,e.t0); g.gain.setValueAtTime(e.vol*1.7,e.t0+len); g.gain.linearRampToValueAtTime(0.0001,e.t0+len+0.35); s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(e.t0); s.stop(e.t0+len+0.4); },
+    // A photo put down on a table: a soft slide of paper and a small tap.
+    card:function(c,out,e){ noise(c,out,e.t0,0.07,1.2,'bandpass',2400,0.8,e.vol*0.7); noise(c,out,e.t0+0.05,0.035,4,'lowpass',620,0.9,e.vol*2.2); },
     // A cello: a bowed string that swells in, with a warm wooden body and a slow vibrato that opens up on long notes.
     cello:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), body=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lp.type='lowpass'; lp.frequency.value=Math.min(2600,e.f*5+500); lp.Q.value=0.4; body.type='peaking'; body.frequency.value=260; body.Q.value=1.1; body.gain.value=5;
       lfo.frequency.value=5.3; lg.gain.setValueAtTime(0,t); lg.gain.setValueAtTime(0,t+Math.min(0.18,L*0.3)); lg.gain.linearRampToValueAtTime(e.f*0.0055,t+Math.min(0.7,L*0.8)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.5);
@@ -168,6 +198,8 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
   var STRIKE={
     covers:  {gap:0.9, fn:function(s,t){ ['C3','G3','E4'].forEach(function(nt,k){ s.note(t+k*0.03,'epiano',nt,2.2,k?0.1:0.22,k?null:'hour'); }); }}
   };
+  // Cover Mosaic's Flip and Digital clocks play the Album Covers songs.
+  ['covers-flip','covers-digital'].forEach(function(f){ FACES[f]=FACES.covers; STRIKE[f]=STRIKE.covers; });
   function get(face,tier,info){
     var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
     info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3; info.count=info.count!==false;

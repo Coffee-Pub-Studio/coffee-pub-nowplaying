@@ -1394,7 +1394,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </div>
           <div style="flex:0 0 auto"><button class="btn chimePreview" type="button">Preview</button></div>
         </div>
-        <div class="dim" style="margin-top:6px">Each analogue face has its own chime: the big one on the hour (with Chime the Hour on, it then strikes once for each hour: three strikes at 3 o'clock), a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.</div>
+        <div class="dim" style="margin-top:6px">Each theme's clocks have their own chime: the big one on the hour (with Chime the Hour on, it then strikes once for each hour: three strikes at 3 o'clock), a shorter one on the half hour and a little one at quarter past and quarter to. Sound starts after the display has been tapped or clicked once.<span class="evWithSound"> On Classic Flip and Classic Digital the animation only plays along with the sound.</span></div>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f clockFillBox" style="flex:0 0 240px">
@@ -1431,8 +1431,8 @@ adb install -r NowPlayingTV.apk</code></pre>
           <label class="lbl">Album Covers</label>
           <select class="tiles">
             <option value="1">Single cover</option>
-            <option value="9">3 × 3 — 9 covers</option>
-            <option value="25">5 × 5 — 25 covers</option>
+            <option value="9">Large tiles (3 × 3 on the round clock)</option>
+            <option value="25">Small tiles (5 × 5 on the round clock)</option>
           </select>
         </div>
         <div class="f" style="flex:0 0 120px">
@@ -2623,7 +2623,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function q(k,c){ return $(c,sec(k)); }
       function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
       function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
-      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; var cv=cf==='covers'?'':'none'; q('clock','.framedOpts').style.display=cv; q('clock','.artOpts').style.display=cv; }
+      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.some(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })?'':'none'; q('clock','.framedOpts').style.display=cv; q('clock','.artOpts').style.display=cv; }
       pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
@@ -3642,7 +3642,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       NPThemeShot(shot,{id:bd.id,label:bd.label,ch:{background:first('background'),face:first('face'),frame:first('frame'),panel:first('panel'),style:bd.artStyle}});
       var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:12px;align-items:center';
       // Enabled = the whole theme on or off; each item below still has its own switch.
-      acts.appendChild(mkSwitch(items.some(function(x){ return x.on; }),'Enabled',function(on){ setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:on}; })); }));
+      acts.appendChild(mkSwitch(items.some(function(x){ return x.on&&!x.locked; }),'Enabled',function(on){ setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:on}; })); }));
       top.appendChild(acts);
       body.appendChild(top);
       if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; body.appendChild(d); }
