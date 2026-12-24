@@ -6,7 +6,7 @@
 // Needs Playwright with Chromium (not a dependency of the app) and a running server:
 //   PLEX_BASE_URL=http://127.0.0.1:1 PLEX_TOKEN=x PLEX_USERNAME=demo DATA_DIR=/tmp/np-demo node server.js
 //   node tools/theme-previews.js [http://127.0.0.1:8097] [theme id ...]
-// Cover Mosaic shows a person's own album covers: made-up ones stand in for them (sampleCover below).
+// Cover Mosaic and Sliding Tiles show a person's own album covers: made-up ones stand in for them (sampleCover below).
 // The Photos theme shows a profile's own photos: PHOTO=/path/to/any.jpg stands in for them (without it the picture shows
 // the background it has when no photos are connected).
 'use strict';
@@ -38,9 +38,9 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
   of('face').forEach((face) => {
     const q = new URLSearchParams({ preview: 'chime', pvscreen: 'np', np: b.artStyle || 'standard', nplayout: 'triple', npslots: 'art,clock,info', face });
     [['npbg', 'background'], ['artframe', 'frame'], ['panel', 'panel']].forEach(([p, kind]) => { if (of(kind)[0]) q.set(p, of(kind)[0]); });
-    const covers = of('background')[0] === 'mosaic';
+    const wall = of('background')[0] === 'mosaic', covers = wall || of('background')[0] === 'tiles';
     if (covers) q.set('pvlive', '1');   // the kind of preview that asks for the profile's covers
-    jobs.push({ name: b.id + '-' + face, url: base + '/?' + q, wait: covers ? 45000 : 6000 });   // the wall fills one cover at a time
+    jobs.push({ name: b.id + '-' + face, url: base + '/?' + q, covers, wait: wall ? 45000 : 6000 });   // the wall fills one cover at a time
   });
 });
 
@@ -53,7 +53,7 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
     const Real = Date, off = Real.UTC(2027, 5, 15, 10, 9, 24) - Real.now();
     window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
   });
-  if (jobs.some((j) => j.wait > 6000)) {
+  if (jobs.some((j) => j.covers)) {
     const top = Array.from({ length: COVERS }, (_, i) => 'sample/' + i);
     await ctx.route('**/api/stats*', (r) => r.fulfill({ json: { ready: true, topArtists: [], topTracks: [], topAlbums: [], mosaic: top, mosaicPools: { top } } }));
     await ctx.route('**/art?path=sample*', (r) => r.fulfill({ contentType: 'image/svg+xml', body: sampleCover(+/sample%2F(\d+)/.exec(r.request().url())[1]) }));

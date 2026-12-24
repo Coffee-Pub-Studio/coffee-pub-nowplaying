@@ -2640,7 +2640,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function q(k,c){ return $(c,sec(k)); }
       function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
       function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
-      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.some(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })?'':'none'; q('clock','.framedOpts').style.display=cv; q('clock','.artOpts').style.display=cv; }
+      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.filter(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })[0]; q('clock','.framedOpts').style.display=cv&&cv.covers!=='one'?'':'none'; q('clock','.artOpts').style.display=cv?'':'none'; }
       pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
@@ -2756,6 +2756,14 @@ adb install -r NowPlayingTV.apk</code></pre>
             else r.appendChild(document.createTextNode(its[0].label));
             if(kind==='face'&&its.length>1){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
           });
+          // Sliding Tiles and Cover Mosaic: what the pictures are, for the background on both screens and the clocks that show some.
+          var pics=null;
+          if(t.items.some(function(k){ return k==='background:tiles'||k==='background:mosaic'; })){
+            var pr=document.createElement('div'), pl=document.createElement('span'); pr.className='thclk'; pl.className='dim'; pl.textContent='Tiles show'; pr.appendChild(pl);
+            pics=document.createElement('select'); pics.className='thPics'; pics.setAttribute('aria-label',t.label+' tiles show');
+            [['album','Album Art'],['photos','Photos']].forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; pics.appendChild(o); });
+            pics.value=d.amTilesArt==='photos'||d.npTilesArt==='photos'?'photos':'album'; pr.appendChild(pics); c.appendChild(pr);
+          }
           // The album art style the theme suggests: taken unless "Keep" is picked.
           var sug=thKind(t,'style')[0], mine=thRes(d,'style',d.npStyle||'standard');
           if(sug){
@@ -2780,6 +2788,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             if(ch.frame){ d.npArtFrame='theme'; photoTheme(d,'np'); photoTheme(d,'am'); }
             if(ch.background){ d.npBackground='theme'; d.ambientBackground='theme'; }
             if(ch.panel) d.panelStyle='theme';
+            if(pics) [[d,'npTilesArt'],[d,'amTilesArt'],[d,'clockArt'],[d.npW,'clockArt']].forEach(function(x){ if(pics.value==='photos') x[0][x[1]]='photos'; else if(x[0][x[1]]==='photos') x[0][x[1]]='top'; });
             save(t.label+' applied and saved. Anything set to "Theme" follows it; pick something else on a screen to override it there.');
           });
           ac.appendChild(ap);
