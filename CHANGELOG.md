@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clock chimes should no longer crackle on a TV box. Each song is now worked out a few seconds ahead and only played back while the clock animates, instead of every note being made live. A chime starts a moment later (about half a second on a fast computer), and its animation waits for the first note.
 - Clock chimes no longer go silent after the first note on a TV box or a Pi. A whole song was handed to the browser at once, and a long one (Christmas Wrap, Waves, Christmas Village) could be more than the screen's processor kept up with until the song was nearly over. Notes are now handed over just before they play, for every clock and theme pack. The songs themselves are unchanged.
 - On Settings > Themes, the Enabled switch of a theme that holds one of the app's defaults (Glass) turns off when it is switched off.
 - Every progress bar style has the same shadow as the song text over drawn backgrounds and patterns, and like the text has none on a panel. The unplayed part of the Line, Ring and Silhouette bars is solid there, so it reads over a busy picture.

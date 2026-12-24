@@ -3865,7 +3865,8 @@
     return Math.max(0,Math.min(100,v))/100;
   }
   window.NPSoundLevel=soundLevel;
-  function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C(); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
+  // latencyHint: a tenth of a second of sound in hand, so a busy moment on a TV box isn't heard as a click.
+  function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C({latencyHint:0.1}); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
   var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_STOP=null, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
@@ -3900,7 +3901,11 @@
     o=o||{}; if(!window.NPChimes||!NPChimes.has(FACE)) return;
     var seq=NPChimes.get(FACE,tier,{hour:o.hour,pos:o.pos,count:EV_COUNT}); if(!seq) return;
     if(EV_STOP){ EV_STOP(); EV_STOP=null; }   // one chime at a time
-    if(o.sound){ var lv=o.vol!=null?o.vol:soundLevel(); if(lv>0){ var c=o.ctx||audioCtx(); if(c) EV_STOP=NPChimes.play(seq,c,lv); } }
+    if(o.sound){ var lv=o.vol!=null?o.vol:soundLevel(); if(lv>0){ var c=o.ctx||audioCtx(); if(c){ EV_STOP=NPChimes.play(seq,c,lv,function(){ showClockEvent(seq,tier,o); }); return; } } }
+    showClockEvent(seq,tier,o);
+  }
+  // The animation half of a chime; with sound on it starts as the first note is heard.
+  function showClockEvent(seq,tier,o){
     if(o.anim===false) return;
     var cl=document.documentElement.classList, host=$('clockev');
     clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
