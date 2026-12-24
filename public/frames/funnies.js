@@ -1,22 +1,71 @@
-// Album art frame: Sunday Funnies: the cover as a comic panel. Heavy ink border on newsprint, a cheap-press colour
-// misregistration (cyan and red offset outlines), and a yellow caption box with the album title, hand lettered.
-// Original design. Built-in frame; see public/frames/engine.js for the contract.
-NPFrame.register('funnies', { css:
-  '/* Sunday Funnies: comic-panel frame. */\n' +
-  'html.np-std.af-funnies #art-wrap { padding: calc(var(--art) * 0.05); border-radius: 0.2vmin; background: #fffaf0;\n' +
-  '  border: calc(var(--art) * 0.022) solid #1f1a17;\n' +
-  '  box-shadow: 0.9vmin 0.9vmin 0 -0.1vmin rgba(95,179,217,0.85), -0.5vmin 0.6vmin 0 -0.1vmin rgba(224,96,90,0.75), 0 2vmin 5vmin rgba(0,0,0,0.45); }\n' +
-  'html.np-std.af-funnies #art, html.np-std.af-funnies #artph { border-radius: 0; box-shadow: 0 0 0 calc(var(--art) * 0.01) #1f1a17; }\n' +
-  'html.np-std.af-funnies #artph { inset: calc(var(--art) * 0.05); overflow: hidden; }\n' +
-  'html.np-std.af-funnies #afcap { display: block; top: calc(var(--art) * 0.075); left: calc(var(--art) * 0.075); max-width: 72%;\n' +
-  '  padding: calc(var(--art) * 0.012) calc(var(--art) * 0.03); background: #f8e08a; border: calc(var(--art) * 0.01) solid #1f1a17;\n' +
-  '  box-shadow: calc(var(--art) * 0.012) calc(var(--art) * 0.012) 0 #1f1a17; transform: rotate(-2deg); z-index: 3;\n' +
-  '  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; text-transform: uppercase; letter-spacing: 0.04em;\n' +
-  '  font-family: "NP Hand", "Comic Sans MS", "Segoe Print", "Marker Felt", cursive; font-size: calc(var(--art) * 0.045); line-height: 1.2; color: #1f1a17; }\n' +
-  'html.np-std.af-funnies #art-wrap::after { border-radius: 0; box-shadow: none; background: none; }\n',
-  photo: { pad: 0.016, css:
-    // Round a photo: an inked comic panel on newsprint with off-register cyan and red print shadows.
-    '.np-photo { background: #fffaf0; border: 0.45vmin solid #1f1a17; border-radius: 2px;' +
-    ' box-shadow: 0.7vmin 0.7vmin 0 -0.1vmin rgba(95,179,217,0.85), -0.4vmin 0.5vmin 0 -0.1vmin rgba(224,96,90,0.75), 0 1.4vmin 3vmin rgba(0,0,0,0.45); }\n' +
-    '.np-photo-img { border-radius: 0; box-shadow: 0 0 0 0.35vmin #1f1a17; }\n' }
-});
+// Album art frame and panel: Sunday Funnies: a clear comic panel. Ink lines round frosted glass, halftone colour fading in
+// from the corners, small inked drawings on the edge (morning at the top, night at the foot) and the album title in a
+// caption box. Original design. Built-in; one file for both, so they share the look (see public/frames/engine.js and
+// public/panels/engine.js for the contracts).
+(function () {
+  var INK = '#1f1a17';
+  function f(n) { return Math.round(n * 100) / 100; }
+  // ---- drawing kit: each is drawn round 0,0 (trees and houses stand on it) ----
+  function cloud(x, y, s, c) { return '<path transform="translate(' + x + ' ' + y + ')scale(' + s + ')" d="M-3 1.1C-4.4 1.1 -4.4 -.8 -3 -.8C-3 -2.2 -1.2 -2.6 -.6 -1.5C0 -2.6 1.9 -2.3 1.9 -.9C3.4 -1.2 3.8 1.1 2.4 1.1Z" fill="' + (c || '#fffdf6') + '" stroke="' + INK + '" stroke-width="' + f(.26 / s) + '" stroke-linejoin="round"/>'; }
+  function sun(x, y, r, up) { var s = '', i; for (i = 0; i < 16; i++) { var a = i * 22.5; if (up && Math.sin(a * Math.PI / 180) > .1) continue; s += '<path transform="translate(' + x + ' ' + y + ')rotate(' + a + ')" d="M' + f(r + .5) + ' 0H' + f(r + (i % 2 ? 1.2 : 1.9)) + '" stroke="' + INK + '" stroke-width=".26" stroke-linecap="round"/>'; } return s + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f9c637" stroke="' + INK + '" stroke-width=".28"/><path d="M' + f(x - r * .6) + ' ' + f(y - r * .2) + 'A' + f(r * .65) + ' ' + f(r * .65) + ' 0 0 1 ' + x + ' ' + f(y - r * .65) + '" stroke="#fff3c0" stroke-width=".35" fill="none" stroke-linecap="round"/>'; }
+  function tree(x, y, s, c) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')" stroke="' + INK + '" stroke-width="' + f(.27 / s) + '" stroke-linejoin="round"><path d="M-.4 0L-.25 -2.4H.25L.4 0Z" fill="#a8683a"/><path d="M-.2 -1.8C-2.4 -1.6 -2.7 -3.6 -1.6 -4.2C-1.9 -5.8 .2 -6.4 .8 -5.3C2.4 -5.3 2.7 -3.6 1.8 -3C2 -1.8 .8 -1.6 -.2 -1.8Z" fill="' + (c || '#74b65c') + '"/><path d="M-.9 -3.9Q-.7 -4.8 .1 -4.9M.4 -2.6Q1.1 -2.7 1.3 -3.3" fill="none"/></g>'; }
+  function house(x, y, s, lit) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')" stroke="' + INK + '" stroke-width="' + f(.27 / s) + '" stroke-linejoin="round"><path d="M1.2 -4.4V-5.9H2V-3.6" fill="#b9574a"/><rect x="-2.1" y="-3.2" width="4.2" height="3.2" fill="' + (lit ? '#6f78b8' : '#fff1d2') + '"/><path d="M-2.8 -3L0 -5.5L2.8 -3Z" fill="' + (lit ? '#8d3b4a' : '#e0564b') + '"/><rect x="-1.4" y="-2.3" width="1.3" height="1.2" fill="' + (lit ? '#ffd84a' : '#bfe4f3') + '"/><path d="M-.75 -2.3V-1.1M-1.4 -1.7H-.1" stroke-width=".14"/><path d="M.5 0V-1.8Q1 -2.3 1.5 -1.8V0" fill="' + (lit ? '#ffd84a' : '#5b9bd0') + '"/></g>'; }
+  function star(x, y, r) { return '<path transform="translate(' + x + ' ' + y + ')scale(' + r + ')" d="M0 -1L.26 -.3L1 -.28L.4 .16L.62 .9L0 .45L-.62 .9L-.4 .16L-1 -.28L-.26 -.3Z" fill="#ffe27a" stroke="' + INK + '" stroke-width="' + f(.16 / r) + '" stroke-linejoin="round"/>'; }
+  function moon(x, y, r) { return '<path transform="translate(' + x + ' ' + y + ')scale(' + r + ')" d="M.35 -1A1.05 1.05 0 1 0 .95 .55A.86 .86 0 0 1 .35 -1Z" fill="#ffe89a" stroke="' + INK + '" stroke-width="' + f(.27 / r) + '" stroke-linejoin="round"/>'; }
+  function bird(x, y, s) { return '<path transform="translate(' + x + ' ' + y + ')scale(' + s + ')" d="M-1.4 -.4Q-.7 -1.1 0 0Q.7 -1.1 1.4 -.4" fill="none" stroke="' + INK + '" stroke-width="' + f(.3 / s) + '" stroke-linecap="round"/>'; }
+  function burst(x, y, r, n, c) { var d = '', i; for (i = 0; i < n * 2; i++) { var a = i * Math.PI / n, q = i % 2 ? r * .6 : r * (i % 4 ? .86 : 1); d += (i ? 'L' : 'M') + f(x + q * Math.cos(a)) + ' ' + f(y + q * Math.sin(a)); } return '<path d="' + d + 'Z" fill="' + c + '" stroke="' + INK + '" stroke-width=".28" stroke-linejoin="round"/>'; }
+  function note(x, y, s, c) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')rotate(8)"><path d="M.9 .2V-3.8L3.4 -4.5V-.5M.9 -2.8L3.4 -3.5" fill="none" stroke="' + INK + '" stroke-width=".5"/><ellipse cx=".1" cy=".3" rx=".95" ry=".7" fill="' + c + '" stroke="' + INK + '" stroke-width=".28"/><ellipse cx="2.6" cy="-.4" rx=".95" ry=".7" fill="' + c + '" stroke="' + INK + '" stroke-width=".28"/></g>'; }
+  // ---- frame ----
+  var P = 'calc(var(--art) * 0.1)', S = 'html.np-std.af-funnies ';
+  var css =
+    S + '#art-wrap { padding: ' + P + '; overflow: visible; border-radius: calc(var(--art) * 0.03); background: linear-gradient(135deg, rgba(255,252,240,0.5), rgba(255,250,235,0.22) 45%, rgba(255,252,240,0.4)); -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25);' +
+    ' box-shadow: 0 0 0 calc(var(--art) * 0.009) ' + INK + ', inset 0 0 0 calc(var(--art) * 0.006) rgba(255,253,246,0.9), 0 1.4vmin 2.4vmin rgba(0,0,0,0.35), 0 3vmin 7vmin rgba(0,0,0,0.4); }\n' +
+    'html.lite.np-std.af-funnies #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,248,232,0.88); }\n' +
+    S + '#art, ' + S + '#artph { position: relative; border-radius: calc(var(--art) * 0.008); box-shadow: 0 0 0 calc(var(--art) * 0.008) ' + INK + '; }\n' +
+    S + '#artph { position: absolute; inset: ' + P + '; overflow: hidden; }\n' + S + '#art-wrap::after { display: none; }\n' +
+    S + '#affront { display: block; inset: 0; }\n' + S + '#affront svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }\n' +
+    S + '#afcap { display: block; left: 50%; bottom: calc(var(--art) * 0.022); transform: translateX(-50%); max-width: 46%; padding: calc(var(--art) * 0.006) calc(var(--art) * 0.026); background: #f8e08a; border: calc(var(--art) * 0.006) solid ' + INK + '; z-index: 3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;' +
+    ' text-shadow: none; text-transform: uppercase; letter-spacing: 0.04em; font-family: "NP Hand", "Comic Sans MS", "Segoe Print", "Marker Felt", cursive; font-size: calc(var(--art) * 0.036); line-height: 1.2; color: ' + INK + '; }\n';
+  function at(x, y, s, d) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')">' + d + '</g>'; }
+  function front() {
+    var dots = function (n, c, x, y) { return '<pattern id="gd' + n + '" width="1.15" height="1.15" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx=".57" cy=".57" r=".34" fill="' + c + '"/></pattern><radialGradient id="gr' + n + '" gradientUnits="userSpaceOnUse" cx="' + x + '" cy="' + y + '" r="52"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#777"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="gm' + n + '"><rect width="100" height="100" fill="url(#gr' + n + ')"/></mask>'; };
+    var C = [['y', '#f2a91f', 0, 0], ['b', '#2f9fd6', 100, 0], ['r', '#e0463f', 100, 100], ['n', '#3b4aa6', 0, 100]], d = '', h = '';
+    C.forEach(function (c) { d += dots(c[0], c[1], c[2], c[3]); h += '<rect width="100" height="100" fill="url(#gd' + c[0] + ')" mask="url(#gm' + c[0] + ')"/>'; });
+    var night = 'M0 100V96.2Q8 93.6 17 95.8T36 96.6Q44 97 50 100Z';
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>' + d + '<clipPath id="gband"><path clip-rule="evenodd" d="M3 0H97Q100 0 100 3V97Q100 100 97 100H3Q0 100 0 97V3Q0 0 3 0ZM9.6 9.6V90.4H90.4V9.6Z"/></clipPath></defs>' +
+      '<g clip-path="url(#gband)" opacity=".85">' + h + '<path d="' + night + '" fill="#3f8a64" stroke="' + INK + '" stroke-width=".4"/></g>' +
+      at(6.4, 6.4, 1.25, sun(0, 0, 2.5)) + at(23, 5.6, 1.12, cloud(0, 0, 1)) + at(33, 4.2, 1, bird(0, 0, .9)) + at(38, 6.4, 1, bird(0, 0, .65)) + at(74, 5.8, .95, cloud(0, 0, 1)) +
+      at(93.4, 6.6, 1.2, burst(0, 0, 5, 12, '#fffdf6') + note(-1.2, 1.7, .95, '#e0564b')) +
+      at(94.2, 22, 1, star(0, 0, 1.3)) + at(95.6, 72, 1, star(0, 0, 1)) + at(93.6, 79.5, 1, star(0, 0, 1.6)) + at(93.4, 92.6, 1.3, moon(0, 0, 3.2)) + at(84.6, 95.2, .85, cloud(0, 0, 1, '#dfe3fa')) +
+      at(8.2, 96.6, 1.75, house(0, 0, 1, 1)) + at(17.6, 96.6, 1.3, tree(0, 0, 1, '#4f9a72')) + at(23.6, 97.4, .95, tree(0, 0, 1, '#74b65c')) + at(5, 76, 1, star(0, 0, 1.2)) + at(4.2, 30, 1, note(0, 0, 1, '#5b9bd0')) + '</svg>';
+  }
+  // Round photos: the same clear comic panel, with a sun in one corner and the moon in the other.
+  function badge(d) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 10 10">' + d + '</svg>') + '")'; }
+  var photo = { pad: 0.022, css:
+    '.np-photo { background: linear-gradient(135deg, rgba(255,252,240,0.5), rgba(255,250,235,0.22) 45%, rgba(255,252,240,0.4)); -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); box-shadow: 0 0 0 0.32vmin ' + INK + ', inset 0 0 0 0.2vmin rgba(255,253,246,0.9), 0 1.2vmin 2.8vmin rgba(0,0,0,0.45); }\n' +
+    '.np-photo::before { content: ""; position: absolute; inset: calc(var(--pb) * -0.15); z-index: 1; pointer-events: none; background: ' + badge(sun(0, 0, 2.5)) + ' left top no-repeat, ' + badge(moon(0, 0, 3.4)) + ' right bottom no-repeat; background-size: calc(var(--pb) * 1.9) calc(var(--pb) * 1.9); }\n' +
+    '.np-photo-img { border-radius: 2px; box-shadow: 0 0 0 0.28vmin ' + INK + '; }\n' +
+    '.lite .np-photo { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,248,232,0.88); }\n' };
+  NPFrame.register('funnies', { css: css, front: front, photo: photo });
+  // ---- panel: a night scene, the moon in one corner and a sleepy street along the foot, low enough to stay under the text ----
+  var LINE = '#14172c';
+  function uri(w, h, s) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + s + '</svg>') + '")'; }
+  function nstar(x, y, r) { return '<path transform="translate(' + x + ' ' + y + ')scale(' + r + ')" d="M0 -1L.26 -.3L1 -.28L.4 .16L.62 .9L0 .45L-.62 .9L-.4 .16L-1 -.28L-.26 -.3Z" fill="#ffe27a" stroke="' + LINE + '" stroke-width="' + (1.1 / r).toFixed(2) + '" stroke-linejoin="round"/>'; }
+  var dots = '<pattern id="d" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="1.1" fill="#fff" fill-opacity=".16"/></pattern>';
+  var moonlit = uri(100, 100, '<g transform="translate(100 0)scale(-1 1)"><g transform="translate(31 32)scale(17)"><path d="M.35 -1A1.05 1.05 0 1 0 .95 .55A.86 .86 0 0 1 .35 -1Z" fill="#ffe89a" stroke="' + LINE + '" stroke-width=".09" stroke-linejoin="round"/><path d="M-.5 -.45A.8 .8 0 0 0 -.35 .6" fill="none" stroke="#fffbe0" stroke-width=".09" stroke-linecap="round"/><path d="M-.05 .55A.7 .7 0 0 0 .5 .78" fill="none" stroke="#d9a93a" stroke-width=".07" stroke-linecap="round"/></g>' +
+    '<path d="M26 58C19 58 19 49 26 49C26 42 35 40 38 45.500C41 40 51 41.5 51 48.500C58 47 60 58 53 58Z" fill="#c8cdee" stroke="' + LINE + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M29 54.500H40M45 54.500H50" stroke="#8d95cc" stroke-width="1.3" stroke-linecap="round"/>' + nstar(66, 20, 6) + nstar(84, 38, 3.6) + nstar(14, 78, 4.4) + nstar(90, 14, 3) + '</g>');
+  function ntree(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')" stroke="' + LINE + '" stroke-width="' + (1.3 / s).toFixed(2) + '" stroke-linejoin="round"><path d="M-.4 0L-.25 -2.4H.25L.4 0Z" fill="#7a4f3c"/><path d="M-.2 -1.8C-2.4 -1.6 -2.7 -3.6 -1.6 -4.2C-1.9 -5.8 .2 -6.4 .8 -5.3C2.4 -5.3 2.7 -3.6 1.8 -3C2 -1.8 .8 -1.6 -.2 -1.8Z" fill="#4f8f7c"/><path d="M-.9 -3.9Q-.7 -4.8 .1 -4.9" fill="none" stroke="#a5d6bd"/><path d="M.4 -2.6Q1.1 -2.7 1.3 -3.3" fill="none"/></g>'; }
+  function nhouse(x, y, s, roof, wall, lit) { return '<g transform="translate(' + x + ' ' + y + ')scale(' + s + ')" stroke="' + LINE + '" stroke-width="' + (1.3 / s).toFixed(2) + '" stroke-linejoin="round"><path d="M1.2 -4.2V-5.7H2V-3.4" fill="#b9574a"/><rect x="-2.1" y="-3.2" width="4.2" height="4" fill="' + wall + '"/><path d="M-2.8 -3L0 -5.3L2.8 -3Z" fill="' + roof + '"/><rect x="-1.4" y="-2.3" width="1.3" height="1.2" fill="' + (lit ? '#ffd84a' : '#2a3266') + '"/><path d="M-.75 -2.3V-1.1M-1.4 -1.7H-.1" stroke-width="' + (.8 / s).toFixed(2) + '"/><path d="M.5 .6V-1.8Q1 -2.3 1.5 -1.8V.6Z" fill="#e98a3a"/></g>'; }
+  // One street, 400 x 36 units, that repeats along the foot.
+  var back = 'M-4 24.4L0 24Q50 12 100 22T200 20T300 22T400 24L404 24.4V40H-4Z', near = 'M-4 31L0 31Q60 26 120 30T240 30T340 29T400 31H404V40H-4Z';
+  var street = uri(400, 36, '<defs>' + dots + '</defs><path d="' + back + '" fill="#3f5a92" stroke="' + LINE + '" stroke-width="1.3"/><path d="' + back + '" fill="url(#d)"/>' +
+    ntree(30, 27, 3) + nhouse(56, 28, 4.3, '#d0504a', '#8b93cf', 1) + ntree(80, 28, 3.7) + ntree(140, 29, 2.8) + ntree(152, 29, 3.6) + nhouse(182, 29, 3.9, '#4f8fb8', '#a79ad0', 0) + nhouse(212, 29, 4.4, '#d98a3a', '#8b93cf', 1) + ntree(238, 29, 3.2) + ntree(300, 28, 3.8) + nhouse(328, 28, 4.2, '#8d6cb8', '#9aa6da', 1) + ntree(352, 28, 2.9) +
+    '<path d="' + near + '" fill="#4f7f74" stroke="' + LINE + '" stroke-width="1.3"/><path d="' + near + '" fill="url(#d)"/>');
+  var stars = uri(100, 100, nstar(18, 20, 5) + nstar(44, 12, 3) + nstar(10, 52, 3.2));
+  NPPanel.register('funnies', { css:
+    '.np-panel { border: 0; background-color: rgba(26,32,78,0.62); background-image: ' + street + ', ' + moonlit + ', ' + stars + ', radial-gradient(rgba(255,255,255,0.08) 26%, transparent 30%), radial-gradient(rgba(255,255,255,0.08) 26%, transparent 30%), linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 40%);' +
+    ' background-repeat: repeat-x, no-repeat, no-repeat, repeat, repeat, no-repeat; background-size: 36vmin 3.24vmin, 8.6vmin 8.6vmin, 11vmin 11vmin, 0.8vmin 0.8vmin, 0.8vmin 0.8vmin, auto; background-position: 50% 100%, right top, left top, 0 0, 0.4vmin 0.4vmin, 0 0;' +
+    ' -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); box-shadow: 0 0 0 0.4vmin ' + INK + ', inset 0 0 0 0.25vmin rgba(255,253,246,0.8), 0 2.4vmin 5vmin rgba(0,0,0,0.45); }\n' +
+    '.lite .np-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(26,32,78,0.9); }\n' +
+    'html:not(.shape-rect) .np-panel#clockface { background-color: rgba(255,250,235,0.3); background-image: linear-gradient(135deg, rgba(255,255,255,0.35), rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.25)); background-size: auto; }\n' });
+})();

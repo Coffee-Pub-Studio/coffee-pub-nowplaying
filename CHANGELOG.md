@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Winter Wonderland and Sunday Funnies have new album art frames and panels, both in glass, so the background shows through. Winter is iced glass with frost, snow crystals and frosted spruce in the corners; Sunday Funnies is a clear comic panel with a sun, a moon and a little house on its edges, and its album title moved off the cover to the bottom of the frame. Photos in these frames match. Song text on the Winter panel is easier to read over snow.
+
 - Three backgrounds have new names and groups: Geometric Shapes is now New Wave, under Pop Culture; Plaid is now Holiday Plaid, under Holidays; and Beach is now Summer, under Seasons. Screens that use them keep them.
 
 ### Removed
