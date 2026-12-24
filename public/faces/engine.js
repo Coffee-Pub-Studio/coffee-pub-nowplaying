@@ -11,6 +11,7 @@
 //                                                     // (a theme pack's "pack/item" id is html.face-pack--item)
 //     snow: { hour: 70, half: 24, gold: true, hold: 9 }, // optional: flakes that drift over the face on a chime
 //     digital: false, weather: false,                // optional: hide the core's digital time / weather on this face
+//     animWithSound: true,                           // optional: play the chime animation only when the sound is on
 //     chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: {gap, fn}, ownCount: false }; }
 //   });
 //
