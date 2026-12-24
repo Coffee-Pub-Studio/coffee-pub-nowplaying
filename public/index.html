@@ -3869,10 +3869,27 @@
   var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
+  // The plain Flip and Digital clocks animate only along with the sound (animWithSound, public/faces/classic.js).
+  function evAnimOn(){ return EV_ANIM&&(EV_SOUND||!(NPFace.get(FACE)||{}).animWithSound); }
+  // Settings > My Displays > More > Test Clock Animations: plays a chime now on this display, just as the clock would
+  // (same Play Sounds / Play Animations, volume and quiet hours; only Chime Frequency is ignored). When something keeps
+  // it from being seen or heard, a note on the screen says what.
+  // Each test plays once, even when the page reloads while the server is still sending it.
+  var CHIME_REV=(function(){ try{ return sessionStorage.getItem('np-chime')||''; }catch(e){ return ''; } })();
+  function chimeTest(x){
+    if(!x||x.rev===CHIME_REV) return; CHIME_REV=x.rev; try{ sessionStorage.setItem('np-chime',x.rev); }catch(e){}
+    var cf=$('clockface'), anim=evAnimOn(), pos=x.tier==='quarter-to'?9:3, tier=x.tier==='quarter-to'?'quarter':x.tier;
+    if(!cf||!cf.getClientRects().length){ notice('Clock test: no clock on this screen right now',6000); return; }
+    if(!window.NPChimes||!NPChimes.has(FACE)){ notice('Clock test: this clock has no chime',6000); return; }
+    if(!EV_SOUND&&!anim){ notice('Clock test: Play Sounds and Play Animations are off for this clock',6000); return; }
+    fireClockEvent(tier,{hour:(clockNow().getHours()%12)||12,pos:pos,sound:EV_SOUND,anim:anim});
+    if(!EV_SOUND) notice('Clock test: Play Sounds is off for this clock',6000);
+    else if(!soundLevel()) notice(inQuietHours(clockNow())?'Clock test: silent because of quiet hours':'Clock test: the volume is 0',6000);
+    else setTimeout(function(){ if(!ACTX||ACTX.state!=='running') notice('Clock test: sound is blocked until this display is tapped or clicked once',8000); },1000);
+  }
   function clockEventCheck(d){
     if(PREVIEW||!window.NPChimes||!NPChimes.has(FACE)||(!EV_SOUND&&!EV_ANIM)) return;
-    // The plain Flip and Digital clocks animate only along with the sound (animWithSound, public/faces/classic.js).
-    var anim=EV_ANIM&&(EV_SOUND||!(NPFace.get(FACE)||{}).animWithSound); if(!EV_SOUND&&!anim) return;
+    var anim=evAnimOn(); if(!EV_SOUND&&!anim) return;
     var m=d.getMinutes(), tier=evTier(m), key=d.getHours()+':'+m;
     if(!tier||key===EV_LAST) return;
     if((tier==='half'&&CLOCK_EVENT==='60')||(tier==='quarter'&&CLOCK_EVENT!=='15')) return;
@@ -4239,6 +4256,7 @@
       idn.innerHTML='<div></div><div style="font-size:3.6vmin;font-weight:500;opacity:.7"></div>';
       idn.firstChild.textContent=x.name||'This display'; idn.lastChild.textContent='Display '+x.id;
     } else if(idn) idn.remove();
+    if(x.chime) chimeTest(x.chime);
     return false;
   }
 
