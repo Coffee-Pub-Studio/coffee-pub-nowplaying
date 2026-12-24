@@ -2,35 +2,16 @@
   "id": "spooky-season",
   "name": "Spooky Season",
   "author": "Coffee Pub",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "CC0-1.0",
-  "description": "An example pack: a pumpkin clock face with its own chimes, a cobweb album art frame, a haunted night background and a candlelit panel.",
+  "description": "An example of a complete theme: a misty moonlit night, three pumpkin clocks (hands, flip cards and digital) that share one chime, and a smoked glass album art frame and panel with cobwebs in the corners.",
   "artStyle": "standard",
   "items": [
-    {
-      "kind": "face",
-      "id": "pumpkin",
-      "label": "Pumpkin",
-      "file": "pumpkin.js",
-      "chimes": true
-    },
-    {
-      "kind": "frame",
-      "id": "web",
-      "label": "Cobweb",
-      "file": "web.js"
-    },
-    {
-      "kind": "background",
-      "id": "night",
-      "label": "Haunted Night",
-      "file": "night.js"
-    },
-    {
-      "kind": "panel",
-      "id": "candle",
-      "label": "Candlelit",
-      "file": "candle.js"
-    }
+    { "kind": "background", "id": "night", "label": "Spooky Season", "file": "night.js" },
+    { "kind": "face", "id": "pumpkin", "label": "Spooky Season", "file": "clocks.js", "chimes": true },
+    { "kind": "face", "id": "pumpkin-flip", "label": "Spooky Season Flip", "file": "clocks.js", "time": "flip", "chimes": true },
+    { "kind": "face", "id": "pumpkin-digital", "label": "Spooky Season Digital", "file": "clocks.js", "time": "digital", "chimes": true },
+    { "kind": "frame", "id": "web", "label": "Spooky Season", "file": "web.js" },
+    { "kind": "panel", "id": "candle", "label": "Spooky Season", "file": "candle.js" }
   ]
 }
