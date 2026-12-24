@@ -83,6 +83,11 @@
       noise(c,out,t+0.02,0.5,3,'highpass',4200,0.6,e.vol*0.22); },
     // A firework far off: a low thump that rolls away, then a crackle.
     boom:function(c,out,e){ noise(c,out,e.t0,1.6,2.6,'lowpass',190,0.8,e.vol*2.2); noise(c,out,e.t0+0.45,1.1,1.6,'highpass',5200,0.7,e.vol*0.06); },
+    // A wooden flute: a breath of air, then a held tone with a little vibrato.
+    flute:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.1; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(e.f*0.005,t+Math.min(0.5,L)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.2);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
+      [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
+      noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

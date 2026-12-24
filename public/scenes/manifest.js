@@ -23,8 +23,10 @@
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'glass', label: 'Glass', group: 'Classic' },
+    { id: 'eclipse', label: 'Eclipse', group: 'Classic' },
+    { id: 'softrooms', label: 'Soft Corners', group: 'Classic' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
-    // Two winters: 'winter' is the original drawing (older saved screens use it), 'winter-pond' the painted one in the theme.
+    // Two winters, two themes: 'winter' is the original drawing (now Snowy Pines), 'winter-pond' the painted one (Winter Wonderland).
     { id: 'winter-pond', label: 'Winter Wonderland', group: 'Seasons' },
     { id: 'winter', label: 'Snowy Pines', group: 'Seasons' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
