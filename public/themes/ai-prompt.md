@@ -131,6 +131,9 @@ House rules (not machine-checked, but follow them):
 - **Make one set of pieces and use it everywhere.** If the theme has a pattern background or a cast of objects, let the hour marks,
   the frame's corners and the panel use the same pieces in the same colours, drawn with more depth than the background so they
   stand out from it (a shadow, an edge, a highlight).
+- Draw a natural thing in several kinds, not one stamped twelve times: twelve different leaves, each with its own veins, blotches
+  and lean, look real where twelve copies look like clip art. Build a landscape in layers from far to near, each a little less
+  hazy, with patches of sun and cloud shadow over it.
 - For neon or anything that glows, draw the line three to six times in widening, fainter strokes with a pale thin one on top. It
   looks like light, costs nothing, and needs no SVG `filter` or animated `box-shadow`.
 - Parts are also drawn small, in the Settings previews. Inside an SVG animate `scale` and `rotate`, not `translate` in px,
@@ -385,6 +388,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
   animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
 - Something may change slowly through the hour and reset with the hour's chime (a tide that creeps in, a candle burning down):
   set a CSS variable from the minutes in `tick(date)`. Keep it clear of the digital time and weather at both ends.
+- When the marks themselves take part in the show (leaves that fall, flakes that melt), let them go on the beat, and land each one
+  back on its own hour by the end, so the clock is whole again.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
@@ -464,9 +469,10 @@ a few lines of code. `C` is the chime kit:
   `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo;
   a note from D3 to G3, 2 seconds or more),
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
+  `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
 - A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
   every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.

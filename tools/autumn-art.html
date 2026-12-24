@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Autumn pictures</title>
+<!-- Paints the pictures the Autumn theme uses (public/themes/art/autumn-*.webp): twelve leaves, the wooded valley, and the
+     amber of the clocks. Not part of the app: open it in Chrome, wait a minute or two, then save each picture under the name
+     shown. The same code always paints the same pictures. -->
+<body style="background:#432;color:#fff;font:16px sans-serif">
+<script>
+window.AUTUMN = (function () {
+  function hash(x, y) { var n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+  function noise(x, y) {
+    var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10);
+    var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y, o) { var s = 0, a = .5, t = 0; for (var i = 0; i < o; i++) { s += noise(x, y) * a; t += a; a *= .5; var nx = x * 1.62 - y * 1.18 + 13.7; y = x * 1.18 + y * 1.62 + 7.3; x = nx; } return s / t; }
+  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function step(a, b, x) { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function hex(s) { return [1, 3, 5].map(function (i) { return parseInt(s.substr(i, 2), 16); }); }
+  function css(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a === undefined ? 1 : a) + ')'; }
+  function ramp(list, t) { t = cl(t) * (list.length - 1); var i = Math.min(list.length - 2, Math.floor(t)); return mix(list[i], list[i + 1], t - i); }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+
+  // ---- twelve leaves. Each: an outline and its veins in a box where the stalk joins at 0,0 and the tip is near 0,1 ----
+  function both(P, jig, seed) {   // the right half given, the left mirrored and made a little uneven
+    var R = rng(seed), L = P.map(function (p) { return [-p[0] * (1 + (R() - .5) * jig), p[1] + (R() - .5) * jig * .25, p[2]]; });
+    return P.concat(L.slice(0, -1).reverse());
+  }
+  function blade(o) {   // a leaf with one midrib: half width w(t), teeth, side veins
+    var P = [], n = o.n || 90, i, t, v = [[[0, 0], [0, .97]]];
+    for (i = 0; i <= n; i++) { t = i / n; var w = o.w(t); if (o.teeth) { var q = (t * o.teeth) % 1; w *= 1 + o.deep * (q - .5) * step(0, .12, t); } P.push([i === n ? 0 : w, t + (o.slant || 0) * w]); }
+    for (i = 1; i <= o.veins; i++) { t = .04 + .84 * (i - .5) / o.veins; var W = o.vw ? o.vw(t) : o.w(Math.min(.97, t + .12)) * .93; [-1, 1].forEach(function (s) { v.push([[0, t], [s * W * .55, t + W * o.rise * .45], [s * W, t + W * o.rise]]); }); }
+    return { out: both(P, .06, o.seed), veins: v };
+  }
+  function lobed(o) {   // oak: lobes that lean forward
+    return blade({ n: 220, seed: o.seed, slant: .28, veins: o.lobes, rise: .85, w: function (t) { var e = o.a * Math.pow(Math.sin(Math.PI * Math.pow(t, o.p)), .8), c = Math.cos(6.283 * (t * (o.lobes + .5) - .5)); c = o.sharp ? Math.pow((c + 1) / 2, 1.8) * 2 - 1 : Math.sign(c) * Math.pow(Math.abs(c), .75); return Math.max(.012, e * (1 + o.cut * c) + .012); },
+      vw: function (t) { return o.a * Math.pow(Math.sin(Math.PI * Math.pow(t, o.p)), .8) * (1 + o.cut) * .84; } });
+  }
+  function palm(P, tips, seed) { return { out: both(P, .08, seed), veins: tips, arcs: true }; }
+  function fork(x, y, s) { return [[[0, 0], [s * x * .5, y * .5 + .01], [s * x, y]]].concat([.38, .58, .76].map(function (t, i) { var X = s * x * t, Y = y * t, n = .2 * (1 - i * .25); return [[X, Y], [X + s * n * .75, Y + n * .55]]; }), [.42, .64].map(function (t) { var X = s * x * t, Y = y * t; return [[X, Y], [X + s * .02, Y + .17]]; })); }
+  var MAPLE = palm([[.012, 0], [.09, -.07], [.2, -.1], [.25, -.045], [.39, -.05], [.34, .03], [.36, .085], [.25, .15], [.37, .165], [.43, .13], [.46, .235], [.6, .25], [.55, .335], [.68, .47], [.53, .455], [.5, .54], [.4, .465], [.34, .49], [.185, .4], [.185, .56], [.3, .6], [.225, .675], [.235, .775], [.115, .775], [.075, .87], [0, 1.03]],
+    [[[0, 0], [0, .98]]].concat(fork(.62, .43, 1), fork(.62, .43, -1), [[[0, 0], [.33, -.02]], [[0, 0], [-.33, -.02]]], [.34, .5, .64].reduce(function (a, t) { return a.concat([[[0, t], [.17, t + .16]], [[0, t], [-.17, t + .16]]]); }, [])), 5);
+  var GUM = palm([[.012, 0], [.1, -.06], [.34, -.14], [.17, .06], [.38, .13], [.68, .26], [.4, .33], [.15, .33], [.185, .5], [.12, .74], [0, 1.02]],
+    [[[0, 0], [0, .95]], [[0, 0], [.6, .24]], [[0, 0], [-.6, .24]], [[0, 0], [.29, -.11]], [[0, 0], [-.29, -.11]]].concat([.25, .42, .58].reduce(function (a, t) { return a.concat([[[0, t], [.11, t + .12]], [[0, t], [-.11, t + .12]]]); }, [])), 11);
+  var FAN = (function () { var P = [[.012, 0]], v = [], i, a; for (i = 1; i <= 14; i++) P.push([.012 + .74 * Math.pow(i / 14, 1.9), .47 * Math.pow(i / 14, .95)]); for (i = 0; i <= 14; i++) { a = (62 - i * 58 / 14) * Math.PI / 180; var r = .87 + .03 * Math.sin(i * 2.1) - (i > 12 ? .16 * (i - 12) : 0); P.push([Math.sin(a) * r, Math.cos(a) * r + .02]); } P[P.length - 1][0] = 0;
+    for (i = -11; i <= 11; i++) { a = i * 5.2 * Math.PI / 180; v.push([[0, .02], [Math.sin(a * .75) * .4, Math.cos(a) * .4], [Math.sin(a) * .8, Math.cos(a) * .8]]); } return { out: both(P, .06, 3), veins: v, fine: true }; })();
+  function egg(a, p) { return function (t) { return a * Math.pow(Math.sin(Math.PI * Math.pow(t, p)), .9) + .004; }; }
+  var LEAF = [   // kind, colours from the heart to the edge, how blotchy
+    { s: MAPLE, c: ['#f7a21f', '#ea5a16', '#c9240f', '#8e1310'] }, { s: blade({ seed: 7, w: egg(.31, .86), teeth: 22, deep: .1, veins: 9, rise: .75 }), c: ['#ffd765', '#f3a92c', '#d27a1c', '#96501a'] },
+    { s: lobed({ seed: 9, lobes: 5, a: .27, p: 1.25, cut: .42 }), c: ['#d99043', '#b8642a', '#8d431c', '#5f2a14'] }, { s: FAN, c: ['#fff08a', '#ffd73d', '#f2b21c', '#c98a12'] },
+    { s: GUM, c: ['#ee6a3a', '#c42a2e', '#8f1533', '#5a0f30'] }, { s: blade({ seed: 13, w: egg(.43, .72), teeth: 13, deep: .1, veins: 5, rise: .7 }), c: ['#ffe36b', '#fbc02d', '#e8951a', '#ad6412'] },
+    { s: MAPLE, c: ['#ffe067', '#ffb52b', '#f0801a', '#c44c12'] }, { s: lobed({ seed: 21, lobes: 4, a: .3, p: 1.12, cut: .66, sharp: true }), c: ['#f0702c', '#cf3a1c', '#9c2114', '#651510'] },
+    { s: blade({ seed: 17, w: egg(.37, .62), teeth: 17, deep: .17, veins: 7, rise: .85 }), c: ['#e6cf4e', '#efb52c', '#d98a22', '#8f5a1c'] }, { s: blade({ seed: 19, w: egg(.24, .95), teeth: 30, deep: .07, veins: 11, rise: .7 }), c: ['#f58a3a', '#e0502a', '#b32a26', '#741a26'] },
+    { s: GUM, c: ['#ffc23a', '#f0862a', '#d2512c', '#8f2a2c'] }, { s: lobed({ seed: 25, lobes: 4, a: .29, p: 1.35, cut: .36 }), c: ['#e8c04a', '#d2912e', '#a8641f', '#703c16'] }];
+  // One leaf, N pixels square, tip up, light from the upper left. Drawn at twice the size and shrunk.
+  function leaf(n, N) {
+    var S = N * 2, k = S * .74, d = LEAF[n], c = canvas(S, S), g = c.getContext('2d'), P = d.s.out, i, X = function (x) { return S / 2 + x * k * .92; }, Y = function (y) { return S * .87 - y * k * (n === 3 ? .98 : .9) + (n % 6 === 0 || d.s === GUM ? -S * .035 : 0); };
+    function path(g) { g.beginPath(); g.moveTo(X(P[0][0]), Y(P[0][1])); for (i = 1; i <= P.length; i++) { var a = P[i - 1], b = P[i % P.length]; if (d.s.arcs) { var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]); g.quadraticCurveTo(X(mx - mx * .1), Y(my - (my - .3) * .1 * Math.min(1, l * 6)), X(b[0]), Y(b[1])); } else g.lineTo(X(b[0]), Y(b[1])); } g.closePath(); }
+    function veins(g, w, taper) { d.s.veins.forEach(function (v, j) { var big = d.s.arcs ? (j === 0 || v[0][1] === 0 ? 1 : .5) : d.s.fine ? .4 : j ? .55 : 1.1, m = v.length === 3 ? v[1] : null, a = v[0], b = v[v.length - 1], q; for (q = 0; q < 6; q++) { var pt = function (t) { return m ? [(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * m[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * m[1] + t * t * b[1]] : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }, p = pt(q / 6), r = pt((q + 1.05) / 6); g.lineWidth = Math.max(.5, w * big * (1 - q / 6 * taper)); g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(r[0]), Y(r[1])); g.stroke(); } }); }
+    // height: domed between the veins, sunk along them, curling at the edge
+    var M = canvas(S, S), mg = M.getContext('2d'); mg.fillStyle = '#fff'; path(mg); mg.fill(); var B = canvas(S, S), bg = B.getContext('2d'); bg.filter = 'blur(' + S * .028 + 'px)'; bg.drawImage(M, 0, 0); bg.filter = 'none';
+    var H = canvas(S, S), hg = H.getContext('2d'); hg.fillStyle = '#fff'; hg.fillRect(0, 0, S, S); hg.strokeStyle = '#000'; hg.lineCap = 'round'; hg.filter = 'blur(' + S * .011 + 'px)'; veins(hg, S * .02, .6); hg.filter = 'none';
+    var m = mg.getImageData(0, 0, S, S).data, b = bg.getImageData(0, 0, S, S).data, h = hg.getImageData(0, 0, S, S).data, im = g.createImageData(S, S), o = im.data, C = d.c.map(hex), x, y, q;
+    function ht(x, y) { var q = (y * S + x) * 4; return h[q] / 255 * .9 + b[q + 3] / 255 * .8 + fbm(x / S * 7 + n * 9, y / S * 7, 3) * 1.1 + fbm(x / S * 46, y / S * 46 + n, 2) * .1; }
+    for (y = 1; y < S - 1; y++) for (x = 1; x < S - 1; x++) { q = (y * S + x) * 4; if (!m[q + 3]) continue;
+      var e = 1 - (b[q + 3] / 255 - .5) * 2, v = 1 - h[q] / 255, bl = fbm(x / S * 4.2 + n * 5.1, y / S * 4.2 + n * 3, 4), t = .1 + .42 * e + (bl - .5) * 1.35 + .1 - v * .3, col = ramp(C, t);
+      var hx = ht(x + 1, y) - ht(x - 1, y), hy = ht(x, y + 1) - ht(x, y - 1), l = 1 + (-hx - hy) * S * .0085; l = Math.max(.6, Math.min(1.26, l)); if (l < 1) col = mix(col, mix(C[3], C[2], .35), (1 - l) * 1.1); var sp = fbm(x / S * 30 + n * 7, y / S * 30, 2); if (sp > .73) col = mix(col, [70, 30, 14], (sp - .73) * 3.2);
+      if (e > .72) col = mix(col, [92, 40, 18], (e - .72) * 1.4); o[q] = cl(col[0] * l / 255) * 255; o[q + 1] = cl(col[1] * l / 255) * 255; o[q + 2] = cl(col[2] * (l * .85 + .15) / 255) * 255; o[q + 3] = m[q + 3]; }
+    g.putImageData(im, 0, 0); g.lineCap = 'round';
+    g.globalCompositeOperation = 'source-atop'; g.strokeStyle = css(mix(C[3], [40, 10, 5], .4), .32); g.save(); g.translate(S * .003, S * .004); veins(g, S * .0095, .75); g.restore(); g.strokeStyle = css(mix(C[0], [255, 240, 200], .45), .85); veins(g, S * .0075, .75);
+    g.globalCompositeOperation = 'destination-over'; var sx = X(0), sy = Y(0), len = S * .97 - sy, bend = (n % 2 ? 1 : -1) * S * .03; [[.015, css(mix(C[3], [50, 20, 8], .5))], [.007, css(mix(C[1], [150, 80, 30], .4))]].reverse().forEach(function (w) { g.strokeStyle = w[1]; g.lineWidth = S * w[0]; g.beginPath(); g.moveTo(sx, sy - 2); g.quadraticCurveTo(sx, sy + len * .6, sx + bend, sy + len); g.stroke(); });
+    var out = canvas(N, N), og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, N, N); return out;
+  }
+  // ---- the view: wooded hills in full colour round a misty river, the low sun off to the left ----
+  var KIND = [['#350d1a', '#96241a', '#ec5c28'], ['#3f1714', '#b84a18', '#fb9c36'], ['#4a2914', '#c07d1a', '#ffd35c'], ['#2f1816', '#74391f', '#c27c40'], ['#2a2b17', '#686a2a', '#b8a548'], ['#101b18', '#22382c', '#556f45']].map(function (r) { return r.map(hex); });
+  function view(W, H, port) {
+    small(); var c = canvas(W, H), g = c.getContext('2d'), R = rng(port ? 511 : 407), hz = H * (port ? .36 : .37), F = W * (port ? 1.75 : 1.02), CAM = 74, cx = W / 2, u = (port ? W / 1200 : W / 1920), i, k;
+    function river(z) { return 95 * Math.sin(z / 210 + .5) + 60 * Math.sin(z / 93) * step(1400, 300, z) + (z - 500) * .05; }
+    function land(x, z) {
+      var d = Math.abs(x - river(z)), side = step(30 + z * .02, 420, d), h = side * (62 + 50 * fbm(x / 420 + 3, z / 420, 3)) + step(16, 60, d) * 4;
+      h += step(800, 2600, z) * (40 + 330 * Math.pow(fbm(x / 1300 + 9.3, z / 1500 + 2, 4), 1.5)) * (.35 + .65 * step(0, 900, d)) + step(2300, 5200, z) * 330 * fbm(x / 2300 + 4.7, z / 2600, 4);
+      h += 10 * (fbm(x / 70, z / 70, 3) - .5) * step(20, 90, d);
+      var near = CAM - 15 - z * .13 + 7 * (fbm(x / 60 + 5, z / 60, 2) - .5); return z < 330 ? Math.max(h * step(120, 330, z), near) * 1 : h;
+    }
+    function haze(x, z, y) { var a = 1 - Math.exp(-Math.pow(z / 2700, .9)), warm = 1 - cl(x / W * 1.05); return { a: Math.min(.93, a + step(26, 2, y) * step(280, 700, z) * .12), c: mix([150, 132, 154], [252, 204, 142], Math.pow(warm, .8)) }; }
+    // sky
+    var q = 2, im = g.createImageData(Math.ceil(W / q), Math.ceil(hz * 1.25 / q)), o = im.data, x, y;
+    for (y = 0; y < im.height; y++) for (x = 0; x < im.width; x++) {
+      var v = y * q / hz, X = x * q / W, col = ramp([[44, 72, 112], [84, 112, 144], [150, 158, 168], [226, 186, 144], [250, 194, 124]], Math.pow(cl(v), 1.1)), sun = Math.exp(-(Math.pow((X - .13) * 1.7 * (port ? .6 : 1), 2) + Math.pow((v - .9) * .75, 2)) * 5);
+      col = mix(col, [255, 232, 178], sun * .85);
+      var cxn = X * (port ? 1.6 : 3) + v * .5, cy = v * 5.2 - X * .8, w = fbm(cxn * 1.1, cy + fbm(cxn * 2, cy, 3) * 1.3, 5), cw = step(.5, .8, w) * step(0, .3, v + .2); col = mix(col, mix([214, 176, 172], [255, 216, 168], cl(1 - X + v * .3)), cw * .62);
+      k = (y * im.width + x) * 4; var gr = (hash(x, y) - .5) * 3; o[k] = col[0] + gr; o[k + 1] = col[1] + gr; o[k + 2] = col[2] + gr; o[k + 3] = 255;
+    }
+    var sc = canvas(im.width, im.height); sc.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(sc, 0, 0, im.width * q, im.height * q);
+
+    var LX = -.72, LY = .55, LZ = .42;   // towards the light; z towards the eye
+    function tree(x, y, s, kind, hz, seed, sun) {   // s = its height in pixels
+      var r = rng(seed), con = kind === 5, C = KIND[kind], big = s > 60, n = Math.round(Math.min(5200, 16 + s * (big ? 30 : s > 22 ? 9 : 2.6))), clumps = [], i, D = [[], [], []], wide = (con ? .17 + r() * .05 : .36 + r() * .1) * s, cy = y - s * .53, ry = s * .46;
+      function out(col, a) { col = mix(mix([col[0] * .5, col[1] * .47, col[2] * .72], col, sun), hz.c, hz.a); return css(col, a); }
+      if (s > 16) { g.strokeStyle = out([58, 40, 34]); g.lineCap = 'round'; g.lineWidth = Math.max(1, s * .035); g.beginPath(); g.moveTo(x, y + s * .01); g.lineTo(x + s * .01, y - s * .5); g.stroke();
+        if (big && !con) for (i = 0; i < 9; i++) { g.lineWidth = s * .012; var a = -1.1 + i * .28; g.beginPath(); g.moveTo(x, y - s * (.25 + .03 * i)); g.quadraticCurveTo(x + Math.sin(a) * wide * .5, y - s * .5, x + Math.sin(a) * wide * .9, cy - Math.cos(a) * ry * .8); g.stroke(); } }
+      var nc = con ? 1 : big ? 34 : s > 22 ? 12 : 5; for (i = 0; i < nc; i++) { var a = r() * 6.283, q = Math.sqrt(r()) * (big ? .84 : .74); clumps.push([Math.cos(a) * q * (Math.sin(a) > 0 ? 1.08 : .92), Math.sin(a) * q * .92, big ? .16 + r() * .17 : .26 + r() * .2]); }
+      for (i = 0; i < n; i++) {
+        var px, py, l;
+        if (con) { var t = Math.pow(r(), .62), e = (r() * 2 - 1); px = e * t * wide * (.72 + .28 * ((t * 9) % 1)); py = -s * .97 + t * s * .9; l = .4 - e * .45 + ((t * 9) % 1 - .5) * -.3 + (r() - .5) * .34; px += x; py += y; }
+        else { var m = clumps[i % nc], th = r() * 6.283, z = r(), rr = Math.sqrt(1 - z * z * .9), nx = Math.cos(th) * rr, ny = Math.sin(th) * rr; var gx = m[0] + nx * m[2], gy = m[1] + ny * m[2]; px = x + gx * wide; py = cy + gy * ry; l = .44 + .36 * (nx * LX - ny * LY + z * LZ) + .36 * (gx * LX - gy * LY) - .08 + (r() - .5) * .24; }
+        l = cl(l); D[l < .38 ? 0 : l < .62 ? 1 : 2].push([px, py, l]);
+      }
+      var ds = Math.max(.85, Math.min(2.7 * u, s * (con ? .034 : big ? .018 : .05)));
+      D.forEach(function (list) { list.forEach(function (p) { var col = ramp(C, p[2] * 1.04); col = mix(col, KIND[(kind + 1) % 3][1], r() * .12); g.fillStyle = out(col, big ? .95 : .9); var w = ds * (.7 + r() * .7); g.beginPath(); g.ellipse(p[0], p[1], w, w * (con ? .45 : .7), con ? .3 * (p[0] < x ? -1 : 1) : r() * 3, 0, 6.3); g.fill(); }); });
+    }
+    function sunny(x, z) { return .22 + .78 * step(.36, .56, fbm(x / (150 + z * .16) + 7.7, z / (190 + z * .2) + 1.2, 3)); }
+    function woods(x, z) { return fbm(x / 190 + 20, z / 190 + 4, 3); }
+    // ground and trees, far to near
+    var Z = [], z = 5600; while (z > (port ? 40 : 44)) { Z.push(z); z -= Math.max(1.6, z * (z > 900 ? .021 : z > 330 ? .011 : .022)); }
+    var mist = canvas(256, 64), mg = mist.getContext('2d'), rg = mg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,236,208,1)'); rg.addColorStop(.5, 'rgba(255,234,206,.42)'); rg.addColorStop(1, 'rgba(255,232,204,0)'); mg.fillStyle = rg; mg.setTransform(4, 0, 0, 1, 0, 0); mg.fillRect(0, 0, 64, 64);
+    Z.forEach(function (z, zi) {
+      var px = 2, s, X, y;
+      for (s = 0; s < W; s += px) {
+        X = (s - cx) * z / F; var h = land(X, z), d = Math.abs(X - river(z)), wide = 13 + z * .008, wet = z > 330 && d < wide, H0 = haze(s, z, h); y = hz - F * ((wet ? 0 : h) - CAM) / z; if (y > H + 4) continue;
+        var n = wet ? fbm(X / 30, z / 60, 3) : fbm(X / 14, z / 14, 2), wd = woods(X, z), col;
+        if (wet) { col = mix([226, 186, 142], [104, 122, 142], cl(.25 + (n - .5) * 1.5 + (X - river(z)) / wide * .3)); col = mix(col, [92, 46, 30], step(wide * .35, wide * .95, d + (n - .5) * wide * .5) * .8); H0.a *= .6; }
+        else { col = mix(mix([150, 128, 54], [188, 144, 72], n), [120, 66, 32], step(.44, .56, wd) * (z > 330 ? .85 : .3)); var sl = (land(X + 6, z) - h) / 6; col = mix(col, sl > 0 ? [255, 214, 130] : [66, 44, 44], cl(Math.abs(sl) * 1.6) * .4); }
+        var sn = wet ? 1 : sunny(X, z); col = mix([col[0] * .5, col[1] * .47, col[2] * .72], col, sn); col = mix(col, H0.c, H0.a); g.fillStyle = css(col); g.fillRect(s, y, px, 70 * u + (z < 200 ? 200 : 0));
+      }
+      if (z > 330) {
+        var gap = z > 1500 ? 9 : 8.5, half = W / 2 * z / F + 20, a = Math.floor(-half / gap), b = Math.ceil(half / gap);
+        for (i = a; i <= b; i++) { var X = (i + (hash(i, zi) - .5) * 1.1) * gap, h2 = land(X, z), d2 = Math.abs(X - river(z)), wd2 = woods(X, z); if (d2 < 19 + z * .01 || wd2 < .42 + (hash(i + 9, zi) - .5) * .06 && hash(i, zi * 3) > .05) continue; if (z < 900 && hash(i * 5, zi) < .66) continue;
+          var k1 = fbm(X / 120 + 40, z / 120, 2) + (hash(i, zi + 77) - .5) * .5, kind = k1 < .3 ? 5 : k1 < .4 ? 0 : k1 < .52 ? 1 : k1 < .64 ? 2 : k1 < .74 ? 3 : 4; var sx = cx + X * F / z, size = (13 + 9 * hash(i, zi + 5)) * F / z; var ty = hz - F * (h2 - CAM) / z, hh = haze(sx, z, h2), sl2 = sunny(X, z); if (size > 14) { g.fillStyle = css(mix([44, 26, 34], hh.c, hh.a), .4); g.beginPath(); g.ellipse(sx + size * .28, ty + size * .015, size * .5, size * .055, -.03, 0, 6.3); g.fill(); } tree(sx, ty, size, kind, hh, 1 + (hash(i, zi) * 2e9 | 0), sl2); }
+      }
+      if (zi % 5 === 0 && z > 420 && z < 3200) for (i = 0; i < 7; i++) { var mx = cx + (river(z) + (R() - .5) * 260) * F / z, my = hz + F * (CAM - 6) / z, mw = (180 + R() * 300) * F / z; g.globalAlpha = .02 + .045 * R(); g.drawImage(mist, mx - mw / 2, my - mw * .055, mw, mw * .11); g.globalAlpha = 1; }
+      if (z < 330 && z < 300) for (i = 0; i < W * .8; i++) {   // the meadow, blade by blade
+        s = R() * W; X = (s - cx) * z / F; y = hz - F * (land(X, z - R() * (z < 110 ? 1.6 : z * .026)) - CAM) / z; if (y > H + 40 * u) continue;
+        var th = (.32 + R() * .75) * F / z * (.6 + .8 * fbm(X / 9 + 3, z / 9, 2)), ln = (R() - .32) * th * .7, m2 = fbm(X / 26, z / 16 + 9, 3), sn2 = sunny(X, z), gc = ramp([hex('#4b3a1c'), hex('#7d6428'), hex('#b98d3e'), hex('#e3bd6c')], .18 + (m2 - .5) * 1.1 + R() * .55); if (R() < .1) gc = ramp([hex('#6b2f1a'), hex('#b0602c')], R());
+        gc = mix([gc[0] * .5, gc[1] * .47, gc[2] * .68], gc, sn2); var gh = haze(s, z, 40); g.strokeStyle = css(mix(gc, gh.c, gh.a), .85); g.lineWidth = Math.max(.7, .035 * F / z * (.5 + R())); g.beginPath(); g.moveTo(s, y); g.quadraticCurveTo(s + ln * .2, y - th * .6, s + ln, y - th); g.stroke();
+      }
+      if (z < 230) for (i = 0; i < W * .035 * (z < 90 ? 1.5 : 1); i++) {   // leaves lying in it
+        s = R() * W; if (R() > .25 + .75 * s / W) continue; X = (s - cx) * z / F; y = hz - F * (land(X, z) - CAM) / z; var ls = (.55 + R() * .35) * F / z; if (y > H + ls) continue; var lf = LS[R() * 12 | 0]; g.save(); g.globalAlpha = .92; g.translate(s, y - ls * .3); g.scale(1, .5 + R() * .3); g.rotate(R() * 6.3); g.drawImage(lf, -ls / 2, -ls / 2, ls, ls); g.restore();
+      }
+    });
+    maple(g, W, H, port, u, R, LS);
+    return c;
+  }
+  // The near maple: its trunk at the right edge, its branches reaching in along the top.
+  function maple(g, W, H, port, u, R, LS) {
+    var tips = [], segs = []; g.lineCap = 'round';
+    function limb(x, y, a0, len, th, depth) {
+      var n = 9, k, px = x, py = y, a = a0; for (k = 0; k < n; k++) { a += (a0 - a) * .35 + (R() - .5) * .34; x += Math.cos(a) * len / n; y += Math.sin(a) * len / n; var t1 = Math.max(1.1 * u, th * (1 - (k + 1) / n * .72)); segs.push([px, py, x, y, t1]);
+        if (depth && k > 0) { var s = k % 2 ? 1 : -1; limb(x, y, a + s * (.4 + R() * .45), len * (.3 + R() * .2) * (1 - k * .06), t1 * .5, depth - 1); } if (!depth ? k > 1 : k > 6) tips.push([x, y, a, depth]); px = x; py = y; }
+    }
+    var tx = W * (port ? .985 : .981), tw = (port ? 92 : 84) * u;
+    limb(tx, H * .2, 3.3, W * (port ? .6 : .34), 24 * u, 2); limb(tx, H * .085, 3.2, W * (port ? .85 : .5), 21 * u, 2); limb(tx, H * .3, 3.72, W * (port ? .24 : .14), 12 * u, 1); limb(tx, H * .02, 2.95, W * (port ? .4 : .24), 12 * u, 1); limb(-20 * u, -14 * u, .3, W * (port ? .26 : .15), 10 * u, 1);
+    // the trunk: flared at the foot, ridged bark, the light on its left
+    var T = canvas(tw * 3, H), t = T.getContext('2d'), im = t.createImageData(T.width, T.height), o = im.data, x, y, q; for (y = 0; y < T.height; y++) { var fl = 1 + .9 * Math.pow(y / H, 7) - .22 * (1 - y / H), hw = tw / 2 * fl + (noise(y / 60 / u, 3) - .5) * 9 * u, mid = T.width / 2 + (noise(y / 260 / u, 8) - .5) * 26 * u; for (x = 0; x < T.width; x++) { var e = (x - mid) / hw; if (Math.abs(e) > 1) continue; var b = fbm(Math.asin(e) * 7 + fbm(x / 40 / u, y / 90 / u, 2) * 2, y / 74 / u, 4), rd = Math.abs(b - .5) * 5, li = cl(.42 - e * .55) * (.35 + cl(rd) * .9), col = ramp([[22, 12, 14], [58, 38, 33], [106, 76, 58], [188, 138, 92]], li); if (fbm(x / 26 / u, y / 30 / u + 40, 3) > .62) col = mix(col, [104, 96, 60], .35 * li + .1); q = (y * T.width + x) * 4; o[q] = col[0]; o[q + 1] = col[1]; o[q + 2] = col[2]; o[q + 3] = 255 * cl((1 - Math.abs(e)) * hw); } } t.putImageData(im, 0, 0);
+    segs.forEach(function (e) { g.lineWidth = e[4]; g.strokeStyle = '#21130f'; g.beginPath(); g.moveTo(e[0], e[1]); g.lineTo(e[2], e[3]); g.stroke(); }); segs.forEach(function (e) { var o = e[4] * .24; g.lineWidth = e[4] * .3; g.strokeStyle = 'rgba(168,112,74,.42)'; g.beginPath(); g.moveTo(e[0] - o * .3, e[1] - o); g.lineTo(e[2] - o * .3, e[3] - o); g.stroke(); });
+    g.drawImage(T, tx - T.width / 2, 0);
+    // its leaves: shaded ones behind, lit ones in front
+    [0, 1, 2].forEach(function (lay) { tips.forEach(function (p) { var n = 2, k; for (k = 0; k < n; k++) { if (p[0] > W * 1.06 || R() < .16) continue; var s = (22 + R() * 20) * u, x = p[0] + (R() - .5) * 46 * u, y = p[1] + (R() - .35) * 38 * u, warm = fbm(x / 150 / u, y / 110 / u, 2) + (R() - .5) * .25, src = LS[warm < .5 ? 0 : warm < .62 ? 10 : 6]; g.save(); g.translate(x, y); g.rotate(Math.PI + (R() - .5) * 2); g.scale(1, .62 + R() * .38); g.drawImage(lay === 2 && R() < .5 ? src : lay ? DIM[LS.indexOf(src)] : DARK[LS.indexOf(src)], -s / 2, -s * .1 - s * .45, s, s); g.restore(); } }); });
+  }
+  var LS, DIM, DARK;   // the leaves small, in half shade and in shade
+  function small() { if (LS) return; LS = LEAF.map(function (l, i) { return leaf(i, 72); }); var tint = function (a) { return LS.map(function (l) { var c = canvas(72, 72), g = c.getContext('2d'); g.drawImage(l, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(52,18,26,' + a + ')'; g.fillRect(0, 0, 72, 72); return c; }); }; DIM = tint(.34); DARK = tint(.66); }
+//MORE
+
+  // ---- amber: dark cognac resin, lit from within, with swirls, bubbles and spangles; w x h units at N pixels a unit ----
+  function amber(w, h, N, r, seed, glow) {   // r: corner radius in units; returns see-through corners
+    var c = canvas(w * N, h * N), g = c.getContext('2d'), im = g.createImageData(c.width, c.height), o = im.data, x, y, R = rng(seed), C = [[26, 9, 6], [58, 20, 9], [104, 42, 13], [168, 82, 22], [236, 150, 52]];
+    for (y = 0; y < c.height; y++) for (x = 0; x < c.width; x++) {
+      var X = x / N, Y = y / N, dx = Math.max(0, Math.abs(X - w / 2) - (w / 2 - r)), dy = Math.max(0, Math.abs(Y - h / 2) - (h / 2 - r)), e = r - Math.hypot(dx, dy); if (e < -.2) continue; e = Math.min(e, Math.min(X, w - X, Y, h - Y) + (dx && dy ? 99 : 0));
+      var a = fbm(X / 17 + seed, Y / 17, 3), b = fbm(X / 26 + a * 2.4, Y / 9 + a * 2 + seed, 5), G = Math.exp(-(Math.pow((X / w - glow[0]) / glow[2], 2) + Math.pow((Y / h - glow[1]) / glow[3], 2)));
+      var t = .15 + .41 * G + (b - .5) * .52 + .07 * (1 - Y / h), vein = Math.pow(1 - Math.abs(fbm(X / 21 + 9, Y / 13 + b * 3 + seed, 4) * 2 - 1), 14); t += vein * .13 * (.4 + G); t *= .5 + .5 * step(0, 7, e); t += .1 * step(3, .4, e) * step(h * .5, h, Y);
+      var col = ramp(C, t), gr = (hash(x, y) - .5) * 4, k = (y * c.width + x) * 4; o[k] = col[0] + gr; o[k + 1] = col[1] + gr; o[k + 2] = col[2] + gr; o[k + 3] = 255 * cl(e * N);
+    }
+    g.putImageData(im, 0, 0); g.scale(N, N); g.globalCompositeOperation = 'source-atop'; var i, n = w * h / 130;
+    for (i = 0; i < n; i++) { x = R() * w; y = R() * h; var q = .12 + Math.pow(R(), 4) * .7, bg = g.createRadialGradient(x - q * .3, y - q * .35, 0, x, y, q); bg.addColorStop(0, 'rgba(255,226,160,.75)'); bg.addColorStop(.35, 'rgba(255,190,96,.12)'); bg.addColorStop(.85, 'rgba(40,12,4,.2)'); bg.addColorStop(1, 'rgba(255,200,120,.3)'); g.globalAlpha = .6; g.fillStyle = bg; g.beginPath(); g.arc(x, y, q, 0, 6.3); g.fill(); }
+    for (i = 0; i < n * 5; i++) { g.globalAlpha = .1 + R() * .4; g.fillStyle = '#ffd68a'; g.beginPath(); g.ellipse(R() * w, R() * h, .05 + R() * .1, .03, R() * 3, 0, 6.3); g.fill(); }
+    g.globalAlpha = 1; return c;
+  }
+  // The dial (100 x 100) and the plate (188 x 108): amber in a hammered copper rim, `rim` units wide.
+  function set(w, h, r, N, seed, glow) {
+    var c = canvas(w * N, h * N), g = c.getContext('2d'), rim = 4.6, im = g.createImageData(c.width, c.height), o = im.data, x, y, C = [[38, 14, 9], [92, 40, 22], [164, 82, 46], [222, 138, 86], [255, 214, 168]];
+    function sd(X, Y) { var qx = Math.abs(X - w / 2) - (w / 2 - r), qy = Math.abs(Y - h / 2) - (h / 2 - r); return r - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0); }
+    g.drawImage(amber(w - rim * 2, h - rim * 2, N, r - rim, seed, glow), rim * N, rim * N); var base = g.getImageData(0, 0, c.width, c.height).data;
+    function ht(X, Y) { var e = sd(X, Y), p = cl(e / rim); return Math.sqrt(Math.max(0, 1 - Math.pow(p * 2 - 1, 4))) * 1.7 + noise(X * .62 + seed, Y * .62) * .62 + noise(X * 7, Y * 7) * .012; }
+    for (y = 0; y < c.height; y++) for (x = 0; x < c.width; x++) {
+      var X = (x + .5) / N, Y = (y + .5) / N, e = sd(X, Y), k = (y * c.width + x) * 4; if (e <= 0) continue;
+      if (e > rim) { var sh = step(5, 0, e - rim) * (.38 + .4 * cl(.5 - ((X / w - .5) + (Y / h - .5)) * .9)); o[k] = base[k] * (1 - sh); o[k + 1] = base[k + 1] * (1 - sh); o[k + 2] = base[k + 2] * (1 - sh); o[k + 3] = 255; var edge = step(.55, 0, e - rim); if (edge) { o[k] += (255 - o[k]) * edge * .25; o[k + 1] += (190 - o[k + 1]) * edge * .22; } continue; }
+      var d = .12, hx = (ht(X + d, Y) - ht(X - d, Y)) / d / 2, hy = (ht(X, Y + d) - ht(X, Y - d)) / d / 2, nl = Math.hypot(hx, hy, 1), l = (.55 * hx + .68 * hy + .62) / nl; l = l < 0 ? 0 : l; l = .12 + l * .62; var sp = Math.pow(cl((.42 * hx + .52 * hy + .8) / nl), 26) * .5, pat = fbm(X / 6 + 5, Y / 6 + seed, 3), col = ramp(C, l + sp); col = mix(col, [52, 26, 26], step(.52, .74, pat) * .45);
+      if (e > rim - .5) col = mix(col, [24, 9, 6], step(rim - .5, rim - .1, e) * .8); o[k] = col[0]; o[k + 1] = col[1]; o[k + 2] = col[2]; o[k + 3] = 255 * cl(e * N);
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+  function dial() { return set(100, 100, 50, 10, 4, [.5, .52, .36, .36]); }
+  function plate() { return set(188, 108, 13, 7.5, 12, [.5, .5, .42, .5]); }
+  // Four flip cards, one leaf seen very close on each, its midrib along the hinge: late summer to the end of autumn.
+  function cards() {
+    var cw = 330, ch = 500, c = canvas(cw * 4, ch), g = c.getContext('2d'), CC = [['#2f3a16', '#556020', '#8a8a2c', '#b99a38'], ['#5a3108', '#9a5c10', '#cf8a1a', '#e8ae38'], ['#4a1608', '#8c3210', '#c4541a', '#e07c30'], ['#2e0a12', '#5f1420', '#8f2428', '#b5423a']], n;
+    for (n = 0; n < 4; n++) { var im = g.createImageData(cw, ch), o = im.data, C = CC[n].map(hex), x, y;
+      var H = function (x, y) { var v = (y - ch / 2) / ch, s = Math.abs(v), u = x / cw + (n * .37), q = (u * 4.2 - s * 2.6), f = Math.abs(q - Math.round(q)), m = Math.min(s * 14, 1), w = noise(Math.round(q) * 3 + (v > 0 ? 50 : 0), 2) * .1; f = Math.min(1, f * 9 / (1 + w)); var c2 = fbm(x / 11 + n * 40, y / 11, 2); return { r: Math.min(f, m), h: Math.sqrt(Math.min(f, m)) * .55 + Math.sin(Math.min(1, Math.abs(q - Math.round(q)) * 2) * 1.57) * .5 + Math.abs(c2 - .5) * -.6 }; };
+      for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) { var a = H(x, y), b = H(x + 1.5, y), d = H(x, y + 1.5), l = 1 + ((a.h - b.h) + (a.h - d.h)) * -1.15, bl = fbm(x / 130 + n * 7, y / 130, 4), col = ramp(C, .34 + (bl - .5) * 1.3 + (y > ch / 2 ? -.12 : .05)); l = Math.max(.62, Math.min(1.35, l)); col = mix(col, mix(C[3], [255, 226, 160], .4), (1 - a.r) * .42); if (fbm(x / 24 + n * 9, y / 24, 3) > .6) col = mix(col, mix(C[0], [40, 14, 8], .5), step(.6, .8, fbm(x / 24 + n * 9, y / 24, 3)) * .7); var k = (y * cw + x) * 4, vg = 1 - .38 * Math.pow(Math.abs(x / cw - .5) * 2, 3); o[k] = Math.min(255, col[0] * l * vg); o[k + 1] = Math.min(255, col[1] * l * vg); o[k + 2] = Math.min(255, col[2] * l * vg); o[k + 3] = 255; }
+      g.putImageData(im, n * cw, 0); }
+    return c;
+  }
+  // ---- the Digital clock's figures: fallen leaves swept together, 0 to 9 in a row, each 208 x 338 ----
+  var LINE = ['M2.8 10.4A7.6 7.6 0 0 1 18 10.4V23.4A7.6 7.6 0 0 1 2.8 23.4Z', 'M5 8.4L11.4 3.4V31M5.6 31H17.2', 'M3 10A7.6 7.2 0 0 1 18 10C18 17.5 3.4 22.5 3 31H18.2', 'M3.4 8.6A7.2 6.4 0 0 1 17.6 9.4A7 6.6 0 0 1 10.6 16.2A7.6 7.4 0 1 1 3 24.4', 'M14.4 31V3L3 23.4H18.2', 'M17.4 3H4.6V15.2C6 13.9 8.2 13.6 10.2 13.6A7.8 8.6 0 1 1 3 25', 'M16.9 6.8C12 .2 3 3.4 3 17V23.4A7.6 7.6 0 1 0 3 22.6', 'M3 3H18C13 12 9.1 20 9.1 31', 'M10.4 3A6.6 6.4 0 1 1 10.3 3ZM10.4 15.8A7.6 7.6 0 1 1 10.3 15.8Z', 'M3.9 27.2C8.8 33.9 17.9 30.4 17.9 16.8V10.4A7.6 7.6 0 1 0 17.9 11.2'];
+  function figures() {
+    var fw = 230, fh = 360, c = canvas(fw * 10, fh), g = c.getContext('2d'), big = LEAF.map(function (l, i) { return leaf(i, 110); }), use = [3, 5, 1, 6, 8, 3, 6, 10, 0, 5, 1, 9], R = rng(31); g.imageSmoothingQuality = 'high';
+    LINE.forEach(function (d, n) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), L, i, pass; p.setAttribute('d', d); L = p.getTotalLength(); g.save(); g.translate(n * fw + 11, 11); g.scale(10, 10);
+      g.lineCap = g.lineJoin = 'round'; var P = new Path2D(d); g.save(); g.filter = 'blur(5px)'; g.strokeStyle = 'rgba(18,4,2,.9)'; g.lineWidth = 6; g.translate(.3, .5); g.stroke(P); g.restore(); g.strokeStyle = '#eda036'; g.lineWidth = 4; g.stroke(P);
+      for (pass = 0; pass < 3; pass++) { var N = Math.round(L * (pass ? .62 : .7)); for (i = 0; i < N; i++) { var q = p.getPointAtLength(L * (i + R() * .8) / N), off = (R() - .5) * (pass === 2 ? .9 : 1.9), an = R() * 6.3, s = 5.2 + R() * 1.5, age = cl(q.y / 34 + (R() - .5) * .5), l = big[pass === 2 && R() < .8 ? [[3, 5, 1, 6][R() * 4 | 0], [6, 10, 5, 1][R() * 4 | 0], [10, 0, 9, 6][R() * 4 | 0]][Math.min(2, age * 3 | 0)] : use[R() * 12 | 0]]; g.save(); g.translate(q.x + Math.cos(an) * off, q.y + Math.sin(an) * off); g.rotate(R() * 6.3); g.shadowColor = 'rgba(70,20,4,.5)'; g.shadowBlur = 4; g.shadowOffsetX = 1.5; g.shadowOffsetY = 2; g.scale(1, .8 + R() * .2); g.drawImage(l, -s / 2, -s * .52, s, s); g.restore(); } }
+      g.restore(); });
+    return c;
+  }
+  // ---- sprigs: a twig along a path with leaves off both sides. For the frame, photos and the panel ----
+  function sprig(g, P, R, big, o) {   // P: points of the twig in pixels, thick end first
+    var i, k, q = []; for (i = 0; i < P.length - 1; i++) for (k = 0; k < 12; k++) { var t = k / 12, a = P[Math.max(0, i - 1)], b = P[i], d = P[i + 1], e = P[Math.min(P.length - 1, i + 2)], f = function (j) { return .5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * t * t * t); }; q.push([f(0), f(1)]); } q.push(P[P.length - 1]);
+    var len = 0, at = [0]; for (i = 1; i < q.length; i++) at.push(len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+    var put = function (x, y, a, s, n) { g.save(); g.translate(x, y); g.rotate(a); g.shadowColor = 'rgba(24,6,2,.55)'; g.shadowBlur = s * .07; g.shadowOffsetX = s * .02; g.shadowOffsetY = s * .04; g.drawImage(big[n], -s / 2, -s * .97, s, s); g.restore(); };
+    g.lineCap = 'round'; [['#24120c', 1], ['#7d4c2f', .55], ['rgba(226,166,116,.55)', .18]].forEach(function (w, j) { for (i = 1; i < q.length; i++) { g.strokeStyle = w[0]; g.lineWidth = Math.max(.8, o.w * w[1] * (1 - .75 * at[i] / len)); g.beginPath(); g.moveTo(q[i - 1][0] - j * o.w * .1, q[i - 1][1] - j * o.w * .12); g.lineTo(q[i][0] - j * o.w * .1, q[i][1] - j * o.w * .12); g.stroke(); } });
+    var n = Math.round(len / o.gap), list = o.leaves; for (k = 0; k <= n; k++) { var s = len * (k + .3) / (n + .3); for (i = 1; i < q.length - 1 && at[i] < s; i++); var a = Math.atan2(q[i][1] - q[i - 1][1], q[i][0] - q[i - 1][0]), sd = k % 2 ? 1 : -1, sz = o.size * (.8 + R() * .4) * (1 - .22 * k / n), an = k === n ? a + Math.PI / 2 : a + Math.PI / 2 + sd * (.5 + R() * .45); put(q[i][0], q[i][1], an, sz, list[(k + (o.from || 0)) % list.length]); if (o.berry && k % 3 === 1) for (var m = 0; m < 3; m++) { var bx = q[i][0] - Math.cos(an - 1.57) * (8 + m * 7) * o.berry + (m - 1) * 5 * o.berry, by = q[i][1] - Math.sin(an - 1.57) * (8 + (m % 2) * 7) * o.berry, br = 5.2 * o.berry, G = g.createRadialGradient(bx - br * .35, by - br * .4, 0, bx, by, br); G.addColorStop(0, '#ffb08a'); G.addColorStop(.3, '#d5341f'); G.addColorStop(1, '#5e0c10'); g.fillStyle = G; g.beginPath(); g.arc(bx, by, br, 0, 6.3); g.fill(); } }
+  }
+  function frame() {   // 1000 square: a long sprig round the lower left corner, a shorter one top right; all on the outer 10%
+    var c = canvas(1000, 1000), g = c.getContext('2d'), big = LEAF.map(function (l, i) { return leaf(i, 150); }), R = rng(77); g.imageSmoothingQuality = 'high';
+    var L = [0, 5, 2, 10, 1, 9, 6, 8];
+    sprig(g, [[60, 940], [44, 820], [56, 700], [44, 590], [54, 500]], R, big, { w: 9, gap: 48, size: 78, leaves: L, berry: 1 }); sprig(g, [[60, 940], [190, 956], [320, 944], [440, 956], [540, 946]], R, big, { w: 9, gap: 48, size: 78, leaves: L, from: 3, berry: 1 });
+    sprig(g, [[944, 56], [956, 150], [944, 240], [954, 320]], R, big, { w: 8, gap: 46, size: 74, leaves: L, from: 5, berry: 1 }); sprig(g, [[944, 56], [850, 44], [760, 56], [690, 46]], R, big, { w: 8, gap: 46, size: 74, leaves: L, from: 1, berry: 1 });
+    return c;
+  }
+  function corner(second) {   // 420 square, for the bottom right corner of the panel and of photos, or its top right corner
+    var c = canvas(420, 420), g = c.getContext('2d'), z = second && (g.translate(0, 420), g.rotate(-Math.PI / 2)), big = LEAF.map(function (l, i) { return leaf(i, 130); }), R = rng(second ? 91 : 52), L = second ? [6, 9, 5, 4, 1] : [0, 5, 2, 10, 3, 9]; g.imageSmoothingQuality = 'high';
+    sprig(g, [[372, 372], [378, 290], [368, 200], [378, 120]], R, big, { w: 7, gap: 40, size: 64, leaves: L, berry: .9 }); sprig(g, [[372, 372], [290, 378], [200, 368], [120, 378]], R, big, { w: 7, gap: 40, size: 64, leaves: L, from: 2, berry: .9 }); return c;
+  }
+  return { leaf: leaf, view: view, dial: dial, plate: plate, cards: cards, figures: figures, frame: frame, corner: corner };
+})();
+// The pictures, under their file names.
+if (!window.NOSHOW) setTimeout(function () {
+  var A = AUTUMN, L = [['autumn-wide', function () { return A.view(1920, 1080, false); }], ['autumn-tall', function () { return A.view(1200, 1600, true); }], ['autumn-dial', A.dial], ['autumn-plate', A.plate], ['autumn-cards', A.cards], ['autumn-figures', A.figures], ['autumn-frame', A.frame], ['autumn-corner', A.corner], ['autumn-corner2', function () { return A.corner(true); }]];
+  for (var i = 0; i < 12; i++) (function (i) { L.push(['autumn-leaf-' + i, function () { return A.leaf(i, 200); }]); })(i);
+  L.forEach(function (x) { var p = document.createElement('p'), m = new Image(); p.textContent = x[0] + '.webp'; m.src = x[1]().toDataURL('image/webp', .86); m.style.cssText = 'display:block;max-width:900px'; p.appendChild(m); document.body.appendChild(p); });
+}, 50);
+</script>

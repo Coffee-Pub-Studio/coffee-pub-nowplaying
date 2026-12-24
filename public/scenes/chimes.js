@@ -139,6 +139,16 @@
       g.gain.setValueAtTime(e.vol*1.7,e.t0); g.gain.setValueAtTime(e.vol*1.7,e.t0+len); g.gain.linearRampToValueAtTime(0.0001,e.t0+len+0.35); s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(e.t0); s.stop(e.t0+len+0.4); },
     // A photo put down on a table: a soft slide of paper and a small tap.
     card:function(c,out,e){ noise(c,out,e.t0,0.07,1.2,'bandpass',2400,0.8,e.vol*0.7); noise(c,out,e.t0+0.05,0.035,4,'lowpass',620,0.9,e.vol*2.2); },
+    // A cello: a bowed string that swells in, with a warm wooden body and a slow vibrato that opens up on long notes.
+    cello:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), body=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lp.type='lowpass'; lp.frequency.value=Math.min(2600,e.f*5+500); lp.Q.value=0.4; body.type='peaking'; body.frequency.value=260; body.Q.value=1.1; body.gain.value=5;
+      lfo.frequency.value=5.3; lg.gain.setValueAtTime(0,t); lg.gain.setValueAtTime(0,t+Math.min(0.18,L*0.3)); lg.gain.linearRampToValueAtTime(e.f*0.0055,t+Math.min(0.7,L*0.8)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.5);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*0.7,t+Math.min(0.09,L*0.25)); g.gain.linearRampToValueAtTime(e.vol,t+L*0.5); g.gain.linearRampToValueAtTime(e.vol*0.75,t+L*0.88); g.gain.linearRampToValueAtTime(0.0001,t+L+0.28); lp.connect(body); body.connect(g); g.connect(out);
+      [[0,0.42],[4,0.26]].forEach(function(d){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=d[1]; o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d[0]; lg.connect(o.frequency); o.connect(v); v.connect(lp); o.start(t); o.stop(t+L+0.32); });
+      noise(c,out,t,0.07,2,'bandpass',Math.min(3000,e.f*6),1,e.vol*0.12); },
+    // Dry leaves in a gust of wind: a breath of air that rises and falls over len seconds, full of small crackles.
+    rustle:function(c,out,e){ var t=e.t0, L=Math.max(0.3,e.len), n=Math.round(c.sampleRate*L), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0), s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), k=0;
+      for(var i=0;i<n;i++){ var u=i/n, env=Math.pow(Math.sin(Math.PI*Math.pow(u,0.7)),1.5); if(Math.random()<env*90/c.sampleRate) k=0.5+Math.random()*0.5; k*=0.997; d[i]=(Math.random()*2-1)*(env*0.16+k*0.6*env); }
+      s.buffer=b; f.type='bandpass'; f.frequency.setValueAtTime(1500,t); f.frequency.linearRampToValueAtTime(3400,t+L*0.45); f.frequency.linearRampToValueAtTime(1700,t+L); f.Q.value=0.6; g.gain.value=e.vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },
