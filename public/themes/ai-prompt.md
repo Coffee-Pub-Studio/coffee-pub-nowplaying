@@ -376,6 +376,9 @@ NPFace.register('spooky-season/pumpkin-digital', {
   showing its own slice), and it can change with the hour from `tick(date)`. On figures filled with a picture, a thick pale
   outline is what makes them readable, whatever the picture.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
+- The twelve marks can be one continuous scene instead of twelve separate objects: a skyline, a coast or a hedge that runs round
+  the dial and joins up with itself, with its high points at the hours. Draw it twice, plain and lit, and give each hour a
+  `data-h` group that shows only its own slice of the lit one, fading out before the next hour so no seam shows.
 - The plate can be an object instead of a plain board (the side of a drum, a jar, a barrel). To make it look round, space things
   across it by the sine of their angle so they crowd at the sides, let its bands sag a little in the middle, and shade both sides.
 - Figures drawn as one stroke can write themselves when they change: `pathLength="100"`, `stroke-dasharray: 100 200`, and an
@@ -460,6 +463,7 @@ a few lines of code. `C` is the chime kit:
   0.02 seconds apart, each near 0.05), `pan` (a steel drum),
   `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo;
   a note from D3 to G3, 2 seconds or more),
+  `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
 - For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
@@ -502,6 +506,8 @@ a few lines of code. `C` is the chime kit:
   should sound like the same clock.
 - **Pleasant, not an alarm.** Stay in a comfortable middle range (roughly C3 to C6), avoid harsh repeated high
   notes and sudden loud hits. Let the last note ring out and fade rather than stopping dead.
+- **An echo gives a place its size.** Play each note of the tune again about 1.3 seconds later at a quarter of the volume, and
+  once more fainter still, and leave gaps between phrases for it. Put cues only on the first one.
 - **Keep the mix clean.** A melody voice plus at most one or two supporting parts (bass, a soft chord, light drums).
   Notes that sound together should add up to well under 0.5 volume; lower each voice when you stack them.
 - **Fit the theme.** Choose voices that match it (`tower`/`bell` for a village, `vib`/`marimba`/`piano` for jazz,

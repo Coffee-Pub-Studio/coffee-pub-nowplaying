@@ -95,6 +95,11 @@
       o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },
     // Winding the film on: a quick run of small ratchet clicks, speeding up a little, for len seconds.
     wind:function(c,out,e){ var k=Math.max(4,Math.round(e.len*22)); for(var i=0;i<k;i++) noise(c,out,e.t0+e.len*Math.pow(i/k,0.85),0.014,4,'bandpass',i%2?3600:3000,3,e.vol*(0.6+0.4*i/k)); },
+    // An alphorn: a warm brass note that slides up into place, swells a little and rounds off.
+    horn:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lp=c.createBiquadFilter(), up=Math.min(0.09,L*0.3); lp.type='lowpass'; lp.Q.value=0.7;
+      lp.frequency.setValueAtTime(e.f*1.6,t); lp.frequency.linearRampToValueAtTime(e.f*4.2,t+up+0.08); lp.frequency.linearRampToValueAtTime(e.f*2.6,t+L+0.15);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*0.85,t+up); g.gain.linearRampToValueAtTime(e.vol,t+up+L*0.35); g.gain.linearRampToValueAtTime(e.vol*0.7,t+L); g.gain.linearRampToValueAtTime(0.0001,t+L+0.22); g.connect(lp); lp.connect(out);
+      [[1,0.8],[2,0.5],[3,0.3],[4,0.17],[5,0.1],[6,0.05]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.setValueAtTime(e.f*0.965*p[0],t); o.frequency.exponentialRampToValueAtTime(e.f*p[0],t+up); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.25); }); },
     // A wooden flute: a breath of air, then a held tone with a little vibrato.
     flute:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.1; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(e.f*0.005,t+Math.min(0.5,L)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.2);
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
