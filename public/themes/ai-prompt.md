@@ -218,6 +218,12 @@ Both kinds work in a pack. Pick the simplest that does the job:
 - **Still water that mirrors a scene**: paint everything above the shore upside down on a small canvas, then copy it to the
   water in thin rows (1 unit high far off, 5 close by), each shifted a little by a slow `Math.sin`. It looks like a real
   reflection, and moving things (fireworks, lights) are mirrored for free.
+- **A sea that rolls**: one small WebGL shader and one repeating 512-pixel wave picture (red and green = slope, blue = height) make
+  convincing open water. For each pixel below the horizon work out the spot on the water (`distance = eye height / pixels below the
+  horizon`), add up three or four samples of the picture at different sizes moving at different speeds, plus a few long sine swells,
+  and use that slope to mirror the sky colour and the moon or sun. Draw it on one WebGL canvas that you keep for the life of the page,
+  and copy it into `drawBack` with `drawImage`. Land goes over it as a see-through picture. Include a still picture for screens
+  without WebGL, and in Light mode (`E.still`) draw once more when the pictures have loaded.
 - **Light that comes and goes on a painted scene**: make the picture twice, dull and sunlit, lay one on the other and change only
   the top one's opacity, in small steps every second or so. While `html.ev-hour` is set, let it rise to full.
 - **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
