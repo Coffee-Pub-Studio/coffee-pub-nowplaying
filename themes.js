@@ -4,7 +4,8 @@
 //   { "id": "spooky", "name": "Spooky Season", "author": "Jane", "version": "1.0.0", "license": "CC-BY-4.0",
 //     "description": "optional", "items": [
 //       { "kind": "background" | "face" | "frame", "id": "pumpkin", "label": "Pumpkin", "file": "pumpkin.js",
-//         "group": "optional dropdown group", "chimes": true /* faces with chime songs */ } ],
+//         "group": "optional dropdown group", "chimes": true /* faces with chime songs */,
+//         "time": "flip" | "digital" /* faces that show the time in figures instead of hands */ } ],
 //     "artStyle": "lp" /* optional: the Now Playing Style the theme suggests, one of ART_STYLES */ }
 //
 // Each item's saved id is "<pack>/<item>" (e.g. "spooky/pumpkin"), and its file must register exactly that id:
@@ -123,6 +124,7 @@ function checkPack(files, opts) {
     seen.add(it.id);
     if (typeof it.label !== 'string' || !it.label.trim() || it.label.length > 40) err(at + ' needs a "label" (text, max 40).');
     if (it.group != null && (typeof it.group !== 'string' || it.group.length > 30)) err(at + ' "group" must be short text.');
+    if (it.time != null && (it.kind !== 'face' || !['flip', 'digital'].includes(it.time))) err(at + ' "time" is only for faces, and must be "flip" or "digital" (leave it out for a face with hands).');
     if (!FILE_RE.test(it.file || '')) return err(at + ' "file" must be a .js file name in the pack, e.g. "pumpkin.js".');
     if (!files[it.file]) return err(at + ' "file" ' + it.file + ' is not in the pack.');
     used.add(it.file);

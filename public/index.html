@@ -408,6 +408,11 @@
   html.shape-rect #clockface { height: calc(var(--art) * 0.5); border-radius: 3vmin; }
   html.shape-rect #dial { inset: 13% 6%; }
   html.face-digital #dial { display: none; }
+  /* A theme's own Flip or Digital clock (registry entry with time:, see public/faces/engine.js): the theme draws a plate in
+     #dial, always 0.94 x 0.54 of the clock's width, with the time on it. */
+  html.face-plate.shape-rect #clockface { height: calc(var(--art) * 0.6); }
+  html:root.face-plate.shape-rect #dial { inset: calc(var(--art) * 0.03); background: none; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.face-plate #glass { display: none; }
   /* Weather + digital time sit inside the dial on analog faces (like watch complications), and under the time on time faces. */
   html.face-analog #aweather { left: 50%; top: 29%; transform: translateX(-50%); text-align: center; max-width: 34%; font-size: 1.7vmin; }
   html.face-analog #digital { left: 50%; right: auto; top: 63%; bottom: auto; transform: translateX(-50%); font-size: 2.4vmin; }
@@ -739,7 +744,7 @@
   html.cfill-holiday #aleft::after { content: ''; position: absolute; left: 50%; top: calc(50% - var(--art) / 2); width: calc(var(--art) * 0.24); height: calc(var(--art) * 0.17);
     transform: translate(-50%, -58%); background: var(--holiday-bow) center / contain no-repeat; z-index: 6; pointer-events: none; filter: drop-shadow(0 0.5vmin 0.8vmin rgba(0,0,0,0.45)); }
   html.cfill-holiday.shape-rect #aleft::after { top: calc(50% - var(--art) * 0.25); }
-  html.cfill-holiday.shape-rect.has-wx #aleft::after { top: calc(50% - var(--art) * 0.3); }
+  html.cfill-holiday.shape-rect.has-wx #aleft::after, html.cfill-holiday.shape-rect.face-plate #aleft::after { top: calc(50% - var(--art) * 0.3); }
   html.am-none.cfill-holiday #aleft::after { display: none; }
   /* Weather widget: its own style (display.wxStyle) and background (display.wxBg: none | glass | holiday). */
   #awx.wx-temp .wi, #awx.wx-temp .whl { display: none; }
@@ -2877,7 +2882,10 @@
   // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
   // The backing shape follows the face (setShape). ?face= / ?shape= (square | circle | rect) override for testing.
   // Faces come from the theme registry (NPFace.has). Built into this page: Album Covers and the three time faces.
+  // A theme can bring its own time faces: its registry entry has time:'flip' (these flip cards, dressed by the theme's
+  // CSS) or time:'digital' (the theme's own layout and numerals).
   var TIME_FACES=['flip','digital','led'];
+  function isTimeFace(f){ return TIME_FACES.indexOf(f)>=0||!!NPFace.time(f); }
   var SHAPES=['square','circle','rect'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return NPFace.has(s)?s:''; })();
   var SHAPE_FROM_URL=(function(){ var s=_qp.get('shape'); return SHAPES.indexOf(s)>=0?s:''; })();
@@ -2915,12 +2923,14 @@
   var TF_KEY='', TF_DIG=[];
   function buildTimeFace(f){
     var h='';
-    if(f==='flip'){
+    if(f==='flip'||NPFace.time(f)==='flip'){
       var card='<div class="fc"><div class="h u"><span></span></div><div class="h l"><span></span></div><div class="h fu"><span></span></div><div class="h fb"><span></span></div></div>';
       h='<div class="fl">'+card+card+'<div class="fcol"><i></i><i></i></div>'+card+card+card.replace('class="fc"','class="fc fapc"')+'</div>';
     } else if(f==='digital'){
       h='<div class="dg3"><div class="dt"><span class="dh"></span><span class="dcol"><i></i><i></i></span><span class="dm"></span><span class="dmer"><b class="am">AM</b><b class="pm">PM</b></span></div>'+
         '<div class="dbar"><i></i></div><div class="ddate"></div></div>';
+    } else if(NPFace.time(f)){
+      h=NPFace.face(f);   // '' until the theme's file has loaded
     } else { // led
       h='<div class="led"><span class="lh"></span><span class="lc"><i></i><i></i></span><span class="lm"></span><span class="lap"></span></div>';
     }
@@ -2940,12 +2950,22 @@
     if(key===TF_KEY) return;
     var first=(TF_KEY===''); TF_KEY=key;
     var root=el.timeface;
-    if(FACE==='flip'){
+    var kind=NPFace.time(FACE);
+    if(FACE==='flip'||kind==='flip'){
       var cards=root.querySelectorAll('.fc');
       // Four digit cards always: a single-digit hour leaves the leading card blank, so the layout never shifts.
       flipSet(cards[0],hs.length>1?hs.charAt(0):'',!first); flipSet(cards[1],hs.charAt(hs.length-1),!first);
       flipSet(cards[2],ms.charAt(0),!first); flipSet(cards[3],ms.charAt(1),!first);
       flipSet(cards[4],ap,!first);
+    } else if(kind==='digital'){
+      // The theme's layout: data-d="0".."3" = the four figures (0 is blank for a one-figure hour, and #timeface gets
+      // .h1), data-ap = AM/PM, data-date = the date. Only figures that changed are drawn again.
+      var v=[hs.length>1?hs.charAt(0):'',hs.charAt(hs.length-1),ms.charAt(0),ms.charAt(1)];
+      root.classList.toggle('h1',hs.length===1);
+      root.querySelectorAll('[data-d]').forEach(function(g){ var i=+g.getAttribute('data-d'); if(TF_DIG[i]===v[i]) return; TF_DIG[i]=v[i]; g.innerHTML=v[i]===''?'':NPFace.digit(FACE,+v[i]); });
+      root.querySelectorAll('[data-ap]').forEach(function(x){ x.textContent=ap; });
+      var ds=''; try{ ds=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).replace(/,/g,' \u00b7'); }catch(e){}
+      root.querySelectorAll('[data-date]').forEach(function(x){ x.textContent=ds; });
     } else if(FACE==='digital'){
       root.querySelector('.dh').textContent=hs; root.querySelector('.dm').textContent=ms;
       root.querySelector('.dmer .am').classList.toggle('on',ap==='AM'); root.querySelector('.dmer .pm').classList.toggle('on',ap==='PM');
@@ -3814,18 +3834,18 @@
   function setFace(f){
     if(!NPFace.has(f)) f='classic';
     if(f===FACE) return;
-    var cl=document.documentElement.classList, analog=TIME_FACES.indexOf(f)<0;
+    var cl=document.documentElement.classList, analog=!isTimeFace(f);
     if(FACE) cl.remove('face-'+NPFace.cssId(FACE)); cl.add('face-'+NPFace.cssId(f));
     FACE=f;
-    cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('clock-tiles', f==='covers');
+    cl.toggle('face-analog',analog); cl.toggle('face-time',!analog); cl.toggle('face-plate',!!NPFace.time(f)); cl.toggle('clock-tiles', f==='covers');
     // A face file can opt out of the core's digital time and weather (digital:false / weather:false): it shows its own, or none.
-    var fd=NPFace.get(f)||{}; cl.toggle('face-nodigital', analog&&fd.digital===false); cl.toggle('face-noweather', analog&&fd.weather===false);
+    var fd=NPFace.get(f)||{}; cl.toggle('face-nodigital', analog&&fd.digital===false); cl.toggle('face-noweather', fd.weather===false);
     if(analog){
       el.analog.innerHTML=buildAnalog(f); el.timeface.innerHTML='';
       var dl=$('dial'); if(dl) dl.innerHTML=NPFace.dial(f);
       el.hHour=$('hhour'); el.hMin=$('hmin'); el.hSec=$('hsec');
     } else {
-      el.analog.innerHTML=''; el.hHour=el.hMin=el.hSec=null; buildTimeFace(f); var dl2=$('dial'); if(dl2) dl2.innerHTML='';
+      el.analog.innerHTML=''; el.hHour=el.hMin=el.hSec=null; NPFace.load(f); buildTimeFace(f); var dl2=$('dial'); if(dl2) dl2.innerHTML=NPFace.dial(f);
     }
     tickClock();
   }
@@ -3833,7 +3853,7 @@
   NPFace.onReady(function(id){ if(id===FACE&&el.analog){ FACE=''; setFace(id); } });
   function setShape(s){
     // The face decides: analogue faces (Album Covers too) = circle, time faces = rectangle. ?shape= still overrides for testing.
-    if(SHAPES.indexOf(s)<0) s=(FACE==='flip'||FACE==='digital'||FACE==='led')?'rect':'circle';
+    if(SHAPES.indexOf(s)<0) s=isTimeFace(FACE)?'rect':'circle';
     SHAPE=s; var cl=document.documentElement.classList;
     SHAPES.forEach(function(x){ cl.toggle('shape-'+x, x===s); });
     cl.toggle('shape-boxy', s==='square'||s==='rounded');
@@ -3859,11 +3879,11 @@
     if(el.hHour)el.hHour.setAttribute('transform','rotate('+ha.toFixed(2)+' 50 50)');
     if(el.hMin)el.hMin.setAttribute('transform','rotate('+ma.toFixed(2)+' 50 50)');
     if(el.hSec)el.hSec.setAttribute('transform','rotate('+sa+' 50 50)');
-    if(FACE==='flip'||FACE==='digital'||FACE==='led') tickTimeFace(d);
+    if(isTimeFace(FACE)) tickTimeFace(d);
     NPFace.tick(FACE,d);
     clockEventCheck(d);
   }
-  // ---- Clock chimes: on the analogue faces, a sound and an animation on the hour, the half hour and the quarters ----
+  // ---- Clock chimes: on the analogue faces and the themes' own time faces, a sound and an animation on the hour, the half hour and the quarters ----
   // display.clockEvent = frequency ('60' hour only, '30' + half hours, '15' + quarters), clockEventSound / clockEventAnim
   // switch each half on. Each face's sounds and animation cues live in public/scenes/chimes.js. Browsers only allow
   // sound after the page has been tapped/clicked once, so the first touch unlocks it.
@@ -3907,7 +3927,8 @@
     clearTimeout(EV_TIMER); EV_PULSES.forEach(clearTimeout); EV_PULSES=[]; EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[];
     document.documentElement.style.setProperty('--ev-dur',seq.dur.toFixed(2)+'s');   // song length, for face CSS that spans the chime
     cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); void document.documentElement.offsetWidth; cl.add('clock-ev','ev-'+tier);
-    var items=el.analog?el.analog.querySelectorAll('[data-h]'):[], byH={};
+    // The marks the cues pulse: in #analog, or on a time face's plate.
+    var items=document.querySelectorAll(isTimeFace(FACE)?'#dial [data-h], #timeface [data-h]':'#analog [data-h]'), byH={};
     for(var i=0;i<items.length;i++) byH[items[i].getAttribute('data-h')]=items[i];
     function pulse(e){ if(!e) return; e.classList.remove('evp'); void e.getBoundingClientRect(); e.classList.add('evp'); }
     seq.ev.forEach(function(e){ if(e.p==null) return;

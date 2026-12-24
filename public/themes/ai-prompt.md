@@ -46,6 +46,8 @@ everything in SVG or on a canvas.
 - `name`, `author`, `version`, `license`: required text, max 60 characters each. `label`: max 40. `group`
   (optional, max 30) is the dropdown group; it defaults to the pack name.
 - `"chimes": true` on a face that has chime music.
+- `"time": "flip"` or `"time": "digital"` on a face that shows the time in figures instead of hands (section 4, "Flip
+  and digital clocks").
 - `"artStyle"` (optional) suggests how the album art is shown while music plays: `standard` (Album Cover), `lp` (LP
   Record), `picture` (Picture Vinyl), `cassette`, `cassette-art` (Picture Cassette), `8track`, `cd`, `cd-art` (Picture
   CD), `zune` (Digital Player) or `phone`. It is only a suggestion: the owner can keep their own. **Album art frames
@@ -230,6 +232,32 @@ NPFace.register('spooky-season/pumpkin', {
   `html.face-<pack>--<item> #analog .yourmark.evp { animation: ... }`. While any chime plays the page has
   `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
   (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+
+### Flip and digital clocks (optional)
+
+A theme can offer the same clock three ways: with hands, as flip cards, and as digital figures. The flip and digital ones
+are extra face items with `"time": "flip"` or `"time": "digital"` in theme.json. They sit on a wide plate you draw, and can
+use the same `chimes` function as your round face, so all three play the same songs.
+
+```js
+NPFace.register('spooky-season/pumpkin-digital', {
+  dial: function (K) { return '<svg viewBox="0 0 188 108" style="position:absolute;inset:0;width:100%;height:100%">...</svg>'; },
+  face: function (K) { return '<div class="pkd"><b data-d="0"></b><b data-d="1"></b>:<b data-d="2"></b><b data-d="3"></b> <i data-ap></i><p data-date></p></div>'; },
+  digit: function (n, K) { return '...numeral n...'; },
+  css: '...', chimes: sameChimes
+});
+```
+
+- **dial**: the plate behind the time, 188 x 108. Put twelve marks with `data-h` round its edge, clockwise: 0 top middle,
+  3 right, 6 bottom middle, 9 left. Chime cues pulse them just like the marks on a round face.
+- **Flip** (`"time": "flip"`): the core draws and turns the cards; no `face` or `digit`. Dress them in css: `.fl` (the row),
+  `.fc` (a card), its halves `.u` and `.fu` (top), `.l` and `.fb` (bottom), `.fcol i` (the colon dots), `.fc.fapc` (AM/PM).
+- **Digital** (`"time": "digital"`): `face` is your layout. The core fills `data-d="0"` to `"3"` (the four figures; the
+  first is empty for a one-figure hour, and `#timeface` then has the class `h1`), `data-ap` (AM/PM) and `data-date`.
+  `digit(n)` returns one numeral, 0 to 9: SVG shapes, LED segments, or plain text. If `data-d` sits on an SVG `<g>`,
+  return SVG content. `tick(date)` can move extras, such as a line that fills through each minute.
+- Size everything with `calc(var(--art) * 0.2)` (`--art` is the clock's width). When weather is on, a one-line
+  `#aweather` sits at the bottom of the plate and the page has `html.has-wx`; leave room or move it in css.
 
 ### Chime animation (make it a little show)
 

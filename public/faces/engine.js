@@ -14,6 +14,18 @@
 //     chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: {gap, fn}, ownCount: false }; }
 //   });
 //
+// Time faces: a theme can also bring its own Flip and Digital clocks. Their registry entry says which kind (time: 'flip' or
+// time: 'digital'), and they register with dial, css, tick, weather and chimes as above, but no analog:
+//   dial        = the plate the time sits on: an SVG that fills #dial, viewBox 188 x 108. Give it 12 marks with data-h
+//                 round the edge (0 top middle, 3 right, 6 bottom, 9 left) and the theme's chimes play on it unchanged.
+//   time 'flip' = the core draws and turns its flip cards on the plate; dress them in css (.fl, .fc with halves .u .l .fu
+//                 .fb, .fcol = the colon, .fc.fapc = the AM/PM card).
+//   time 'digital' = face: function (K) { return '...'; }      markup for #timeface. The core fills any data-d="0".."3"
+//                 (the four figures), data-ap (AM/PM) and data-date; #timeface has class h1 for a one-figure hour.
+//                 digit: function (n, K) { return '...'; }     one numeral 0-9, put inside data-d: SVG shapes, LED
+//                 segments or plain text. tick(date) can move extras such as a seconds line.
+// Size things with var(--art), the clock's width. html.has-wx is set while the weather line shows at the bottom.
+//
 // During a chime html has clock-ev + ev-hour|ev-half|ev-quarter and --ev-dur (the song length) is set on :root.
 // Theme-pack faces' songs are capped at hour 45s / half 20s / quarter 8s (chimes.js MAX_LEN).
 // The core does the rest: hand rotation, the second hand, Lite mode, Clock Fill (the round frosted backing), where the
@@ -97,9 +109,13 @@
     try { return svgDefs() + (d.analog ? d.analog(kit()) : ''); } catch (e) { console.warn('[face] ' + id + ' failed to draw', e); return ''; }
   }
   function dial(id) { var d = DEFS[id]; try { return d && d.dial ? d.dial(kit()) : ''; } catch (e) { return ''; } }
+  // Time faces: the kind ('flip' | 'digital', '' = not one), a digital one's layout and its numerals.
+  function time(id) { var e = entry(id); return (e && e.time) || ''; }
+  function face(id) { var d = DEFS[id]; try { return d && d.face ? d.face(kit()) : ''; } catch (e) { console.warn('[face] ' + id + ' failed to draw', e); return ''; } }
+  function digit(id, n) { var d = DEFS[id]; try { return d && d.digit ? d.digit(n, kit()) : String(n); } catch (e) { return String(n); } }
   function tick(id, date) { var d = DEFS[id]; if (d && d.tick) { try { d.tick(date, kit()); } catch (e) { /* keep the clock going */ } } }
   window.NPFace = {
-    register: register, analog: analog, dial: dial, tick: tick, load: load, kit: KIT,
+    register: register, analog: analog, dial: dial, tick: tick, time: time, face: face, digit: digit, load: load, kit: KIT,
     has: function (id) { return !!entry(id); },
     cssId: function (id) { return String(id).replace(/\//g, '--'); },   // "pack/item" -> "pack--item" for class names
     ready: function (id) { return !!DEFS[id]; },

@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new built-in theme, Spring: a cherry orchard at sunrise (swaying flowers, drifting petals, two butterflies), a clock face with a vine of twelve blossoms that fold to buds and open with the chime (two birds sing at the end of the hour tune), an album art frame with a flowering vine (photos get one too), and a leaf-green panel. Apply it from Profile > Theme, or pick its parts one by one.
+- Spring Flip and Spring Digital: two more clocks for the Spring theme, flip cards and numerals grown from vines, on a plate with the same twelve blossoms. Both play the Spring chimes, the first clocks without hands to chime.
+- Themes can bring their own flip and digital clocks: `"time": "flip"` or `"digital"` on a face, with the theme's own plate, numerals and chimes (see the AI prompt in Settings > Themes).
 
 - A new analogue clock face, Button Dial: a cream dial with coloured buttons for the hours, taken from the Neighborhood Notes theme pack. It comes with its own chimes, a marimba tune on the hour that pops the buttons in turn.
 
