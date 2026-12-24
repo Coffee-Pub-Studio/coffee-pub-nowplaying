@@ -83,6 +83,11 @@
       noise(c,out,t+0.02,0.5,3,'highpass',4200,0.6,e.vol*0.22); },
     // A firework far off: a low thump that rolls away, then a crackle.
     boom:function(c,out,e){ noise(c,out,e.t0,1.6,2.6,'lowpass',190,0.8,e.vol*2.2); noise(c,out,e.t0+0.45,1.1,1.6,'highpass',5200,0.7,e.vol*0.06); },
+    // A camera shutter: two crisp clicks a tenth of a second apart, over a soft mechanical knock.
+    shutter:function(c,out,e){ [[0,1],[0.1,0.75]].forEach(function(p){ var t=e.t0+p[0], o=c.createOscillator(), g=c.createGain(); noise(c,out,t,0.035,3.5,'bandpass',2900,1.6,e.vol*p[1]); noise(c,out,t+0.012,0.05,3,'bandpass',1250,2.2,e.vol*0.7*p[1]);
+      o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },
+    // Winding the film on: a quick run of small ratchet clicks, speeding up a little, for len seconds.
+    wind:function(c,out,e){ var k=Math.max(4,Math.round(e.len*22)); for(var i=0;i<k;i++) noise(c,out,e.t0+e.len*Math.pow(i/k,0.85),0.014,4,'bandpass',i%2?3600:3000,3,e.vol*(0.6+0.4*i/k)); },
     // A wooden flute: a breath of air, then a held tone with a little vibrato.
     flute:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.1; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(e.f*0.005,t+Math.min(0.5,L)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.2);
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);

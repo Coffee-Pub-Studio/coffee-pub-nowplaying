@@ -137,7 +137,7 @@
     '.npph.fx .pf{border-radius:var(--rad,10px)}' +
     '.npph.fx .pf .pi{border-radius:calc(var(--rad,10px)*.5)}' +
     '.npph .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(255,255,255,.75);font:500 calc(var(--fu,8px)*4)/1.3 system-ui,sans-serif;padding:8%}' +
-    '.npph.bg .pmsg{align-items:flex-end;padding-bottom:6vh;font-size:2.2vmin;color:rgba(255,255,255,.6)}' +
+    '.npph.bg .pmsg{align-items:flex-end;padding-bottom:5vh;font-size:2.2vmin;color:#fff;text-shadow:0 0 .8em rgba(0,0,0,.6),0 .06em .2em rgba(0,0,0,.6)}' +
     '@keyframes npzA{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.15) translate(-2.5%,-1.5%)}}' +
     '@keyframes npzB{from{transform:scale(1.15) translate(2%,1.5%)}to{transform:scale(1.02) translate(0,0)}}' +
     '@keyframes npzC{from{transform:scale(1.03) translate(2%,-1%)}to{transform:scale(1.14) translate(-1.5%,1.5%)}}' +
@@ -222,8 +222,9 @@
     function O() { var x = W.o, lite = !!x.lite, anim = x.anim || 'fade'; if (lite && anim !== 'none') anim = 'fade';
       var size = sizeOf(x), arr = x.arr || 'grid', fo = frameOf(x.frame, refit), fr = fo.id;
       if (!fr) fr = arr === 'askew' && size !== 'single' ? 'polaroid' : x.bg ? 'none' : 'soft';
+      if (fo.fx && fo.fx.edge && x.bg && size === 'single' && arr !== 'askew') fr = 'none';   // the frame leaves a full-screen photo alone
       var rc = cells(size, arr, el.clientWidth || 1, el.clientHeight || 1, lite);
-      return { set: x.set || 'all', secs: Math.max(10, x.secs || 30), size: size, rc: rc, n: boxCount(arr, rc), arr: arr, anim: anim, fit: arr === 'askew' ? 'fit' : (x.fit === 'fit' ? 'fit' : 'fill'), frame: fr, fx: fo.fx || null, lite: lite, bg: !!x.bg }; }
+      return { set: x.set || 'all', secs: Math.max(10, x.secs || 30), size: size, rc: rc, n: boxCount(arr, rc), arr: arr, anim: anim, fit: arr === 'askew' ? 'fit' : (x.fit === 'fit' ? 'fit' : 'fill'), frame: fr, fx: fr === 'fx' ? fo.fx : null, lite: lite, bg: !!x.bg }; }
     function cls() { var q = O(); box.className = 'npph ' + q.frame + (q.fx ? ' ' + q.fx.cls : '') + (q.bg ? ' bg' : '') + (q.lite ? ' lite' : '') + (q.arr === 'askew' ? '' : ' r'); }
     // A registry frame's file has loaded: its border width is known now, so size every photo again.
     function refit() { if (W.dead) return; cls(); layout(); }

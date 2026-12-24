@@ -100,6 +100,10 @@ House rules (not machine-checked, but follow them):
   table, wall, frame or spotlight meant for any widget, and don't put the scene's one important detail where a widget
   might cover it. Make the background work as a whole picture with anything on top of it anywhere, and make each
   face, frame and panel look right on its own, at any size, over any background.
+- The background may be the person's own photos: test your clocks, frame and panel over a bright photo (snow, sky), a dark
+  one and a busy one. See-through parts need enough dark tint of their own behind text and hands.
+- Parts are also drawn small, in the Settings previews. Inside an SVG animate `scale` and `rotate`, not `translate` in px,
+  and put an element with `backdrop-filter` before any masked elements beside it, or it can draw wrongly at small sizes.
 
 ## 3. Backgrounds (`"kind": "background"`)
 
@@ -306,7 +310,7 @@ a few lines of code. `C` is the chime kit:
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
   `piano`, `kantele` (a plucked northern harp), `flute` (wooden; holds its note, so give it the length you want to hear), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
-  `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it). `C.voices` lists them all; `C.n('A4')` gives Hz.
+  `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
 - Cues pulse the face in time with the music: `0`-`11` (the mark with that `data-h`), `'all'` (every mark), `'hour'`
@@ -380,6 +384,7 @@ NPFrame.register('spooky-season/web', {
   cobweb). Inside, `var(--pb)` is the border width and `var(--rad)` a corner radius that suits the photo's size.
   `pad` is the border width as a share of the screen's short side (0.01 to 0.03 looks right; default 0.012), the same
   on every photo; `bottom` makes the bottom border that many times wider (about 3.4 for an instant-photo print).
+  `edge: true` leaves a single photo that fills the whole screen without a frame, which suits a see-through frame.
   Add `.lite .np-photo` rules that drop blur and big glows. A frame without `photo` gets plain soft corners on photos.
 
 ```js
