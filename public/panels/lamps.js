@@ -1,0 +1,10 @@
+// Panel: Twelve Lamps. Dusk-coloured glass with a copper edge, thin starbursts, and a row of four little lamps' light along the foot.
+// Built-in panel; see public/panels/engine.js for the contract.
+(function () {
+  function uri(s) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" ' + s + '</svg>') + '")'; }
+  function star(x, y, r, op) { var s = '', i, a, q; for (i = 0; i < 16; i++) { a = i * Math.PI / 8; q = i % 2 ? r * 0.6 : r; s += '<path d="M' + x + ' ' + y + 'L' + (x + Math.sin(a) * q).toFixed(1) + ' ' + (y + Math.cos(a) * q).toFixed(1) + '"/><circle cx="' + (x + Math.sin(a) * q).toFixed(1) + '" cy="' + (y + Math.cos(a) * q).toFixed(1) + '" r="' + (i % 2 ? 0.9 : 1.5) + '" fill="#ffd9b4" stroke="none"/>'; } return '<g stroke="#e8b184" stroke-width=".8" opacity="' + op + '">' + s + '</g>'; }
+  var stars = uri('viewBox="0 0 120 90">' + star(92, 26, 21, 0.75) + star(52, 14, 9, 0.5) + star(108, 64, 8, 0.45));
+  NPPanel.register('lamps', { css: '.np-panel { background-color: rgba(30,20,56,0.52); background-image: ' + stars + ', radial-gradient(30% 34% at 12% 104%, rgba(255,106,31,0.55), rgba(255,106,31,0)), radial-gradient(30% 34% at 38% 104%, rgba(255,190,44,0.42), rgba(255,190,44,0)), radial-gradient(30% 34% at 64% 104%, rgba(255,63,130,0.50), rgba(255,63,130,0)), radial-gradient(30% 34% at 90% 104%, rgba(60,224,190,0.42), rgba(60,224,190,0)), linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 28%, rgba(255,255,255,0) 44%);' +
+    ' background-repeat: no-repeat; background-size: 15vmin auto, auto, auto, auto, auto, auto; background-position: 100% 0, 0 0, 0 0, 0 0, 0 0, 0 0; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 0.35vmin rgba(208,138,92,0.85), inset 0 0 0 0.5vmin rgba(58,20,10,0.5); }\n' +
+    '.lite .np-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(30,20,56,0.86); }\n' });
+})();

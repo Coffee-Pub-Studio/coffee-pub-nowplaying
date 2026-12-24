@@ -15,6 +15,7 @@
     { id: 'amb-groove', label: 'Retro Groove', group: 'Ambient', file: 'ambient' },
     { id: 'amb-lava', label: 'Lava Lamp', group: 'Ambient', file: 'ambient' },
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Ambient', file: 'ambient' },
+    { id: 'lounge', label: 'Twelve Lamps', group: 'Ambient' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
