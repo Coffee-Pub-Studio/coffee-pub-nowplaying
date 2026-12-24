@@ -49,6 +49,9 @@
     { kind: 'face', id: 'winter', label: 'Winter Wonderland', group: 'Analog', src: '/faces/winter.js', chimes: true },
     { kind: 'face', id: 'winter-flip', label: 'Winter Wonderland Flip', group: 'Digital', src: '/faces/winter.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'winter-digital', label: 'Winter Wonderland Digital', group: 'Digital', src: '/faces/winter.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'fjord', label: 'Northern Lights', group: 'Analog', src: '/faces/fjord.js', chimes: true },
+    { kind: 'face', id: 'fjord-flip', label: 'Northern Lights Flip', group: 'Digital', src: '/faces/fjord.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'fjord-digital', label: 'Northern Lights Digital', group: 'Digital', src: '/faces/fjord.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -76,13 +79,15 @@
     { kind: 'frame', id: 'lava', label: 'Lava Lamp', src: '/frames/lava.js' },
     { kind: 'frame', id: 'liquid', label: 'Liquid Light', src: '/frames/liquid.js' },
     { kind: 'frame', id: 'lamps', label: 'Twelve Lamps', src: '/frames/lamps.js' },
+    { kind: 'frame', id: 'fjord', label: 'Northern Lights', src: '/frames/fjord.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
     { kind: 'background', id: 'tiles', label: 'Sliding Tiles', group: 'Album Art', core: true },
     { kind: 'background', id: 'mosaic', label: 'Cover Mosaic', group: 'Album Art', core: true },
     { kind: 'background', id: 'xmas', label: 'Christmas Village', group: 'Christmas', core: true },
-    { kind: 'background', id: 'aurora', label: 'Northern Lights', group: 'Christmas', core: true },
+    // North Pole was called Northern Lights until the fjord background (scenes/fjord.js) took that name.
+    { kind: 'background', id: 'aurora', label: 'North Pole', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-rock', label: 'Rock & Roll', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-shapes', label: 'New Wave', group: 'Pop Culture', core: true },
@@ -105,6 +110,7 @@
     { kind: 'panel', id: 'lava', label: 'Lava Lamp', src: '/panels/lava.js' },
     { kind: 'panel', id: 'liquid', label: 'Liquid Light', src: '/panels/liquid.js' },
     { kind: 'panel', id: 'lamps', label: 'Twelve Lamps', src: '/panels/lamps.js' },
+    { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -153,6 +159,11 @@
       description: 'A late-fifties lounge at night with twelve lava lamps along a walnut sideboard, three clocks (a starburst of twelve little lamps, Flip, and Digital figures built from lamp tubes) with a space-age cha-cha chime, and a clear glass frame and panel edged in copper.',
       items: ['background:lounge', 'face:lamps', 'face:lamps-flip', 'face:lamps-digital', 'frame:lamps', 'panel:lamps'],
       labels: { 'face:lamps-flip': 'Twelve Lamps Flip', 'face:lamps-digital': 'Twelve Lamps Digital' } },
+    // Everything here has the id 'fjord': 'aurora' was already the Christmas scene now called North Pole.
+    { kind: 'bundle', id: 'northern-lights', label: 'Northern Lights', artStyle: 'standard',
+      description: 'A still Arctic fjord at night with snowy peaks, red cabins and slow curtains of aurora mirrored in the water, three steel clocks (a dial with the real stars round the Pole Star, Flip, and Digital figures made of light) with a chime plucked on a northern harp, a clear glass frame with aurora caught in it, and a dark glass panel.',
+      items: ['background:fjord', 'face:fjord', 'face:fjord-flip', 'face:fjord-digital', 'frame:fjord', 'panel:fjord'],
+      labels: { 'face:fjord-flip': 'Northern Lights Flip', 'face:fjord-digital': 'Northern Lights Digital' } },
     // The frame and panel are the app's own Frosted Glass and keep that name, so people who use them still find them.
     { kind: 'bundle', id: 'glass', label: 'Glass', artStyle: 'standard',
       description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',
