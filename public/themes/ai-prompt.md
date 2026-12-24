@@ -240,6 +240,15 @@ NPFace.register('spooky-season/pumpkin', {
   `html.face-<pack>--<item> #analog .yourmark.evp { animation: ... }`. While any chime plays the page has
   `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
   (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+- **A dial that is alive.** `dial` may hold a `<canvas>` you draw yourself: water, a sky, a fish tank behind glass. Start your
+  own `requestAnimationFrame` loop from `tick(date)`, find the canvas by its id on every frame and stop when it is gone,
+  size it from `offsetWidth` times the device pixel ratio, and skip frames as for shader backgrounds (30 a second, 18 with
+  `html.lite`, one still picture with `html.light`, nothing while `document.hidden`). To let things on the canvas answer the
+  chime, give the marks with `data-h` an invisible animation on `.evp` with a name of your own and listen for `animationstart`
+  on `document`: it fires on every cue, and `event.target.getAttribute('data-h')` says which mark. Keep the picture darker
+  and quieter than the hands: light hands with a dark edge read over anything that moves.
+- A digital clock's figures may be drawn on such a canvas too (from the time `tick` gives you; leave `data-d` out). They must
+  be readable from across a room, and settle within a few seconds when the minute changes.
 
 ### Flip and digital clocks (optional)
 
@@ -310,7 +319,7 @@ a few lines of code. `C` is the chime kit:
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
   `piano`, `kantele` (a plucked northern harp), `flute` (wooden; holds its note, so give it the length you want to hear), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
-  `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds). `C.voices` lists them all; `C.n('A4')` gives Hz.
+  `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo; a note around D3 to G3 and 2 seconds or more), `surf` (a wave running up and drawing back over `len` seconds, 3 or more; it has no note, so use `hit`). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
 - Cues pulse the face in time with the music: `0`-`11` (the mark with that `data-h`), `'all'` (every mark), `'hour'`
