@@ -10,6 +10,7 @@
     { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
     { id: 'july4', label: '4th of July', group: 'Holidays' },
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
+    { id: 'comics', label: 'Christmas Comics', group: 'Holidays' },
     { id: 'amb-neon', label: 'Neon Swirl', group: 'Retro', file: 'ambient' },
     { id: 'amb-psyche', label: 'Psychedelic', group: 'Retro', file: 'ambient' },
     { id: 'amb-groove', label: 'Retro Groove', group: 'Retro', file: 'ambient' },
