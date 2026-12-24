@@ -28,7 +28,8 @@
 //                                 // .np-photo::before / ::after are free. Lite: '.lite .np-photo { ... }'.
 //     pad: 0.02,                  // border width as a share of the screen's short side (default 0.012), the same on
 //                                 // every photo whatever its size
-//     bottom: 1                   // bottom border as a multiple of pad (Polaroid-style prints use about 3.4)
+//     bottom: 1,                  // bottom border as a multiple of pad (Polaroid-style prints use about 3.4)
+//     edge: false                 // true = no frame round a single photo that fills the whole screen (Photos background)
 //   }
 //
 // Inside .np-photo, var(--pb) is the border width and var(--rad) a corner radius that suits the photo's size.
@@ -126,7 +127,7 @@
     if (!def.photo || !def.photo.css) return { fallback: true };
     photoCss(id);
     var pad = Number(def.photo.pad), bottom = Number(def.photo.bottom);
-    return { pad: isFinite(pad) && pad >= 0 ? Math.min(pad, 0.06) : 0.012, bottom: isFinite(bottom) && bottom >= 1 ? Math.min(bottom, 6) : 1, css: true, cls: 'pfr-' + cssId(id) };
+    return { pad: isFinite(pad) && pad >= 0 ? Math.min(pad, 0.06) : 0.012, bottom: isFinite(bottom) && bottom >= 1 ? Math.min(bottom, 6) : 1, css: true, edge: !!def.photo.edge, cls: 'pfr-' + cssId(id) };
   }
   function list() { return (window.NP_THEMES || []).filter(function (x) { return x.kind === 'frame'; }); }
   window.NPFrame = { register: register, apply: apply, list: list, photo: photo, cssId: cssId, has: function (id) { return !!entry(id); } };
