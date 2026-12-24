@@ -114,6 +114,9 @@
     { kind: 'face', id: 'polaroid', label: 'Polaroid', group: 'Analog', src: '/faces/polaroid.js', chimes: true },
     { kind: 'face', id: 'polaroid-flip', label: 'Polaroid Flip', group: 'Digital', src: '/faces/polaroid.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'polaroid-digital', label: 'Polaroid Digital', group: 'Digital', src: '/faces/polaroid.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'gallery', label: 'Gallery', group: 'Analog', src: '/faces/gallery.js', chimes: true },
+    { kind: 'face', id: 'gallery-flip', label: 'Gallery Flip', group: 'Digital', src: '/faces/gallery.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'gallery-digital', label: 'Gallery Digital', group: 'Digital', src: '/faces/gallery.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'pole', label: 'North Pole', group: 'Analog', src: '/faces/pole.js', chimes: true },
     { kind: 'face', id: 'pole-flip', label: 'North Pole Flip', group: 'Digital', src: '/faces/pole.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'pole-digital', label: 'North Pole Digital', group: 'Digital', src: '/faces/pole.js', time: 'digital', chimes: true },
@@ -234,6 +237,7 @@
     { kind: 'panel', id: 'july4', label: '4th of July', src: '/panels/july4.js' },
     { kind: 'panel', id: 'photos', label: 'Photos', src: '/panels/photos.js' },
     { kind: 'panel', id: 'polaroid', label: 'Polaroid', src: '/panels/polaroid.js' },
+    { kind: 'panel', id: 'gallery', label: 'Gallery', src: '/panels/gallery.js' },
     { kind: 'panel', id: 'pole', label: 'North Pole', src: '/panels/pole.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
@@ -365,6 +369,11 @@
       description: 'Instant prints scattered on a walnut table, showing your own photos if you have connected some, three clocks on black photo-album paper (hands over a picture that changes with the hour, Flip cards that make up one wide print, and Digital figures cut from a photo) with twelve small prints that develop one by one to a guitar tune, the Polaroid album art frame with the title written underneath, and an album-page panel.',
       items: ['background:polaroid', 'face:polaroid', 'face:polaroid-flip', 'face:polaroid-digital', 'frame:polaroid', 'panel:polaroid'],
       labels: { 'face:polaroid-flip': 'Polaroid Flip', 'face:polaroid-digital': 'Polaroid Digital' } },
+    // The Gallery Mat frame was here before the theme and keeps its name.
+    { kind: 'bundle', id: 'gallery', label: 'Gallery', group: 'Everyday', artStyle: 'standard',
+      description: 'A museum room after hours, with oil paintings on a deep green wall and lamps that brighten one picture after another, three clocks set in a cream mat (dial, Flip and Digital) whose picture is painted stroke by stroke through each hour, twelve paints for the hours that are brushed on one by one to the Promenade from Pictures at an Exhibition, the Gallery Mat album art frame, and a smoked glass panel held by four brass pins.',
+      items: ['background:gallery', 'face:gallery', 'face:gallery-flip', 'face:gallery-digital', 'frame:mat', 'panel:gallery'],
+      labels: { 'face:gallery-flip': 'Gallery Flip', 'face:gallery-digital': 'Gallery Digital', 'frame:mat': 'Gallery Mat' } },
     // The round clock was here first and is unchanged; the rest was made to go with it.
     { kind: 'bundle', id: 'button-dial', label: 'Button Dial', group: 'Everyday', artStyle: 'standard',
       description: 'A haberdasher\u2019s table of buttons, thread and tape measures on dark cloth, three clocks (the cream Button Dial, Flip on the cards shops sell buttons on, and Digital with figures made of buttons over a tape measure that slides out a mark a second) with a marimba tune that makes the buttons hop, a clear glass album art frame with a tape measure and a spill of buttons, and a slate-green glass panel.',
