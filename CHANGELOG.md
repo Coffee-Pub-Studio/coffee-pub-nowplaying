@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Winter Wonderland background is redrawn, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. It is still winter without Christmas.
+- The Winter Wonderland theme has a clock of its own, a frozen pond in a bank of snow, in place of the Skating Pond comic clock. Skating Pond is still there as a clock face, and screens that use it keep it.
 - The Forest background is redrawn, less like paper cut-outs: the same moonlit clearing with real-looking spruces, bark on the near trunks, moonbeams, ferns and toadstools, and the same drifting mist and fireflies.
 - Winter Wonderland and Sunday Funnies have new album art frames and panels, both in glass, so the background shows through. Winter is iced glass with frost, snow crystals and frosted spruce in the corners; Sunday Funnies is a clear comic panel with a sun, a moon and a little house on its edges, and its album title moved off the cover to the bottom of the frame. Photos in these frames match. Song text on the Winter panel is easier to read over snow.
 
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Three clocks for the Winter Wonderland theme: a dial, a Flip clock and a Digital clock, all a frozen pond with twelve snow crystals for the hours. On the hour two skaters glide round to a waltz on bells while frost grows out from each crystal. Flip has cards of white ice; Digital has snowy figures and a skater who crosses the pond once a minute.
 - A new built-in theme, Spring: a cherry orchard at sunrise (swaying flowers, drifting petals, two butterflies), a clock face with a vine of twelve blossoms that fold to buds and open with the chime (two birds sing at the end of the hour tune), an album art frame with a flowering vine (photos get one too), and a leaf-green panel. Apply it from Profile > Theme, or pick its parts one by one.
 - A new built-in theme, Forest, built round the Forest background: a clock cut from a mossy log, with growth rings, a woodland garland and feather hands, and an owl asleep in a hollow at 6. On the hour the wood goes dark, fireflies come out, and the owl wakes and hoots before and after a short lullaby, then once for each hour. The album art frame is clear glass with the same garland over two corners (photos get one too), and the panel is a dark plank edged with bark. Apply it from Profile > Theme, or pick its parts one by one.
 - Forest Flip and Forest Digital: two more clocks for the Forest theme, on a bark-edged board with the same garland, owl and chime. Flip has dark wooden cards lettered like a park sign; Digital has numerals built from branches, and a fox's paw prints cross the board once a minute.

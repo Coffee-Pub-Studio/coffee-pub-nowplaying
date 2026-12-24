@@ -1,52 +1,9 @@
 // Album art frame and panel: Winter Wonderland: the stock frosted glass, iced. The background shows through; fern frost grows
 // in from the corners, with snow crystals in two of them and a spray of frosted spruce, snowberries and pine cones in the
-// other two. Original design. Built-in; one file for both, so they share the drawing kit (see public/frames/engine.js and
-// public/panels/engine.js for the contracts).
+// other two. Original design. Built-in; one file for both, see public/frames/engine.js and
+// public/panels/engine.js for the contracts. Drawn with the shared kit in public/scenes/frost.js.
 (function () {
-  // ---- drawing kit: snow crystals, frosted spruce, pine cones, snowberries, fern frost ----
-  function f(n) { return Math.round(n * 100) / 100; }
-  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
-  // Three snow crystals, 5 units in radius, built from one arm turned six ways.
-  var ARM = ['M0 0V-5M0 -1.7L1 -2.7M0 -1.7L-1 -2.7M0 -2.7L1.35 -4.05M0 -2.7L-1.35 -4.05M0 -3.8L.7 -4.5M0 -3.8L-.7 -4.5',
-    'M0 0V-4.9M0 -2.2L1.6 -3.2M0 -2.2L-1.6 -3.2M0 -3L1.15 -3.75M0 -3L-1.15 -3.75M0 -3.8L.6 -4.2M0 -3.8L-.6 -4.2',
-    'M0 0V-3.9M0 -1.9L1.2 -2.6M0 -1.9L-1.2 -2.6'];
-  var PLATE = ['M0 -.9L.42 -1.6L0 -2.3L-.42 -1.6Z', 'M0 -.7L.6 -1.35L0 -2L-.6 -1.35Z', 'M0 -3.2L.62 -4.1L0 -5L-.62 -4.1Z'];
-  function hex(r) { var s = ''; for (var i = 0; i < 6; i++) s += (i ? 'L' : 'M') + f(r * Math.sin(i * Math.PI / 3)) + ' ' + f(-r * Math.cos(i * Math.PI / 3)); return s + 'Z'; }
-  function defs(id) {
-    var s = '<linearGradient id="' + id + 'ic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#a9d2f0"/></linearGradient>' +
-      '<radialGradient id="' + id + 'sb" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#dfeaf5"/><stop offset="1" stop-color="#7f9fc0"/></radialGradient>' +
-      '<linearGradient id="' + id + 'co" x2="0" y2="1"><stop offset="0" stop-color="#c09a78"/><stop offset="1" stop-color="#5a3b2a"/></linearGradient>';
-    for (var k = 0; k < 3; k++) { s += '<g id="' + id + 'f' + k + '">'; for (var pass = 0; pass < 2; pass++) for (var i = 0; i < 6; i++)
-      s += '<g transform="rotate(' + i * 60 + ')"><path d="' + ARM[k] + '" fill="none" stroke="' + (pass ? '#fff' : '#3f74a8') + '" stroke-width="' + (pass ? .36 : .72) + '" stroke-linecap="round"/>' + (pass ? '<path d="' + PLATE[k] + '" fill="url(#' + id + 'ic)" stroke="#fff" stroke-width=".14"/>' : '') + '</g>';
-      s += '<path d="' + hex(.95) + '" fill="url(#' + id + 'ic)" stroke="#fff" stroke-width=".2"/><path d="' + hex(.45) + '" fill="#6fa5d2" fill-opacity=".7"/></g>'; }
-    // Spruce sprigs, 10 long, pointing right: blue-green needles, frosted at the tips.
-    [['a', 5, '#1f5a5e', '#3f8583'], ['b', 23, '#28666f', '#5b9a9a']].forEach(function (g) {
-      var R = rng(g[1]), lo = '', hi = '', fr = '', i;
-      for (i = 0; i < 26; i++) { var x = .3 + i * .37, sd = i % 2 ? 1 : -1, L = (2.9 - Math.abs(i - 10) * .055) * (.85 + R() * .3), a = sd * (38 + R() * 16) * Math.PI / 180, ex = x + Math.cos(a) * L, ey = Math.sin(a) * L;
-        var seg = 'M' + f(x) + ' 0L' + f(ex) + ' ' + f(ey); if (i % 3) lo += seg; else hi += seg; fr += 'M' + f(x + Math.cos(a) * L * .55) + ' ' + f(ey * .55 - .1) + 'L' + f(ex) + ' ' + f(ey - .1); }
-      s += '<g id="' + id + 's' + g[0] + '" fill="none" stroke-linecap="round"><path d="M0 0H10.4" stroke="#6b4a35" stroke-width=".5"/><path d="' + lo + '" stroke="' + g[2] + '" stroke-width=".52"/><path d="' + hi + '" stroke="' + g[3] + '" stroke-width=".52"/><path d="' + fr + 'M9.6 0H11.4" stroke="#eaf5fd" stroke-width=".34" stroke-opacity=".92"/></g>'; });
-    // A pine cone, 6 long, hanging down, with snow on its scales.
-    var c = '<g id="' + id + 'cone"><ellipse cy="3" rx="2" ry="3.2" fill="#3f281c"/>', r, j, W = [1, 1.6, 1.95, 1.95, 1.7, 1.25, .7];
-    for (r = 6; r >= 0; r--) { var m = r % 2 ? 3 : 4; for (j = 0; j < m; j++) { var cx = (j - (m - 1) / 2) * W[r] * 2 / m * 1.05, y = .3 + r * .86; c += '<path d="M' + f(cx - .62) + ' ' + f(y) + 'Q' + f(cx - .6) + ' ' + f(y + 1.15) + ' ' + f(cx) + ' ' + f(y + 1.3) + 'Q' + f(cx + .6) + ' ' + f(y + 1.15) + ' ' + f(cx + .62) + ' ' + f(y) + 'Z" fill="url(#' + id + 'co)" stroke="#33200f" stroke-width=".13"/><path d="M' + f(cx - .4) + ' ' + f(y + .85) + 'Q' + f(cx) + ' ' + f(y + 1.3) + ' ' + f(cx + .4) + ' ' + f(y + .85) + '" stroke="#eef6fc" stroke-width=".22" fill="none"/>'; } }
-    return s + c + '<path d="M-1.3 .7Q-1.1 -.6 0 -.6T1.3 .7Q.6 1.1 0 .8T-1.3 .7Z" fill="#f4faff"/></g>';
-  }
-  function use(id, n, x, y, rot, sc) { return '<use href="#' + id + n + '" transform="translate(' + f(x) + ' ' + f(y) + ')rotate(' + f(rot) + ')scale(' + f(sc) + ')"/>'; }
-  function berries(id, x, y, r) { return [[0, 0], [1.6, .3], [.7, 1.5]].map(function (p) { return '<circle cx="' + f(x + p[0] * r) + '" cy="' + f(y + p[1] * r) + '" r="' + f(r) + '" fill="url(#' + id + 'sb)" stroke="#5c7fa3" stroke-width="' + f(r * .12) + '"/>'; }).join(''); }
-  // Fern frost: one feathery frond from x,y at angle a (degrees), curling as it goes. Barbs sweep forward and carry their
-  // own finer barbs on the outside. Returns { stem, barbs } path data.
-  function frond(x, y, a, len, curl) {
-    var stem = 'M' + f(x) + ' ' + f(y), barbs = '', n = Math.max(6, Math.round(len / 2.1)), st = len / n, i;
-    for (i = 1; i <= n; i++) {
-      a += curl / n; var t = a * Math.PI / 180; x += Math.cos(t) * st; y += Math.sin(t) * st; stem += 'L' + f(x) + ' ' + f(y);
-      var k = i / n, l = len * .27 * Math.pow(Math.sin(Math.PI * Math.min(1, .16 + k * .84)), .8) * (i % 2 ? 1 : .72); if (l < .5) continue;
-      [-1, 1].forEach(function (s) {
-        var u = (a + s * 58) * Math.PI / 180, v = (a + s * 24) * Math.PI / 180, mx = x + Math.cos(u) * l * .55, my = y + Math.sin(u) * l * .55, ex = mx + Math.cos(v) * l * .55, ey = my + Math.sin(v) * l * .55;
-        barbs += 'M' + f(x) + ' ' + f(y) + 'Q' + f(mx) + ' ' + f(my) + ' ' + f(ex) + ' ' + f(ey);
-        if (l > 5) { var h = (a + s * 82) * Math.PI / 180; barbs += 'M' + f(mx * .7 + x * .3) + ' ' + f(my * .7 + y * .3) + 'l' + f(Math.cos(h) * l * .24) + ' ' + f(Math.sin(h) * l * .24); }
-      });
-    }
-    return { stem: stem, barbs: barbs };
-  }
+  var F = window.NPFrost, f = F.f, defs = F.defs, use = F.use, berries = F.berries, frond = F.frond;
   function uri(s) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>' + defs('p') + '<radialGradient id="h" cx="0" cy="0" r="1"><stop offset="0" stop-color="#e6f3fd" stop-opacity=".5"/><stop offset=".4" stop-color="#cfe5f7" stop-opacity=".16"/><stop offset="1" stop-color="#cfe5f7" stop-opacity="0"/></radialGradient></defs>' + s + '</svg>') + '")'; }
   // One iced corner, as a background image. Everything hugs the two edges, so the text in the middle and the times at the foot stay clear.
   function corner(rot, big, small) {
