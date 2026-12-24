@@ -3789,6 +3789,7 @@
     } else {
       el.analog.innerHTML=''; el.hHour=el.hMin=el.hSec=null; NPFace.load(f); buildTimeFace(f); var dl2=$('dial'); if(dl2) dl2.innerHTML=NPFace.dial(f);
     }
+    sendCovers(false);
     tickClock();
   }
   // A face's file arrives after it was picked: draw it now.
@@ -3877,7 +3878,7 @@
     for(var i=0;i<items.length;i++) byH[items[i].getAttribute('data-h')]=items[i];
     function pulse(e){ if(!e) return; e.classList.remove('evp'); void e.getBoundingClientRect(); e.classList.add('evp'); }
     seq.ev.forEach(function(e){ if(e.p==null) return;
-      if(e.p==='tiles'){ EV_PULSES.push(setTimeout(function(){ if(!el.mosaic) return; el.mosaic.classList.remove('tglow'); void el.mosaic.offsetWidth; el.mosaic.classList.add('tglow'); },Math.round(e.t*1000+60))); return; }
+      if(e.p==='tiles'){ EV_PULSES.push(setTimeout(function(){ coverWalls().forEach(function(w){ w.classList.remove('tglow'); void w.offsetWidth; w.classList.add('tglow'); }); },Math.round(e.t*1000+60))); return; }
       if(e.p==='reshuffle'){ EV_PULSES.push(setTimeout(function(){ reshuffleMosaic(true); },Math.round(e.t*1000+60))); return; }
       if(e.p.charAt&&e.p.charAt(0)==='#'){ EV_PULSES.push(setTimeout(function(){ var x=document.getElementById(e.p.slice(1)); if(x){ pulse(x); EV_IDS.push(x); } },Math.round(e.t*1000+60))); return; }
       if(e.p==='shake'){ EV_PULSES.push(setTimeout(function(){ [$('dial'),el.analog,el.timeface].forEach(function(x){ if(!x) return; x.classList.remove('rkhit'); void x.getBoundingClientRect(); x.classList.add('rkhit'); }); },Math.round(e.t*1000+60))); return; }
@@ -3890,7 +3891,7 @@
       host.innerHTML=h; }
     var dur=Math.max(seq.dur,tier==='hour'&&SNOW&&SNOW.hold?SNOW.hold:0);
     EV_TIMER=setTimeout(function(){ cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); if(host) host.innerHTML='';
-      for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; [$('dial'),el.analog,el.timeface].forEach(function(x){ if(x) x.classList.remove('rkhit'); }); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
+      for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; [$('dial'),el.analog,el.timeface].forEach(function(x){ if(x) x.classList.remove('rkhit'); }); coverWalls().forEach(function(w){ w.classList.remove('tglow'); }); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
   // vol (0..1, optional): Settings passes the profile's (maybe unsaved) volume, without quiet hours.
@@ -3929,11 +3930,16 @@
     }
   }
   setInterval(photoPoolLoad,60000);
+  // Faces that draw covers of their own (face file's covers(), see public/faces/engine.js): hand them the same covers.
+  function coverWalls(){ return [].concat(el.mosaic||[],[].slice.call(document.querySelectorAll('#dial [data-tiles], #timeface [data-tiles]'))); }
+  function sendCovers(ease){
+    var L=lastMosaic||[]; NPFace.covers(FACE,L.map(function(t){ return artUrl(t,'small'); }),{tiles:TILES,ease:!!ease,big:L.length?artUrl(L[0],'big'):''});
+  }
   function reshuffleMosaic(ease){
     var pool=(MOSAIC_POOLS[CLOCK_ART]&&MOSAIC_POOLS[CLOCK_ART].length)?MOSAIC_POOLS[CLOCK_ART]:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
     var seen={}, a=pool.filter(function(u){ if(!u||seen[u]) return false; seen[u]=1; return true; }); for(var i=a.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=a[i]; a[i]=a[j]; a[j]=t; }
     lastMosaic=a.slice(0,60);
-    if(ease && el.mosaic && el.mosaic.children.length===TILES) easeMosaic(lastMosaic); else renderMosaic(lastMosaic);
+    if(ease && el.mosaic && el.mosaic.children.length===TILES) { easeMosaic(lastMosaic); sendCovers(true); } else renderMosaic(lastMosaic);
   }
   // Crossfade each tile to its new image (preloaded first so nothing pops), staggered a little so it ripples.
   function easeMosaic(list){
@@ -3962,6 +3968,7 @@
       else { c.className='mcell empty'; }
       el.mosaic.appendChild(c);
     }
+    sendCovers(false);
   }
 
   // ---- display config (clock tiles + album overlay), set in /config ----
@@ -3971,7 +3978,8 @@
     var rgb=hexToRgb(color), base=Math.max(0,Math.min(1,isFinite(op)?op:0.5));
     function c(m){ return 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+Math.min(1,base*m).toFixed(3)+')'; }
     // Keep the centre lighter than the edge so the hands stay legible.
-    el.clockscrim.style.background='radial-gradient(circle at 50% 46%, '+c(0.52)+' 0%, '+c(1.0)+' 60%, '+c(1.48)+' 100%)';
+    var g='radial-gradient(circle at 50% 46%, '+c(0.52)+' 0%, '+c(1.0)+' 60%, '+c(1.48)+' 100%)';
+    el.clockscrim.style.background=g; document.documentElement.style.setProperty('--covers-overlay',g);
   }
   // ---- Widget settings per screen: the clock, Fact Cards, Weather and Events have one set of settings for Idle Mode
   // and their own copy for Now Playing (display.npW, started as a copy of Idle's). Whichever screen is up uses its own.

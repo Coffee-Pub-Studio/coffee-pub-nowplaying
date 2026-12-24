@@ -6,6 +6,7 @@
 // Needs Playwright with Chromium (not a dependency of the app) and a running server:
 //   PLEX_BASE_URL=http://127.0.0.1:1 PLEX_TOKEN=x PLEX_USERNAME=demo DATA_DIR=/tmp/np-demo node server.js
 //   node tools/theme-previews.js [http://127.0.0.1:8097] [theme id ...]
+// Cover Mosaic shows a person's own album covers: made-up ones stand in for them (sampleCover below).
 // The Photos theme shows a profile's own photos: PHOTO=/path/to/any.jpg stands in for them (without it the picture shows
 // the background it has when no photos are connected).
 'use strict';
@@ -15,7 +16,21 @@ const { chromium } = require('playwright');
 const base = /^https?:/.test(process.argv[2] || '') ? process.argv[2].replace(/\/+$/, '') : 'http://127.0.0.1:8097';
 const only = process.argv.slice(2).filter((x) => !/^https?:/.test(x));
 const OUT = path.join(__dirname, '..', 'public', 'themes', 'previews');
-const PAGES = 4;
+const PAGES = 4, COVERS = 40;
+
+// A made-up album cover (never a real one): five simple designs in many colours.
+function sampleCover(i) {
+  const r = (k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); };
+  const c = (a, s, l) => `hsl(${Math.round(r(1) * 360 + a) % 360} ${s}% ${Math.round(l)}%)`, list = (n, f) => Array.from({ length: n }, (_, j) => f(j)).join('');
+  const art = [
+    () => `<circle cx="${100 + r(2) * 200}" cy="${110 + r(3) * 120}" r="${50 + r(4) * 50}" fill="${c(40, 75, 68)}"/><path d="M0 290L90 200L180 270L290 170L400 280V400H0Z" fill="${c(200, 40, 18)}"/>`,
+    () => list(9, (j) => `<rect x="${j * 45}" width="${15 + r(j + 5) * 28}" height="400" fill="${c(j * 14, 55, 30 + r(j) * 45)}"/>`),
+    () => list(11, (j) => `<circle cx="200" cy="200" r="${180 - j * 16}" fill="${c(j * 9, 50, j % 2 ? 72 : 32)}"/>`),
+    () => list(36, (j) => `<circle cx="${r(j + 9) * 400}" cy="${r(j + 77) * 400}" r="${8 + r(j + 3) * 46}" fill="${c(r(j) * 60, 50, 25 + r(j + 2) * 55)}" fill-opacity=".7"/>`),
+    () => `<path d="M0 400A400 400 0 0 1 400 0V120A280 280 0 0 0 120 400Z" fill="${c(180, 45, 60)}"/><path d="M200 400A200 200 0 0 1 400 200V290A110 110 0 0 0 290 400Z" fill="${c(30, 65, 62)}"/>`,
+  ][i % 5]();
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="${c(0, 45, [16, 46, 80][i % 3])}"/>${art}</svg>`;
+}
 
 const jobs = [];
 require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!only.length || only.includes(x.id))).forEach((b) => {
@@ -23,7 +38,9 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
   of('face').forEach((face) => {
     const q = new URLSearchParams({ preview: 'chime', pvscreen: 'np', np: b.artStyle || 'standard', nplayout: 'triple', npslots: 'art,clock,info', face });
     [['npbg', 'background'], ['artframe', 'frame'], ['panel', 'panel']].forEach(([p, kind]) => { if (of(kind)[0]) q.set(p, of(kind)[0]); });
-    jobs.push({ name: b.id + '-' + face, url: base + '/?' + q });
+    const covers = of('background')[0] === 'mosaic';
+    if (covers) q.set('pvlive', '1');   // the kind of preview that asks for the profile's covers
+    jobs.push({ name: b.id + '-' + face, url: base + '/?' + q, wait: covers ? 45000 : 6000 });   // the wall fills one cover at a time
   });
 });
 
@@ -36,6 +53,11 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
     const Real = Date, off = Real.UTC(2027, 5, 15, 10, 9, 24) - Real.now();
     window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); } static now() { return Real.now() + off; } };
   });
+  if (jobs.some((j) => j.wait > 6000)) {
+    const top = Array.from({ length: COVERS }, (_, i) => 'sample/' + i);
+    await ctx.route('**/api/stats*', (r) => r.fulfill({ json: { ready: true, topArtists: [], topTracks: [], topAlbums: [], mosaic: top, mosaicPools: { top } } }));
+    await ctx.route('**/art?path=sample*', (r) => r.fulfill({ contentType: 'image/svg+xml', body: sampleCover(+/sample%2F(\d+)/.exec(r.request().url())[1]) }));
+  }
   if (process.env.PHOTO) {
     await ctx.route('**/api/photos?*', (r) => r.fulfill({ json: { status: 'ok', photos: [{ id: 'sample', date: '' }] } }));
     await ctx.route('**/api/photo?*', (r) => r.fulfill({ path: process.env.PHOTO, contentType: 'image/jpeg' }));
@@ -46,7 +68,7 @@ require('../public/themes/builtin.js').filter((x) => x.kind === 'bundle' && (!on
     const page = await ctx.newPage();
     for (let j; (j = jobs.shift());) {
       try {
-        await page.goto(j.url); await page.waitForTimeout(6000);
+        await page.goto(j.url); await page.waitForTimeout(j.wait);
         const png = (await page.screenshot()).toString('base64');
         // The browser shrinks and encodes the picture, so no image library is needed.
         const webp = await enc.evaluate(async (b64) => {
