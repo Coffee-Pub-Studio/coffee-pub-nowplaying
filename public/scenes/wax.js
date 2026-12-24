@@ -1,4 +1,4 @@
-// NPWax: moving lava-lamp wax for clock faces: one small WebGL canvas, drawn by a fragment shader. The Lava Lamp clocks use it.
+// NPWax: moving lava-lamp wax for clock faces: one small WebGL canvas, drawn by a fragment shader. The Lava Lamp, Liquid Light and Twelve Lamps clocks use it.
 //
 //   NPWax.shader(name, { main: 'void main(){...}', set: function (U, date, sec) {...} })   a drawing
 //   NPWax.canvas(name)       its canvas, as markup for a face's dial()

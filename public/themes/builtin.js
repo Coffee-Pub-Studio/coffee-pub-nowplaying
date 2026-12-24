@@ -32,6 +32,12 @@
     { kind: 'face', id: 'lava', label: 'Lava Lamp', group: 'Analog', src: '/faces/lava.js', chimes: true },
     { kind: 'face', id: 'lava-flip', label: 'Lava Lamp Flip', group: 'Digital', src: '/faces/lava.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'lava-digital', label: 'Lava Lamp Digital', group: 'Digital', src: '/faces/lava.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'liquid', label: 'Liquid Light', group: 'Analog', src: '/faces/liquid.js', chimes: true },
+    { kind: 'face', id: 'liquid-flip', label: 'Liquid Light Flip', group: 'Digital', src: '/faces/liquid.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'liquid-digital', label: 'Liquid Light Digital', group: 'Digital', src: '/faces/liquid.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'lamps', label: 'Twelve Lamps', group: 'Analog', src: '/faces/lamps.js', chimes: true },
+    { kind: 'face', id: 'lamps-flip', label: 'Twelve Lamps Flip', group: 'Digital', src: '/faces/lamps.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'lamps-digital', label: 'Twelve Lamps Digital', group: 'Digital', src: '/faces/lamps.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -57,6 +63,8 @@
     { kind: 'frame', id: 'spring', label: 'Spring', src: '/frames/spring.js' },
     { kind: 'frame', id: 'forest', label: 'Forest', src: '/frames/forest.js' },
     { kind: 'frame', id: 'lava', label: 'Lava Lamp', src: '/frames/lava.js' },
+    { kind: 'frame', id: 'liquid', label: 'Liquid Light', src: '/frames/liquid.js' },
+    { kind: 'frame', id: 'lamps', label: 'Twelve Lamps', src: '/frames/lamps.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -84,6 +92,8 @@
     { kind: 'panel', id: 'spring', label: 'Spring', src: '/panels/spring.js' },
     { kind: 'panel', id: 'forest', label: 'Forest', src: '/panels/forest.js' },
     { kind: 'panel', id: 'lava', label: 'Lava Lamp', src: '/panels/lava.js' },
+    { kind: 'panel', id: 'liquid', label: 'Liquid Light', src: '/panels/liquid.js' },
+    { kind: 'panel', id: 'lamps', label: 'Twelve Lamps', src: '/panels/lamps.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -118,6 +128,14 @@
       description: 'The moving Lava Lamp background, three clocks made of wax (hands that melt together, Flip, and Digital figures that melt into the next minute) with a slow late-sixties chime, and a clear glass frame and panel with wax in them.',
       items: ['background:amb-lava', 'face:lava', 'face:lava-flip', 'face:lava-digital', 'frame:lava', 'panel:lava'],
       labels: { 'face:lava-flip': 'Lava Lamp Flip', 'face:lava-digital': 'Lava Lamp Digital' } },
+    { kind: 'bundle', id: 'liquid-light', label: 'Liquid Light', artStyle: 'standard',
+      description: 'The moving Liquid Light background, three silver clocks (dial, Flip and Digital) with coloured oils drifting under the glass and a slow, glassy chime, and a clear glass frame and panel with oils pressed into them.',
+      items: ['background:amb-liquid', 'face:liquid', 'face:liquid-flip', 'face:liquid-digital', 'frame:liquid', 'panel:liquid'],
+      labels: { 'face:liquid-flip': 'Liquid Light Flip', 'face:liquid-digital': 'Liquid Light Digital' } },
+    { kind: 'bundle', id: 'twelve-lamps', label: 'Twelve Lamps', artStyle: 'standard',
+      description: 'A late-fifties lounge at night with twelve lava lamps along a walnut sideboard, three clocks (a starburst of twelve little lamps, Flip, and Digital figures built from lamp tubes) with a space-age cha-cha chime, and a clear glass frame and panel edged in copper.',
+      items: ['background:lounge', 'face:lamps', 'face:lamps-flip', 'face:lamps-digital', 'frame:lamps', 'panel:lamps'],
+      labels: { 'face:lamps-flip': 'Twelve Lamps Flip', 'face:lamps-digital': 'Twelve Lamps Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
