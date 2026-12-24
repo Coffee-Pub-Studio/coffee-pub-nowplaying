@@ -158,6 +158,9 @@ These come from building the themes that ship with the app, and from what the pe
   and leave a clear band for the hour marks. (Hands sweep over the dial, and a chime's moving parts may pass.)
 - **The time reads first.** From across a room, the hands or figures must stand out against the dial at once: strong
   contrast, no busy art behind them, plain readable numerals.
+- **A plain theme is a good theme.** The idea can be as small as one material and one line. If you go quiet, keep one
+  detail and repeat it: a fine brass rim on the clock, the same brass line just inside the panel's edge, and nothing
+  else. Leave a part undecorated rather than fill it.
 - **Quiet most of the day.** The theme hangs in a living room for hours. Slow, small background movement; save the big
   moment for the chime.
 
@@ -306,6 +309,15 @@ NPFace.register('spooky-season/pumpkin', {
   on the other two, so leave those ids out and one rule serves all three). While any chime plays the page has
   `html.clock-ev` plus `ev-hour`, `ev-half` or `ev-quarter`, and `--ev-dur` on `:root` holds the song's length
   (for example `animation: pk-door var(--ev-dur) ease-in-out 1`).
+- **A dial that is alive.** `dial` may hold a `<canvas>` you draw yourself: water, a sky, a fish tank behind glass. Start your
+  own `requestAnimationFrame` loop from `tick(date)`, find the canvas by its id on every frame and stop when it is gone,
+  size it from `offsetWidth` times the device pixel ratio, and skip frames as for shader backgrounds (30 a second, 18 with
+  `html.lite`, one still picture with `html.light`, nothing while `document.hidden`). To let things on the canvas answer the
+  chime, give the marks with `data-h` an invisible animation on `.evp` with a name of your own and listen for `animationstart`
+  on `document`: it fires on every cue, and `event.target.getAttribute('data-h')` says which mark. Keep the picture darker
+  and quieter than the hands: light hands with a dark edge read over anything that moves.
+- A digital clock's figures may be drawn on such a canvas too (from the time `tick` gives you; leave `data-d` out). They must
+  be readable from across a room, and settle within a few seconds when the minute changes.
 
 ### The flip and digital clocks
 
@@ -359,6 +371,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
   across it by the sine of their angle so they crowd at the sides, let its bands sag a little in the middle, and shade both sides.
 - Figures drawn as one stroke can write themselves when they change: `pathLength="100"`, `stroke-dasharray: 100 200`, and an
   animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
+- Something may change slowly through the hour and reset with the hour's chime (a tide that creeps in, a candle burning down):
+  set a CSS variable from the minutes in `tick(date)`. Keep it clear of the digital time and weather at both ends.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
@@ -413,10 +427,13 @@ a few lines of code. `C` is the chime kit:
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
-  that holds its note; keep each note of a chord near 0.05),
+  that holds its note; keep each note of a chord near 0.05), `uke` (a ukulele string: strum a chord by starting its notes about
+  0.02 seconds apart, each near 0.05), `pan` (a steel drum),
+  `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo;
+  a note from D3 to G3, 2 seconds or more),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
 - A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
   every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
