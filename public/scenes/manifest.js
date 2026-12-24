@@ -18,6 +18,7 @@
     { id: 'lounge', label: 'Twelve Lamps', group: 'Ambient' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
+    { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
