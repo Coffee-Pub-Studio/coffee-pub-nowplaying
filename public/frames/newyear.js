@@ -1,0 +1,27 @@
+// Album art frame + photo look: New Year's Eve. A border of champagne: clear golden glass that lets the background through,
+// bubbles rising in it, and Art Deco fans in gold at the corners. Needs scenes/gala.js.
+(function () {
+  'use strict';
+  var G = window.NPGala, f = G.f, S = 'html.np-std.af-newyear ', N = function (n) { return 'calc(var(--art) * ' + n + ')'; };
+  var GLASS = 'background: linear-gradient(180deg, rgba(255,236,186,.46), rgba(247,200,104,.36) 25%, rgba(222,154,54,.42)); -webkit-backdrop-filter: blur(9px) saturate(1.3); backdrop-filter: blur(9px) saturate(1.3);';
+  function rng(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function corners(at, r, w, all) { return [[at, at, 0], [100 - at, at, 90], [100 - at, 100 - at, 180], [at, 100 - at, 270]].map(function (c, i) { return all || i % 2 === 0 ? '<g transform="translate(' + c[0] + ' ' + c[1] + ')rotate(' + c[2] + ')">' + G.fan(r, 'nyF', w) + '</g>' : ''; }).join(''); }
+  function bubbles(n, b, seed, big) {   // standing in the border: small, brighter on the upper left
+    var R = rng(seed), s = '', i; for (i = 0; i < n; i++) { var e = R(), a = R() * 98 + 1, d = 1 + R() * (b - 2), x = e < .36 ? d : e < .72 ? 100 - d : a, y = e < .72 ? a : e < .9 ? 100 - d : d, r = (.16 + .62 * Math.pow(R(), 3)) * big; s += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="#fff8e2" fill-opacity=".22" stroke="#fffbee" stroke-opacity=".75" stroke-width="' + f(r * .26) + '"/><circle cx="' + f(x - r * .32) + '" cy="' + f(y - r * .36) + '" r="' + f(r * .24) + '" fill="#fff"/>'; } return s;
+  }
+  var PHOTO = G.uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs>' + G.gold('nyF') + '</defs><g transform="translate(1.6 1.6)">' + G.fan(30, 'nyF', 1.5) + '</g></svg>');
+  NPFrame.register('newyear', {
+    css: S + '#art-wrap { padding: ' + N(.092) + '; border-radius: ' + N(.022) + '; ' + GLASS + ' box-shadow: 0 1.8vmin 5vmin rgba(3,4,16,.6), 0 0 5vmin rgba(255,200,110,.16); }\nhtml.lite.np-std.af-newyear #art-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#8a7650, #7a5a2a); }\n' +
+      S + '#art { position: relative; } ' + S + '#artph { inset: ' + N(.092) + '; overflow: hidden; } ' + S + '#art, ' + S + '#artph { border-radius: ' + N(.004) + '; box-shadow: 0 0 0 ' + N(.003) + ' #f0cd84, 0 0 0 ' + N(.0075) + ' rgba(14,10,24,.85), 0 0 0 ' + N(.0095) + ' #cf9d48, 0 ' + N(.008) + ' ' + N(.03) + ' rgba(10,6,20,.55); }\n' +
+      S + '#art-wrap::before { display: none; } ' + S + '#art-wrap::after { content: ""; display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,.26) 0 9%, rgba(255,255,255,0) 9.4% 12%, rgba(255,255,255,.12) 12.3% 15%, rgba(255,255,255,0) 15.4%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: ' + N(.08) + '; box-sizing: border-box; box-shadow: inset 0 0 0 ' + N(.003) + ' #f3d594, inset 0 0 0 ' + N(.0056) + ' rgba(40,24,6,.4), inset ' + N(.006) + ' ' + N(.007) + ' ' + N(.006) + ' rgba(255,255,255,.4), inset ' + N(-.006) + ' ' + N(-.008) + ' ' + N(.014) + ' rgba(110,60,8,.45); }\n' +
+      S + '#afback { display: block; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; } ' + S + '#affront { display: block; inset: 0; }\n' +
+      '.nyfz { position: absolute; bottom: -2%; border-radius: 50%; border: ' + N(.0011) + ' solid rgba(255,252,238,.85); background: radial-gradient(circle at 32% 30%, #fff 0 14%, rgba(255,250,230,.25) 26%); animation: nyfz linear infinite; } @keyframes nyfz { 0% { transform: none; opacity: 0; } 6% { opacity: 1; } 50% { transform: translate(' + N(.005) + ',' + N(-.55) + '); } 94% { opacity: 1; } 100% { transform: translate(' + N(-.002) + ',' + N(-1.16) + '); opacity: 0; } }\n' +
+      'html.lite .nyfz { display: none; } @media (prefers-reduced-motion: reduce) { .nyfz { animation: none; opacity: 0; } }\n',
+    back: function (K) {
+      var R = rng(4711), s = '', i; for (i = 0; i < (K && K.lite ? 0 : 22); i++) { var r = .5 + R() * .95, t = 7 + R() * 8; s += '<i class="nyfz" style="' + (i % 2 ? 'left' : 'right') + ':' + f(.8 + R() * 5.6) + '%;width:' + f(r) + '%;height:' + f(r) + '%;animation-duration:' + f(t) + 's;animation-delay:-' + f(R() * t) + 's"></i>'; }
+      return '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">' + bubbles(210, 7.6, 99, .9) + '</svg>' + s;
+    },
+    front: function () { return '<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;overflow:visible"><defs>' + G.gold('nyF') + '</defs>' + corners(1, 10.6, .36, true) + '</svg>'; },
+    photo: { pad: .022, css: '.np-photo { ' + GLASS + ' box-shadow: 0 1vmin 2.6vmin rgba(3,4,16,.5), inset 0 0 0 .16vmin #f3d594; }\n.np-photo::before, .np-photo::after { content: ""; position: absolute; z-index: 1; width: calc(var(--pb) * 2.5); height: calc(var(--pb) * 2.5); pointer-events: none; background: ' + PHOTO + ' 0 0/100% no-repeat; } .np-photo::before { left: 0; top: 0; } .np-photo::after { right: 0; bottom: 0; transform: rotate(180deg); }\n.np-photo-img { box-shadow: 0 0 0 .16vmin #f0cd84, 0 0 0 .34vmin rgba(14,10,24,.8); }\n.lite .np-photo { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#8a7650, #7a5a2a); }\n' }
+  });
+})();

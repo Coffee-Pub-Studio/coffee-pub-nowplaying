@@ -77,6 +77,12 @@
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+Math.min(0.09,L*0.35)); g.gain.setValueAtTime(e.vol,t+L*0.55); g.gain.linearRampToValueAtTime(0.0001,t+L+0.08); g.connect(lp); lp.connect(out);
       [[1,1],[2,0.12],[3,0.05]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.setValueAtTime(e.f*0.93*p[0],t); o.frequency.linearRampToValueAtTime(e.f*p[0],t+Math.min(0.08,L*0.3)); o.frequency.linearRampToValueAtTime(e.f*0.9*p[0],t+L+0.08); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.12); });
       noise(c,g,t,L,1.2,'bandpass',e.f*1.6,1.4,0.22); },
+    // A champagne cork: a short hollow tone that jumps up, and a breath of gas.
+    pop:function(c,out,e){ var t=e.t0, o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(260,t); o.frequency.exponentialRampToValueAtTime(980,t+0.045);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+0.08); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.1);
+      noise(c,out,t+0.02,0.5,3,'highpass',4200,0.6,e.vol*0.22); },
+    // A firework far off: a low thump that rolls away, then a crackle.
+    boom:function(c,out,e){ noise(c,out,e.t0,1.6,2.6,'lowpass',190,0.8,e.vol*2.2); noise(c,out,e.t0+0.45,1.1,1.6,'highpass',5200,0.7,e.vol*0.06); },
     // A camera shutter: two crisp clicks a tenth of a second apart, over a soft mechanical knock.
     shutter:function(c,out,e){ [[0,1],[0.1,0.75]].forEach(function(p){ var t=e.t0+p[0], o=c.createOscillator(), g=c.createGain(); noise(c,out,t,0.035,3.5,'bandpass',2900,1.6,e.vol*p[1]); noise(c,out,t+0.012,0.05,3,'bandpass',1250,2.2,e.vol*0.7*p[1]);
       o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },

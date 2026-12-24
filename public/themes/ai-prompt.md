@@ -133,6 +133,9 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
   `twinkle(c, list, t)` (twinkling stars: list of `{x, y, r, c}`), `fireworks(o)` (returns `draw(c, t, dt)`;
   `o = {area:{x,y,w,h}, y0, colors:['#rrggbb'], every:[min,max], size, lite}`; draw it with
   `c.globalCompositeOperation = 'lighter'`).
+- A scene that follows the clock or the calendar (a sunset, a midnight show) should read the time from
+  `window.NPClockNow ? window.NPClockNow() : new Date()`: a Date in the owner's own time zone. Ask it a few times a second at
+  most, not every frame.
 - The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
 - Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
   `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this
@@ -264,6 +267,14 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - Size everything with `calc(var(--art) * 0.2)` (`--art` is the clock's width). When weather is on, a one-line
   `#aweather` sits at the bottom of the plate and the page has `html.has-wx`; leave room or move it in css.
 
+### Special dates (optional)
+
+A theme tied to a day can have a moment of its own: a countdown at the end of December 31, a different song on the day.
+`tick(date)` gets the clock's own date and time every second (the owner's time zone), so use that, never `new Date()`. Keep
+what it says in a variable if your `chimes` need it, turn the moment on with a class on `html` that starts with your prefix, and
+turn it off again from `tick` too. The clock must still show the time within half a minute, and look normal the rest of the
+year. Try it by opening the display with `?clockat=2026-12-31T23:59:30`, which starts the clock at that moment.
+
 ### Chime animation (make it a little show)
 
 The animation is half of a chime, and it also plays with the sound off. Make it interesting and about the theme, not
@@ -299,7 +310,7 @@ a few lines of code. `C` is the chime kit:
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
   `piano`, `kantele` (a plucked northern harp), `flute` (wooden; holds its note, so give it the length you want to hear), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
-  `cowbell`, `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds). `C.voices` lists them all; `C.n('A4')` gives Hz.
+  `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
 - Cues pulse the face in time with the music: `0`-`11` (the mark with that `data-h`), `'all'` (every mark), `'hour'`

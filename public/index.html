@@ -893,6 +893,7 @@
 <script src="/scenes/comickit.js?v=__BUILD__"></script>
 <script src="/scenes/wax.js?v=__BUILD__"></script>
 <script src="/scenes/polar.js?v=__BUILD__"></script>
+<script src="/scenes/gala.js?v=__BUILD__"></script>
 <script src="/scenes/santa.js?v=__BUILD__"></script>
 <script src="/scenes/corona.js?v=__BUILD__"></script>
 <script src="/frames/engine.js?v=__BUILD__"></script>
@@ -3792,7 +3793,10 @@
   },1000);
   // Profile time zone (Settings > Connections > Time Zone); '' = this device's own clock.
   var CLOCK_TZ='';
-  function clockNow(){ var n=new Date(); if(!CLOCK_TZ) return n; try{ return new Date(n.toLocaleString('en-US',{timeZone:CLOCK_TZ})); }catch(e){ return n; } }
+  // ?clockat=2026-12-31T23:59:30 starts the clock at that moment, to try out something tied to a date (New Year's midnight).
+  var CLOCK_AT=(function(){ var v=_qp.get('clockat'), t=v?Date.parse(v):NaN; return isFinite(t)?t-Date.now():null; })();
+  function clockNow(){ if(CLOCK_AT!=null) return new Date(Date.now()+CLOCK_AT); var n=new Date(); if(!CLOCK_TZ) return n; try{ return new Date(n.toLocaleString('en-US',{timeZone:CLOCK_TZ})); }catch(e){ return n; } }
+  window.NPClockNow=clockNow;   // for scenes and faces that follow the clock (the profile's time, not the device's)
   function tickClock(){
     var d=clockNow(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
     var ap=h>=12?'PM':'AM',h12=h%12;if(h12===0)h12=12;
