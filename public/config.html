@@ -485,7 +485,7 @@
     <div class="card">
       <div class="muted">Theme packs add backgrounds, clock faces and album art frames made by other people. Each one shows up in the
         matching dropdown, under the pack's name. A pack is a .zip; it is checked before it installs. Only install packs from people
-        you trust: a pack's code runs on your displays.</div>
+        you trust: a pack's code runs on your displays. Each profile applies a theme and picks its Panel Style on its own Profile &gt; Theme page.</div>
       <div class="row" style="margin-top:12px;align-items:center;gap:10px">
         <label class="btn primary" style="cursor:pointer;padding:9px 14px;border-radius:10px">Add a pack (.zip)<input type="file" id="thFile" accept=".zip,application/zip" style="display:none"></label>
         <span class="dim" id="thMsg"></span>
@@ -3536,50 +3536,6 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   function pvLink(it){ var a=document.createElement('a'); a.href='#'; a.style.color='var(--accent)'; a.textContent='Preview';
     a.addEventListener('click',function(e){ e.preventDefault(); preview(it); }); return a; }
-  // Apply: set a pack's face / frame / background on one or all profiles (both screens). People can change them after.
-  var PROFILES=null;
-  function profiles(){ if(PROFILES) return Promise.resolve(PROFILES);
-    return fetch('/api/config',{cache:'no-store',credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(c){ PROFILES=(c.users||[]).map(function(u){ return {id:u.id,label:u.label||u.id}; }); return PROFILES; }); }
-  function applyPanel(pk,host){
-    if(host.firstChild){ host.innerHTML=''; return; }
-    var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
-    var row=document.createElement('div'); row.className='row'; row.style.cssText='gap:12px;flex-wrap:wrap;align-items:flex-end';
-    var sels={};
-    [['face','Clock face'],['frame','Album art frame'],['background','Background'],['panel','Panel']].forEach(function(k){
-      var its=pk.items.filter(function(x){ return x.kind===k[0]; }); if(!its.length) return;
-      var f=document.createElement('div'); f.className='f'; f.style.flex='1 1 180px';
-      var l=document.createElement('label'); l.className='lbl'; l.textContent=k[1]; f.appendChild(l);
-      var se=document.createElement('select'); its.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); });
-      var no=document.createElement('option'); no.value=''; no.textContent="Don't change"; se.appendChild(no);
-      f.appendChild(se); row.appendChild(f); sels[k[0]]=se;
-    });
-    // The suggested album art style; left alone unless picked, since this can change every profile at once.
-    if(pk.artStyle){
-      var sf=document.createElement('div'); sf.className='f'; sf.style.flex='1 1 180px';
-      var sb=document.createElement('label'); sb.className='lbl'; sb.textContent='Album art style'; sf.appendChild(sb);
-      var st=document.createElement('select');
-      [['',"Don't change"],[pk.artStyle,window.NP_styleLabel(pk.artStyle)+' (suggested)']].forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; st.appendChild(o); });
-      sf.appendChild(st); row.appendChild(sf); sels.style=st;
-    }
-    var pf=document.createElement('div'); pf.className='f'; pf.style.flex='1 1 180px';
-    var pl=document.createElement('label'); pl.className='lbl'; pl.textContent='Profiles'; pf.appendChild(pl);
-    var ps=document.createElement('select'); var all=document.createElement('option'); all.value='all'; all.textContent='All profiles'; ps.appendChild(all);
-    pf.appendChild(ps); row.appendChild(pf); box.appendChild(row);
-    profiles().then(function(L){ L.forEach(function(u){ var o=document.createElement('option'); o.value=u.id; o.textContent=u.label; ps.appendChild(o); }); }).catch(function(){});
-    var note=document.createElement('div'); note.className='dim'; note.style.marginTop='8px';
-    note.textContent='The face goes on the clock in Idle Mode and Now Playing, the background on both screens. Each profile can still change them afterwards.';
-    box.appendChild(note);
-    var act=document.createElement('div'); act.style.cssText='display:flex;gap:10px;align-items:center;margin-top:10px';
-    var go=document.createElement('button'); go.className='btn primary'; go.type='button'; go.textContent='Apply';
-    var out=document.createElement('span'); out.className='dim';
-    go.addEventListener('click',function(){
-      var body={users:ps.value==='all'?'all':[ps.value]};
-      ['face','frame','background','panel','style'].forEach(function(k){ if(sels[k]&&sels[k].value) body[k]=sels[k].value; });
-      out.textContent='Applying\u2026';
-      post('/api/themes/apply',body).then(function(r){ out.textContent=r.ok?'Applied to '+r.users.join(', ')+'. Displays switch within a few seconds.':(r.error||'Could not apply.'); });
-    });
-    act.appendChild(go); act.appendChild(out); box.appendChild(act); host.appendChild(box);
-  }
   function card(pk){
     var c=document.createElement('div'); c.className='card';
     var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
@@ -3591,9 +3547,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       var tg=mkSwitch(pk.enabled,'Enabled',function(on){ say('Saving\u2026'); post('/api/themes/state',{id:pk.id,enabled:on}).then(function(r){ say(r.ok?(on?pk.name+' is enabled.':pk.name+' is disabled. Displays using it show the defaults until it is enabled again.'):(r.error||'Could not save.')); load(); }); });
       acts.appendChild(tg);
     }
-    var apHost=document.createElement('div');
-    if(pk.enabled){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
-      ap.addEventListener('click',function(){ applyPanel(pk,apHost); }); acts.appendChild(ap); }
     var rm=document.createElement('button'); rm.className='btn'; rm.type='button'; rm.textContent='Remove';
     rm.addEventListener('click',function(){
       var q='Remove '+pk.name+'?'+(pk.usedBy&&pk.usedBy.length?'\n\nUsed by: '+pk.usedBy.join(', ')+'. Those settings go back to the defaults (Classic face, Clean frame, Blurred Album background).':'');
@@ -3612,7 +3565,6 @@ adb install -r NowPlayingTV.apk</code></pre>
         ul.appendChild(r); });
       c.appendChild(ul);
     }
-    c.appendChild(apHost);
     if(pk.usedBy&&pk.usedBy.length){ var u=document.createElement('div'); u.className='dim'; u.style.marginTop='8px'; u.textContent='In use by '+pk.usedBy.join(', '); c.appendChild(u); }
     return c;
   }
@@ -3638,7 +3590,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   });
   // Built-in themes: one tick per background, clock face and album art frame (the defaults can't be unticked).
   var bBox=document.getElementById('thBuiltin'), bList=document.getElementById('thBuiltinList'), bMsg=document.getElementById('thBuiltinMsg');
-  var BKIND=[['background','Backgrounds'],['face','Clock faces'],['frame','Album art frames'],['panel','Panels']];
+  // Panels are picked per profile (Profile > Theme > Panel Style), so they are listed only while switched off, to turn back on.
+  var BKIND=[['background','Backgrounds'],['face','Clock faces'],['frame','Album art frames'],['panel','Panels switched off']];
   function setBuiltin(items){
     bMsg.textContent='Saving\u2026';
     post('/api/themes/builtin',{items:items}).then(function(r){
@@ -3665,7 +3618,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       l.addEventListener('click',function(e){ e.preventDefault(); setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:a[1]}; })); });
       h.appendChild(l); });
   }
-  // Built-in themes (bundles, e.g. Christmas Village): their own box with a tick per item, Preview and Apply.
+  // Built-in themes (bundles, e.g. Christmas Village): their own box with a tick per item and Preview. Applying one is per profile (Profile > Theme).
   var BUNDLES=[], bundleHost=document.getElementById('thBundles');
   function renderBundles(list){
     bundleHost.innerHTML='';
@@ -3686,22 +3639,19 @@ adb install -r NowPlayingTV.apk</code></pre>
       function first(k){ var x=items.find(function(y){ return y.kind===k; }); return x?x.id:''; }
       var bw=document.createElement('div'), shot=document.createElement('div'), body=document.createElement('div'); bw.className='thbd'; shot.className='thshot'; bw.appendChild(shot); bw.appendChild(body);
       NPThemeShot(shot,{id:bd.id,label:bd.label,ch:{background:first('background'),face:first('face'),frame:first('frame'),panel:first('panel'),style:bd.artStyle}});
-      var apHost=document.createElement('div'), live=items.filter(function(x){ return x.on; });
       var acts=document.createElement('div'); acts.style.cssText='display:flex;gap:12px;align-items:center';
       // Enabled = the whole theme on or off; each item below still has its own switch.
-      acts.appendChild(mkSwitch(live.length>0,'Enabled',function(on){ setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:on}; })); }));
-      if(live.length){ var ap=document.createElement('button'); ap.className='btn primary'; ap.type='button'; ap.textContent='Apply\u2026';
-        ap.addEventListener('click',function(){ applyPanel({items:live,artStyle:bd.artStyle},apHost); }); acts.appendChild(ap); }
+      acts.appendChild(mkSwitch(items.some(function(x){ return x.on; }),'Enabled',function(on){ setBuiltin(items.filter(function(x){ return !x.locked; }).map(function(x){ return {kind:x.kind,id:x.id,enabled:on}; })); }));
       top.appendChild(acts);
       body.appendChild(top);
       if(bd.description){ var d=document.createElement('div'); d.className='muted'; d.style.marginTop='8px'; d.textContent=bd.description; body.appendChild(d); }
       var grid=document.createElement('div'); grid.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:6px';
       items.forEach(function(x){ grid.appendChild(builtinRow(x,false)); });
-      body.appendChild(grid); body.appendChild(apHost); c.appendChild(bw); bundleHost.appendChild(c);
+      body.appendChild(grid); c.appendChild(bw); bundleHost.appendChild(c);
   }
   function renderBuiltin(list){
     renderBundles(list||[]);
-    list=(list||[]).filter(function(x){ return !x.bundle; });
+    list=(list||[]).filter(function(x){ return !x.bundle&&(x.kind!=='panel'||!x.on); });
     bList.innerHTML=''; bBox.style.display=list.length?'':'none'; if(!list.length) return;
     BKIND.forEach(function(k){
       var items=list.filter(function(x){ return x.kind===k[0]; }); if(!items.length) return;
