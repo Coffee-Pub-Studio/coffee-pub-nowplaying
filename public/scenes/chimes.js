@@ -6,7 +6,7 @@
 // Each event is { t (seconds), v (voice, optional), f (Hz), len, vol, p (optional animation cue) } where p is a dial
 // position 0-11 (0 = 12 o'clock), 'all', 'hour' (the current hour) or 'pos' (the quarter's position). The display page
 // pulses the matching element on the face at time t, so the animation follows the music.
-// NPChimes.play(seq, audioContext) schedules the sound.
+// NPChimes.play(seq, audioContext, level) plays the sound, feeding the notes in as the song goes (see play).
 // Each face's songs live in its own file (public/faces/<id>.js) and arrive through NPChimes.register(face, {hour, half,
 // quarter, strike?, ownCount?}); Album Covers' songs are here. Faces build songs with NPChimes.kit: new kit.Seq() with
 // .note(t, voice, note, len, vol, cue?), .cue(t, cue), .shake(t, count, gap, vol), .hit(t, drum, vol, len?), .done(minDur);
@@ -231,13 +231,29 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
     }
     return seq;
   }
+  // Notes are handed to Web Audio only AHEAD seconds before they sound. A browser works on every note it has been given,
+  // even the ones still waiting to start, so a long song scheduled in one go can be more than a TV's or a Pi's processor
+  // keeps up with: the first note plays, then silence until most of the song has gone by. AHEAD is long enough to ride out
+  // a busy page; a note that is still late by more than LATE seconds is skipped, so a stall never ends in a burst.
+  // Each note plays through a gain of its own, unplugged once the note has died away: some voices (the distorted guitar, the
+  // echoes) would otherwise keep the processor busy until the browser tidied them up.
+  var AHEAD=2, EVERY=250, LATE=0.15;
   // lvl: volume 0..1 (Profile > Sound); squared so the slider sounds even (half way is clearly about half as loud).
   function play(seq,c,lvl){
     if(!seq||!c) return;
     lvl=lvl==null?1:Math.max(0,Math.min(1,+lvl||0)); if(!lvl) return;
     var t=c.currentTime+0.06, out=c.createGain(); out.gain.value=0.5*lvl*lvl; out.connect(c.destination);
-    seq.ev.forEach(function(e){ if(!e.v) return; var x={t0:t+e.t,v:e.v,f:e.f,len:e.len,vol:e.vol};
-      if(e.v==='jingle') jingle(c,out,x); else if(DRUMS[e.v]) DRUMS[e.v](c,out,x); else tone(c,out,x); });
+    var notes=seq.ev.filter(function(e){ return e.v; }).sort(function(a,b){ return a.t-b.t; }), i=0, timer=0, live=[], until=Date.now()+(seq.dur+30)*1000;
+    function feed(){
+      var now=c.currentTime;
+      live=live.filter(function(n){ if(n.end>now) return true; n.out.disconnect(); return false; });
+      for(;i<notes.length&&t+notes[i].t<=now+AHEAD;i++){ var e=notes[i], x={t0:t+e.t,v:e.v,f:e.f,len:e.len,vol:e.vol};
+        if(x.t0<now-LATE) continue;
+        var g=c.createGain(); g.connect(out); live.push({out:g,end:x.t0+2*(e.len||0)+3});   // longer than any voice rings
+        if(e.v==='jingle') jingle(c,g,x); else if(DRUMS[e.v]) DRUMS[e.v](c,g,x); else tone(c,g,x); }
+      if((i>=notes.length&&!live.length)||c.state==='closed'||Date.now()>until) clearInterval(timer);   // until: sound that never got unlocked
+    }
+    timer=setInterval(feed,EVERY); feed();
   }
   // A clock face file (public/faces/<id>.js) registers its chimes: {hour, half, quarter, strike?, ownCount?}.
   function register(face,F){ if(!F) return; FACES[face]=F; if(F.strike) STRIKE[face]=F.strike; if(F.ownCount) OWN_COUNT[face]=1; }
