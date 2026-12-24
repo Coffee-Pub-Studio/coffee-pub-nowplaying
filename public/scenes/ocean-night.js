@@ -95,10 +95,13 @@
     var ship = { x: VW * (port ? .5 : .80), v: -1.5 }, whale = { t0: -1, next: 0, x: 0 }, spray = [], beam = 0, glints = [];
     if (!g.ok) for (i = 0; i < 170; i++) { var gy = Math.pow(R(), 1.5) * (VH - hz) * .8; glints.push({ x: mx + (R() - .5) * (30 + gy * .7), y: hz + 5 + gy, w: 3 + gy * .035 + R() * 6, p: R() * 6.3, s: .6 + R() }); }
 
-    function water(c, t) {
+    var q = 1, slow = 0, seen = 0;
+    function water(c, t, dt) {
       if (!g.ok) { c.fillStyle = '#eef3ff'; glints.forEach(function (o) { var a = Math.sin(t * o.s + o.p); if (a > 0) { c.globalAlpha = a * .5; c.beginPath(); c.ellipse(o.x, o.y, o.w / 2, .8 + (o.y - hz) * .004, 0, 0, 7); c.fill(); } }); c.globalAlpha = 1; return; }
       if (g.ready < 4) return;
-      var gl = g.gl, w = c.canvas.width, h = c.canvas.height, k = Math.min(K.lite ? .5 : .8, Math.sqrt((K.lite ? 420000 : 1150000) / (w * h))); w = Math.round(w * k); h = Math.round(h * k);
+      // a screen that can't keep up gets a coarser sea, step by step
+      if (dt) { slow += dt; if (++seen === 60) { if (slow / 60 > (K.lite ? .08 : .05) && q > .5) q *= .84; slow = seen = 0; } }
+      var gl = g.gl, w = c.canvas.width, h = c.canvas.height, k = q * Math.min(K.lite ? .5 : .8, Math.sqrt((K.lite ? 420000 : 1150000) / (w * h))); w = Math.round(w * k); h = Math.round(h * k);
       if (g.cv.width !== w || g.cv.height !== h) { g.cv.width = w; g.cv.height = h; } gl.viewport(0, 0, w, h);
       gl.uniform4f(g.u.uV, VW, VH, 0, 0); gl.uniform2f(g.u.uC, cx, hz); gl.uniform1f(g.u.uT, t % 5400 + 60); gl.uniform3f(g.u.uM, M[0], M[1], M[2]); gl.uniform2f(g.u.uB, beam, 0); gl.uniform4fv(g.u.uL, LAND); gl.uniform4fv(g.u.uK, STACK);
       ['tW', 'tC', 'tL', 'tK'].forEach(function (n, i) { gl.uniform1i(g.u[n], i); });
@@ -151,7 +154,7 @@
       spray = spray.filter(function (o) { o.a += dt; if (o.a > o.l || (o.d && o.y > y)) return false; o.vy += (o.d ? 90 : 46) * dt; if (!o.d) { o.vy *= Math.pow(.25, dt); o.vx += -5 * dt; } o.x += o.vx * dt; o.y += o.vy * dt; var w = o.a / o.l; if (o.d) { c.globalAlpha = .7; c.fillStyle = '#e4edff'; c.fillRect(o.x, o.y, 1.2, 3.2); } else K.glow(c, o.x, o.y, o.r * (1 + 3.4 * w), '#c9dcff', .105 * Math.sin(Math.min(1, w * 4 + .1) * 1.57) * (1 - w)); return true; });
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
-    function back(c, t, dt, E) { water(c, t); steamer(c, t, dt); if (!g.ok) beams(c); whales(c, t, dt, E); }
+    function back(c, t, dt, E) { water(c, t, dt); steamer(c, t, dt); if (!g.ok) beams(c); whales(c, t, dt, E); }
     return {
       bg: '#0a1a2c', light: true, defs: defs,
       svg: '<rect width="' + f(VW) + '" height="' + (hz + 1) + '" fill="url(#onS)"/>' + stars + '<circle cx="' + f(mx) + '" cy="' + f(my) + '" r="300" fill="url(#onH)"/><image href="' + ART + 'moon' + V + '" x="' + f(mx - mr) + '" y="' + f(my - mr) + '" width="' + mr * 2 + '" height="' + mr * 2 + '"/>' +
