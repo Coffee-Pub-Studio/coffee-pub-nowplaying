@@ -497,7 +497,8 @@ function normalizeDisplay(d) {
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
     const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'aurora', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
     // Window View (the Christmas village through a window) is gone; saved settings with it get Christmas Village.
-    const bgId = (v) => v === 'window' ? 'xmas' : v;
+    // Psychedelic is gone too; it becomes Neon Swirl.
+    const GONE = { window: 'xmas', 'amb-psyche': 'amb-neon' }, bgId = (v) => Object.hasOwn(GONE, v) ? GONE[v] : v;
     const npBg = bgId(d.npBackground), amBgId = bgId(d.ambientBackground);
     out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(npBg) ? npBg : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs

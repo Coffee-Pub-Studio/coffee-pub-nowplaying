@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Eight backgrounds: Fireside, Fireplace, Birthday, Easter, St Patrick's Day, Thanksgiving, Farmland and Big City. A screen that used one now shows Blurred Album, and they drop out of any Random or Cycle list.
 - The Window View background (the Christmas village seen through a window). A screen that used it now shows Christmas Village, in Random and Cycle lists too.
 - The LED clock face. A screen that used it now shows Digital.
+- The Psychedelic background. A screen that used it now shows Neon Swirl, the closest look, in Random and Cycle lists too.
 
 ### Fixed
 
@@ -41,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Neon Swirl is a full theme (Retro). Its background is unchanged; new are three clocks with twelve swirl glass marbles for the hours, going round the colour wheel, in a rim of twisted glass cane (a dial of dark marbled glass where a small marble rolls out the seconds, a Flip clock with cards of marbled glass, and a Digital clock with figures bent from glass cane and a marble that rolls along under them), a clear glass album art frame with marbles in two corners, and a violet glass panel edged with cane. On the hour a marble is let go: it circles the dial faster and faster, each hour it passes lights and spins on its note, and it drops into the middle on the last chord. Pictures: tools/neon-art.html. Theme packs can use two new chime sounds, `clink` and `roll`.
 - Sliding Tiles is a complete theme now (Everyday), made from the toy itself, a sliding number puzzle with ivory tiles in a petrol blue enamel tray: a round clock over a picture puzzle that mixes itself up every minute and slides back together by the end of it (one of your album covers or photos, from Clock Art), a Flip clock whose figures slide up into place, and a Digital clock whose small tiles rearrange into the time; a frame of clear glass tiles with one missing, a blue glass panel, and a marimba chime that starts out of order and sorts itself out while the puzzle solves in time with it. The Sliding Tiles background is the same.
 - Profile > Theme asks what the tiles show, Album Art or Photos, on the cards of Sliding Tiles and Cover Mosaic. Apply sets it for the background on both screens and for the clocks that show pictures.
 - Valentine's Day Roses, a second background for the Valentine's Day theme: red satin seen from above, with roses, paper lace, chocolates and flickering tea lights round the edges and a few petals drifting down. The first background is unchanged and stays the theme's default; pick between them on Profile > Theme.

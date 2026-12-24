@@ -14,7 +14,6 @@
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'comics', label: 'Christmas Comics', group: 'Holidays' },
     { id: 'amb-neon', label: 'Neon Swirl', group: 'Retro', file: 'ambient' },
-    { id: 'amb-psyche', label: 'Psychedelic', group: 'Retro', file: 'ambient' },
     { id: 'amb-groove', label: 'Retro Groove', group: 'Retro', file: 'ambient' },
     { id: 'amb-lava', label: 'Lava Lamp', group: 'Retro', file: 'ambient' },
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Retro', file: 'ambient' },

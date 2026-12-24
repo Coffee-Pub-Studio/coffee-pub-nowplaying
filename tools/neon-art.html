@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Neon Swirl pictures</title>
+<!-- Paints the pictures the Neon Swirl theme uses (public/themes/art/neon-*.webp): twelve swirl marbles, canes of twisted
+     glass, and marbled glass. Not part of the app: open it in Chrome, wait a minute, then save each picture under the name
+     shown. The same code always paints the same pictures. -->
+<body style="background:#223;color:#fff;font:16px sans-serif">
+<script>
+window.NEON = (function () {
+  var PI = Math.PI, TAU = PI * 2;
+  function hash(x, y) { var n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
+  function noise(x, y) {
+    var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y, o) { var s = 0, a = .5, t = 0; for (var i = 0; i < o; i++) { s += noise(x, y) * a; t += a; a *= .5; var nx = x * 1.62 - y * 1.18 + 13.7; y = x * 1.18 + y * 1.62 + 7.3; x = nx; } return s / t; }
+  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function step(a, b, x) { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function mod(a, n) { return ((a % n) + n) % n; }
+  // The colour wheel of the theme, 0..1: pink at the top, then violet, blue, cyan, green, yellow, orange. Colours are 0..1.
+  var WHEEL = [[1, .12, .55], [.86, .16, .95], [.5, .22, 1], [.22, .34, 1], [.06, .62, 1], [.04, .9, .92], [.1, .95, .55], [.5, 1, .22], [1, .92, .16], [1, .66, .08], [1, .38, .12], [1, .18, .26]];
+  function hue(h) { h = mod(h, 1) * 12; var i = Math.floor(h); return mix(WHEEL[i % 12], WHEEL[(i + 1) % 12], h - i); }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+  // Paints W x H pixels: f(x, y) gives [r, g, b, a] (0..1, not premultiplied) at a point in units, S x S samples to a pixel.
+  function paint(W, H, unit, S, f) {
+    var c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(c.width, c.height), o = im.data, x, y, i, j, p = 0;
+    for (y = 0; y < c.height; y++) for (x = 0; x < c.width; x++, p += 4) {
+      var r = 0, G = 0, b = 0, a = 0;
+      for (j = 0; j < S; j++) for (i = 0; i < S; i++) { var v = f((x + (i + .5) / S) / unit, (y + (j + .5) / S) / unit); if (!v || !v[3]) continue; r += cl(v[0]) * v[3]; G += cl(v[1]) * v[3]; b += cl(v[2]) * v[3]; a += v[3]; }
+      if (a) { o[p] = r / a * 255; o[p + 1] = G / a * 255; o[p + 2] = b / a * 255; o[p + 3] = a / (S * S) * 255; }
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+
+  // ---- marbles ----
+  // Clear glass with coloured glass twisted inside it. h, i, j = colours on the wheel; n vanes; tw = twist; kind.
+  var M = [
+    { k: 'vane', n: 3, tw: 2.6, i: .42, w: .17 }, { k: 'lace', n: 9, tw: 3.2, i: .7, w: .1 }, { k: 'vane', n: 2, tw: 3.8, i: .3, w: .2 }, { k: 'band', n: 5, tw: 2.0, i: .82, w: .5 },
+    { k: 'vane', n: 4, tw: 1.9, i: .66, w: .15 }, { k: 'lace', n: 7, tw: 2.6, i: .16, w: .12 }, { k: 'vane', n: 3, tw: 3.3, i: .24, w: .18 }, { k: 'band', n: 6, tw: 2.4, i: .3, w: .45 },
+    { k: 'vane', n: 2, tw: 2.9, i: .86, w: .22 }, { k: 'lace', n: 8, tw: 3.6, i: .5, w: .11 }, { k: 'vane', n: 4, tw: 2.4, i: .5, w: .15 }, { k: 'band', n: 4, tw: 2.7, i: .6, w: .5 }];
+  var AX = [[.5, .8, .33], [-.62, .7, .36], [.2, .93, .3], [.75, .55, .37], [-.35, .88, .32], [.6, .72, .35], [-.75, .55, .36], [.1, .94, .33], [.7, .62, .35], [-.5, .8, .33], [.35, .88, .32], [-.2, .92, .33]];
+  function marble(n, N) {
+    var d = M[n], A = AX[n], l = Math.hypot(A[0], A[1], A[2]), C1 = hue(n / 12), C2 = hue(n / 12 + d.i), W = [1, .97, .93], a = A.map(function (x) { return x / l; });
+    var u = [a[1], -a[0], 0], ul = Math.hypot(u[0], u[1]); u = [u[0] / ul, u[1] / ul, 0]; var v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+    function glass(x, y, z) {   // [colour, how solid] at a point in the ball
+      var h = x * a[0] + y * a[1] + z * a[2], p = x * u[0] + y * u[1], q = x * v[0] + y * v[1] + z * v[2], ro = Math.hypot(p, q), R = Math.sqrt(x * x + y * y + z * z), wob = (noise(h * 3 + n * 7, n) - .5) * .8, ph = Math.atan2(q, p) - d.tw * h - wob, m = Math.sqrt(Math.max(0, 1 - h * h)), e, s, t;
+      // fine threads just under the skin
+      t = mod(ph * 3 / TAU + .15, 1); if (Math.abs(R - .9) < .035 && Math.abs(t - .5) < .055 && d.k !== 'band') return [n % 2 ? W : mix(C2, W, .35), 26];
+      if (d.k === 'vane') {   // flat vanes that meet in the middle, white on one face
+        if (ro > .74 * m) return null; s = mod(ph * d.n / TAU, 1); e = Math.abs(s - .5) * TAU / d.n * ro; t = d.w * (.35 + .65 * (1 - ro / (.74 * m))) * .62;
+        if (e < t) return [e < t * .28 && ro > .25 * m ? W : s > .5 ? C1 : mix(C1, C2, Math.floor(mod(ph * d.n / TAU, d.n)) % 2 ? .95 : .25), 34 * step(.74 * m, .68 * m, ro)];
+        return null;
+      }
+      if (d.k === 'lace') {   // a cage of threads round a solid core
+        if (ro < .3 * m) { s = mod(ph * 4 / TAU - h * 1.2, 1); return [s < .5 ? C1 : mix(C1, W, .75), 40]; }
+        if (Math.abs(ro - .6 * m) < .045) { s = mod(ph * d.n / TAU, 1); if (Math.abs(s - .5) < d.w * 1.5) return [Math.floor(mod(ph * d.n / TAU, d.n)) % 3 ? mix(C1, W, .1) : W, 36]; }
+        return null;
+      }
+      if (R > .8 && R < .93) {   // broad bands wrapped round the outside, with clear glass between
+        s = mod(ph * d.n / TAU + (noise(h * 5, ph * 2 + 9) - .5) * .14, 1); if (s < d.w) return [s < d.w * .12 || s > d.w * .88 ? W : Math.floor(mod(ph * d.n / TAU, d.n)) % 2 ? C1 : C2, 30];
+      }
+      if (ro < .34 * m) return [mix(C1, W, .2), 30];
+      return null;
+    }
+    var L = [-.45, -.62, .64], deep = mul(C1, .16);
+    return paint(N, N, N / 2.06, 3, function (px, py) {
+      var x = px - 1.03, y = py - 1.03, r2 = x * x + y * y; if (r2 > 1) return null;
+      var z = Math.sqrt(1 - r2), k = 1 / 1.45, c = z, kk = k * c - Math.sqrt(1 - k * k * (1 - c * c)), dx = kk * x, dy = kk * y, dz = -k + kk * z, len = -2 * (x * dx + y * dy + z * dz), S = 110, q, col = [0, 0, 0], T = 1, jit = hash(Math.round(px * 997), Math.round(py * 991));
+      for (q = 0; q < S && T > .02; q++) {
+        var t = len * (q + jit) / S, X = x + dx * t, Y = y + dy * t, Z = z + dz * t, g = glass(X, Y, Z); if (!g) continue;
+        var al = 1 - Math.exp(-g[1] * len / S), sh = .62 + .5 * cl(.5 + .6 * (X * L[0] + Y * L[1] + Z * L[2]));
+        col = add(col, g[0], T * al * sh); T *= 1 - al;
+      }
+      var far = cl((x * .55 + y * .75) * .9 + .1), back = add(deep, mix(C1, W, .25), .75 * Math.pow(far, 2.2) * step(1, .75, r2));   // light gathers at the far side
+      col = add(col, back, T); var rim = Math.pow(1 - z, 2.4); col = mix(col, mul(C1, .12), rim * .85); col = add(col, mix(C1, W, .4), .5 * Math.pow(1 - z, 7));
+      return [col[0], col[1], col[2], cl((1 - Math.sqrt(r2)) * N / 2.06 * .8 + .2)];
+    });
+  }
+  // What stays put while a marble spins: the window's reflection, a small hot spot and the light through the glass.
+  function gloss(N) {
+    return paint(N, N, N / 2.06, 2, function (px, py) {
+      var x = px - 1.03, y = py - 1.03, r2 = x * x + y * y; if (r2 > 1) return null;
+      var z = Math.sqrt(1 - r2), ax = x + .36, ay = y + .46, rx = ax * .8 + ay * .6, ry = -ax * .6 + ay * .8, a = 0, sq = Math.max(Math.abs(ax * .82 + ay * -.57) / .3, Math.abs(ax * .57 + ay * .82) / .17);
+      a = .92 * step(1.12, .8, sq) * (.75 + .25 * step(.5, -.6, ry)); a = Math.max(a, .9 * step(.075, .03, Math.hypot(x - .42, y - .5)));
+      a = Math.max(a, .5 * step(.86, .93, Math.sqrt(r2)) * step(1, .955, Math.sqrt(r2)) * Math.pow(cl(x * .5 + y * .8), 1.5)); a = Math.max(a, .16 * step(.2, -.9, y) * step(.98, .8, Math.sqrt(r2)));
+      return a > .003 ? [1, 1, 1, a] : null;
+    });
+  }
+
+  // ---- a cane of twisted glass ----
+  // d = -1..1 across it, s = distance along it in radii, h = where on the colour wheel, up = how much this side faces the light (-1..1)
+  function cane(d, s, h, up, milk) {
+    var b = Math.asin(Math.max(-1, Math.min(1, d))), z = Math.cos(b), col, T, o = milk ? .3 : .42, k;
+    function thread(ph, back) {   // two broad threads and two fine white ones to a turn
+      var t = mod(ph / TAU, 1), w = .13, x = Math.abs(t - .25), y = Math.abs(t - .75), e = .02, a = step(w + e, w - e, x), c = step(w + e, w - e, y), f = Math.max(step(.045, .02, Math.abs(t - .5)), step(.045, .02, Math.min(t, 1 - t)));
+      return { a: Math.max(a, c, f), c: f > Math.max(a, c) ? [1, 1, 1] : a > c ? hue(h) : hue(h + .16) };
+    }
+    var f = thread(b + s * o * 2, 0), r = thread(PI - b + s * o * 2, 1);
+    col = milk ? mix([1, 1, 1], hue(h), .1) : mul(hue(h + .08), .13); if (!milk) col = mix(col, mul(r.c, .5), r.a * .8);
+    col = mix(col, f.c, f.a); col = mul(col, .42 + .62 * Math.pow(z, .7)); k = Math.sin(b) * up;
+    if (!milk) col = add(col, [1, 1, 1], .8 * Math.exp(-Math.pow((k - .5) / .13, 2)) + .16 * Math.exp(-Math.pow((k + .72) / .12, 2)));
+    else { col = mul(col, 1 - .3 * cl(-k)); col = add(col, [1, 1, 1], .75 * Math.exp(-Math.pow((k - .48) / .13, 2))); }
+    return col;
+  }
+
+  // ---- marbled glass: threads of colour drawn into a whirl. x, y from the middle, 1 = the edge ----
+  function whirl(x, y, calm) {
+    var r = Math.hypot(x, y) + 1e-4, a = Math.atan2(y, x), lr = Math.log(r + .06), wx = fbm(x * 1.7 + 4, y * 1.7, 4) - .5, wy = fbm(x * 1.7 - 9, y * 1.7 + 3, 4) - .5;
+    var t = a / TAU * 3 + lr * 1.55 + wx * 1.5 * step(.1, .8, r), f = mod(t * 3, 1), b = fbm(Math.cos(t * TAU / 3) * 3 + r * 2.2, Math.sin(t * TAU / 3) * 3 + wy * 2, 4);
+    var h = t / 3 + lr * .12 + b * .35, c = hue(h), soft = Math.pow(.5 + .5 * Math.cos((f - .5) * TAU), 1.4), fine = Math.exp(-Math.pow((mod(t * 3 + b * 1.6, 1) - .5) / .035, 2)), dark = [.055, .02, .12];
+    var col = mix(dark, mul(c, .95), soft * (.35 + .65 * step(.25, .7, b))); col = add(col, mix(hue(h + .3), [1, 1, 1], .35), fine * .5);
+    return calm ? mul(col, .34 + .66 * step(.3, .85, r)) : col;
+  }
+  // Marbled ink, the way the background flows: for the flip cards.
+  function ink(x, y) {
+    var qx = fbm(x, y, 4), qy = fbm(x + 5.2, y + 1.3, 4), wx = fbm(x + 2.6 * qx + 1.7, y + 2.6 * qy + 9.2, 4), wy = fbm(x + 2.6 * qx + 8.3, y + 2.6 * qy + 2.8, 4), v = fbm(x + 2.4 * wx, y + 2.4 * wy, 4), h = v * 3.1 + Math.hypot(qx, qy) * .9;
+    var c = hue(h), th = Math.exp(-Math.pow((mod(h * 4, 1) - .5) / .06, 2)); return add(mul(c, .3 + .3 * v), mix(c, [1, 1, 1], .4), th * .24);
+  }
+  function rrect(x, y, w, h, r) {   // signed distance to a rounded box round 0,0, and how far along its outline the nearest point is
+    var qx = Math.abs(x) - w + r, qy = Math.abs(y) - h + r, d = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r, a = w - r, b = h - r, q = PI * r / 2, s;
+    if (qx > 0 && qy > 0) s = a + Math.atan2(qx, qy) * r; else if (qy > qx) s = Math.abs(x); else s = a + q + (b - Math.abs(y));
+    var half = 2 * (a + b + q), up = [x, y]; if (y > 0) s = half - s; if (x < 0) s = 2 * half - s; return { d: d, s: s, len: 2 * half };
+  }
+  function socket(col, x, y, px, py, r, h) {   // the hollow a marble sits in: a shadow, and the coloured light it throws
+    var dx = x - px, dy = y - py, q = Math.hypot(dx, dy); if (q > r * 3) return col;
+    col = mul(col, 1 - .8 * step(r * 1.45, r * .9, Math.hypot(dx - r * .14, dy - r * .24))); var g = Math.hypot((dx - r * .62) / 1.05, (dy - r * .95) / .85) / r; col = add(col, hue(h), .75 * Math.exp(-g * g * 3.2));
+    return add(col, [1, 1, 1], .22 * Math.exp(-Math.pow((q - r * 1.13) / (r * .05), 2)) * cl(.2 + (dx + dy) / q / 1.4));
+  }
+  var R0 = 34.6;
+  function rim(d, w, s, r, h, nx, ny) { var u = (d + w) / w; return cane(u, s / w, h, -(nx * .5 + ny * .85) , false); }
+  // The dial on top of the whirl: 100 units across. The middle is clear.
+  function dial(N) {
+    return paint(N, N, N / 100, 2, function (x, y) {
+      x -= 50; y -= 50; var r = Math.hypot(x, y), a = Math.atan2(x, -y), h = a / TAU, nx = x / r, ny = y / r, l = -(nx * .5 + ny * .85), c, k; if (r > 49.8) return null;
+      var turns = 34 * TAU / .84 / TAU;   // whole twists, so the cane closes on itself
+      if (r > 46.2) { k = (r - 48) / 1.8; c = cane(k, mod(a, TAU) / TAU * 34 * TAU / .84, h, l, false); return [c[0], c[1], c[2], cl((49.8 - r) * N / 100)]; }
+      if (r > 41) {   // the channel the seconds marble runs in
+        k = (r - 43.6) / 2.6; c = mix([.035, .02, .085], [.13, .09, .27], cl(.5 + .5 * k * -l) * Math.abs(k)); c = add(c, hue(h), .07 + .1 * Math.exp(-k * k * 6)); c = mul(c, 1 - .55 * step(.7, 1, Math.abs(k)));
+        c = add(c, [1, 1, 1], .5 * Math.exp(-Math.pow((r - 41.25) / .16, 2)) * (.3 + .7 * cl(l))); return [c[0], c[1], c[2], 1];
+      }
+      c = [.03, .012, .07]; var A = .1 + .3 * step(22, 0, r) + .34 * step(27, 41, r) * .5, i, dark = c; k = 0;
+      // marbles' hollows are painted on a dark film whose strength follows them
+      var j = Math.round(mod(h, 1) * 12) % 12, an = j * TAU / 12, R = j % 3 ? 4.6 : 5.4, px = R0 * Math.sin(an), py = -R0 * Math.cos(an), dx = x - px, dy = y - py, s = step(R * 1.6, R * .85, Math.hypot(dx - R * .14, dy - R * .26)) * .85;
+      var g = Math.hypot((dx - R * .62) / 1.05, (dy - R * .95) / .85) / R, gl = .8 * Math.exp(-g * g * 3), al = Math.max(A, s, gl); c = add(mix(dark, [0, 0, 0], s), hue(j / 12), gl / al);
+      if (r > 39.4) { al = Math.max(al, .85 * step(39.4, 41, r)); c = mul(c, 1 - .7 * step(39.4, 41, r)); }
+      var gx = x + 14, gy = y + 24, sh = .13 * step(42, 38, Math.hypot(x, y)) * step(34, 40, Math.hypot(x * .92 - 7, y * 1.02 - 15.5)); if (sh > .002) { c = add(mul(c, al / (al + sh)), [1, 1, 1], sh / (al + sh)); al = Math.min(1, al + sh); }
+      return [c[0], c[1], c[2], al];
+    });
+  }
+  var PX = [94, 135, 176.600, 176.600, 176.600, 135, 94, 53, 11.400, 11.400, 11.400, 53], PY = [11.400, 11.400, 11.400, 54, 96.600, 96.600, 96.600, 96.600, 96.600, 54, 11.400, 11.400];
+  function plate(k) {   // 188 x 108; the window in the middle is clear
+    return paint(188 * k, 108 * k, k, 2, function (x, y) {
+      var X = x - 94, Y = y - 54, o = rrect(X, Y, 94 - .2, 54 - .2, 15), c, d = o.d; if (d > 0) return null;
+      var e = .4, nx = rrect(X + e, Y, 93.8, 53.8, 15).d - d, ny = rrect(X, Y + e, 93.8, 53.8, 15).d - d, l = -(nx * .5 + ny * .85) / e, h = Math.atan2(X / 94, -Y / 54) / TAU;
+      if (d > -3.4) { c = cane((d + 1.7) / 1.7, o.s / o.len * Math.round(o.len / 1.7 * .84 / TAU) * TAU / .84, h, l, false); return [c[0], c[1], c[2], cl(-d * k)]; }
+      var w = rrect(X, Y, 74.500, 34.500, 6), i, q;
+      if (w.d < 0) { q = step(-7, 0, w.d) * .75 + .06; c = [.02, .008, .05]; var sh = .1 * step(0, -1, w.d) * step(70, 40, x + y * 1.4 - 10); return [c[0] + sh, c[1] + sh, c[2] + sh, Math.min(1, q + sh)]; }
+      c = add(mix([.05, .03, .12], [.09, .06, .2], cl(1 - y / 108)), hue(h), .06); c = mul(c, 1 - .5 * step(-5.5, -3.4, d));
+      c = add(c, [1, 1, 1], .4 * Math.exp(-Math.pow((w.d - .45) / .28, 2)) * (.25 + .75 * cl(.5 - .5 * l)));
+      for (i = 0; i < 12; i++) c = socket(c, x, y, PX[i], PY[i], i % 3 ? 5 : 5.8, i / 12);
+      return [c[0], c[1], c[2], 1];
+    });
+  }
+  // ---- figures: one bent cane each, 26 x 40, opal glass with the threads round it ----
+  var LINE = ['M13 4.500C7.500 4.500 4.500 8.500 4.500 14V26C4.500 31.500 7.500 35.500 13 35.500S21.500 31.500 21.500 26V14C21.500 8.500 18.500 4.500 13 4.500', 'M6.500 11C9.500 9.500 11.500 7.500 13 5.500C14.300 3.800 15 4.500 15 6.500V35.500', 'M4.700 13C4.700 7.500 8 4.500 13 4.500S21.300 7.800 21.300 12.500C21.300 20 5 26 5 35.500H21.500', 'M4.800 11C5.500 7 8.500 4.500 12.700 4.500C17.500 4.500 20.500 7.500 20.500 11.500C20.500 16 17.300 18.700 12 18.700C17.800 18.700 21.500 22 21.500 26.800C21.500 32 17.800 35.500 12.700 35.500C8 35.500 5 33 4.500 29',
+    'M17 35.500V7C17 4 15.200 3.800 13.800 6.200L5 22.500C3.600 25.200 4.300 26.500 7 26.500H22', 'M20 4.500H9.500C7.500 4.500 6.900 5.300 6.700 7L5.700 14C5.300 17 6.300 17.300 8.200 16.500C9.500 16 11 15.800 12.700 15.800C18 15.800 21.500 19.700 21.500 25.300C21.500 31.300 17.800 35.500 12.500 35.500C8.300 35.500 5.300 33.500 4.500 30', 'M18.500 4.500C10 7.500 4.500 15.500 4.500 26C4.500 32 8 35.500 13 35.500S21.500 32 21.500 26.500S18 17.500 13 17.500S4.500 21 4.500 26', 'M4.500 4.500H18.500C21.300 4.500 22 6 20.600 8.500C15.500 17 11.500 25 10.500 35.500', 'M13 18.500C8.500 18.500 5.500 15.500 5.500 11.500S8.500 4.500 13 4.500S20.500 7.500 20.500 11.500S17.500 18.500 13 18.500C8 18.500 4.500 22 4.500 27S8 35.500 13 35.500S21.500 32 21.500 27S18 18.500 13 18.500', ''];
+  function figure(n, k) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', 'path'), P = [], L, i, w = 3.35; e.setAttribute('d', LINE[n === 9 ? 6 : n]); L = e.getTotalLength(); for (i = 0; i <= 400; i++) { var p = e.getPointAtLength(L * i / 400); P.push([p.x, p.y]); }
+    return paint(26 * k, 40 * k, k, 2, function (x, y) {
+      var X = n === 9 ? 26 - x : x, Y = n === 9 ? 40 - y : y, near = 1e9, b = 1e9, bi = 0, q, i, sd = 1, tx = 1, ty = 0, on = false;
+      // the strand on top is the one bent last: walk back from the end and stop at the first one that covers this point
+      for (i = 399; i >= 0; i--) { var a = P[i], B = P[i + 1], ux = B[0] - a[0], uy = B[1] - a[1], t = cl(((X - a[0]) * ux + (Y - a[1]) * uy) / (ux * ux + uy * uy)); q = Math.hypot(X - a[0] - ux * t, Y - a[1] - uy * t); near = Math.min(near, q); if (q <= w) on = true; else if (on) break; if (q < b - 1e-6) { b = q; bi = i + t; sd = Math.sign(ux * (Y - a[1]) - uy * (X - a[0])) || 1; tx = ux; ty = uy; } }
+      if (b > w + .75) return null; if (b > w) return [.03, .01, .08, .85 * cl((w + .75 - b) / .3)];
+      // whole turns, so a closed figure (0, 8) meets itself without a seam
+      var len = Math.hypot(tx, ty), nx = -ty / len * sd, ny = tx / len * sd, turns = Math.round(L / w * .6 / TAU); if (n === 9) { nx = -nx; ny = -ny; } var up = -(nx * .5 + ny * .85) * sd, c = cane(b / w * sd, bi / 400 * turns * TAU / .6, .02 + y / 40 * .55 + x / 26 * .12, up, true);
+      return [c[0], c[1], c[2], 1];
+    });
+  }
+  function sheet(list) { var w = 0, x = 0; list.forEach(function (c) { w += c.width; }); var o = canvas(w, list[0].height), g = o.getContext('2d'); list.forEach(function (c) { g.drawImage(c, x, 0); x += c.width; }); return o; }
+  // A few marbles lying together, with their shadows and the light they throw. list = [marble, x, y, radius], N pixels to a unit.
+  function cluster(c, k, list, MS, G) {
+    var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    list.forEach(function (m) { var C = hue(m[0] / 12), x = m[1] * k, y = m[2] * k, r = m[3] * k, s = g.createRadialGradient(x + r * .15, y + r * .3, r * .7, x + r * .15, y + r * .3, r * 1.4); s.addColorStop(0, 'rgba(10,0,30,.6)'); s.addColorStop(1, 'rgba(10,0,30,0)'); g.fillStyle = s; g.beginPath(); g.arc(x + r * .15, y + r * .3, r * 1.4, 0, 7); g.fill();
+      s = g.createRadialGradient(x + r * .75, y + r * .95, 0, x + r * .75, y + r * .95, r * .8); var q = C.map(function (v) { return Math.round(v * 255); }).join(); s.addColorStop(0, 'rgba(' + q + ',.75)'); s.addColorStop(1, 'rgba(' + q + ',0)'); g.fillStyle = s; g.beginPath(); g.arc(x + r * .75, y + r * .95, r * .8, 0, 7); g.fill(); });
+    list.forEach(function (m) { var r = m[3] * k * 1.03, x = m[1] * k - r, y = m[2] * k - r; g.drawImage(MS[m[0]], x, y, r * 2, r * 2); g.drawImage(G, x, y, r * 2, r * 2); });
+    return c;
+  }
+  function frame(N, MS, G) {   // 100 x 100, the cover's window at 10.4: a thin cane round the cover and marbles in two corners
+    var c = paint(N, N, N / 100, 2, function (x, y) { var X = x - 50, Y = y - 50, h = 40.6, o = rrect(X, Y, h, h, 2.2), w = .55; if (Math.abs(o.d) > w) return null; var e = .1, nx = (rrect(X + e, Y, h, h, 2.2).d - o.d) / e, ny = (rrect(X, Y + e, h, h, 2.2).d - o.d) / e, q = cane(o.d / w, o.s / o.len * Math.round(o.len / w * .5 / TAU) * TAU / .5 * .6, Math.atan2(X, -Y) / TAU, -(nx * .5 + ny * .85), false); return [q[0], q[1], q[2], cl((w - Math.abs(o.d)) * N / 100 + .2)]; });
+    return cluster(c, N / 100, [[1, 94.6, 94.4, 4.1], [5, 86.8, 95.2, 3.3], [9, 95.3, 86.700, 3.2], [3, 80.4, 95.5, 2.500], [11, 95.7, 80.700, 2.3], [7, 5.4, 5.6, 3.9], [0, 12.900, 4.7, 3], [4, 4.700, 13, 2.900], [8, 18.500, 4.5, 2.2]], MS, G);
+  }
+  function edge(N) { return paint(N, N, N / 100, 2, function (x, y) { var X = x - 50, Y = y - 50, h = 48.500, r = 24, w = 1.500, o = rrect(X, Y, h, h, r); if (Math.abs(o.d) > w) return null; var e = .1, nx = (rrect(X + e, Y, h, h, r).d - o.d) / e, ny = (rrect(X, Y + e, h, h, r).d - o.d) / e, q = cane(o.d / w, o.s / o.len * 40 * TAU / .84, Math.atan2(X, -Y) / TAU, -(nx * .5 + ny * .85), false); return [q[0], q[1], q[2], cl((w - Math.abs(o.d)) * N / 100 + .2)]; }); }
+  function corner(MS, G) { return cluster(canvas(450, 330), 10, [[10, 36.500, 24.500, 4.500], [6, 27.500, 25.700, 3.400], [2, 37.700, 15.800, 3.300], [8, 20.700, 26.600, 2.500]], MS, G); }
+
+  function save(c, q) { return new Promise(function (ok) { c.toBlob(function (b) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.readAsDataURL(b); }, 'image/webp', q); }); }
+  // Every picture by name; only = a part of a name, to paint a few.
+  async function all(only, done) {
+    var MS = [], i, G = gloss(200), balls = function () { while (MS.length < 12) MS.push(marble(MS.length, 200)); return MS; }, want = function (n) { return !only || n.indexOf(only) >= 0; };
+    var L = { 'neon-gloss': [function () { return G; }, .9], 'neon-whirl': [function () { return paint(900, 900, 450, 2, function (x, y) { x--; y--; var c = whirl(x, y, true); return [c[0], c[1], c[2], 1]; }); }, .82],
+      'neon-dial': [function () { return dial(1000); }, .88], 'neon-plate': [function () { return plate(6); }, .88], 'neon-cards': [function () { return paint(960, 364, 240, 2, function (x, y) { var c = ink(x * .4 + 3.3, y * .4 + 1.2); return [c[0], c[1], c[2], 1]; }); }, .84],
+      'neon-figures': [function () { return sheet([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return figure(n, 8); })); }, .86], 'neon-frame': [function () { return frame(1100, balls(), G); }, .88], 'neon-edge': [function () { return edge(400); }, .9], 'neon-corner': [function () { return corner(balls(), G); }, .88] };
+    for (i = 0; i < 12; i++) (function (i) { L['neon-marble-' + i] = [function () { return balls()[i]; }, .86]; })(i);
+    for (var n in L) if (want(n)) await done(n, await save(L[n][0](), L[n][1]));
+  }
+  return { all: all };
+})();
+if (location.hash !== '#quiet') NEON.all('', function (n, url) { var f = document.createElement('figure'), m = new Image(); m.src = url; m.style.maxWidth = '100%'; f.append(n + '.webp', document.createElement('br'), m); document.body.append(f); });
+</script>

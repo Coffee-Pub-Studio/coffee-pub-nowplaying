@@ -95,7 +95,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Performance: confirm on the Pi 3 that Light + 720p makes Now Playing smooth, and that Plex's photo transcoder answers /art?w= (else it falls back to full-size art)
 - [x] Pattern backgrounds: Christmas Wrap, Rock and Roll, New Wave (was Geometric Shapes), Waves, Holiday Plaid (was Plaid) (scrolling wrapping paper; speed + direction per screen) (Waves is a complete theme: seaside pool clocks, frame, panel, surf guitar chime)
 - [x] Pattern backgrounds: check scroll smoothness on the Nvidia Shield (Thomas confirmed on the Shield and the Pi, 2026-12-17)
-- [x] Ambient backgrounds: Neon Swirl, Psychedelic, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen)
+- [x] Ambient backgrounds: Neon Swirl, Retro Groove, Lava Lamp, Liquid Light (WebGL shader, Flow Speed per screen; Psychedelic since removed)
 - [x] Ambient backgrounds: check frame rate on the Nvidia Shield and Fire tablet (Lite mode renders at a third of the resolution) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
 - [x] Landscape backgrounds: Forest, Mountains, Ocean, and Beach (now Summer, under Seasons); Big City and Farmland since removed (public/scenes/<id>.js)
 - [x] Landscape backgrounds: check frame rate on the Nvidia Shield (Farmland's wheat is the heaviest) (Thomas confirmed on the Shield and the Pi, 2026-12-17)
