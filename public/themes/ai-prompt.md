@@ -213,6 +213,11 @@ Both kinds work in a pack. Pick the simplest that does the job:
 - **Animated wallpaper** (drifting clouds, water, falling snow, twinkling lights, a slow pan): use the drawn scene
   above. `drawBack` and `draw` run every frame, so the whole picture can move; the core handles the frame rate,
   pausing, Lite, Light and dimming for you.
+- **Still water that mirrors a scene**: paint everything above the shore upside down on a small canvas, then copy it to the
+  water in thin rows (1 unit high far off, 5 close by), each shifted a little by a slow `Math.sin`. It looks like a real
+  reflection, and moving things (fireworks, lights) are mirrored for free.
+- **Light that comes and goes on a painted scene**: make the picture twice, dull and sunlit, lay one on the other and change only
+  the top one's opacity, in small steps every second or so. While `html.ev-hour` is set, let it rise to full.
 - **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
   own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
   - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
@@ -304,7 +309,8 @@ NPFace.register('spooky-season/pumpkin', {
 - **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
   face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
   plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
-  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once.
+  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once. It works for a
+  background too: folds of cloth, flowers or shells seen from above, laid round the edges with a calm middle.
 - **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
   hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
   of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)

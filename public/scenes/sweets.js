@@ -141,5 +141,6 @@ window.NPSweets = (function () {
   }
   function lace(l, fill) { return lobes(l[0], fill, l[1]); }
   var HEART = 'M0 .92C-.55 .5 -1.02 .1 -1.02 -.38C-1.02 -.72 -.8 -.94 -.52 -.94C-.27 -.94 -.08 -.78 0 -.54C.08 -.78 .27 -.94 .52 -.94C.8 -.94 1.02 -.72 1.02 -.38C1.02 .1 .55 .5 0 .92Z';   // about 2 wide
-  return { f: f, sweet: sweet, choc: choc, bar: bar, icing: icing, ring: ring, rect: rect, lace: lace, HEART: HEART, img: img, cup: cup, SCALLOP: SCALLOP };
+  return { f: f, sweet: sweet, choc: choc, bar: bar, icing: icing, ring: ring, rect: rect, lace: lace, HEART: HEART, img: img, cup: cup, SCALLOP: SCALLOP,
+    paint: paint, noise: noise, step: step, mix: mix, hex: hex, once: once };
 })();
