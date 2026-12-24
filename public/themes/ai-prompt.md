@@ -333,6 +333,14 @@ NPFace.register('spooky-season/pumpkin-digital', {
   example in section 7 does. Check the clock with weather on and off,
   and with a one-figure and a two-figure hour. Weather is the only extra the core adds here (`weather: false` hides it).
 - The digital clock's `data-date` is optional; the flip clock shows no date.
+- Look at 1:11, 10:09, 12:58 and 12:34: no figure, date or weather line should touch
+  the twelve marks or the edge of its window. Text over a textured or shaded drawing needs a light colour with a dark outline
+  (in SVG: `stroke` with `paint-order: stroke`).
+- Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
+  rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
+- The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
+- For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
+  `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
 ### Special dates (optional)
 
