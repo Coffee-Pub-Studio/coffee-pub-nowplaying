@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Apply on Settings > Themes (admin), which could change every profile at once, and its server route. Each profile applies themes on its own Profile > Theme page.
+- The Panels list on Settings > Themes. Panel Style is picked per profile, on Profile > Theme. A panel that was switched off stays off and is listed there until it is switched on.
 - Eight backgrounds: Fireside, Fireplace, Birthday, Easter, St Patrick's Day, Thanksgiving, Farmland and Big City. A screen that used one now shows Blurred Album, and they drop out of any Random or Cycle list.
 - The Window View background (the Christmas village seen through a window). A screen that used it now shows Christmas Village, in Random and Cycle lists too.
 - The LED clock face. A screen that used it now shows Digital.
