@@ -82,6 +82,11 @@
       o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },
     // Winding the film on: a quick run of small ratchet clicks, speeding up a little, for len seconds.
     wind:function(c,out,e){ var k=Math.max(4,Math.round(e.len*22)); for(var i=0;i<k;i++) noise(c,out,e.t0+e.len*Math.pow(i/k,0.85),0.014,4,'bandpass',i%2?3600:3000,3,e.vol*(0.6+0.4*i/k)); },
+    // A wooden flute: a breath of air, then a held tone with a little vibrato.
+    flute:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.1; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(e.f*0.005,t+Math.min(0.5,L)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.2);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
+      [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
+      noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },
