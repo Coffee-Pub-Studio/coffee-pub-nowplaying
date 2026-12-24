@@ -80,7 +80,7 @@ Built-in items that belong together are bundled into a theme with one line in `p
 Settings > Themes shows each bundle in its own box (an Enabled switch for the whole theme, a switch per item, Preview,
 Apply) and leaves its items out of the general Built-in list; the dropdowns group them under the theme's name. Every
 item takes the theme's name; when a theme has two items of the same kind, name the extra one with
-`labels: { 'face:panels': 'Sunday Funnies Panels' }`.
+`labels: { 'face:panels-flip': 'Christmas Comics Flip' }`.
 
 `group` on the bundle is the heading the theme sits under in Settings: Classic, Everyday, Landscapes, Retro, Patterns,
 Pop Culture, Seasons or Holidays (`THEME_GROUPS` in `public/config.html` has the order). Each theme also has a little
