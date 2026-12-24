@@ -3859,7 +3859,7 @@
       if(e.p==='tiles'){ EV_PULSES.push(setTimeout(function(){ if(!el.mosaic) return; el.mosaic.classList.remove('tglow'); void el.mosaic.offsetWidth; el.mosaic.classList.add('tglow'); },Math.round(e.t*1000+60))); return; }
       if(e.p==='reshuffle'){ EV_PULSES.push(setTimeout(function(){ reshuffleMosaic(true); },Math.round(e.t*1000+60))); return; }
       if(e.p.charAt&&e.p.charAt(0)==='#'){ EV_PULSES.push(setTimeout(function(){ var x=document.getElementById(e.p.slice(1)); if(x){ pulse(x); EV_IDS.push(x); } },Math.round(e.t*1000+60))); return; }
-      if(e.p==='shake'){ EV_PULSES.push(setTimeout(function(){ if(!el.analog) return; el.analog.classList.remove('rkhit'); void el.analog.getBoundingClientRect(); el.analog.classList.add('rkhit'); },Math.round(e.t*1000+60))); return; }
+      if(e.p==='shake'){ EV_PULSES.push(setTimeout(function(){ [$('dial'),el.analog,el.timeface].forEach(function(x){ if(!x) return; x.classList.remove('rkhit'); void x.getBoundingClientRect(); x.classList.add('rkhit'); }); },Math.round(e.t*1000+60))); return; }
       var who=e.p==='all'?Object.keys(byH):[e.p==='hour'?(o.hour||12)%12:e.p==='pos'?(o.pos===9?9:3):e.p];
       EV_PULSES.push(setTimeout(function(){ who.forEach(function(h){ pulse(byH[h]); }); },Math.round(e.t*1000+60))); });
     // Faces with snow (face file's snow: Christmas, Skating Pond): flakes (and gold stars) drift across the face on a chime.
@@ -3869,7 +3869,7 @@
       host.innerHTML=h; }
     var dur=Math.max(seq.dur,tier==='hour'&&SNOW&&SNOW.hold?SNOW.hold:0);
     EV_TIMER=setTimeout(function(){ cl.remove('clock-ev','ev-hour','ev-half','ev-quarter'); if(host) host.innerHTML='';
-      for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; if(el.analog) el.analog.classList.remove('rkhit'); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
+      for(var x in byH) byH[x].classList.remove('evp'); EV_IDS.forEach(function(x){ x.classList.remove('evp'); }); EV_IDS=[]; [$('dial'),el.analog,el.timeface].forEach(function(x){ if(x) x.classList.remove('rkhit'); }); if(el.mosaic) el.mosaic.classList.remove('tglow'); }, Math.round(dur*1000+1500));
   }
   // Settings > Clock Chimes > Preview loads this page in a frame (?preview=chime) and calls this.
   // vol (0..1, optional): Settings passes the profile's (maybe unsaved) volume, without quiet hours.
