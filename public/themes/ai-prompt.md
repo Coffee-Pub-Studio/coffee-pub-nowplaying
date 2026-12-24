@@ -158,6 +158,9 @@ These come from building the themes that ship with the app, and from what the pe
   and leave a clear band for the hour marks. (Hands sweep over the dial, and a chime's moving parts may pass.)
 - **The time reads first.** From across a room, the hands or figures must stand out against the dial at once: strong
   contrast, no busy art behind them, plain readable numerals.
+- **A plain theme is a good theme.** The idea can be as small as one material and one line. If you go quiet, keep one
+  detail and repeat it: a fine brass rim on the clock, the same brass line just inside the panel's edge, and nothing
+  else. Leave a part undecorated rather than fill it.
 - **Quiet most of the day.** The theme hangs in a living room for hours. Slow, small background movement; save the big
   moment for the chime.
 
