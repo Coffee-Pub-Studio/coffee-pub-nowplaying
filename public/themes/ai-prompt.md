@@ -372,6 +372,9 @@ NPFace.register('spooky-season/pumpkin-digital', {
   (in SVG: `stroke` with `paint-order: stroke`).
 - Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign, piped in icing),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
+- One picture can run across all four flip cards or all four figures (one wide `background-image` or SVG `pattern`, each part
+  showing its own slice), and it can change with the hour from `tick(date)`. On figures filled with a picture, a thick pale
+  outline is what makes them readable, whatever the picture.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - The twelve marks can be one continuous scene instead of twelve separate objects: a skyline, a coast or a hedge that runs round
   the dial and joins up with itself, with its high points at the hours. Draw it twice, plain and lit, and give each hour a
@@ -451,7 +454,7 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
+  `kantele` (a plucked northern harp), `guitar` (a steel-string acoustic; rings for up to 3 seconds, good for picked chords), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
   runs out), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
@@ -463,7 +466,7 @@ a few lines of code. `C` is the chime kit:
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `card` (a photo or playing card put down on a table), `surf` (a wave running up a beach and sliding back over `len` seconds, about 5; pair it with something that rises and falls on the dial).
 - A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
   every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
@@ -473,6 +476,10 @@ a few lines of code. `C` is the chime kit:
   (the current hour's mark), `'pos'` (a quarter's mark: 3 or 9), `'#yourElementId'` (any element on your face),
   `'shake'` (gives `#dial`, `#analog` and `#timeface` the class `rkhit`; write the shake yourself in css, e.g.
   `html.face-<pack>--<item> #analog.rkhit { animation: ... }`).
+- A cue restarts the animation of what it hits. For something that should change once and stay changed until the song ends (a
+  picture coming up, a lamp staying lit), give that part of the mark its own id, cue the id as well as the mark
+  (`s.cue(t, '#pkm3')`) and end its keyframes in the changed state with `animation-fill-mode: both`. The core clears it all
+  when the chime is over, so its resting style must look the same as the last keyframe.
 - Each song function gets `info = { hour: 1-12, pos: 3 | 9 }`. Return songs for `hour`, `half` and `quarter`.
 - **Lengths.** A chime is a short signal, not a song to listen to:
 

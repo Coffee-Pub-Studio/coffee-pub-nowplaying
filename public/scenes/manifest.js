@@ -32,6 +32,8 @@
     { id: 'winter', label: 'Snowy Pines', group: 'Seasons' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
     { id: 'photos', label: 'Photos', group: 'Everyday' },
+    // Prints on a table: the same photos when there are any, else the theme's own pictures.
+    { id: 'polaroid', label: 'Polaroid', group: 'Everyday' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
