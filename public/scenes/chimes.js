@@ -70,6 +70,11 @@
     // A songbird's chirp: a short whistle that slides between two pitches (f = [from, to] in Hz).
     chirp:function(c,out,e){ var t=e.t0, o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(e.f[0],t); o.frequency.exponentialRampToValueAtTime(e.f[1],t+e.len);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol,t+e.len*0.3); g.gain.exponentialRampToValueAtTime(0.0001,t+e.len+0.03); o.connect(g); g.connect(out); o.start(t); o.stop(t+e.len+0.05); },
+    // An owl's hoot: a soft round tone that swells, then sags in pitch, with a little breath.
+    hoot:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1100;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+Math.min(0.09,L*0.35)); g.gain.setValueAtTime(e.vol,t+L*0.55); g.gain.linearRampToValueAtTime(0.0001,t+L+0.08); g.connect(lp); lp.connect(out);
+      [[1,1],[2,0.12],[3,0.05]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.setValueAtTime(e.f*0.93*p[0],t); o.frequency.linearRampToValueAtTime(e.f*p[0],t+Math.min(0.08,L*0.3)); o.frequency.linearRampToValueAtTime(e.f*0.9*p[0],t+L+0.08); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.12); });
+      noise(c,g,t,L,1.2,'bandpass',e.f*1.6,1.4,0.22); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

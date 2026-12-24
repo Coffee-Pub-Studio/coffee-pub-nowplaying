@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new built-in theme, Spring: a cherry orchard at sunrise (swaying flowers, drifting petals, two butterflies), a clock face with a vine of twelve blossoms that fold to buds and open with the chime (two birds sing at the end of the hour tune), an album art frame with a flowering vine (photos get one too), and a leaf-green panel. Apply it from Profile > Theme, or pick its parts one by one.
+- A new built-in theme, Forest, built round the Forest background: a clock cut from a mossy log, with growth rings, a woodland garland and feather hands, and an owl asleep in a hollow at 6. On the hour the wood goes dark, fireflies come out, and the owl wakes and hoots before and after a short lullaby, then once for each hour. The album art frame is clear glass with the same garland over two corners (photos get one too), and the panel is a dark plank edged with bark. Apply it from Profile > Theme, or pick its parts one by one.
 - Spring Flip and Spring Digital: two more clocks for the Spring theme, flip cards and numerals grown from vines, on a plate with the same twelve blossoms. Both play the Spring chimes, the first clocks without hands to chime.
 - Themes can bring their own flip and digital clocks: `"time": "flip"` or `"digital"` on a face, with the theme's own plate, numerals and chimes (see the AI prompt in Settings > Themes).
 

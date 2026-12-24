@@ -3110,6 +3110,19 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not found');
   }
+  // Pictures the built-in themes use (public/themes/art/*.webp), versioned like the scenes.
+  if (p.startsWith('/themes/art/')) {
+    const name = p.slice(12);
+    if (/^[a-z0-9-]+\.webp$/.test(name)) {
+      try {
+        const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'themes', 'art', name));
+        res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': u.searchParams.has('v') ? 'public, max-age=86400' : 'no-cache' });
+        return res.end(buf);
+      } catch (e) { /* fall through to 404 */ }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
+  }
   // Idle Mode widgets and their settings scripts (public/widgets/*.js), versioned like the scenes.
   if (p.startsWith('/widgets/')) {
     const name = p.slice(9);
