@@ -77,8 +77,9 @@ A theme can suggest a Now Playing Style with `"artStyle"` in `theme.json` (or `a
 
 Built-in items that belong together are bundled into a theme with one line in `public/themes/builtin.js`:
 `{ kind: 'bundle', id, label, description, artStyle: 'standard', items: ['background:xmas', 'face:xmas', 'frame:holiday'] }`.
-Settings > Themes shows each bundle in its own box (an Enabled switch for the whole theme, a switch per item, Preview,
-Apply) and leaves its items out of the general Built-in list; the dropdowns group them under the theme's name. Every
+Settings > Themes shows each bundle in its own box (an Enabled switch for the whole theme, a switch per item, Preview)
+and leaves its items out of the general Built-in list; the dropdowns group them under the theme's name. Applying a
+theme is per profile, on Profile > Theme; there is no apply-to-everyone. Every
 item takes the theme's name; when a theme has two items of the same kind, name the extra one with
 `labels: { 'face:panels-flip': 'Christmas Comics Flip' }`.
 
@@ -123,6 +124,6 @@ House rules for everyone, built-in themes included:
   (`public/widgets/photos.js`). A photo frame saved as `theme` takes the profile theme's frame.
 - Panel: one line in `public/themes/builtin.js` (`kind: 'panel'`, `src`) plus `public/panels/<id>.js` calling
   `NPPanel.register` with CSS on `.np-panel` (looks only: background, border, shadow, blur). Add `panel:<id>` to the
-  theme's bundle so Apply sets it as the profile's Panel Style.
+  theme's bundle so applying the theme on Profile > Theme sets it as the profile's Panel Style.
 
 Built-in files are not run through the pack checker, but follow the same contracts and house rules.
