@@ -2986,6 +2986,14 @@
     var p=saverTarget(SAVER.pos[i]), e=SAVER.els[i], g=4;
     e.style.transform='translate('+(p[0]+g/2)+'px,'+(p[1]+g/2)+'px)';
   }
+  // The picture for tile i. With too few to go round, each row starts further along the list, so a picture never sits
+  // above itself.
+  function saverPic(i){
+    var L=SAVER.list, n=L.length, k=SAVER.cols; if(!n) return null;
+    if(n>=SAVER.cols*SAVER.rows-1) return L[i];
+    while(n>3&&(k%n<2||k%n===n-1)) k++;
+    return L[(i%SAVER.cols+Math.floor(i/SAVER.cols)*k)%n];
+  }
   function saverBuild(list){
     var host=$('saver'); if(!host) return;
     if(list&&list.length) SAVER.list=list;
@@ -3001,7 +3009,7 @@
     for(var i=0;i<n-1;i++){
       var e=document.createElement('div'); e.className='stile';
       e.style.width=(SAVER.cw-4)+'px'; e.style.height=(SAVER.ch-4)+'px';
-      var t=SAVER.list.length?SAVER.list[i%SAVER.list.length]:null;
+      var t=saverPic(i);
       if(t) e.style.backgroundImage="url('"+artUrl(t,'small')+"')"; else e.classList.add('empty');
       host.appendChild(e); SAVER.els.push(e); SAVER.pos.push(i);
       saverPlace(i);
@@ -3012,7 +3020,7 @@
     SAVER.list=list;
     if(SAVER.mode==='mosaic') return;   // the mosaic flips the new albums in one at a time
     SAVER.els.forEach(function(e,i){
-      var t=list[i%list.length]; if(!t) return;
+      var t=saverPic(i); if(!t) return;
       var url=artUrl(t,'small'), im=new Image();
       im.onload=function(){
         var x=document.createElement('div'); x.className='sxf'; x.style.backgroundImage="url('"+url+"')"; x.style.transitionDelay=((i%6)*150)+'ms';
