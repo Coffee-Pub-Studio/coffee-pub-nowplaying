@@ -172,6 +172,8 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
   var STRIKE={
     covers:  {gap:0.9, fn:function(s,t){ ['C3','G3','E4'].forEach(function(nt,k){ s.note(t+k*0.03,'epiano',nt,2.2,k?0.1:0.22,k?null:'hour'); }); }}
   };
+  // Cover Mosaic's Flip and Digital clocks play the Album Covers songs.
+  ['covers-flip','covers-digital'].forEach(function(f){ FACES[f]=FACES.covers; STRIKE[f]=STRIKE.covers; });
   function get(face,tier,info){
     var F=FACES[face], fn=F&&F[tier]; if(!fn) return null;
     info=info||{}; if(!(info.hour>=1&&info.hour<=12)) info.hour=12; if(info.pos!==9) info.pos=3; info.count=info.count!==false;

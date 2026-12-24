@@ -382,6 +382,25 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
+### A clock made of the listener's own album covers (optional)
+
+Any of the three clocks can show covers from the listener's own music. Register `covers` beside the other functions:
+
+```js
+covers: function (urls, o) { /* put them into elements your dial, face or analog drew */ },
+```
+
+- The core calls it when the clock goes up and whenever the covers change. `urls` = up to 60 picture addresses, shuffled,
+  no cover twice. `o.tiles` = 1, 9 or 25, how many the listener likes to see; `o.big` = the first cover in full size (for
+  one large picture); `o.ease` = true when you should crossfade or flip to the new ones instead of jumping.
+- **`urls` can be short or empty** (someone new, or no music server). Always draw a few plain sleeves of your own and use
+  them in the gaps: put one as a second `background-image` under each cover, so a cover that is loading or missing never
+  leaves a hole. Don't let one cover touch itself.
+- Covers come in every colour. Put a dark wash over them (`background: var(--covers-overlay)` is the one the listener
+  chose), and give figures and marks a dark outline as well as a shadow. Try all-white, all-black and very busy covers.
+- For the chime, give the element that holds them `data-tiles`: the cue `'tiles'` adds the class `tglow` to it for you to
+  animate, and the cue `'reshuffle'` brings a new set through `covers` with `o.ease` true.
+
 ### Special dates (optional)
 
 A theme tied to a day can have a moment of its own: a countdown at the end of December 31, a different song on the day.

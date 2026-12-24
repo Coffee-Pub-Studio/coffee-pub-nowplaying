@@ -10,6 +10,7 @@
 //           the core (index.html).
 //   A bundle's items all take the bundle's name (labels: {"kind:id": "name"} where one needs another).
 //   time = (faces) 'flip' or 'digital' for a theme's own flip or digital clock (public/faces/engine.js); none = hands.
+//   covers = (faces) true when the face shows the person's album covers (Settings shows the Clock Art options for it).
 //   chimes = (faces) true when the face has clock chimes (Settings shows the chime options for it).
 (function (root) {
   var BUILTIN = [
@@ -19,7 +20,9 @@
     { kind: 'face', id: 'ball', label: 'Ball', group: 'Analog', src: '/faces/ball.js', chimes: true },
     { kind: 'face', id: 'modern', label: 'Modern', group: 'Analog', src: '/faces/modern.js', chimes: true },
     { kind: 'face', id: 'button', label: 'Button Dial', group: 'Analog', src: '/faces/button.js', chimes: true },
-    { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true },
+    { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true, covers: true },
+    { kind: 'face', id: 'covers-flip', label: 'Cover Mosaic Flip', group: 'Digital', src: '/faces/covers.js', time: 'flip', chimes: true, covers: true },
+    { kind: 'face', id: 'covers-digital', label: 'Cover Mosaic Digital', group: 'Digital', src: '/faces/covers.js', time: 'digital', chimes: true, covers: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
     { kind: 'face', id: 'xmas-flip', label: 'Christmas Flip', group: 'Digital', src: '/faces/xmas.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'xmas-digital', label: 'Christmas Digital', group: 'Digital', src: '/faces/xmas.js', time: 'digital', chimes: true },
@@ -186,6 +189,7 @@
     { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
     { kind: 'panel', id: 'ocean', label: 'Ocean', src: '/panels/ocean.js' },
     { kind: 'panel', id: 'newyear', label: 'New Year\u2019s Eve', src: '/panels/newyear.js' },
+    { kind: 'panel', id: 'covers', label: 'Cover Mosaic', src: '/panels/covers.js' },
     { kind: 'panel', id: 'july4', label: '4th of July', src: '/panels/july4.js' },
     { kind: 'panel', id: 'photos', label: 'Photos', src: '/panels/photos.js' },
     { kind: 'panel', id: 'pole', label: 'North Pole', src: '/panels/pole.js' },
@@ -294,6 +298,11 @@
       description: 'Your own photos filling the screen (add some on Connections > Photos; until then, soft evening lights), three camera clocks (a lens, a chrome rangefinder with flip cards, and a viewfinder with an orange date stamp) whose shutter fires with the chime, and a clear glass viewfinder frame and panel.',
       items: ['background:photos', 'face:photos', 'face:photos-flip', 'face:photos-digital', 'frame:photos', 'panel:photos'],
       labels: { 'face:photos-flip': 'Photos Flip', 'face:photos-digital': 'Photos Digital' } },
+    // The round clock and the frame were here before the theme and keep their names, so people who use them still find them.
+    { kind: 'bundle', id: 'cover-mosaic', label: 'Cover Mosaic', group: 'Everyday', artStyle: 'standard',
+      description: 'A wall of your own album covers, three clocks made of them (the round Album Covers dial, Flip, where every new figure turns up another cover, and Digital, where the covers light up one by one through each minute) with an electric piano chime that deals a new set on the hour, the Shadow Box album art frame, and a record-sleeve panel with the record sliding out.',
+      items: ['background:mosaic', 'face:covers', 'face:covers-flip', 'face:covers-digital', 'frame:shadow', 'panel:covers'],
+      labels: { 'face:covers': 'Album Covers', 'face:covers-flip': 'Cover Mosaic Flip', 'face:covers-digital': 'Cover Mosaic Digital', 'frame:shadow': 'Shadow Box' } },
     // The app's plain default look. Everything but the panel was here first and keeps its id and its drawing; Blurred
     // Album and Clean keep their names, so people who use them still find them.
     { kind: 'bundle', id: 'classic', label: 'Classic', group: 'Classic', artStyle: 'standard',
