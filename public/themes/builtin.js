@@ -22,6 +22,7 @@
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
     { kind: 'face', id: 'halloween', label: 'Halloween', group: 'Analog', src: '/faces/halloween.js', chimes: true },
+    { kind: 'face', id: 'spring', label: 'Spring', group: 'Analog', src: '/faces/spring.js', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -44,6 +45,7 @@
     { kind: 'frame', id: 'funnies', label: 'Sunday Funnies', src: '/frames/funnies.js' },
     { kind: 'frame', id: 'halloween', label: 'Halloween', src: '/frames/halloween.js' },
     { kind: 'frame', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
+    { kind: 'frame', id: 'spring', label: 'Spring', src: '/frames/spring.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -68,6 +70,7 @@
     { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/panels/funnies.js' },
     { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },
     { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/panels/winter.js' },
+    { kind: 'panel', id: 'spring', label: 'Spring', src: '/panels/spring.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -90,6 +93,9 @@
     { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland', artStyle: 'standard',
       description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and a frosted ice-blue album art frame with snow and icicles.',
       items: ['background:winter', 'face:pond', 'frame:winter', 'panel:winter'] },
+    { kind: 'bundle', id: 'spring', label: 'Spring', artStyle: 'standard',
+      description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, a clock face with a vine of twelve blossoms that open with its marimba chimes, a flowering vine album art frame, and a leaf-green panel.',
+      items: ['background:spring', 'face:spring', 'frame:spring', 'panel:spring'] },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;

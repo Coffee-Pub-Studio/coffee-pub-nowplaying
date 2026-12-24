@@ -358,6 +358,9 @@
   html.show-npscene #backdrop { display: none; }
   #npscene > svg, #npscene > canvas, #npscene > .own { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #npscene .sscrim { position: absolute; inset: 0; opacity: var(--scrimo,1); background: radial-gradient(ellipse at 50% 45%, rgba(4,6,12,0.5) 0%, rgba(4,6,12,0.2) 42%, rgba(4,6,12,0) 68%); }
+  /* A daylight scene (scene file's light: true): the same dimming setting at about half strength. */
+  html.scene-light #npscene .sscrim { opacity: calc(var(--scrimo,1) * 0.6); }
+  html.scene-light #vignette { opacity: 0.45; }
   html.am-bg-scene #spages,
   html.am-bg-xmas #spages, html.am-bg-aurora #spages, html.am-bg-window #spages,
   html.am-bg-tiles #spages { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: 2vmin; padding: 2vmin; }
@@ -890,6 +893,7 @@
 
 <script>window.NP_BUILD='__BUILD__';</script>
 <script src="/themes/registry.js?v=__BUILD__"></script>
+<script src="/scenes/botany.js?v=__BUILD__"></script>
 <script src="/frames/engine.js?v=__BUILD__"></script>
 <script src="/panels/engine.js?v=__BUILD__"></script>
 <script src="/widgets/events.js?v=__BUILD__"></script>
