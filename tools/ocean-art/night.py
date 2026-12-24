@@ -11,38 +11,38 @@ OUT=sys.argv[1]; WHAT=sys.argv[2] if len(sys.argv)>2 else 'all'
 F,CAM=1100.,14.
 PERM=np.random.default_rng(8).permutation(4096).astype(np.int64)
 
-@njit(cache=True)
+@njit(cache=False)
 def h3(i,j,k): return PERM[(PERM[(PERM[i&4095]+j)&4095]+k)&4095]/4095.
-@njit(cache=True)
+@njit(cache=False)
 def n3(x,y,z):
     i,j,k=int(floor(x)),int(floor(y)),int(floor(z)); x-=i;y-=j;z-=k
     x=x*x*x*(x*(x*6-15)+10);y=y*y*y*(y*(y*6-15)+10);z=z*z*z*(z*(z*6-15)+10)
     a=h3(i,j,k)*(1-x)+h3(i+1,j,k)*x; b=h3(i,j+1,k)*(1-x)+h3(i+1,j+1,k)*x
     c=h3(i,j,k+1)*(1-x)+h3(i+1,j,k+1)*x; d=h3(i,j+1,k+1)*(1-x)+h3(i+1,j+1,k+1)*x
     return ((a*(1-y)+b*y)*(1-z)+(c*(1-y)+d*y)*z)*2-1
-@njit(cache=True)
+@njit(cache=False)
 def fbm(x,y,z,o):
     s=0.;a=.5
     for _ in range(o): s+=a*n3(x,y,z); x,y,z=x*1.6+y*1.2+7.1,y*1.6-x*1.2+3.7,z*2.03+1.3; a*=.5
     return s
-@njit(cache=True)
+@njit(cache=False)
 def ridge(x,y,z,o):
     s=0.;a=.5
     for _ in range(o): n=1-abs(n3(x,y,z)); s+=a*n*n; x,y,z=x*1.6+y*1.2+7.1,y*1.6-x*1.2+3.7,z*2.03+1.3; a*=.5
     return s
-@njit(cache=True)
+@njit(cache=False)
 def sst(a,b,x):
     t=min(1.,max(0.,(x-a)/(b-a))); return t*t*(3-2*t)
 
 LX,LD=-93.,172.          # the lighthouse stands here
-@njit(cache=True)
+@njit(cache=False)
 def blob(x,d,cx,cd,rx,rd,rot):
     c,s=cos(rot),sin(rot); u=((x-cx)*c+(d-cd)*s)/rx; v=(-(x-cx)*s+(d-cd)*c)/rd
     r=sqrt(u*u+v*v)+1e-6; return (1-r)*min(rx,rd)
-@njit(cache=True)
+@njit(cache=False)
 def smax(a,b,k):
     h=max(0.,min(1.,.5+.5*(a-b)/k)); return b*(1-h)+a*h+k*h*(1-h)
-@njit(cache=True)
+@njit(cache=False)
 def inside(x,d,scene):   # metres in from the coast (negative = sea)
     wx=x+7*fbm(x*.035,d*.035,.3,3); wd=d+7*fbm(x*.035+9,d*.035,4.3,3)
     if scene==0:
@@ -50,7 +50,7 @@ def inside(x,d,scene):   # metres in from the coast (negative = sea)
     else: s=-99.
     g=ridge(x*.085,d*.085,2.,4)
     return s-7*(g-.45)
-@njit(cache=True)
+@njit(cache=False)
 def height(x,d,scene):
     if scene==0:
         s=inside(x,d,0)
@@ -74,7 +74,7 @@ def height(x,d,scene):
     return h
 
 L=np.array([.80,.34,.50]); L/=np.linalg.norm(L)
-@njit(cache=True,parallel=True)
+@njit(cache=False,parallel=True)
 def render(x0,x1,y0,y1,ppu,ss,scene,dn,df,Lx,Ld,Lz):
     W=int((x1-x0)*ppu);H=int((y1-y0)*ppu); im=np.zeros((H,W,4)); foam=np.zeros((H,W,3))
     for iy in prange(H):
