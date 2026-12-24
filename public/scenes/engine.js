@@ -17,7 +17,7 @@
 //  2. Own-DOM scene: NPScene.register(id, {mount(host, opts), unmount(), update(opts)})
 //     host is an empty full-screen div the engine owns; opts = {id, key, d, lite, port, W, H, VW, VH, s}.
 //     unmount is called when the background changes or the screen resizes (mount is then called again);
-//     update when settings change but the background stays the same.
+//     update when settings change but the background stays the same. light: true works here too.
 (function () {
   'use strict';
   var LIST = window.NP_SCENE_LIST || [];
@@ -116,6 +116,7 @@
     S.built = { id: S.id, W: g.W, H: g.H, lite: !!S.opts.lite, still: !!S.opts.still };
     if (typeof def !== 'function') {
       var box = document.createElement('div'); box.className = 'own'; host.appendChild(box);
+      document.documentElement.classList.toggle('scene-light', !!def.light);
       S.own = def; try { def.mount(box, envFor(g)); } catch (e) { console.error('[scene]', e); }
       return;
     }
