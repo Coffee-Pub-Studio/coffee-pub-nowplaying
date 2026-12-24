@@ -132,7 +132,8 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
 - The page dims the scene behind the text with a scrim; anything in `draw` stays bright above it.
 - Advanced: an own-DOM scene registers an object instead: `{ mount(host, opts), unmount(), update(opts) }`, where
   `host` is an empty full-screen div you fill and `opts = {id, key, d, lite, still, port, W, H, VW, VH, s}`. Use this
-  for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers.
+  for WebGL or something the two canvases cannot do. `unmount` must remove everything and stop all timers. `light: true` works on the
+  object too.
 
 ### Animated wallpaper and shader backgrounds (like the built-in Lava Lamp)
 
