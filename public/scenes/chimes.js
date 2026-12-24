@@ -93,6 +93,17 @@
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
       [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
       noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
+    // An early-eighties synth: two saws a hair apart through a filter that opens and closes with each note.
+    synth:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), g=c.createGain(), top=Math.min(9000,e.f*9+700); lp.type='lowpass'; lp.Q.value=3;
+      lp.frequency.setValueAtTime(e.f*2,t); lp.frequency.exponentialRampToValueAtTime(top,t+0.02); lp.frequency.exponentialRampToValueAtTime(Math.max(180,e.f*1.6),t+0.12+L);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.008); g.gain.setValueAtTime(e.vol,t+L*0.5); g.gain.setTargetAtTime(0.0001,t+L*0.5,0.06+L*0.22); lp.connect(g); g.connect(out);
+      [-7,7].forEach(function(d){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=0.55; o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d; o.connect(v); v.connect(lp); o.start(t); o.stop(t+L*2+0.6); }); },
+    // A string machine: three soft saws that swell in and hold for len seconds.
+    strings:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), g=c.createGain(); lp.type='lowpass'; lp.frequency.value=Math.min(3200,e.f*4.5); lp.Q.value=0.6;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+Math.min(0.25,L*0.3)); g.gain.setValueAtTime(e.vol,t+L); g.gain.linearRampToValueAtTime(0.0001,t+L+0.5); lp.connect(g); g.connect(out);
+      [-11,0,11].forEach(function(d){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=0.4; o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d; o.connect(v); v.connect(lp); o.start(t); o.stop(t+L+0.55); }); },
+    // A gated snare: a big room cut off short.
+    gate:function(c,out,e){ var t=e.t0, g=c.createGain(); g.gain.setValueAtTime(1,t); g.gain.setValueAtTime(1,t+0.2); g.gain.linearRampToValueAtTime(0.0001,t+0.225); g.connect(out); DRUMS.snare(c,g,e); noise(c,g,t,0.24,0.35,'bandpass',1900,0.5,e.vol*0.6); },
     // A wah-wah guitar: a bright plucked string through a filter that opens and closes again ("wah").
     wah:function(c,out,e){ var t=e.t0, L=Math.max(0.12,e.len), bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.Q.value=3.2;
       bp.frequency.setValueAtTime(420,t); bp.frequency.exponentialRampToValueAtTime(1900,t+L*0.4); bp.frequency.exponentialRampToValueAtTime(520,t+L);

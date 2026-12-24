@@ -128,6 +128,11 @@ House rules (not machine-checked, but follow them):
   face, frame and panel look right on its own, at any size, over any background.
 - The background may be the person's own photos: test your clocks, frame and panel over a bright photo (snow, sky), a dark
   one and a busy one. See-through parts need enough dark tint of their own behind text and hands.
+- **Make one set of pieces and use it everywhere.** If the theme has a pattern background or a cast of objects, let the hour marks,
+  the frame's corners and the panel use the same pieces in the same colours, drawn with more depth than the background so they
+  stand out from it (a shadow, an edge, a highlight).
+- For neon or anything that glows, draw the line three to six times in widening, fainter strokes with a pale thin one on top. It
+  looks like light, costs nothing, and needs no SVG `filter` or animated `box-shadow`.
 - Parts are also drawn small, in the Settings previews. Inside an SVG animate `scale` and `rotate`, not `translate` in px,
   and put an element with `backdrop-filter` before any masked elements beside it, or it can draw wrongly at small sizes.
 
@@ -401,9 +406,11 @@ a few lines of code. `C` is the chime kit:
   `kantele` (a plucked northern harp), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
+  `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
+  that holds its note; keep each note of a chord near 0.05),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
