@@ -9,6 +9,7 @@
 //   src   = the file that registers it (NPFrame.register / NPFace.register), loaded on first use. No src = drawn by
 //           the core (index.html).
 //   A bundle's items all take the bundle's name (labels: {"kind:id": "name"} where one needs another).
+//   time = (faces) 'flip' or 'digital' for a theme's own flip or digital clock (public/faces/engine.js); none = hands.
 //   chimes = (faces) true when the face has clock chimes (Settings shows the chime options for it).
 (function (root) {
   var BUILTIN = [
@@ -23,6 +24,8 @@
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
     { kind: 'face', id: 'halloween', label: 'Halloween', group: 'Analog', src: '/faces/halloween.js', chimes: true },
     { kind: 'face', id: 'spring', label: 'Spring', group: 'Analog', src: '/faces/spring.js', chimes: true },
+    { kind: 'face', id: 'spring-flip', label: 'Spring Flip', group: 'Digital', src: '/faces/spring.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'spring-digital', label: 'Spring Digital', group: 'Digital', src: '/faces/spring.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -94,8 +97,9 @@
       description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and an iced-glass frame and panel with frost, snow crystals and spruce.',
       items: ['background:winter', 'face:pond', 'frame:winter', 'panel:winter'] },
     { kind: 'bundle', id: 'spring', label: 'Spring', artStyle: 'standard',
-      description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, a clock face with a vine of twelve blossoms that open with its marimba chimes, a flowering vine album art frame, and a leaf-green panel.',
-      items: ['background:spring', 'face:spring', 'frame:spring', 'panel:spring'] },
+      description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, three clocks (dial, Flip and Digital) with a vine of twelve blossoms that open with the marimba chimes, a flowering vine album art frame, and a leaf-green panel.',
+      items: ['background:spring', 'face:spring', 'face:spring-flip', 'face:spring-digital', 'frame:spring', 'panel:spring'],
+      labels: { 'face:spring-flip': 'Spring Flip', 'face:spring-digital': 'Spring Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;

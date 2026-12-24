@@ -112,7 +112,7 @@ function loadPacks() {
     PACKS.push({ id: dir, name: String(m.name || dir), author: String(m.author || ''), version: String(m.version || ''), license: String(m.license || ''), artStyle: r.ok && m.artStyle || '',
       description: String(m.description || ''), enabled: r.ok && !off.includes(dir), error: r.ok ? '' : r.errors.join(' '),
       items: r.ok ? m.items.map((it) => ({ kind: it.kind, id: dir + '/' + it.id, label: String(it.label), group: String(it.group || m.name), file: it.file,
-        chimes: it.kind === 'face' && !!it.chimes, src: '/themes/packs/' + dir + '/' + it.file + '?h=' + hash, pack: dir, author: String(m.author || '') })) : [] });
+        chimes: it.kind === 'face' && !!it.chimes, time: (it.kind === 'face' && it.time) || undefined, src: '/themes/packs/' + dir + '/' + it.file + '?h=' + hash, pack: dir, author: String(m.author || '') })) : [] });
   }
 }
 function rebuildThemes() {

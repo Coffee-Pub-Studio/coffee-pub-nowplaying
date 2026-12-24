@@ -1,5 +1,5 @@
 // Shared botanical drawing kit (window.NPSpring): the Spring clock's flowers, leaves and vines, for the Spring
-// background (scenes/spring.js), frame (frames/spring.js) and panel (panels/spring.js). index.html loads it before them.
+// background (scenes/spring.js), Flip and Digital clocks (faces/spring.js), frame (frames/spring.js) and panel (panels/spring.js). index.html loads it before them.
 // Flowers are 5 units in radius around 0,0. Kinds: 0 cherry blossom, 1 daffodil, 2 blue, 3 white.
 window.NPSpring = (function () {
   function f(n) { return Math.round(n * 100) / 100; }
