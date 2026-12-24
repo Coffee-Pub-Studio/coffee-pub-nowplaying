@@ -18,6 +18,7 @@
     { id: 'amb-lava', label: 'Lava Lamp', group: 'Retro', file: 'ambient' },
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Retro', file: 'ambient' },
     { id: 'lounge', label: 'Twelve Lamps', group: 'Retro' },
+    { id: 'ball', label: 'Ball', group: 'Retro' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     // Two views of one theme: 'mountains-lake' is the painted one, 'mountains' the first, cut-paper one.
     { id: 'mountains-lake', label: 'Mountains at Last Light', group: 'Landscapes' },
@@ -41,6 +42,7 @@
     // Prints on a table: the same photos when there are any, else the theme's own pictures.
     { id: 'polaroid', label: 'Polaroid', group: 'Everyday' },
     { id: 'gallery', label: 'Gallery', group: 'Everyday' },
+    { id: 'button', label: 'Button Dial', group: 'Everyday' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;

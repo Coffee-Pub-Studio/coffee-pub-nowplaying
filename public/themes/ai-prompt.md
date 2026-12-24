@@ -386,6 +386,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - The weather line is cut with an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use
   `overflow: clip` with `overflow-clip-margin: 60px`.
 - The digital clock's `data-date` is optional; the core puts no date on the flip clock, but your `tick` can.
+- Minute marks round a rectangular plate look right when each lies on the line from the middle at its real angle (minute x 6
+  degrees) and runs between two round-cornered rectangles, one inside the other. The 2, 4, 8 and 10 then land in the corners.
 - A flip clock doesn't have to flip. To let the figures arrive another way (slide up, drop in, fade), hide the core's halves
   (`.fc .h`, `.fc::after { display: none; }`) and in `tick` read each card's figure from its `.u span`; when it changes, put your own
   element in the card, bring it in and push the old one out. Give the card `overflow: hidden`. No figure means a one-figure hour.
@@ -423,6 +425,12 @@ NPFace.register('spooky-season/pumpkin-digital', {
   list, and the moving thing passes each hour mark exactly on its note.
 - For a second hand that isn't a hand (a marble in a channel, a boat, a comet), leave `#hsec` as an empty `<g>` and put an element in
   `dial` with a 60-second linear CSS rotation, its `animation-delay` set from the seconds in `tick`. It glides, and costs almost nothing.
+- Let the thing that counts the seconds be something that really measures or moves by itself: a tape measure that slides out of its
+  case a mark a second (nought at the tip, so the number at the mouth of the case is the second), a candle, a filling glass. One
+  long picture in a box with `overflow: hidden`, moved by a 60-second linear CSS animation, is all it takes.
+- To send something along a path in time with the tune (a needle sewing round the edge, a train), use `offset-path: path('...')` and
+  write the `offset-distance` keyframes from the note times, so it reaches each hour mark on that mark's note. A line that appears
+  behind it is a second copy of the path inside a `mask` whose `stroke-dashoffset` uses the same keyframes.
 - For a wave of light that runs round the dial or across the plate, lay a brighter copy of the pattern over the dial and show it
   through a soft `mask-image` (`conic-gradient` for a round dial, `linear-gradient` for a plate). Move the masked box and move the
   copy inside it the opposite way, so the picture stays put and only the light travels. Keep the hour marks above it.
