@@ -139,6 +139,13 @@
       g.gain.setValueAtTime(e.vol*1.7,e.t0); g.gain.setValueAtTime(e.vol*1.7,e.t0+len); g.gain.linearRampToValueAtTime(0.0001,e.t0+len+0.35); s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(e.t0); s.stop(e.t0+len+0.4); },
     // A photo put down on a table: a soft slide of paper and a small tap.
     card:function(c,out,e){ noise(c,out,e.t0,0.07,1.2,'bandpass',2400,0.8,e.vol*0.7); noise(c,out,e.t0+0.05,0.035,4,'lowpass',620,0.9,e.vol*2.2); },
+    // Two glass marbles touching: a small hard click with a glassy ring, and a tiny second bounce.
+    clink:function(c,out,e){ [[0,1],[0.07,0.3]].forEach(function(p){ var t=e.t0+p[0]; [[3150,1,0.05],[5230,0.6,0.035],[7900,0.35,0.02]].forEach(function(q){ var o=c.createOscillator(), g=c.createGain(); o.frequency.value=q[0];
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol*p[1]*q[1],t+0.001); g.gain.exponentialRampToValueAtTime(0.0001,t+0.004+q[2]); o.connect(g); g.connect(out); o.start(t); o.stop(t+q[2]+0.03); }); }); },
+    // A marble rolling in a glass bowl for len seconds: a soft rumble that rises as it comes nearer the middle and goes round faster.
+    roll:function(c,out,e){ var t=e.t0, L=Math.max(0.3,e.len), n=Math.round(c.sampleRate*L), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0), s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), y=0, ph=0;
+      for(var i=0;i<n;i++){ var u=i/n; ph+=(0.6+3.4*u*u)*6.2832/c.sampleRate; y+=((Math.random()*2-1)-y)*0.25; d[i]=y*(0.65+0.35*Math.sin(ph))*Math.min(1,u*8,(1-u)*20); }
+      s.buffer=b; f.type='bandpass'; f.Q.value=1.4; f.frequency.setValueAtTime(420,t); f.frequency.exponentialRampToValueAtTime(1250,t+L); g.gain.value=e.vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); },
     // A cello: a bowed string that swells in, with a warm wooden body and a slow vibrato that opens up on long notes.
     cello:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), body=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); lp.type='lowpass'; lp.frequency.value=Math.min(2600,e.f*5+500); lp.Q.value=0.4; body.type='peaking'; body.frequency.value=260; body.Q.value=1.1; body.gain.value=5;
       lfo.frequency.value=5.3; lg.gain.setValueAtTime(0,t); lg.gain.setValueAtTime(0,t+Math.min(0.18,L*0.3)); lg.gain.linearRampToValueAtTime(e.f*0.0055,t+Math.min(0.7,L*0.8)); lfo.connect(lg); lfo.start(t); lfo.stop(t+L+0.5);
