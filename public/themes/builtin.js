@@ -96,8 +96,9 @@
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Analog', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels-flip', label: 'Four Panels Flip', group: 'Digital', src: '/faces/funnies.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'panels-digital', label: 'Four Panels Digital', group: 'Digital', src: '/faces/funnies.js', time: 'digital', chimes: true },
-    { kind: 'face', id: 'flip', label: 'Flip', group: 'Digital' },
-    { kind: 'face', id: 'digital', label: 'Digital', group: 'Digital' },
+    // Drawn by index.html (so no time:, which is for a theme's own plate); the Classic face's file brings their chime.
+    { kind: 'face', id: 'flip', label: 'Classic Flip', group: 'Digital', src: '/faces/classic.js', chimes: true },
+    { kind: 'face', id: 'digital', label: 'Classic Digital', group: 'Digital', src: '/faces/classic.js', chimes: true },
     // Album art frames (public/frames/<id>.js). Clean = no frame, the default.
     // The same frames go round photos (Photo widget, Photos background); Soft Corners, Thin Dark Border and Gallery Mat
     // came from there. Clean = no frame ("None (edge to edge)" on photos).
@@ -151,6 +152,7 @@
     // Panels: the surface behind a widget (clock backing, Song Info, Lyrics, Weather, Events, Fact Cards). Drawn by the
     // core for now (index.html + widgets/events.js, from the shared --glass-* / --holiday-* values). "None" is not an item.
     { kind: 'panel', id: 'glass', label: 'Frosted Glass', core: true },
+    { kind: 'panel', id: 'classic', label: 'Classic', src: '/panels/classic.js' },
     { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
     { kind: 'panel', id: 'wrap', label: 'Christmas Wrap', src: '/panels/wrap.js' },
     { kind: 'panel', id: 'plaid', label: 'Holiday Plaid', src: '/panels/plaid.js' },
@@ -274,6 +276,12 @@
       description: 'Your own photos filling the screen (add some on Connections > Photos; until then, soft evening lights), three camera clocks (a lens, a chrome rangefinder with flip cards, and a viewfinder with an orange date stamp) whose shutter fires with the chime, and a clear glass viewfinder frame and panel.',
       items: ['background:photos', 'face:photos', 'face:photos-flip', 'face:photos-digital', 'frame:photos', 'panel:photos'],
       labels: { 'face:photos-flip': 'Photos Flip', 'face:photos-digital': 'Photos Digital' } },
+    // The app's plain default look. Everything but the panel was here first and keeps its id and its drawing; Blurred
+    // Album and Clean keep their names, so people who use them still find them.
+    { kind: 'bundle', id: 'classic', label: 'Classic', group: 'Classic', artStyle: 'standard',
+      description: 'The look the app starts with: the album cover blurred across the screen, three plain clocks (a dial with a brass rim, Flip and Digital) with the Westminster chime, the cover with no frame, and a dark, warm panel with a fine brass line inside its edge.',
+      items: ['background:album', 'face:classic', 'face:flip', 'face:digital', 'frame:clean', 'panel:classic'],
+      labels: { 'background:album': 'Blurred Album', 'face:flip': 'Classic Flip', 'face:digital': 'Classic Digital', 'frame:clean': 'Clean' } },
     // The frame and panel are the app's own Frosted Glass and keep that name, so people who use them still find them.
     { kind: 'bundle', id: 'glass', label: 'Glass', group: 'Classic', artStyle: 'standard',
       description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',

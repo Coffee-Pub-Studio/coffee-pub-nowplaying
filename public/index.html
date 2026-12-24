@@ -2927,9 +2927,11 @@
     var h='';
     if(f==='flip'||NPFace.time(f)==='flip'){
       var card='<div class="fc"><div class="h u"><span></span></div><div class="h l"><span></span></div><div class="h fu"><span></span></div><div class="h fb"><span></span></div></div>';
-      h='<div class="fl">'+card+card+'<div class="fcol"><i></i><i></i></div>'+card+card+card.replace('class="fc"','class="fc fapc"')+'</div>';
+      // The plain Flip's four digit cards are what its chime lights (a theme's Flip has marks on its plate instead).
+      var c4=[0,1,2,3].map(function(n){ return f==='flip'?card.replace('class="fc"','class="fc" data-h="'+n+'"'):card; });
+      h='<div class="fl">'+c4[0]+c4[1]+'<div class="fcol"><i></i><i></i></div>'+c4[2]+c4[3]+card.replace('class="fc"','class="fc fapc"')+'</div>';
     } else if(f==='digital'){
-      h='<div class="dg3"><div class="dt"><span class="dh"></span><span class="dcol"><i></i><i></i></span><span class="dm"></span><span class="dmer"><b class="am">AM</b><b class="pm">PM</b></span></div>'+
+      h='<div class="dg3"><div class="dt"><span class="dh" data-h="0"></span><span class="dcol"><i data-h="1"></i><i data-h="2"></i></span><span class="dm" data-h="3"></span><span class="dmer"><b class="am">AM</b><b class="pm">PM</b></span></div>'+
         '<div class="dbar"><i></i></div><div class="ddate"></div></div>';
     } else {
       h=NPFace.face(f);   // '' until the theme's file has loaded
@@ -3829,7 +3831,7 @@
     NPFace.tick(FACE,d);
     clockEventCheck(d);
   }
-  // ---- Clock chimes: on the analogue faces and the themes' own time faces, a sound and an animation on the hour, the half hour and the quarters ----
+  // ---- Clock chimes: on every face, a sound and an animation on the hour, the half hour and the quarters ----
   // display.clockEvent = frequency ('60' hour only, '30' + half hours, '15' + quarters), clockEventSound / clockEventAnim
   // switch each half on. Each face's sounds and animation cues live in public/scenes/chimes.js. Browsers only allow
   // sound after the page has been tapped/clicked once, so the first touch unlocks it.
@@ -3856,12 +3858,14 @@
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
   function clockEventCheck(d){
     if(PREVIEW||!window.NPChimes||!NPChimes.has(FACE)||(!EV_SOUND&&!EV_ANIM)) return;
+    // The plain Flip and Digital clocks animate only along with the sound (animWithSound, public/faces/classic.js).
+    var anim=EV_ANIM&&(EV_SOUND||!(NPFace.get(FACE)||{}).animWithSound); if(!EV_SOUND&&!anim) return;
     var m=d.getMinutes(), tier=evTier(m), key=d.getHours()+':'+m;
     if(!tier||key===EV_LAST) return;
     if((tier==='half'&&CLOCK_EVENT==='60')||(tier==='quarter'&&CLOCK_EVENT!=='15')) return;
     EV_LAST=key;
     if(d.getSeconds()>(LITE?40:20)) return;   // only fire near the top of the minute (not when the page loads mid-minute)
-    fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:m===45?9:3,sound:EV_SOUND,anim:EV_ANIM});
+    fireClockEvent(tier,{hour:(d.getHours()%12)||12,pos:m===45?9:3,sound:EV_SOUND,anim:anim});
   }
   // o: {hour, pos, sound, anim, ctx (an AudioContext to play through; the Settings preview passes its own)}
   function fireClockEvent(tier,o){
