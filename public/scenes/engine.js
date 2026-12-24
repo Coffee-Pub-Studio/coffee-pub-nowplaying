@@ -6,10 +6,11 @@
 // NPScene.register. Theme-pack scenes register their full "pack/item" id.
 //
 // Two shapes of scene:
-//  1. Drawn scene: NPScene.register(id, function (VW, VH, K) { return {svg, defs, over, bg, draw, drawBack}; })
+//  1. Drawn scene: NPScene.register(id, function (VW, VH, K) { return {svg, defs, over, bg, draw, drawBack, light}; })
 //     VW x VH are "village units" (the short side of the screen is always 900). svg/defs: static SVG markup painted
 //     once, behind everything. drawBack(c,t,dt,E): optional canvas just above the svg. over: optional static SVG above
 //     that. Then the page's dimming scrim. draw(c,t,dt,E): canvas on top, so lights stay bright over the scrim.
+//     light: true = a daylight scene: the page's dimming (scrim and vignette) is applied at about half strength.
 //     Both canvases are already scaled to units and cleared each frame; 30 fps (18 in Lite); paused while hidden.
 //     K = kit: {VW, VH, s, port, lite, rng(seed), sprite(color,a0,mid), glow(c,x,y,r,color,alpha), twinkle(c,list,t), fireworks(o)}.
 //     E = {key, d, lite, port, VW, VH}.
@@ -99,6 +100,7 @@
     if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0;
     if (S.own && S.own.unmount) { try { S.own.unmount(); } catch (e) { console.error('[scene]', e); } }
     S.own = null; S.inst = null; S.cvF = S.cvB = null;
+    document.documentElement.classList.remove('scene-light');
     if (S.host) S.host.innerHTML = '';
   }
   function geometry() {
@@ -120,6 +122,7 @@
     var K = { VW: g.VW, VH: g.VH, s: g.s, port: g.port, lite: !!S.opts.lite, rng: rng, sprite: sprite, glow: glow, twinkle: twinkle, fireworks: fireworks };
     var sc; try { sc = def(g.VW, g.VH, K) || {}; } catch (e) { console.error('[scene]', e); return; }
     var vb = '<svg viewBox="0 0 ' + g.VW.toFixed(1) + ' ' + g.VH.toFixed(1) + '" width="100%" height="100%" preserveAspectRatio="none">';
+    document.documentElement.classList.toggle('scene-light', !!sc.light);
     host.style.background = sc.bg || '#05070c';
     host.innerHTML = vb + '<defs>' + (sc.defs || '') + '</defs>' + (sc.svg || '') + '</svg>' +
       (sc.drawBack ? '<canvas class="sback"></canvas>' : '') + (sc.over ? vb + sc.over + '</svg>' : '') +

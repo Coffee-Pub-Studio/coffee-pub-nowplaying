@@ -112,6 +112,7 @@ NPScene.register('spooky-season/night', function (VW, VH, K) {
     svg: '<rect .../>',              // static SVG markup, painted once, behind everything (viewBox 0 0 VW VH)
     drawBack: function (c, t, dt, E) {}, // optional canvas just above the svg (moving clouds, water)
     over: '<path .../>',             // optional static SVG above drawBack (foreground silhouettes)
+    light: true,                      // optional: a daylight scene; the page dims it about half as much
     draw: function (c, t, dt, E) {}  // optional canvas on top of the dimming scrim (lights, stars, snow, sparks)
   };
 });
@@ -265,7 +266,7 @@ a few lines of code. `C` is the chime kit:
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
   `piano`, `bass`, and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
-  `cowbell`. `C.voices` lists them all; `C.n('A4')` gives Hz.
+  `cowbell`, `chirp` (a bird; its note is `[fromHz, toHz]`). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
 - Cues pulse the face in time with the music: `0`-`11` (the mark with that `data-h`), `'all'` (every mark), `'hour'`
