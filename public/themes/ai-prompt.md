@@ -293,7 +293,7 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - Voices for `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`,
-  `piano`, `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
+  `piano`, `kantele` (a plucked northern harp), `bass`, `rim` (a finger round a wine glass; swells in slowly, so give it 1 second or more), and `gtr` (distorted power chord). Drums for `hit`: `kick`, `snare`, `crash`, `stick`, `brush`,
   `cowbell`, `chirp` (a bird; its note is `[fromHz, toHz]`), `hoot` (an owl; a note around G4 suits it). `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.

@@ -18,12 +18,15 @@
     { id: 'lounge', label: 'Twelve Lamps', group: 'Ambient' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
+    { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'glass', label: 'Glass', group: 'Classic' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
-    { id: 'winter', label: 'Winter Wonderland', group: 'Winter' },
+    // Two winters: 'winter' is the original drawing (older saved screens use it), 'winter-pond' the painted one in the theme.
+    { id: 'winter-pond', label: 'Winter Wonderland', group: 'Winter' },
+    { id: 'winter', label: 'Snowy Pines', group: 'Winter' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
     { id: 'photos', label: 'Photos', group: 'Photos' },
   ];
