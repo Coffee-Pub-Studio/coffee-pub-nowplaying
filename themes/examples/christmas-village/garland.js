@@ -44,5 +44,14 @@
       '<filter id="hlshade" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="0.5" stdDeviation="0.6" flood-color="#000" flood-opacity="0.55"/></filter></defs>'+
       '<g filter="url(#hlshade)">'+o.join('')+top.join('')+'</g>'+lights.join('')+'<g filter="url(#hlshade)">'+bow+'</g></svg>';
   }
-  NPFrame.register('christmas-village/garland', { css: CSS, front: garland });
+  var BOW = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 140 100\'%3E%3Cpath d=\'M70 52 C48 20 14 14 12 34 C10 52 42 58 70 52Z\' fill=\'%23c62b33\'/%3E%3Cpath d=\'M70 52 C92 20 126 14 128 34 C130 52 98 58 70 52Z\' fill=\'%23c62b33\'/%3E%3Cpath d=\'M70 52 C52 30 26 26 24 36 C24 46 46 52 70 52Z\' fill=\'%238f1d24\' opacity=\'0.55\'/%3E%3Cpath d=\'M70 52 C88 30 114 26 116 36 C116 46 94 52 70 52Z\' fill=\'%238f1d24\' opacity=\'0.55\'/%3E%3Cpath d=\'M64 54 L48 94 L58 88 L64 96 L68 56Z\' fill=\'%23b3242c\'/%3E%3Cpath d=\'M76 54 L92 94 L82 88 L76 96 L72 56Z\' fill=\'%23b3242c\'/%3E%3Cellipse cx=\'70\' cy=\'52\' rx=\'11\' ry=\'9\' fill=\'%23e04048\'/%3E%3Cellipse cx=\'67\' cy=\'49\' rx=\'4\' ry=\'2.6\' fill=\'%23fff\' opacity=\'0.3\'/%3E%3C/svg%3E")';
+  // Round photos (Photo widget, Photos background): CSS only.
+  var photo = { pad: 0.022, css:
+    // The wrapped-present paper (green, gold edge) with a red bow on top; the photo has a gold rim.
+    '.np-photo { background-color: #123b2a; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 0.9vmin, rgba(255,255,255,0) 0.9vmin 1.8vmin), radial-gradient(120% 90% at 30% 0%, #1b5a3f 0%, #123b2a 60%, #0c2a1e 100%); box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.5), inset 0 0 0 0.35vmin rgba(232,196,104,0.6), inset 0 0 0 0.9vmin rgba(0,0,0,0.15); }\n' +
+    '.np-photo-img { box-shadow: 0 0 0 0.3vmin #c9a24a, 0 0.6vmin 1.4vmin rgba(0,0,0,0.5); }\n' +
+    '.np-photo::after { content: ""; position: absolute; left: 50%; top: 0; width: calc(var(--pb) * 3.4 + 2vmin); height: calc(var(--pb) * 2.4 + 1.4vmin);' +
+    ' transform: translate(-50%, -18%); background: ' + BOW + ' center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.4vmin 0.6vmin rgba(0,0,0,0.45)); }\n' +
+    '.lite .np-photo::after { filter: none; }\n' };
+  NPFrame.register('christmas-village/garland', { css: CSS, front: garland, photo: photo });
 })();
