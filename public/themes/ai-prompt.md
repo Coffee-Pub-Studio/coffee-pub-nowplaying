@@ -355,6 +355,10 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
+- The plate can be an object instead of a plain board (the side of a drum, a jar, a barrel). To make it look round, space things
+  across it by the sine of their angle so they crowd at the sides, let its bands sag a little in the middle, and shade both sides.
+- Figures drawn as one stroke can write themselves when they change: `pathLength="100"`, `stroke-dasharray: 100 200`, and an
+  animation of `stroke-dashoffset` from 100 to 0. Keep it to about a second, and let only the figure that changed do it.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
@@ -382,6 +386,8 @@ a flickering dot or a glow on every hour mark:
   the strong beats with cues `0`-`11`, `'hour'` or `'pos'`. Motion that spans the whole song keys off
   `html.clock-ev.ev-hour` and `var(--ev-dur)`, with keyframes that come back to rest at 100% so nothing is left
   half-open when the chime ends.
+- **Move on the beat.** Give a looping movement (marching, tapping sticks, a bounce) a length of exactly one beat of the song, and
+  start it on a beat, so it stays in step to the end.
 - **Scale it.** The hour gets the full show, the half a shorter version, the quarter a small gesture (a peek, a
   wiggle).
 - **All three clocks need a show.** An animation written for the round face has nothing to move on the wide plate, so
@@ -411,6 +417,8 @@ a few lines of code. `C` is the chime kit:
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
 - For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- A drum roll is a run of quiet `snare` hits about 0.05 seconds apart, growing from `vol` 0.03 to 0.06. A march is a `snare` on
+  every beat with lighter taps between, and a soft `kick` under it.
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
