@@ -131,7 +131,7 @@
     // a glow in the water under each figure, once its fish have arrived
     c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#4fd6e6';
     for (g = 0; g < 4; g++) if (FISH[g].v) { var off = 0; FISH[g].forEach(function (f) { off += Math.min(9, Math.abs(f.tx - f.x) + Math.abs(f.ty - f.y)); }); off = Math.max(0, 1 - off / FISH[g].length / 4);
-      [[9.5, .10], [6.4, .20]].forEach(function (w) { c.globalAlpha = w[1] * off; c.lineWidth = w[0]; FIG[+FISH[g].v].forEach(function (l) { c.beginPath(); l.forEach(function (p, q) { c[q ? 'lineTo' : 'moveTo'](p[0] * 1.02 + FISH[g].x, p[1] + 28.5); }); c.stroke(); }); }); }
+      [[11.5, .035], [10, .04], [8.5, .05], [7, .07], [5.5, .09]].forEach(function (w) { c.globalAlpha = w[1] * off; c.lineWidth = w[0]; FIG[+FISH[g].v].forEach(function (l) { c.beginPath(); l.forEach(function (p, q) { c[q ? 'lineTo' : 'moveTo'](p[0] * 1.02 + FISH[g].x, p[1] + 28.5); }); c.stroke(); }); }); }
     for (g = 0; g < 4; g++) for (n = FISH[g].length; n--;) {
       var f = FISH[g][n], dx = f.tx - f.x, dy = f.ty - f.y, D = Math.hypot(dx, dy);
       if (!hush) {
