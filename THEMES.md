@@ -1,7 +1,8 @@
 # Themes
 
-Now Playing's look is built from **themes**: backgrounds, analogue clock faces (with their own chime music) and album
-art frames. The built-in ones ship with the app; anyone can add more as a **theme pack**.
+Now Playing's look is built from **themes**. A complete theme has exactly one of each part: a background, an analogue, a
+Flip and a Digital clock, a frame (album art and photos), a panel, and a chime that all three clocks share. The built-in
+themes ship with the app; anyone can add more as a **theme pack**.
 
 ## Making a pack (the easy way)
 
@@ -9,21 +10,22 @@ Most packs will be written by an AI assistant:
 
 1. In Settings > Themes, press **Copy the AI prompt** (or open [`public/themes/ai-prompt.md`](public/themes/ai-prompt.md)
    and copy everything below the `---` line).
-2. Paste it into your AI assistant and say what you want, e.g. "a pack called Spooky Season with a pumpkin clock face
-   that plays a spooky tune on the hour, a cobweb album frame and a haunted night background".
+2. Paste it into your AI assistant and say what you want, e.g. "a complete theme called Spooky Season: a misty
+   moonlit night, pumpkin clocks and a spooky tune on the hour".
 3. Put the files it writes in one folder named after the pack id (e.g. `spooky-season/`) and zip that folder.
 4. In Settings > Themes press **Add a pack (.zip)**. The pack is checked first; if something is wrong, the page lists
    what to fix (you can paste that list back to the assistant).
 
 The prompt is the full contract: pack format, every rule, the drawing kits, the chime music kit and a complete example.
-Keep it up to date when an engine changes.
+Keep it up to date when an engine changes. Its complete example (sections 1, 6 and 7) is a copy of the files in
+`themes/examples/spooky-season/`: change both together, and run the checker on the folder.
 
-A worked example lives in [`themes/examples/spooky-season/`](themes/examples/spooky-season/): one face with chimes,
-one frame and one background.
+A short worked example lives in [`themes/examples/spooky-season/`](themes/examples/spooky-season/): one of every part,
+with the three clocks and their chime in one file.
 
 A full-size example is [`themes/examples/christmas-village/`](themes/examples/christmas-village/): the built-in Christmas
-Village as a pack (an own-DOM village background with snow, lights, smoke and Santa; the holly-wreath clock with Jingle
-Bells; the garland frame). Settings > Themes has a "Download an example" button that serves it as `christmas-village.zip`
+Village as a pack (an own-DOM village background with snow, lights, smoke and Santa; the holly-wreath, Flip and Digital
+clocks with Jingle Bells; the garland frame; the green and gold panel). Settings > Themes has a "Download an example" button that serves it as `christmas-village.zip`
 (`/themes/example.zip`), ready to upload or to hand to an AI assistant as a model.
 
 ## Checking a pack yourself
@@ -56,6 +58,8 @@ It runs the same checks as the upload.
 - A pack's files are served from `/themes/packs/<pack>/<file>.js` only while the pack is installed, passed its checks
   and is switched on. A switched-off pack still counts as a valid id on the server, so a profile's pick comes back when
   it is switched on again; displays show the defaults meanwhile.
+- The checker accepts a pack with only some parts, or with two of one part; "one of each" is a rule for authors.
+- Packs have no group and no stored picture: Settings lists them last, under "Theme packs", each with a live preview.
 - Removing a pack resets any profile using it to the defaults (Classic face, Clean frame, Blurred Album background).
 - Uploading a pack with the same id replaces it (an update).
 - Built-in items can be switched off too (Settings > Themes > Built-in themes), stored as `builtinOff: ["kind:id"]` in
