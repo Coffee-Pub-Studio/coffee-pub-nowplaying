@@ -264,8 +264,16 @@ NPFace.register('spooky-season/pumpkin-digital', {
   first is empty for a one-figure hour, and `#timeface` then has the class `h1`), `data-ap` (AM/PM) and `data-date`.
   `digit(n)` returns one numeral, 0 to 9: SVG shapes, LED segments, or plain text. If `data-d` sits on an SVG `<g>`,
   return SVG content. `tick(date)` can move extras, such as a line that fills through each minute.
+- **Make the three clocks relatives, not copies.** Take the lettering, colours and hour marks from the round face, then give
+  Flip and Digital one idea each that a dial can't have. Two that work well: a small picture on each flip card (one
+  `background-image` per card with `.fl > :nth-child(1)`, `(2)`, `(4)`, `(5)`; the colon is 3 and AM/PM is 6; give both
+  halves `background-size: 100% 200%` and put the top half at `50% 0`, the bottom half at `50% 100%`, so the picture splits at the
+  hinge), and a scene that follows the clock's own hour from `tick(date)` (morning, day, evening, night). Over a picture
+  the figures need a thick outline, and they must read at every hour: check 1:11, 10:09 and 12:48, by day and by night.
 - Size everything with `calc(var(--art) * 0.2)` (`--art` is the clock's width). When weather is on, a one-line
-  `#aweather` sits at the bottom of the plate and the page has `html.has-wx`; leave room or move it in css.
+  `#aweather` sits at the bottom of the plate and the page has `html.has-wx`; leave room or move it in css. It is cut with
+  an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use `overflow: clip` with
+  `overflow-clip-margin: 60px`.
 
 ### Special dates (optional)
 
