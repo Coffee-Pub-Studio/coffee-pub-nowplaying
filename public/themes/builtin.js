@@ -67,9 +67,9 @@
     { kind: 'panel', id: 'soft', label: 'Soft Corners', src: '/panels/soft.js' },
     { kind: 'panel', id: 'line', label: 'Thin Dark Border', src: '/panels/line.js' },
     { kind: 'panel', id: 'rock', label: 'Rock & Roll', src: '/panels/rock.js' },
-    { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/panels/funnies.js' },
+    { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/frames/funnies.js' },
     { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },
-    { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/panels/winter.js' },
+    { kind: 'panel', id: 'winter', label: 'Winter Wonderland', src: '/frames/winter.js' },
     { kind: 'panel', id: 'spring', label: 'Spring', src: '/panels/spring.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
@@ -83,7 +83,7 @@
       description: 'The Rock & Roll pattern background, the Rock & Roll clock face with its power-chord chimes, and the Rock & Roll amp-cabinet album art frame.',
       items: ['background:pat-rock', 'face:rock', 'frame:rock', 'panel:rock'] },
     { kind: 'bundle', id: 'sunday-funnies', label: 'Sunday Funnies', artStyle: 'standard',
-      description: 'A Sunday comics page background, the Sunday Strip and Four Panels clock faces with their cool-jazz chimes, and a comic-panel album art frame with a caption box.',
+      description: 'A Sunday comics page background, the Sunday Strip and Four Panels clock faces with their cool-jazz chimes, and a clear glass comic-panel frame and panel with inked drawings on the edges.',
       items: ['background:sundayfunnies', 'face:funnies', 'face:panels', 'frame:funnies', 'panel:funnies'],
       // Two faces: the second gets a suffix so the dropdown can tell them apart.
       labels: { 'face:panels': 'Sunday Funnies Panels' } },
@@ -91,7 +91,7 @@
       description: 'The haunted-hill Halloween background, a carved jack-o\u2019-lantern clock face with a spooky waltz on the hour, and a cobweb album art frame with a spider.',
       items: ['background:halloween', 'face:halloween', 'frame:halloween', 'panel:halloween'] },
     { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland', artStyle: 'standard',
-      description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and a frosted ice-blue album art frame with snow and icicles.',
+      description: 'A snowy night with pines, a frozen pond and falling snow (no holiday decorations), the Skating Pond clock face with its waltz, and an iced-glass frame and panel with frost, snow crystals and spruce.',
       items: ['background:winter', 'face:pond', 'frame:winter', 'panel:winter'] },
     { kind: 'bundle', id: 'spring', label: 'Spring', artStyle: 'standard',
       description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, a clock face with a vine of twelve blossoms that open with its marimba chimes, a flowering vine album art frame, and a leaf-green panel.',
