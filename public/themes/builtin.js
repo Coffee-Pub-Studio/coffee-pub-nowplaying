@@ -54,6 +54,9 @@
     { kind: 'face', id: 'fjord', label: 'Northern Lights', group: 'Analog', src: '/faces/fjord.js', chimes: true },
     { kind: 'face', id: 'fjord-flip', label: 'Northern Lights Flip', group: 'Digital', src: '/faces/fjord.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'fjord-digital', label: 'Northern Lights Digital', group: 'Digital', src: '/faces/fjord.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'photos', label: 'Photos', group: 'Analog', src: '/faces/photos.js', chimes: true },
+    { kind: 'face', id: 'photos-flip', label: 'Photos Flip', group: 'Digital', src: '/faces/photos.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'photos-digital', label: 'Photos Digital', group: 'Digital', src: '/faces/photos.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -82,6 +85,7 @@
     { kind: 'frame', id: 'liquid', label: 'Liquid Light', src: '/frames/liquid.js' },
     { kind: 'frame', id: 'lamps', label: 'Twelve Lamps', src: '/frames/lamps.js' },
     { kind: 'frame', id: 'fjord', label: 'Northern Lights', src: '/frames/fjord.js' },
+    { kind: 'frame', id: 'photos', label: 'Photos', src: '/frames/photos.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -113,6 +117,7 @@
     { kind: 'panel', id: 'liquid', label: 'Liquid Light', src: '/panels/liquid.js' },
     { kind: 'panel', id: 'lamps', label: 'Twelve Lamps', src: '/panels/lamps.js' },
     { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
+    { kind: 'panel', id: 'photos', label: 'Photos', src: '/panels/photos.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -169,6 +174,10 @@
       description: 'A still Arctic fjord at night with snowy peaks, red cabins and slow curtains of aurora mirrored in the water, three steel clocks (a dial with the real stars round the Pole Star, Flip, and Digital figures made of light) with a chime plucked on a northern harp, a clear glass frame with aurora caught in it, and a dark glass panel.',
       items: ['background:fjord', 'face:fjord', 'face:fjord-flip', 'face:fjord-digital', 'frame:fjord', 'panel:fjord'],
       labels: { 'face:fjord-flip': 'Northern Lights Flip', 'face:fjord-digital': 'Northern Lights Digital' } },
+    { kind: 'bundle', id: 'photos', label: 'Photos', group: 'Everyday', artStyle: 'standard',
+      description: 'Your own photos filling the screen (add some on Connections > Photos; until then, soft evening lights), three camera clocks (a lens, a chrome rangefinder with flip cards, and a viewfinder with an orange date stamp) whose shutter fires with the chime, and a clear glass viewfinder frame and panel.',
+      items: ['background:photos', 'face:photos', 'face:photos-flip', 'face:photos-digital', 'frame:photos', 'panel:photos'],
+      labels: { 'face:photos-flip': 'Photos Flip', 'face:photos-digital': 'Photos Digital' } },
     // The frame and panel are the app's own Frosted Glass and keep that name, so people who use them still find them.
     { kind: 'bundle', id: 'glass', label: 'Glass', group: 'Classic', artStyle: 'standard',
       description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',

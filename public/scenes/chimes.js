@@ -77,6 +77,11 @@
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+Math.min(0.09,L*0.35)); g.gain.setValueAtTime(e.vol,t+L*0.55); g.gain.linearRampToValueAtTime(0.0001,t+L+0.08); g.connect(lp); lp.connect(out);
       [[1,1],[2,0.12],[3,0.05]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.setValueAtTime(e.f*0.93*p[0],t); o.frequency.linearRampToValueAtTime(e.f*p[0],t+Math.min(0.08,L*0.3)); o.frequency.linearRampToValueAtTime(e.f*0.9*p[0],t+L+0.08); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.12); });
       noise(c,g,t,L,1.2,'bandpass',e.f*1.6,1.4,0.22); },
+    // A camera shutter: two crisp clicks a tenth of a second apart, over a soft mechanical knock.
+    shutter:function(c,out,e){ [[0,1],[0.1,0.75]].forEach(function(p){ var t=e.t0+p[0], o=c.createOscillator(), g=c.createGain(); noise(c,out,t,0.035,3.5,'bandpass',2900,1.6,e.vol*p[1]); noise(c,out,t+0.012,0.05,3,'bandpass',1250,2.2,e.vol*0.7*p[1]);
+      o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(110,t+0.05); g.gain.setValueAtTime(e.vol*0.45*p[1],t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.09); }); },
+    // Winding the film on: a quick run of small ratchet clicks, speeding up a little, for len seconds.
+    wind:function(c,out,e){ var k=Math.max(4,Math.round(e.len*22)); for(var i=0;i<k;i++) noise(c,out,e.t0+e.len*Math.pow(i/k,0.85),0.014,4,'bandpass',i%2?3600:3000,3,e.vol*(0.6+0.4*i/k)); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

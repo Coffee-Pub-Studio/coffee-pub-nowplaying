@@ -28,7 +28,7 @@
     { id: 'winter-pond', label: 'Winter Wonderland', group: 'Seasons' },
     { id: 'winter', label: 'Snowy Pines', group: 'Seasons' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
-    { id: 'photos', label: 'Photos', group: 'Photos' },
+    { id: 'photos', label: 'Photos', group: 'Everyday' },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = SCENES;
   else root.NP_SCENE_LIST = SCENES;
