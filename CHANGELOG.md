@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The AI theme prompt (Settings > Themes > Copy the AI prompt) asks for a complete theme: one background, an analogue, a Flip and a Digital clock that share one chime, one frame and one panel. It has new design advice (glass frames first, art that hugs the edges, nothing across the clock's rings, not cartoonish, original work only) and a complete working example. Both example packs are complete themes now, including the Christmas Village one behind "Download an example".
 - The New Year's Eve background is redrawn and replaces the old one: a city across the water at night with fireworks behind it, reflected in the water.
 - Profile > Theme and Settings > Themes show a little picture of each theme's screen (album art frame, clock, panel and background), and the themes sit under groups: Classic, Landscapes, Retro, Pop Culture, Seasons and Holidays, with theme packs last. On Profile > Theme the picture follows the clock you pick, clicking it opens the preview, and the description folds away under "What's in it". The background dropdowns use the same groups (Ambient is now Retro, Winter is in Seasons, Christmas is in Holidays).
 - The Winter Wonderland theme has a new background, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. The original background is still there, unchanged, now named Snowy Pines, and screens that used it keep it.
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Every progress bar style has the same shadow as the song text over drawn backgrounds and patterns, and like the text has none on a panel. The unplayed part of the Line, Ring and Silhouette bars is solid there, so it reads over a busy picture.
 - Letters that hang below the line (g, p, y) are no longer cut off at the bottom of the song title.
+- On Balanced and Light, the Northern Lights and New Year's Eve panels drew their decoration across the whole screen when the Weather widget was showing. It stays on the panel now, for theme packs too.
 - Photos no longer say "No photos yet" when photos are set up. The Photo widget and Photos background now say why nothing shows: "Loading photos…" while a big library (Plex) is still being read, "No photo sources are turned on" or "This screen's photo album isn't set up any more" when nothing is mapped, "Photos couldn't be loaded: <reason>" when the source fails, and "Photos are set up, but they didn't load: <reason>" when the list is fine but the pictures fail. One picture that fails no longer leaves the space empty (up to four are tried), and a failed or still-loading list is asked for again in seconds instead of after 20 minutes. /api/photos answers within a few seconds while a slow source keeps loading.
 
 ### Added
