@@ -305,7 +305,8 @@ NPFace.register('spooky-season/pumpkin', {
 - **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
   face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
   plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
-  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once.
+  `canvas.toDataURL()` in an SVG `<image>`. About 200 pixels square is plenty; keep the result in a variable so it is made once. It works for a
+  background too: folds of cloth, flowers or shells seen from above, laid round the edges with a calm middle.
 - **Digital time and weather.** The core puts two text blocks on every round face, over your dial and under the
   hands: `#aweather` (`.wt` big temperature with `.wic` icon, `.wsub` details line) sits centred in the upper part
   of the face (about 29% from the top, up to 34% wide), and `#digital` (`.dtm` time with `.dap` AM/PM, `.ddt` date)

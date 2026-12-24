@@ -8,9 +8,9 @@
     // Holidays
     { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
     { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
-    // Two Fourths, one theme: 'july4-lake' is the painted evening (the theme's own), 'july4' the original night drawing.
-    { id: 'july4-lake', label: '4th of July', group: 'Holidays' },
-    { id: 'july4', label: '4th of July Night', group: 'Holidays' },
+    { id: 'valentine-roses', label: 'Valentine\u2019s Day Roses', group: 'Holidays' },
+    { id: 'july4', label: '4th of July', group: 'Holidays' },
+    { id: 'july4-lake', label: '4th of July Lake', group: 'Holidays' },
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'comics', label: 'Christmas Comics', group: 'Holidays' },
     { id: 'amb-neon', label: 'Neon Swirl', group: 'Retro', file: 'ambient' },
