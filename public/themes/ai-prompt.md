@@ -330,12 +330,20 @@ NPFace.register('spooky-season/pumpkin-digital', {
   Don't draw the figures as an old seven-segment LED clock; give them the theme's own character.
   One line per figure is enough for a rich numeral: draw the same path several times on top of itself, each time with a
   thinner stroke in another colour, and it becomes nested stripes, a tube or a carved channel.
+- **Make the three clocks relatives, not copies.** Take the lettering, colours and hour marks from the round face, then give
+  Flip and Digital one idea each that a dial can't have. Two that work well: a small picture on each flip card (one
+  `background-image` per card with `.fl > :nth-child(1)`, `(2)`, `(4)`, `(5)`; the colon is 3 and AM/PM is 6; give both
+  halves `background-size: 100% 200%` and put the top half at `50% 0`, the bottom half at `50% 100%`, so the picture splits at the
+  hinge), and a scene that follows the clock's own hour from `tick(date)` (morning, day, evening, night). Over a picture
+  the figures need a thick outline, and they must read at every hour, by day and by night.
 - Size everything with `calc(var(--art) * 0.2)` (`--art` is the clock's width). When weather is on, a one-line
   `#aweather` sits at the bottom of the plate and the page has `html.has-wx`. The core lifts the time for it
   (`html.face-time.has-wx #timeface { bottom: 20%; }`); set your own amounts so both sit inside your plate, as the
   example in section 7 does. Check the clock with weather on and off,
   and with a one-figure and a two-figure hour. Weather is the only extra the core adds here (`weather: false` hides it).
-- The digital clock's `data-date` is optional; the flip clock shows no date.
+- The weather line is cut with an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use
+  `overflow: clip` with `overflow-clip-margin: 60px`.
+- The digital clock's `data-date` is optional; the core puts no date on the flip clock, but your `tick` can.
 - Look at 1:11, 10:09, 12:58 and 12:34: no figure, date or weather line should touch
   the twelve marks or the edge of its window. Text over a textured or shaded drawing needs a light colour with a dark outline
   (in SVG: `stroke` with `paint-order: stroke`).
