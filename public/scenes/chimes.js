@@ -56,6 +56,7 @@
     for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,shape); return b; }
   function noise(c,out,t,secs,shape,type,freq,q,vol){ var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
     s.buffer=noiseBuf(c,secs,shape); f.type=type; f.frequency.value=freq; f.Q.value=q; g.gain.value=vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); }
+  var STRINGS={};
   var DRUMS={
     gtr:function(c,out,e){ var t=e.t0, pre=c.createGain(), ws=c.createWaveShaper(), hp=c.createBiquadFilter(), lp=c.createBiquadFilter(), env=c.createGain();
       pre.gain.value=0.5; ws.curve=distCurve(); ws.oversample='4x'; hp.type='highpass'; hp.frequency.value=90; lp.type='lowpass'; lp.frequency.value=e.len<0.4?1500:2800; lp.Q.value=0.8;
@@ -109,6 +110,16 @@
       bp.frequency.setValueAtTime(420,t); bp.frequency.exponentialRampToValueAtTime(1900,t+L*0.4); bp.frequency.exponentialRampToValueAtTime(520,t+L);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol*2,t+0.008); g.gain.setTargetAtTime(e.vol*0.9,t+0.02,0.08); g.gain.setTargetAtTime(0.0001,t+L,0.035); bp.connect(g); g.connect(out);
       [-4,4].forEach(function(d){ var o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=e.f; o.detune.value=d; o.connect(bp); o.start(t); o.stop(t+L+0.3); }); },
+    // A steel-string guitar, plucked with a fingertip: a short burst of noise going round and round a string-long loop (Karplus-Strong).
+    // Each pitch is worked out once and kept.
+    guitar:function(c,out,e){ var sr=c.sampleRate, N=Math.max(2,Math.round(sr/e.f-0.5)), len=Math.min(2.9,e.len), key=sr+'|'+N, b=STRINGS[key], s=c.createBufferSource(), g=c.createGain(), lp=c.createBiquadFilter(), body=c.createBiquadFilter();
+      if(!b){ var L=Math.round(sr*3.3), i, y=0, keep=Math.pow(0.001,1/(e.f*3.4)), d, q, P=Math.round(N*0.21); b=STRINGS[key]=c.createBuffer(1,L,sr); d=b.getChannelData(0);
+        for(i=0;i<N;i++){ y+=((Math.random()*2-1)-y)*0.42; d[i]=y; } q=d.slice(0,N); for(i=0;i<N;i++) d[i]=q[i]-q[(i+N-P)%N];   // plucked a fifth of the way along
+        for(i=N;i<L;i++) d[i]=keep*0.5*(d[i-N]+(i>N?d[i-N-1]:d[0])); }
+      s.buffer=b; s.playbackRate.value=e.f*(N+0.5)/sr; lp.type='lowpass'; lp.frequency.value=Math.min(6500,1800+e.f*5); body.type='peaking'; body.frequency.value=190; body.Q.value=1.1; body.gain.value=5;
+      g.gain.setValueAtTime(e.vol*1.7,e.t0); g.gain.setValueAtTime(e.vol*1.7,e.t0+len); g.gain.linearRampToValueAtTime(0.0001,e.t0+len+0.35); s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(e.t0); s.stop(e.t0+len+0.4); },
+    // A photo put down on a table: a soft slide of paper and a small tap.
+    card:function(c,out,e){ noise(c,out,e.t0,0.07,1.2,'bandpass',2400,0.8,e.vol*0.7); noise(c,out,e.t0+0.05,0.035,4,'lowpass',620,0.9,e.vol*2.2); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },

@@ -354,6 +354,9 @@ NPFace.register('spooky-season/pumpkin-digital', {
   (in SVG: `stroke` with `paint-order: stroke`).
 - Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
+- One picture can run across all four flip cards or all four figures (one wide `background-image` or SVG `pattern`, each part
+  showing its own slice), and it can change with the hour from `tick(date)`. On figures filled with a picture, a thick pale
+  outline is what makes them readable, whatever the picture.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
@@ -403,14 +406,14 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
+  `kantele` (a plucked northern harp), `guitar` (a steel-string acoustic; rings for up to 3 seconds, good for picked chords), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
   that holds its note; keep each note of a chord near 0.05),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `card` (a photo or playing card put down on a table).
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
@@ -418,6 +421,10 @@ a few lines of code. `C` is the chime kit:
   (the current hour's mark), `'pos'` (a quarter's mark: 3 or 9), `'#yourElementId'` (any element on your face),
   `'shake'` (gives `#dial`, `#analog` and `#timeface` the class `rkhit`; write the shake yourself in css, e.g.
   `html.face-<pack>--<item> #analog.rkhit { animation: ... }`).
+- A cue restarts the animation of what it hits. For something that should change once and stay changed until the song ends (a
+  picture coming up, a lamp staying lit), give that part of the mark its own id, cue the id as well as the mark
+  (`s.cue(t, '#pkm3')`) and end its keyframes in the changed state with `animation-fill-mode: both`. The core clears it all
+  when the chime is over, so its resting style must look the same as the last keyframe.
 - Each song function gets `info = { hour: 1-12, pos: 3 | 9 }`. Return songs for `hour`, `half` and `quarter`.
 - **Lengths.** A chime is a short signal, not a song to listen to:
 

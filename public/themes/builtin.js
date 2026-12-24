@@ -77,6 +77,9 @@
     { kind: 'face', id: 'photos', label: 'Photos', group: 'Analog', src: '/faces/photos.js', chimes: true },
     { kind: 'face', id: 'photos-flip', label: 'Photos Flip', group: 'Digital', src: '/faces/photos.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'photos-digital', label: 'Photos Digital', group: 'Digital', src: '/faces/photos.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'polaroid', label: 'Polaroid', group: 'Analog', src: '/faces/polaroid.js', chimes: true },
+    { kind: 'face', id: 'polaroid-flip', label: 'Polaroid Flip', group: 'Digital', src: '/faces/polaroid.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'polaroid-digital', label: 'Polaroid Digital', group: 'Digital', src: '/faces/polaroid.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'pole', label: 'North Pole', group: 'Analog', src: '/faces/pole.js', chimes: true },
     { kind: 'face', id: 'pole-flip', label: 'North Pole Flip', group: 'Digital', src: '/faces/pole.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'pole-digital', label: 'North Pole Digital', group: 'Digital', src: '/faces/pole.js', time: 'digital', chimes: true },
@@ -166,6 +169,7 @@
     { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
     { kind: 'panel', id: 'newyear', label: 'New Year\u2019s Eve', src: '/panels/newyear.js' },
     { kind: 'panel', id: 'photos', label: 'Photos', src: '/panels/photos.js' },
+    { kind: 'panel', id: 'polaroid', label: 'Polaroid', src: '/panels/polaroid.js' },
     { kind: 'panel', id: 'pole', label: 'North Pole', src: '/panels/pole.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
@@ -256,6 +260,10 @@
       description: 'Your own photos filling the screen (add some on Connections > Photos; until then, soft evening lights), three camera clocks (a lens, a chrome rangefinder with flip cards, and a viewfinder with an orange date stamp) whose shutter fires with the chime, and a clear glass viewfinder frame and panel.',
       items: ['background:photos', 'face:photos', 'face:photos-flip', 'face:photos-digital', 'frame:photos', 'panel:photos'],
       labels: { 'face:photos-flip': 'Photos Flip', 'face:photos-digital': 'Photos Digital' } },
+    { kind: 'bundle', id: 'polaroid', label: 'Polaroid', group: 'Everyday', artStyle: 'standard',
+      description: 'Instant prints scattered on a walnut table, showing your own photos if you have connected some, three clocks on black photo-album paper (hands over a picture that changes with the hour, Flip cards that make up one wide print, and Digital figures cut from a photo) with twelve small prints that develop one by one to a guitar tune, the Polaroid album art frame with the title written underneath, and an album-page panel.',
+      items: ['background:polaroid', 'face:polaroid', 'face:polaroid-flip', 'face:polaroid-digital', 'frame:polaroid', 'panel:polaroid'],
+      labels: { 'face:polaroid-flip': 'Polaroid Flip', 'face:polaroid-digital': 'Polaroid Digital' } },
     // The frame and panel are the app's own Frosted Glass and keep that name, so people who use them still find them.
     { kind: 'bundle', id: 'glass', label: 'Glass', group: 'Classic', artStyle: 'standard',
       description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',
