@@ -48,6 +48,12 @@
     { kind: 'face', id: 'glass', label: 'Glass', group: 'Analog', src: '/faces/glass.js', chimes: true },
     { kind: 'face', id: 'glass-flip', label: 'Glass Flip', group: 'Digital', src: '/faces/glass.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'glass-digital', label: 'Glass Digital', group: 'Digital', src: '/faces/glass.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'eclipse', label: 'Eclipse', group: 'Analog', src: '/faces/eclipse.js', chimes: true },
+    { kind: 'face', id: 'eclipse-flip', label: 'Eclipse Flip', group: 'Digital', src: '/faces/eclipse.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'eclipse-digital', label: 'Eclipse Digital', group: 'Digital', src: '/faces/eclipse.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'softrooms', label: 'Soft Corners', group: 'Analog', src: '/faces/softrooms.js', chimes: true },
+    { kind: 'face', id: 'softrooms-flip', label: 'Soft Corners Flip', group: 'Digital', src: '/faces/softrooms.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'softrooms-digital', label: 'Soft Corners Digital', group: 'Digital', src: '/faces/softrooms.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'winter', label: 'Winter Wonderland', group: 'Analog', src: '/faces/winter.js', chimes: true },
     { kind: 'face', id: 'winter-flip', label: 'Winter Wonderland Flip', group: 'Digital', src: '/faces/winter.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'winter-digital', label: 'Winter Wonderland Digital', group: 'Digital', src: '/faces/winter.js', time: 'digital', chimes: true },
@@ -66,9 +72,12 @@
     // The same frames go round photos (Photo widget, Photos background); Soft Corners, Thin Dark Border and Gallery Mat
     // came from there. Clean = no frame ("None (edge to edge)" on photos).
     { kind: 'frame', id: 'clean', label: 'Clean' },
-    { kind: 'frame', id: 'soft', label: 'Soft Corners', src: '/frames/soft.js' },
+    // 'soft' is the original plain look (frame and panel); the Soft Corners theme has its own, 'softrooms'.
+    { kind: 'frame', id: 'soft', label: 'Plain Soft Corners', src: '/frames/soft.js' },
+    { kind: 'frame', id: 'softrooms', label: 'Soft Corners', src: '/frames/softrooms.js' },
     { kind: 'frame', id: 'line', label: 'Thin Dark Border', src: '/frames/line.js' },
     { kind: 'frame', id: 'glass', label: 'Frosted Glass', src: '/frames/glass.js' },
+    { kind: 'frame', id: 'eclipse', label: 'Eclipse', src: '/frames/eclipse.js' },
     { kind: 'frame', id: 'wood', label: 'Wooden Frame', src: '/frames/wood.js' },
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
@@ -105,8 +114,10 @@
     { kind: 'panel', id: 'glass', label: 'Frosted Glass', core: true },
     { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
     { kind: 'panel', id: 'wrap', label: 'Christmas Wrap', src: '/panels/wrap.js' },
-    { kind: 'panel', id: 'soft', label: 'Soft Corners', src: '/panels/soft.js' },
+    { kind: 'panel', id: 'soft', label: 'Plain Soft Corners', src: '/panels/soft.js' },
+    { kind: 'panel', id: 'softrooms', label: 'Soft Corners', src: '/panels/softrooms.js' },
     { kind: 'panel', id: 'line', label: 'Thin Dark Border', src: '/panels/line.js' },
+    { kind: 'panel', id: 'eclipse', label: 'Eclipse', src: '/panels/eclipse.js' },
     { kind: 'panel', id: 'rock', label: 'Rock & Roll', src: '/panels/rock.js' },
     { kind: 'panel', id: 'funnies', label: 'Sunday Funnies', src: '/frames/funnies.js' },
     { kind: 'panel', id: 'halloween', label: 'Halloween', src: '/panels/halloween.js' },
@@ -183,6 +194,15 @@
       description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',
       items: ['background:glass', 'face:glass', 'face:glass-flip', 'face:glass-digital', 'frame:glass', 'panel:glass'],
       labels: { 'face:glass-flip': 'Glass Flip', 'face:glass-digital': 'Glass Digital', 'frame:glass': 'Frosted Glass', 'panel:glass': 'Frosted Glass' } },
+    // Grown from the plain Thin Dark Border frame and panel ('line'), which stay in the general list as they were.
+    { kind: 'bundle', id: 'eclipse', label: 'Eclipse', group: 'Classic', artStyle: 'standard',
+      description: 'The sky above the clouds during a total eclipse, three clocks (a black moon with sunlight round its rim, Flip and Digital) whose twelve lights go out on the hour and come back one with each note, a thin black album art frame with a glow in the cover\u2019s own colour, and a smoked glass panel with a fine bright edge.',
+      items: ['background:eclipse', 'face:eclipse', 'face:eclipse-flip', 'face:eclipse-digital', 'frame:eclipse', 'panel:eclipse'],
+      labels: { 'face:eclipse-flip': 'Eclipse Flip', 'face:eclipse-digital': 'Eclipse Digital' } },
+    { kind: 'bundle', id: 'soft-corners', label: 'Soft Corners', group: 'Classic', artStyle: 'standard',
+      description: 'Rounded openings set one inside another, lit by hidden light that drifts slowly through four colours, three soft-cornered satin clocks (dial, Flip and Digital) with twelve lit windows and a slow vibraphone chime, and a frame and panel with a softly lit edge.',
+      items: ['background:softrooms', 'face:softrooms', 'face:softrooms-flip', 'face:softrooms-digital', 'frame:softrooms', 'panel:softrooms'],
+      labels: { 'face:softrooms-flip': 'Soft Corners Flip', 'face:softrooms-digital': 'Soft Corners Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;

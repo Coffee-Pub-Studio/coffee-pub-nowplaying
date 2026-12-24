@@ -2901,30 +2901,6 @@ const server = http.createServer(async (req, res) => {
     const s = getSession(req); if (!s || s.role !== 'admin') return json(res, { ok: false, error: 'Admin sign-in required' }, 401);
     if (req.method === 'GET' && p === '/api/themes') return json(res, { ok: true, canInstall: !!PACKS_DIR, limits: PACK_TOOLS.LIMITS, packs: PACKS.map(packView), builtin: builtinView(), bundles: BUILTIN_BUNDLES.map((b) => ({ id: b.id, label: b.label, group: b.group || '', description: b.description || '', artStyle: b.artStyle || '' })) });
     if (req.method !== 'POST') return json(res, { ok: false, error: 'POST required' }, 405);
-    // Apply: set theme items on profiles in one go, {users: [profile ids] | 'all', face?, frame?, background?, panel?, style?}.
-    // face -> Idle Mode clock and Now Playing's clock; frame -> album art frame; background -> both screens' backgrounds.
-    // Each profile can still change any of them afterwards.
-    if (p === '/api/themes/apply') {
-      const b = await readJson(req, res); if (!b) return;
-      const live = (kind, id) => !!id && THEMES.some((x) => x.kind === kind && x.id === id);
-      const face = live('face', b.face) ? b.face : '', frame = live('frame', b.frame) ? b.frame : '', bg = live('background', b.background) ? b.background : '', panel = live('panel', b.panel) ? b.panel : '';
-      const style = PACK_TOOLS.ART_STYLES.includes(b.style) ? b.style : '';
-      if (!face && !frame && !bg && !panel && !style) return json(res, { ok: false, error: 'Pick something to apply.' }, 400);
-      const users = b.users === 'all' ? config.users : config.users.filter((u) => Array.isArray(b.users) && b.users.includes(u.id));
-      if (!users.length) return json(res, { ok: false, error: 'Pick at least one profile.' }, 400);
-      for (const u of users) {
-        const d = Object.assign({}, u.display || {});
-        if (face) { d.clockFace = face; d.npW = Object.assign({}, d.npW || {}, { clockFace: face }); }
-        if (frame) d.npArtFrame = frame;
-        if (bg) { d.npBackground = bg; d.ambientBackground = bg; if (Array.isArray(d.screens)) d.screens = d.screens.map((x) => Object.assign({}, x, { background: bg })); }
-        if (panel) d.panelStyle = panel;
-        if (style) d.npStyle = style;
-        u.display = normalizeDisplay(d);
-      }
-      saveConfig(); CONFIG_REV = Date.now().toString(36);
-      audit(`themes applied by ${s.user} to ${users.map((u) => u.id).join(', ')}: ${[face, frame, bg, panel, style].filter(Boolean).join(', ')}`);
-      return json(res, { ok: true, users: users.map((u) => u.label) });
-    }
     // Switch built-in items on and off: {items: [{kind, id, enabled}]} (the defaults can't be switched off).
     if (p === '/api/themes/builtin') {
       const b = await readJson(req, res); if (!b) return;
