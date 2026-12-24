@@ -400,6 +400,14 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - One picture can run across all four flip cards or all four figures (one wide `background-image` or SVG `pattern`, each part
   showing its own slice), and it can change with the hour from `tick(date)`. On figures filled with a picture, a thick pale
   outline is what makes them readable, whatever the picture.
+- Figures can also be holes: `color: transparent; -webkit-background-clip: text; background-clip: text` with a picture (darkened by about
+  half) as the `background-image` shows it through the numbers of a pale card, and two small `filter: drop-shadow`s, one light and one
+  dark, make the cut edge. Turn the filter off in `html.lite`.
+- A face can keep going through the hour, not only on it: a picture that is painted, a candle that burns down, a glass that fills. Work
+  out how far along it is from the time in `tick(date)`, so it is right after a reload, and keep the finished state up while
+  the hour's chime plays (`html.ev-hour`) before starting again.
+- If a picture takes long to draw (more than about 20 ms on a computer; a TV is many times slower), draw it in small pieces with
+  `setTimeout` between them, keep the canvas, and only add to it.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
 - The twelve marks can be one continuous scene instead of twelve separate objects: a skyline, a coast or a hedge that runs round
   the dial and joins up with itself, with its high points at the hours. Draw it twice, plain and lit, and give each hour a
