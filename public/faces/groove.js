@@ -74,7 +74,9 @@
   function plate() {
     var s = defs('P') + rr(0, 33, 'fill="url(#rgCaseP)"') + rr(.3, 32.7, 'fill="none" stroke="url(#rgEdgeP)" stroke-width=".6"'), k;
     for (k = 0; k < 4; k++) s += rr(IN[k], 33 - IN[k], 'fill="' + P[k] + '" class="rgb rgb' + k + '"') + rr(IN[k] + .15, 33 - IN[k] - .15, 'fill="none" stroke="url(#rgLitP)" stroke-width=".35"');
-    s += rr(IN[4], 33 - IN[4], 'fill="url(#rgWellP)"') + rr(IN[4] - .2, 33 - IN[4] + .2, 'fill="none" stroke="#2a1024" stroke-opacity=".45" stroke-width=".7"');
+    s += rr(IN[4], 33 - IN[4], 'fill="url(#rgWellP)"') + rr(IN[4] - .2, 33 - IN[4] + .2, 'fill="none" stroke="#2a1024" stroke-opacity=".45" stroke-width=".7"') +
+      // digital only: a cream line on the inner stripe that grows from the top through each minute
+      '<path id="rgsec" pathLength="60" d="M94 15.150H155A17.850 17.850 0 0 1 172.850 33V79.800A17.850 17.850 0 0 1 155 97.650H33A17.850 17.850 0 0 1 15.150 79.800V33A17.850 17.850 0 0 1 33 15.150H94" fill="none" stroke="#fff6ea" stroke-width="1.5" stroke-dasharray="0 61"/>';
     return svg('0 0 ' + W + ' ' + H, s + AT.map(function (p, i) { return badge(i); }).join(''));
   }
 
@@ -96,6 +98,7 @@
   }
   function tick(d) {   // the current hour's petal or badge has a coloured middle
     var n = document.querySelectorAll('#clockface .rgh'), h = d.getHours() % 12, i;
+    var l = document.getElementById('rgsec'); if (l && document.querySelector('.rgdg')) l.setAttribute('stroke-dasharray', d.getSeconds() + ' 61');
     for (i = 0; i < n.length; i++) n[i].classList.toggle('now', +n[i].getAttribute('data-h') === h);
   }
 
