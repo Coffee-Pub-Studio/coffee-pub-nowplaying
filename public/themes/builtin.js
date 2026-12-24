@@ -77,7 +77,6 @@
     { kind: 'background', id: 'mosaic', label: 'Cover Mosaic', group: 'Album Art', core: true },
     { kind: 'background', id: 'xmas', label: 'Christmas Village', group: 'Christmas', core: true },
     { kind: 'background', id: 'aurora', label: 'Northern Lights', group: 'Christmas', core: true },
-    { kind: 'background', id: 'window', label: 'Window View', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-xmas', label: 'Christmas Wrap', group: 'Christmas', core: true },
     { kind: 'background', id: 'pat-rock', label: 'Rock & Roll', group: 'Patterns', core: true },
     { kind: 'background', id: 'pat-shapes', label: 'New Wave', group: 'Pop Culture', core: true },

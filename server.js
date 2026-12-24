@@ -483,11 +483,14 @@ function normalizeDisplay(d) {
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
-    const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'aurora', 'window', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
-    out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(d.npBackground) ? d.npBackground : 'album';
+    const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'aurora', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
+    // Window View (the Christmas village through a window) is gone; saved settings with it get Christmas Village.
+    const bgId = (v) => v === 'window' ? 'xmas' : v;
+    const npBg = bgId(d.npBackground), amBgId = bgId(d.ambientBackground);
+    out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(npBg) ? npBg : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
     // with it (or with no background set) become Blurred Album behind a tiled clock; any other background kept a frosted clock.
-    const amBg = ['framed', 'random', 'cycle', 'theme'].concat(BGS).includes(d.ambientBackground) ? d.ambientBackground : (wasSaver ? 'tiles' : 'framed');
+    const amBg = ['framed', 'random', 'cycle', 'theme'].concat(BGS).includes(amBgId) ? amBgId : (wasSaver ? 'tiles' : 'framed');
     out.ambientBackground = amBg === 'framed' ? 'album' : amBg;
     // Clock Fill styles the other faces' dials (Frosted Glass for now; more styles later). The album tiles became the
     // Album Covers face: an old Album Tiles fill on the Classic face (the old default) moves to Album Covers.
@@ -528,7 +531,7 @@ function normalizeDisplay(d) {
       out[k + 'AmbSpeed'] = ['slow', 'normal', 'fast'].includes(d[k + 'AmbSpeed']) ? d[k + 'AmbSpeed'] : 'normal';
       out[k + 'PatDir'] = ['diag', 'left', 'right', 'up', 'down'].includes(d[k + 'PatDir']) ? d[k + 'PatDir'] : 'diag';
       // Random / Cycle backgrounds: which backgrounds to pick from, and how often Cycle moves on (minutes).
-      const pool = Array.isArray(d[k + 'BgPool']) ? BGS.filter(function (b) { return d[k + 'BgPool'].indexOf(b) >= 0; }) : [];
+      const picked = Array.isArray(d[k + 'BgPool']) ? d[k + 'BgPool'].map(bgId) : [], pool = BGS.filter((b) => picked.includes(b));
       out[k + 'BgPool'] = pool.length ? pool : BGS.slice();
       out[k + 'BgCycleMins'] = [1, 5, 10, 15, 30, 60].includes(Number(d[k + 'BgCycleMins'])) ? Number(d[k + 'BgCycleMins']) : 10;
       // Background dimming, 0..1 (0.5 = the original look).

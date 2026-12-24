@@ -896,7 +896,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
               <option value="aurora">Northern Lights</option>
-              <option value="window">Window View</option>
               <option value="pat-xmas">Christmas Wrap</option>
             </optgroup>
             <optgroup label="Holidays">
@@ -1180,7 +1179,6 @@ adb install -r NowPlayingTV.apk</code></pre>
             <optgroup label="Christmas">
               <option value="xmas">Christmas Village</option>
               <option value="aurora">Northern Lights</option>
-              <option value="window">Window View</option>
               <option value="pat-xmas">Christmas Wrap</option>
             </optgroup>
             <optgroup label="Holidays">
@@ -2181,7 +2179,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function num(c,val,cb){ var e=$(c,node); e.value=val; e.addEventListener('input',function(ev){ cb(ev.target.value); }); return e; }
 
     // Now Playing: background
-    var SCN=['xmas','aurora','window'], PATS=['pat-xmas','pat-rock','pat-shapes','pat-waves','pat-plaid'], PK=PACK.map(function(x){ return x.id; }), NPBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK), AMBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK);
+    var SCN=['xmas','aurora'], PATS=['pat-xmas','pat-rock','pat-shapes','pat-waves','pat-plaid'], PK=PACK.map(function(x){ return x.id; }), NPBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK), AMBG=['theme','album','tiles','mosaic','color','random','cycle'].concat(SCN,PATS,PK);
     if(!/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')) d.bgColor='#14243b';
     function inBg(k,f){ var b=thRes(d,'background',d[k==='np'?'npBackground':'ambientBackground']); if(b==='random'||b==='cycle') return (d[k+'BgPool']||[]).some(f); return f(b||''); }
     function showBg(){
@@ -2197,8 +2195,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.amPatOpts',node).style.display=inBg('am',function(b){ return PATS.indexOf(b)>=0; })?'':'none';
       $('.npXmasOpts',node).style.display=inBg('np',function(b){ return SCN.indexOf(b)>=0; })?'':'none';
       $('.amXmasOpts',node).style.display=inBg('am',function(b){ return SCN.indexOf(b)>=0; })?'':'none';
-      $('.npSantaBox',node).style.display=inBg('np',function(b){ return b==='xmas'||b==='aurora'||b==='window'; })?'':'none';
-      $('.amSantaBox',node).style.display=inBg('am',function(b){ return b==='xmas'||b==='aurora'||b==='window'; })?'':'none';
+      $('.npSantaBox',node).style.display=inBg('np',function(b){ return b==='xmas'||b==='aurora'; })?'':'none';
+      $('.amSantaBox',node).style.display=inBg('am',function(b){ return b==='xmas'||b==='aurora'; })?'':'none';
     }
     sel('.npBg',NPBG.indexOf(d.npBackground)>=0?d.npBackground:'album',function(v){ d.npBackground=v; showBg(); });
     if(d.ambientBackground==='framed') d.ambientBackground='album';
