@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Sliding Tiles and Cover Mosaic now ask plainly what the tiles show, Album Art or Photos, on the Background page of each screen (it was the last entry of the Tile Art list). With Album Art you then pick which albums. With only a few pictures, Sliding Tiles no longer stacks the same one down a column.
 - The Summer background (once Beach) is the same scene, better drawn: the same sunset, island, sailboat, three palms, umbrella, shells and starfish in the same places, now with real-looking clouds, sea, foam, sand and palm fronds. It is also a little brighter behind the widgets.
 - The AI theme prompt (Settings > Themes > Copy the AI prompt) asks for a complete theme: one background, an analogue, a Flip and a Digital clock that share one chime, one frame and one panel. It has new design advice (glass frames first, art that hugs the edges, nothing across the clock's rings, not cartoonish, original work only) and a complete working example. Both example packs are complete themes now, including the Christmas Village one behind "Download an example".
 - The New Year's Eve background is redrawn and replaces the old one: a city across the water at night with fireworks behind it, reflected in the water.
