@@ -1,5 +1,5 @@
-// Comic clock faces: 'funnies' (The Sunday Strip, Sunday Funnies theme), 'pond' (The Skating Pond) and the Christmas Comics
-// theme's 'panels' (Four Panels), 'panels-flip' and 'panels-digital'.
+// Comic clock faces: the Sunday Funnies theme's 'funnies' (The Sunday Strip), 'funnies-flip' and 'funnies-digital', 'pond' (The
+// Skating Pond) and the Christmas Comics theme's 'panels' (Four Panels), 'panels-flip' and 'panels-digital'.
 // Original designs in the spirit of a vintage Sunday comic page: hand-inked wobbly lines, newsprint dot screens and a
 // cream-and-red palette. No characters or artwork from any existing comic.
 //
@@ -226,6 +226,116 @@
     '.fnhop { animation: fnrob 0.42s ease-out 1; } @keyframes fnrob { 0% { transform: translate(-2.700px,0); } 45% { transform: translate(-1.200px,-2.600px) rotate(-5deg); } 100% { transform: none; } } html.lite .fnhop { animation: none; }\n'+
     'html.clock-ev .fnfg g[data-d] { animation: fnswing 0.84s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; } .fnfg g:nth-child(2n) g[data-d] { animation-direction: reverse !important; } @keyframes fnswing { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3%); } } html.lite .fnfg g[data-d] { animation: none !important; }\n'+
     'html.face-panels-flip.clock-ev:not(.lite) .fl { animation: fnsway 0.84s ease-in-out infinite; } @keyframes fnsway { 0%,100% { transform: scale(var(--fnfs)) rotate(-0.7deg); } 50% { transform: scale(var(--fnfs)) rotate(0.7deg); } }\n';
+  // ---- The Sunday Strip as a Flip and a Digital clock ('funnies-flip', 'funnies-digital') ----
+  // Flip: the dial opened out into a page: the same rim, red dot band and lettered hours round the edge. The four cards are
+  // one day, from sunrise to night. Digital: one wide comic panel. The sky follows the time of day, twelve houses stand along
+  // the foot with a light on for every hour, and a paper plane folded from the page crosses the sky once a minute. The figures
+  // are cut like a sound effect. Both have the dial's caption box for the date and its DING! burst, and play its tune.
+  var LINE='stroke="'+INK+'" stroke-linejoin="round" stroke-linecap="round"';
+  function pat(id,c,r,size,op){ return '<pattern id="'+id+'" width="'+size+'" height="'+size+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="'+c+'"'+(op?' fill-opacity="'+op+'"':'')+'/></pattern>'; }
+  function wide(inner){ return '<svg viewBox="0 0 188 108" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true">'+inner+'</svg>'; }
+  function rays(x,y,r0,r1,n,half,c,op){ var s='', i; for(i=0;i<n;i++){ var a=i*2*Math.PI/n, p=function(r,t){ return f(x+r*Math.sin(t))+' '+f(y-r*Math.cos(t)); }; s+='M'+p(r0,a-half)+'L'+p(r1,a-half)+'L'+p(r1,a+half)+'L'+p(r0,a+half)+'Z'; } return '<path d="'+s+'" fill="'+c+'" fill-opacity="'+op+'"/>'; }
+  function sunAt(x,y,r,w){ var s='', i; for(i=0;i<12;i++) s+='<path transform="translate('+x+' '+y+') rotate('+i*30+')" d="M0 '+f(-r-w*1.8)+'V'+f(-r-(i%2?r*0.42:r*0.62)-w)+'" stroke-width="'+w+'"/>';
+    return '<g '+LINE+' fill="none">'+s+'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#f9c637" stroke-width="'+w+'"/><path d="M'+f(x-r*0.6)+' '+f(y-r*0.15)+'A'+f(r*0.65)+' '+f(r*0.65)+' 0 0 1 '+f(x-r*0.05)+' '+f(y-r*0.62)+'" stroke="#fff3c0" stroke-width="'+f(w*1.2)+'"/></g>'; }
+  function moonAt(x,y,r,w){ return '<path transform="translate('+x+' '+y+') scale('+r+')" d="M.35 -1A1.05 1.05 0 1 0 .95 .55A.86 .86 0 0 1 .35 -1Z" fill="#ffe89a" '+LINE+' stroke-width="'+f(w/r)+'"/>'; }
+  function starAt(x,y,r,w){ return '<path transform="translate('+x+' '+y+') scale('+r+')" d="M0 -1L.26 -.3L1 -.28L.4 .16L.62 .9L0 .45L-.62 .9L-.4 .16L-1 -.28L-.26 -.3Z" fill="#ffe27a" '+LINE+' stroke-width="'+f(w/r)+'"/>'; }
+  function cloudAt(x,y,s,w,c){ return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M-3 1.1C-4.4 1.1 -4.4 -.8 -3 -.8C-3 -2.2 -1.2 -2.6 -.6 -1.5C0 -2.6 1.9 -2.3 1.9 -.9C3.4 -1.2 3.8 1.1 2.4 1.1Z" fill="'+(c||'#fffdf6')+'" '+LINE+' stroke-width="'+f(w/s)+'"/>'; }
+  // A house standing on x,y. kind 0 = cottage, 1 = tall house, 2 = corner shop with an awning. .fslit = panes that can light up.
+  function houseAt(x,y,s,w,kind,roof,wall,lit){ var o='<g transform="translate('+x+' '+y+') scale('+s+')" '+LINE+' stroke-width="'+f(w/s)+'">', g=' class="fslit" fill="'+(lit?'#ffd84a':'#bfe4f3')+'"';
+    if(kind===1) o+='<rect x="-1.8" y="-4.7" width="3.6" height="4.7" class="fswall" fill="'+wall+'"/><path d="M-2.4 -4.5L0 -6.8L2.4 -4.5Z" fill="'+roof+'"/><rect x="-1.2" y="-4" width="1" height="1.1"'+g+'/><rect x=".25" y="-4" width="1" height="1.1"'+g+'/><rect x="-1.2" y="-2.1" width="1" height="1.1"'+g+'/><path d="M.3 0V-1.9H1.3V0" fill="#5b9bd0"/>';
+    else if(kind===2) o+='<rect x="-2.5" y="-4.4" width="5" height="4.4" class="fswall" fill="'+wall+'"/><rect x="-2.8" y="-5" width="5.6" height=".8" fill="'+roof+'"/><path d="M-2.3 -3.2H2.3L2.7 -2.1H-2.7Z" fill="'+roof+'"/><path d="M-.9 -3.2L-1 -2.1M.9 -3.2L1 -2.1" fill="none"/><rect x="-2" y="-1.8" width="2.2" height="1.2"'+g+'/><path d="M.8 0V-1.8H1.9V0" fill="#5b9bd0"/>';
+    else o+='<path d="M1.2 -4.4V-5.8H2V-3.6" fill="#b9574a"/><rect x="-2.1" y="-3.2" width="4.2" height="3.2" class="fswall" fill="'+wall+'"/><path d="M-2.8 -3L0 -5.5L2.8 -3Z" fill="'+roof+'"/><rect x="-1.5" y="-2.4" width="1.4" height="1.3"'+g+'/><path d="M.5 0V-1.8Q1 -2.3 1.5 -1.8V0" fill="#5b9bd0"/>';
+    return o+'</g>'; }
+  function caption(x,y,w,h,turn){ return '<g id="fncapg"><g transform="rotate('+turn+' '+f(x+w/2)+' '+f(y+h/2)+')"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#f7e7a6" stroke="'+INK+'" stroke-width="0.8"/><text id="fncap" x="'+f(x+w/2)+'" y="'+f(y+h*0.74)+'" text-anchor="middle" font-family="'+HAND+'" font-size="'+f(h*0.8)+'" fill="'+INK+'"></text></g></g>'; }
+  function ding(x,y,r){ var d='', k; for(k=0;k<20;k++){ var q=k%2?r*0.68:r*(k%4?0.9:1), a=k*18*Math.PI/180; d+=(k?'L':'M')+f(x+q*Math.sin(a))+' '+f(y-q*Math.cos(a)*0.86); }
+    return '<g id="fnburst"><path d="'+d+'Z" fill="#ffe066" '+LINE+' stroke-width="0.9"/><text x="'+x+'" y="'+f(y+r*0.17)+'" text-anchor="middle" font-family="'+HAND+'" font-size="'+f(r*0.56)+'" fill="'+RED+'" transform="rotate(-8 '+x+' '+y+')">DING!</text></g>'; }
+
+  var FS_AT=[[94,10.2],[136,10.2],[177.8,28],[177.8,54],[177.8,80],[136,97.8],[94,97.8],[52,97.8],[10.2,80],[10.2,54],[10.2,28],[52,10.2]];
+  function fsFlipPlate(){ var s=defs(), i, p;
+    s+='<rect x="0.8" y="0.8" width="186.4" height="106.4" rx="6" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="1.6"/><rect x="2.7" y="2.7" width="182.6" height="102.6" rx="4.4" fill="none" stroke="'+RED+'" stroke-width="0.5"/>'+
+      '<rect x="4.2" y="4.2" width="179.6" height="99.6" rx="3.4" fill="url(#fnR)" stroke="'+INK+'" stroke-width="0.8"/><rect x="16.4" y="16.4" width="155.200" height="75.2" rx="2" fill="url(#fnP)" stroke="'+INK+'" stroke-width="1"/>';
+    for(i=0;i<12;i++){ p=FS_AT[i];
+      s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.9" fill="'+CREAM+'" stroke="'+INK+'" stroke-width="0.7"/><text class="fnn" data-h="'+i+'" x="'+p[0]+'" y="'+f(p[1]+2.6)+'" text-anchor="middle" font-family="'+HAND+'" font-size="7.6" fill="'+(i?INK:RED)+'">'+(i||12)+'</text>'; }
+    return wide(s+caption(63,18.8,62,9.4,-1.5)+'<g id="fsam">'+sunAt(158.4,46.500,4.4,0.6)+'</g><g id="fspm">'+moonAt(158.4,46.500,5,0.65)+starAt(165.200,40.500,1.7,0.45)+starAt(151.500,52.500,1.3,0.4)+'</g>'+ding(158.4,45.500,10.6)); }
+
+  // The four cards: sunrise, noon, evening, night. One 33 x 50 picture each, shared by the card's halves.
+  function cardArt(k){ var w=0.75, s='<defs>'+pat('d',['#e9a92e','#5fa9cf','#e0675a','#8f9be0'][k],0.62,2.2)+'</defs><rect width="33" height="50" fill="'+['#fbe08a','#bfe0ee','#f8b99a','#343f86'][k]+'"/><rect width="33" height="50" fill="url(#d)"/>',
+      hill=['M0 42Q12 36.500 33 41.500V50H0Z','M0 41.500Q18 37 33 43V50H0Z','M0 43Q14 38 33 40.500V50H0Z','M0 40.500Q16 38 33 42.500V50H0Z'][k];
+    if(k===0) s+=rays(16.5,41,9,60,14,0.1,'#fff6cf',0.75)+sunAt(16.5,40,8.500,w);
+    if(k===1) s+=cloudAt(8,7,1.900,w)+cloudAt(27.500,11,1.500,w)+'<path d="M19 5.500Q20.300 4.200 21.500 6Q22.700 4.200 24 5.500" fill="none" '+LINE+' stroke-width="0.7"/>';
+    if(k===2) s+=sunAt(27.500,34,5,w)+cloudAt(7,8,1.800,w,'#ffe9dc')+cloudAt(28,13,1.200,w,'#ffe9dc');
+    if(k===3) s+=moonAt(26.500,8,4.2,w)+starAt(6,7,2.1,0.6)+starAt(14.500,4.500,1.2,0.5)+starAt(4,24,1.400,0.5)+starAt(29.500,27,1.600,0.5);
+    s+='<path d="'+hill+'" fill="'+['#9cc76a','#7dbb62','#8aa860','#3f7a6c'][k]+'" stroke="'+INK+'" stroke-width="'+w+'"/>';
+    if(k===1) s+=houseAt(6.500,45.500,1.550,w,0,'#e0564b','#fff1d2')+'<g transform="translate(27.500 46) scale(1.500)" '+LINE+' stroke-width="0.5"><path d="M-.4 0L-.25 -2.4H.25L.4 0Z" fill="#a8683a"/><path d="M-.2 -1.8C-2.4 -1.6 -2.7 -3.6 -1.6 -4.2C-1.9 -5.8 .2 -6.4 .8 -5.3C2.4 -5.3 2.7 -3.6 1.8 -3C2 -1.8 .8 -1.6 -.2 -1.8Z" fill="#5fa552"/></g>';
+    if(k===3) s+=houseAt(26.500,46.500,1.500,w,0,'#b5475a','#8b93cf',1);
+    return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 50" preserveAspectRatio="none">'+s+'</svg>')+'")'; }
+
+  var ROOFS=['#e0564b','#4f8fb8','#e98a3a','#8d6cb8','#4f9a72'], WALLS=['#fff1d2','#ffe2b8','#e6eef2'];
+  function skyAt(id,bg,dot,inner){ return '<g class="fssky" id="fssky-'+id+'"><defs>'+pat('fsd'+id,dot,0.75,2.7)+'</defs><rect x="6" y="6" width="176" height="96" fill="'+bg+'"/><rect x="6" y="6" width="176" height="96" fill="url(#fsd'+id+')"/>'+inner+'</g>'; }
+  function fsDigitalPlate(){ var s='<defs><clipPath id="fsin"><rect x="6" y="6" width="176" height="96" rx="1.500"/></clipPath>'+pat('fsg','#4f8f4a',0.6,2.4,0.6)+'</defs>', i, x;
+    s+='<rect x="0.8" y="0.8" width="186.4" height="106.4" rx="6" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="1.6"/><rect x="2.9" y="2.9" width="182.2" height="102.2" rx="4" fill="none" stroke="'+RED+'" stroke-width="0.5"/>';
+    s+='<g id="fsscene" clip-path="url(#fsin)">'+
+      skyAt('morn','#fbe08a','#efb544',rays(94,90,30,150,22,0.07,'#fff6cf',0.8)+sunAt(94,90,24,1)+cloudAt(170,38,2.4,0.9))+
+      skyAt('day','#bfe0ee','#6cb0d3',cloudAt(84,21,2.2,0.9)+sunAt(169,38,6,0.9))+
+      skyAt('eve','#f8b99a','#e47f6a',rays(150,90,24,190,22,0.07,'#ffe0b8',0.75)+sunAt(150,90,19,1)+cloudAt(170,38,2.4,0.9,'#ffe9dc'))+
+      skyAt('night','#343f86','#5763b4',moonAt(169,38,7,1)+[[12,30,2.4],[178,24,1.8],[179,62,2],[88,21,1.8],[40,74,2.2],[146,73,2.4],[11,70,1.7],[104,75,1.6]].map(function(p){ return starAt(p[0],p[1],p[2],0.6); }).join(''))+
+      '<path d="M0 90Q30 85 62 88.500T126 87.500T190 89 V110H0Z" class="fshill" fill="#8cc66a" stroke="'+INK+'" stroke-width="0.9"/><path d="M0 90Q30 85 62 88.500T126 87.500T190 89V110H0Z" fill="url(#fsg)"/>';
+    for(i=0;i<12;i++){ x=14+i*14.55; s+='<g class="fshouse" id="fsh'+(i+1)+'" data-h="'+((i+1)%12)+'">'+houseAt(f(x),f(97+(i%2?0.7:0)),1.95,0.75,[0,1,0,2,0,1,0,0,2,0,1,0][i],ROOFS[(i*2)%5],WALLS[i%3])+'</g>'; }
+    s+='<path d="M0 97.500Q50 95.800 94 97.300T190 96.800 V110H0Z" class="fshill2" fill="#6fb057" stroke="'+INK+'" stroke-width="0.9"/></g>'+
+      '<rect x="6" y="6" width="176" height="96" rx="1.500" fill="none" stroke="'+INK+'" stroke-width="1.200"/>'+
+      '<g id="fsplane"><path d="M-3 0.600q-3.200 1.900 -6 0.300t-5.600 0.400" fill="none" stroke="'+INK+'" stroke-width="0.7" stroke-dasharray="1.700 1.700" stroke-linecap="round"/><g '+LINE+' stroke-width="0.7"><path d="M7 -1.500L-4.500 -4.200L-1.800 -0.600Z" fill="#fffdf6"/><path d="M7 -1.500L-1.800 -0.600L-1.600 3.200Z" fill="#d9cfb6"/><path d="M7 -1.500L-1.800 -0.600L-3.800 2.200Z" fill="#fffdf6"/></g></g>';
+    return wide(s+caption(8.500,9.2,60,10.2,-1.200)); }
+
+  // Figures cut from card with a few straight snips, in a 30 x 45 box.
+  var SNIP=['M3 2L27 0L30 42L1 44.500ZM12.500 12.500L18.700 12L19.700 32L12 32.600Z','M5 6L19 0L20.800 33L26.500 32.500L27 43.500L4 44.500L4 34L9.800 33.500L9 14.500L3.500 16.500Z','M2 3L27 0L28.500 23L13 27L13 33.500L29 32L29.500 43L1 44.500L1.500 19L17 15.500L17 11L2.500 12.500Z',
+    'M2 2.500L27 0L27.600 18L25 21.300L29 24.500L29.500 42L1 44.500L1.500 33.300L18 32.200L17.700 27L7 27.800L7 17.200L16.500 16.500L16.300 11.500L2.500 12.700Z','M2 3L13 1.800L12.600 19.500L17.400 19L17 1L28 0L29.500 44L18.700 44.500L18.200 29.800L1 31Z','M3 2L28 0L28.500 11L14 12L14.100 16.500L28.300 15.500L29.500 42L1 44.500L1.200 33.200L18 32L17.600 26.500L2 27.600Z',
+    'M3 2L27 0L27.500 11L14 12L14.200 16.500L28.500 15.500L29.500 42L1 44.500ZM13.300 27L18.300 26.600L18.600 33L13 33.500Z','M1 2.300L29 0L29.200 11L19.500 44L6.800 44.500L15.300 12.600L1.500 13.700Z','M3 2L27 0L27.600 18L25 21.300L29.500 24.500L29.500 42L1 44.500L1.500 25.500L5 22L2 19ZM13 10.700L17.300 10.300L17.500 15.600L13 16ZM12.300 27.600L18.300 27.100L18.600 33.300L12 33.900Z','M1 2.300L27.500 0L29.500 42L3 44.500L2.700 33.600L17.500 32.500L17.200 28L1.700 29.200ZM12 11.200L16.700 10.800L17 17.500L12.300 17.900Z'];
+  function snip(n){ var d=SNIP[n], P=function(x,a){ return '<path transform="translate('+x+' '+x+')" fill-rule="evenodd" stroke-linejoin="round" d="'+d+'" '+a+'/>'; }, ink='fill="'+INK+'" stroke="'+INK+'" stroke-width="2.600"';
+    return P(0,ink)+P(1.500,ink)+P(3,ink)+P(3,'fill="'+RED+'"')+P(2.200,'fill="'+RED+'"')+P(1.400,'fill="'+RED+'"')+P(0,'fill="'+INK+'" stroke="'+INK+'" stroke-width="2.200"')+P(0,'fill="#fff6d8"')+P(0,'fill="url(#fsfig)"')+P(0,'fill="url(#fsfd)" mask="url(#fsfm)"'); }
+  function fsDigitalFace(){
+    return '<div class="fsd"><svg viewBox="-6 -6 200 120" aria-hidden="true"><defs><linearGradient id="fsfig" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="45"><stop offset=".3" stop-color="#ffd84a" stop-opacity="0"/><stop offset="1" stop-color="#ffc52e"/></linearGradient>'+
+      '<linearGradient id="fsff" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="45"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fsfm" maskUnits="userSpaceOnUse" x="-2" y="-2" width="36" height="50"><rect x="-2" y="-2" width="36" height="50" fill="url(#fsff)"/></mask>'+pat('fsfd','#f08a2c',0.62,2.1)+'</defs>'+
+      '<g class="fsfg">'+[11,45,92.5,126.5].map(function(x,k){ return '<g transform="translate('+x+' 24) rotate('+[-3,2,-2,3][k]+' 15 22) scale(0.96)"><g data-d="'+k+'"></g></g>'; }).join('')+
+      [37,55].map(function(y){ return '<circle cx="86.800" cy="'+(y+1.200)+'" r="4.800" fill="'+INK+'"/><circle cx="85.600" cy="'+y+'" r="4" fill="'+RED+'" stroke="'+INK+'" stroke-width="1.200"/><path d="M83.300 '+(y-0.4)+'A2.600 2.600 0 0 1 85.300 '+(y-2.400)+'" stroke="#fff" stroke-width="0.9" fill="none" stroke-linecap="round"/>'; }).join('')+
+      '<g transform="rotate(4 171 63)"><rect x="163.500" y="58" width="15" height="10" fill="#f7e7a6" stroke="'+INK+'" stroke-width="0.8"/><text data-ap="1" x="171" y="65.700" text-anchor="middle" font-family="'+HAND+'" font-size="7.600" fill="'+INK+'"></text></g></g>'+ding(167.5,38,12.5)+'</svg></div>'; }
+
+  function fsTick(d){ tick('funnies',d); var H=d.getHours(), h=H%12||12, e, k;
+    if((e=document.getElementById('fsam'))) e.style.display=H>=6&&H<18?'':'none';
+    if((e=document.getElementById('fspm'))) e.style.display=H>=6&&H<18?'none':'';
+    var sky=H>=5&&H<9?'morn':H>=9&&H<17?'day':H>=17&&H<20?'eve':'night';
+    ['morn','day','eve','night'].forEach(function(x){ var g=document.getElementById('fssky-'+x); if(g) g.classList.toggle('on',x===sky); });
+    if((e=document.getElementById('fsscene'))) e.classList.toggle('dark',sky==='night');
+    for(k=1;k<=12;k++){ e=document.getElementById('fsh'+k); if(e) e.classList.toggle('on',k<=h); }
+    // The plane: across the sky from the caption box to the edge, dipping a little on the way.
+    if((e=document.getElementById('fsplane'))){ var s=d.getSeconds(); e.style.transform='translate('+f(88+84*s/59)+'px,'+f(14.500+1.400*Math.sin(s*Math.PI/10))+'px) rotate('+f(5*Math.cos(s*Math.PI/10))+'deg)'; if((s===0)!==e.classList.contains('fsjump')) e.classList.toggle('fsjump',s===0); } }
+  var FF='html.face-funnies-flip ', FD='html.face-funnies-digital ';
+  function outline(w){ var o=[], i; for(i=0;i<16;i++) o.push(a(+(w*Math.sin(i*Math.PI/8)).toFixed(4))+' '+a(+(w*Math.cos(i*Math.PI/8)).toFixed(4))+' 0 '+INK); return o.join(', '); }
+  function strip3css(){ return FF+'#aweather, '+FD+'#aweather { font-family: '+HAND+'; font-weight: 400; color: '+INK+'; text-shadow: none; line-height: 1.15; padding: '+a(0.004)+' '+a(0.02)+'; background: #fffaf0; border: '+a(0.004)+' solid '+INK+'; border-radius: '+a(0.026)+'; overflow: clip; overflow-clip-margin: 60px; }\n'+
+    // The bubble's tail: an ink triangle with a paper one inside it.
+    FF+'#aweather::before, '+FF+'#aweather::after, '+FD+'#aweather::before, '+FD+'#aweather::after { content: ""; position: absolute; left: 34%; width: 0; height: 0; border-style: solid; }\n'+
+    FF+'#aweather::before { top: '+a(-0.022)+'; border-width: '+a(0.022)+' 0 0 '+a(0.022)+'; border-color: transparent transparent transparent '+INK+'; }\n'+FF+'#aweather::after { top: '+a(-0.0125)+'; margin-left: '+a(0.004)+'; border-width: '+a(0.0135)+' 0 0 '+a(0.0135)+'; border-color: transparent transparent transparent #fffaf0; }\n'+
+    FD+'#aweather::before { bottom: '+a(-0.022)+'; border-width: '+a(0.022)+' '+a(0.022)+' 0 0; border-color: '+INK+' transparent transparent transparent; }\n'+FD+'#aweather::after { bottom: '+a(-0.0125)+'; margin-left: '+a(0.004)+'; border-width: '+a(0.0135)+' '+a(0.0135)+' 0 0; border-color: #fffaf0 transparent transparent transparent; }\n'+
+    FF+'#aweather { bottom: '+a(0.128)+'; max-width: 70%; font-size: '+a(0.033)+'; }\n'+FD+'#aweather { bottom: '+a(0.162)+'; max-width: 84%; font-size: '+a(0.034)+'; }\n'+
+    FF+'#aweather.evp, '+FD+'#aweather.evp { animation: fnpop 0.7s cubic-bezier(.3,1.6,.5,1) 1; }\n'+
+    // Flip
+    FF+'#timeface, html.face-funnies-flip.has-wx #timeface { --fsfs: .84; top: '+a(0.055)+'; bottom: 0; }\nhtml.face-funnies-flip.has-wx #timeface { --fsfs: .78; top: 0; bottom: '+a(0.012)+'; }\n'+FF+'.fl { transform: scale(var(--fsfs)); }\n'+
+    FF+'.fc { filter: none; font-family: '+HAND+'; font-weight: 400; font-size: '+a(0.236)+'; color: #fffaf0; -webkit-text-stroke: '+a(0.012)+' currentColor; text-shadow: '+outline(0.0115)+'; }\n'+
+    FF+'.fc .h { box-sizing: border-box; border: '+a(0.005)+' solid '+INK+'; background-size: 100% 200%; background-origin: border-box; background-repeat: no-repeat; } '+FF+'.fc .h span { line-height: '+a(0.236)+'; left: '+a(-0.01)+'; right: '+a(-0.01)+'; }\n'+
+    FF+'.fc .u, '+FF+'.fc .fu { border-bottom: 0; border-radius: '+a(0.008)+' '+a(0.008)+' 0 0; background-position: 50% 0; } '+FF+'.fc .u span, '+FF+'.fc .fu span, '+FF+'.fc .l span, '+FF+'.fc .fb span { height: calc(200% + '+a(0.005)+'); }\n'+
+    FF+'.fc .l, '+FF+'.fc .fb { border-top: 0; border-radius: 0 0 '+a(0.008)+' '+a(0.008)+'; background-position: 50% 100%; } '+FF+'.fc .l span, '+FF+'.fc .fb span { bottom: '+a(-0.005)+'; }\n'+
+    [1,2,4,5].map(function(n,k){ return FF+'.fl > :nth-child('+n+') .h { background-image: '+cardArt(k)+'; }'; }).join('\n')+'\n'+
+    FF+'.fc::after { background: '+INK+'; height: '+a(0.0035)+'; margin-top: '+a(-0.0018)+'; }\n'+
+    FF+'.fc.fapc { font-size: '+a(0.062)+'; letter-spacing: 0; color: '+INK+'; -webkit-text-stroke: 0; text-shadow: none; } '+FF+'.fc.fapc .h { background: #f7e7a6; border-radius: 0; } '+FF+'.fc.fapc .h span { line-height: '+a(0.092)+'; }\n'+
+    FF+'.fcol i { box-sizing: border-box; width: '+a(0.03)+'; height: '+a(0.03)+'; background: radial-gradient(circle at 34% 32%, #fff 0 13%, '+RED+' 17%); border: '+a(0.005)+' solid '+INK+'; box-shadow: none; }\n'+
+    // Digital
+    FD+'#timeface, html.face-funnies-digital.has-wx #timeface { inset: 0; } .fsd, .fsd svg { position: absolute; inset: 0; width: 100%; height: 100%; } .fsd svg { overflow: visible; }\n'+
+    '.fsfg { transform: translate(0, 1.500px); } html.has-wx .fsfg { transform: translate(6.600px, 1px) scale(0.93); } #timeface.h1 .fsfg { transform: translate(-15px, 1.500px); } html.has-wx #timeface.h1 .fsfg { transform: translate(-7px, 1px) scale(0.93); }\n'+
+    '#dial .fssky { opacity: 0; transition: opacity 2s; } #dial .fssky.on { opacity: 1; } #fsscene .fswall, #fsscene .fslit, #fsscene .fshill, #fsscene .fshill2 { transition: fill 2s; } #fsscene.dark .fswall { fill: #9aa2da; } #fsscene.dark .fslit { fill: #2f3a78; } #fsscene.dark .fshill { fill: #3f7a6c; } #fsscene.dark .fshill2 { fill: #35685f; } #fsscene .fshouse.on .fslit { fill: #ffd84a; }\n'+
+    '#fsplane { transition: transform 1s linear; } #fsplane.fsjump, html.lite #fsplane { transition: none; }\n'+
+    // Chime: the page bobs to the stride beat, hours and houses hop on their notes, the burst pops on the last chord and each strike.
+    ['flip','digital'].map(function(x){ var c='html.clock-ev:not(.lite).face-funnies-'+x; return c+' #dial, '+c+' #timeface'; }).join(', ')+' { animation: fnbob 0.64s ease-in-out infinite; }\n'+
+    '#dial .fnn, #dial .fshouse { transform-box: fill-box; transform-origin: 50% 100%; } #dial .fnn.evp { animation: fnhop 0.8s ease-out 1; }\n'+
+    '#dial .fshouse.evp { animation: fshop 0.7s ease-out 1; } @keyframes fshop { 0%,100% { transform: none; } 18% { transform: scale(1.12,0.86); } 45% { transform: translateY(-5px) scale(0.95,1.1); } 75% { transform: scale(1.06,0.95); } }\n'; }
   function chimes(C) {
     var Seq = C.Seq, n = C.n, FACES = {};
     // Sunday Funnies faces: each has its own short, original tune on piano with upright bass (and brushes).
@@ -327,4 +437,8 @@
   function strips(C) { if (!CH) CH = chimes(C); CH.panels.ownCount = true; return CH.panels; }
   NPFace.register('panels-flip', { dial: flipPlate, tick: stripTick, css: CSS + CSS2, chimes: strips });
   NPFace.register('panels-digital', { dial: digitalPlate, face: digitalFace, digit: figure, tick: stripTick, css: CSS + CSS2, chimes: strips });
+  function stride(C) { if (!CH) CH = chimes(C); CH.funnies.ownCount = true; return CH.funnies; }
+  var CSS3 = CSS + strip3css();
+  NPFace.register('funnies-flip', { dial: fsFlipPlate, tick: fsTick, css: CSS3, chimes: stride });
+  NPFace.register('funnies-digital', { dial: fsDigitalPlate, face: fsDigitalFace, digit: snip, tick: fsTick, css: CSS3, chimes: stride });
 })();

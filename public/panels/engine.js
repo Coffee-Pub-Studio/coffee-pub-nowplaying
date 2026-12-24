@@ -16,6 +16,9 @@
   'use strict';
   var DEFS = {}, LOADING = {}, CSS_DONE = {}, BUILD = window.NP_BUILD || '';
   var CORE = ['none', 'glass', 'holiday'];
+  // Some surfaces (Weather, Events cards) have no position of their own, so a panel's ::before / ::after would
+  // be placed against the whole screen. This keeps them inside the panel, and z-index: -1 above the panel's background.
+  var BASE = '.np-panel { position: relative; isolation: isolate; }\n';
   function entry(id) {
     var L = window.NP_THEMES || [];
     for (var i = 0; i < L.length; i++) if (L[i].kind === 'panel' && L[i].id === id) return L[i];
@@ -57,7 +60,7 @@
   }
   function inject(id) {
     var def = DEFS[id]; if (!def || CSS_DONE[id]) return;
-    var st = document.createElement('style'); st.id = 'nppanel-' + cssId(id); st.textContent = scope(String(def.css || ''), id);
+    var st = document.createElement('style'); st.id = 'nppanel-' + cssId(id); st.textContent = scope(BASE + String(def.css || ''), id);
     document.head.appendChild(st); CSS_DONE[id] = true;
   }
   function load(id) {

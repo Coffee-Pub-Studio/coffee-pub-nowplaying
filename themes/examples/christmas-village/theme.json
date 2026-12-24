@@ -2,13 +2,16 @@
   "id": "christmas-village",
   "name": "Christmas Village",
   "author": "Coffee Pub",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "CC0-1.0",
-  "description": "A full example pack: the Christmas Village background (a paper-cut village at night with snow, twinkling lights, chimney smoke and Santa's flyby), a holly-wreath clock face that plays Jingle Bells, and an evergreen garland album art frame.",
+  "description": "A complete example theme: a paper-cut village at night with snow, lights, chimney smoke and Santa's flyby; three clocks (a holly-wreath dial, Flip and Digital) that play Jingle Bells; an evergreen garland album art frame; and a green panel with a gold edge.",
   "artStyle": "standard",
   "items": [
     { "kind": "background", "id": "village", "label": "Christmas Village", "file": "village.js" },
     { "kind": "face", "id": "clock", "label": "Christmas Village", "file": "clock.js", "chimes": true },
-    { "kind": "frame", "id": "garland", "label": "Christmas Village", "file": "garland.js" }
+    { "kind": "face", "id": "clock-flip", "label": "Christmas Village Flip", "file": "clock.js", "time": "flip", "chimes": true },
+    { "kind": "face", "id": "clock-digital", "label": "Christmas Village Digital", "file": "clock.js", "time": "digital", "chimes": true },
+    { "kind": "frame", "id": "garland", "label": "Christmas Village", "file": "garland.js" },
+    { "kind": "panel", "id": "paper", "label": "Christmas Village", "file": "paper.js" }
   ]
 }
