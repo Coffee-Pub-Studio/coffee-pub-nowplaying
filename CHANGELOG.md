@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New Year's Eve is a full theme: three black-and-gold Art Deco clocks (dial, Flip and Digital) with twelve fireworks for the hours and a crystal ball that drops to Auld Lang Syne, an album art frame of champagne glass with rising bubbles, and a midnight-blue panel. In the last minute of December 31 the ball comes down and the last ten seconds are counted; at midnight (the profile's time zone) the new year lights up on the clock and is written across the sky in fireworks. Opening a display with `?clockat=2026-12-31T23:59:30` starts its clock at that moment, to see it early.
+
 ### Changed
+
+- The New Year's Eve background is redrawn and replaces the old one: a city across the water at night with fireworks behind it, reflected in the water.
 
 - Profile > Theme and Settings > Themes show a little picture of each theme's screen (album art frame, clock, panel and background), and the themes sit under groups: Classic, Landscapes, Retro, Pop Culture, Seasons and Holidays, with theme packs last. On Profile > Theme the picture follows the clock you pick, clicking it opens the preview, and the description folds away under "What's in it". The background dropdowns use the same groups (Ambient is now Retro, Winter is in Seasons, Christmas is in Holidays).
 - The Winter Wonderland theme has a new background, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. The original background is still there, unchanged, now named Snowy Pines, and screens that used it keep it.

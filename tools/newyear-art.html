@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- Paints the New Year's Eve skyline: public/themes/art/newyear-city.webp (2400 x 1200, clear sky, the shore at y = 760, its
+     lights in the water below). Open the page in Chrome and press Save, or call window.paint() from Playwright.
+     The fireworks, the crystal ball and the moving water are drawn live by public/scenes/newyear.js. -->
+<meta charset="utf-8"><title>New Year skyline</title>
+<style>body{margin:0;background:#0a1230}canvas{display:block;width:100%}</style>
+<canvas id="out" width="2400" height="1200"></canvas><button onclick="save()">Save</button>
+<script>
+var W = 2400, H = 1200, Q = 760;
+function rng(s) { return function () { s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+var R = rng(2031);
+function rn(a, b) { return a + R() * (b - a); }
+function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function mix(a, b, u) { return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * u); }).join(',') + ')'; }
+var city = cv(W, Q + 4), g = city.getContext('2d'), lit = cv(W, Q + 4), l = lit.getContext('2d');   // lit = only what shines, for the bloom
+var WARM = ['#ffd9a0', '#ffc67a', '#ffe9c8', '#ffb867', '#fff4e2'], COOL = ['#dbe9ff', '#bcd6ff', '#f2f6ff'];
+var HAZE = [44, 42, 84], NEAR = [13, 15, 34];
+
+// One block: a front, a narrower side turned away from the light, windows floor by floor. d = 0 near .. 1 far.
+function block(x, w, top, bot, d, o) {
+  o = o || {}; var side = o.side == null ? (R() < .5 ? -1 : 1) * w * rn(.14, .3) : o.side, h = bot - top, c0 = mix(NEAR, HAZE, d), c1 = mix([30, 30, 60], HAZE, d);
+  var s = g.createLinearGradient(0, top, 0, bot); s.addColorStop(0, c1); s.addColorStop(.75, c0); s.addColorStop(1, mix([34, 28, 52], HAZE, d)); g.fillStyle = s; g.fillRect(x, top, w, h);
+  var sw = Math.abs(side), sx = side > 0 ? x + w - sw : x; g.fillStyle = 'rgba(3,4,14,' + (.5 * (1 - d * .6)) + ')'; g.fillRect(sx, top, sw, h);
+  g.fillStyle = 'rgba(190,190,255,' + (.16 * (1 - d * .5)) + ')'; g.fillRect(x, top, w, 1.2);
+  var fw = w - sw, fx = side > 0 ? x : x + sw, px = o.px || rn(4.6, 7), py = o.py || rn(6, 8.6), n = Math.max(1, Math.floor((fw - 5) / px)), pad = (fw - n * px) / 2, tone = R() < .72 ? WARM : COOL, dens = o.dens == null ? rn(.16, .5) : o.dens, style = R();
+  for (var y = top + 7; y < bot - 6; y += py) {
+    var fl = R() < .07 ? .93 : dens * rn(.35, 1.5), cs = tone[Math.floor(R() * tone.length)];
+    for (var i = 0; i < n; i++) if (R() < fl) win(fx + pad + i * px + px * .2, y, style < .3 ? px * .84 : px * .56, py * .5, R() < .8 ? cs : tone[Math.floor(R() * tone.length)], rn(.35, 1) * (1 - d * .45));
+    if (sw > 8) for (i = 0; i < Math.floor(sw / (px * .72)); i++) if (R() < fl * .7) win(sx + 2 + i * px * .72, y, px * .32, py * .5, cs, rn(.2, .55) * (1 - d * .45));
+  }
+}
+function win(x, y, w, h, c, a) { [g, l].forEach(function (k) { k.globalAlpha = a; k.fillStyle = c; k.fillRect(x, y, w, h); k.globalAlpha = 1; }); }
+// Floodlight washing up a wall from a ledge.
+function wash(x, y, w, h, c, a) { [g, l].forEach(function (k, n) { var s = k.createLinearGradient(0, y, 0, y - h); s.addColorStop(0, c); s.addColorStop(1, 'rgba(0,0,0,0)'); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * (n ? .55 : 1); k.fillStyle = s; k.fillRect(x, y - h, w, h); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; }); }
+function glow(k, x, y, r, c, a) { var s = k.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, c); s.addColorStop(1, 'rgba(0,0,0,0)'); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a; k.fillStyle = s; k.fillRect(x - r, y - r, r * 2, r * 2); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; }
+function lamp(x, y, r, c, a) { glow(g, x, y, r * 5, c, .5 * a); glow(l, x, y, r * 3, c, .8 * a); [g, l].forEach(function (k) { k.globalAlpha = a; k.fillStyle = '#fff6e4'; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); k.globalAlpha = 1; }); }
+
+// An Art Deco tower: stepped setbacks, vertical piers, floodlit crown, a spire.
+function deco(cx, w, top, d, col, crown, st) {
+  var steps = st || [[1, .74], [.74, .5], [.56, .15], [.42, .06], [.27, 0]], h = Q - top, i;
+  steps.forEach(function (s, k) {
+    var ww = w * s[0], y = top + h * s[1], bot = k ? top + h * steps[k - 1][1] + 2 : Q; block(cx - ww / 2, ww, y, bot, d, { side: ww * .2, px: 5.4, py: 7, dens: k > 2 ? .12 : .4 });
+    for (i = 0; i <= Math.round(ww / 11); i++) { g.fillStyle = 'rgba(200,190,255,' + (.085 * (1 - d)) + ')'; g.fillRect(cx - ww / 2 + i * ww / Math.round(ww / 11) - .6, y, 1.3, bot - y); }
+    if (k) wash(cx - ww / 2, bot, ww, Math.min(bot - y, 92), col, .5);
+  });
+  var y0 = top, cw = w * .26;
+  if (crown === 'fan') {   // ribs of light fanning up to a point
+    for (i = 0; i < 4; i++) { var r = cw * (1.05 - i * .2), yy = y0 + 4 - i * cw * .46; [g, l].forEach(function (k) { k.strokeStyle = col; k.globalAlpha = .95; k.lineWidth = 2.1; k.beginPath(); k.ellipse(cx, yy, r * .5, r * .62, 0, Math.PI, 0); k.stroke(); k.globalAlpha = 1; }); g.fillStyle = 'rgba(12,14,32,.9)'; g.beginPath(); g.ellipse(cx, yy, r * .46, r * .56, 0, Math.PI, 0); g.fill(); for (var j = -2; j < 3; j++) win(cx + j * r * .16 - 1.2, yy - r * .34 + Math.abs(j) * 3, 2.4, 6, '#fff0cf', .95); }
+    spire(cx, y0 - cw * 1.7, 118, 5, d, col);
+  } else if (crown === 'point') { g.fillStyle = mix(NEAR, HAZE, d); g.beginPath(); g.moveTo(cx - cw / 2, y0 + 1); g.lineTo(cx, y0 - cw * 1.5); g.lineTo(cx + cw / 2, y0 + 1); g.fill(); g.save(); g.clip(); wash(cx - cw / 2, y0, cw, cw * 1.5, col, 1); g.restore(); spire(cx, y0 - cw * 1.4, 60, 3, d, col); }
+  else spire(cx, y0 + 2, crown || 90, 5, d, col);
+}
+function spire(cx, y, h, w, d, col) { var s = g.createLinearGradient(0, y - h, 0, y); s.addColorStop(0, 'rgba(230,225,255,.7)'); s.addColorStop(1, col); g.fillStyle = s; g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx - .7, y - h); g.lineTo(cx + .7, y - h); g.lineTo(cx + w / 2, y); g.fill(); lamp(cx, y - h, 1.8, '#ff5a4a', .9); }
+
+function row(d, y0, y1, w0, w1, skip) { for (var x = -30; x < W + 20;) { var w = rn(w0, w1), e = Math.abs(x / W - .5) * 2, t = Q - rn(y0, y1) * (.72 + .28 * Math.sin(x * .004 + d * 9) + .12 * e); block(x, w, t, Q, d); if (R() < .4) block(x + w * .22, w * .5, t - rn(8, 34), t + 2, d, { dens: .1 }); if (R() < .16) { g.strokeStyle = mix(NEAR, HAZE, d); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + w / 2, t); g.lineTo(x + w / 2, t - rn(26, 54)); g.stroke(); } x += w + rn(-8, skip); } }
+function mist(a) { var s = g.createLinearGradient(0, Q - 420, 0, Q); s.addColorStop(0, 'rgba(96,74,140,0)'); s.addColorStop(1, 'rgba(150,104,150,' + a + ')'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = s; g.fillRect(0, 0, W, Q); g.globalCompositeOperation = 'source-over'; }
+
+// A plain modern tower: a tall sheet of glass with a lit cap.
+function slab(cx, w, top, d, cap) { block(cx - w / 2, w, top, Q, d, { side: w * .27, px: 5, py: 6.4, dens: .34 }); if (cap) { [g, l].forEach(function (k) { k.fillStyle = cap; k.globalAlpha = .8; k.fillRect(cx - w / 2, top, w * .73, 2.4); k.globalAlpha = 1; }); wash(cx - w / 2, top + 34, w * .73, 34, cap, .3); } }
+
+function paint() {
+  row(.95, 90, 250, 26, 60, 2); mist(.2);
+  row(.74, 120, 320, 34, 74, 6); mist(.14);
+  deco(806, 100, 452, .6, '#e9a9cf', 'point'); deco(1716, 112, 396, .58, '#9fc2ff', 'point', [[1, .6], [.78, .2], [.5, .08], [.3, .03], [.22, 0]]); slab(330, 74, 372, .5); slab(1010, 62, 432, .5, '#bfe0ff'); slab(2120, 82, 402, .5, '#ffd9a0'); slab(1478, 58, 470, .55);
+  row(.5, 110, 262, 38, 88, 12); mist(.12);
+  deco(560, 142, 232, .3, '#ffcf8a', 'fan'); deco(1930, 128, 296, .34, '#ffbe74', 122, [[1, .56], [.8, .3], [.6, .1], [.4, .04], [.24, 0]]); slab(148, 92, 408, .34, '#d8e6ff'); slab(1590, 78, 420, .34); slab(2322, 88, 452, .3);
+  row(.24, 74, 214, 46, 104, 34); mist(.08);
+  // The ball tower, a little right of centre, with a mast. newyear.js hangs the ball on it, between y = 222 and 368.
+  deco(1240, 156, 380, .2, '#ffe2ae', 0, [[1, .56], [.76, .3], [.58, .1], [.42, .03], [.3, 0]]); g.fillStyle = '#d8ccb4'; g.fillRect(1238.4, 214, 3.2, 166); for (var i = 0; i < 10; i++) win(1238.6, 222 + i * 16, 2.8, 3, '#fff3d6', .9); [[380, 40], [390, 52]].forEach(function (p) { win(1240 - p[1] / 2, p[0], p[1], 3, '#fff0cf', 1); });
+  row(.03, 24, 92, 56, 150, 46);
+  var j;
+  // the quay: a dark wall, bare trees strung with lights, lamps
+  g.fillStyle = '#080a1a'; g.fillRect(0, Q - 13, W, 18); for (i = 0; i < 90; i++) { var x = rn(0, W), r = rn(8, 17); g.fillStyle = 'rgba(7,9,22,.92)'; g.beginPath(); g.ellipse(x, Q - 12 - r * .7, r, r * .85, 0, 0, 7); g.fill(); if (i % 3 === 0) for (j = 0; j < 16; j++) { var a = R() * 6.3, q = Math.sqrt(R()) * r * .85; win(x + Math.cos(a) * q, Q - 12 - r * .7 + Math.sin(a) * q * .85, 1.5, 1.5, '#ffe0a6', rn(.4, 1)); } }
+  for (i = 14; i < W; i += 46) lamp(i + rn(-5, 5), Q - 20, 1.7, '#ffc778', .95);
+  // bloom
+  g.globalCompositeOperation = 'lighter'; [[3, .55], [14, .4]].forEach(function (b) { g.filter = 'blur(' + b[0] + 'px)'; g.globalAlpha = b[1]; g.drawImage(lit, 0, 0); }); g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+
+  var o = document.getElementById('out').getContext('2d'); o.clearRect(0, 0, W, H); o.filter = 'brightness(1.32) saturate(1.2)'; o.drawImage(city, 0, 0, W, Q, 0, 0, W, Q); o.filter = 'none';
+  // The water: the same shore upside down, pulled into streaks and broken by ripples that grow towards the viewer.
+  var f = cv(W, H - Q), fg = f.getContext('2d'), n = 13, hh = H - Q;
+  fg.globalAlpha = 1; for (i = 0; i < n; i++) { fg.globalAlpha = 1 / (i + 1); fg.save(); fg.translate(0, i * 4.6); fg.scale(1, -.86); fg.drawImage(city, 0, 0, W, Q, 0, -Q, W, Q); fg.restore(); }
+  var L = cv(W, hh), lg = L.getContext('2d'); lg.globalCompositeOperation = 'lighter'; for (i = 0; i < 26; i++) { lg.globalAlpha = .14; lg.save(); lg.translate(0, i * 7 - 10); lg.scale(1, -.86); lg.drawImage(lit, 0, 0, W, Q, 0, -Q, W, Q); lg.restore(); }
+  fg.globalAlpha = .62; fg.globalCompositeOperation = 'lighter'; fg.filter = 'blur(1.3px) brightness(1.25)'; fg.drawImage(L, 0, 0); fg.filter = 'none'; fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over';
+  for (var y = 0; y < hh; y++) { var u = y / hh, k = 1 + u * 13, dx = Math.sin(y / (1.1 + u * 5)) * k * .55 + Math.sin(y / (2.7 + u * 9) + 1.7) * k * .6 + (R() - .5) * k * .5; o.globalAlpha = (1 - u * .72) * (.8 + .2 * Math.sin(y / (1.3 + u * 4))); o.drawImage(f, 0, y, W, 1, dx, Q + y, W, 1); }
+  o.globalAlpha = 1; o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgba(4,7,24,.34)'; o.fillRect(0, Q + 2, W, hh); o.globalCompositeOperation = 'destination-out';
+  for (i = 0; i < 2600; i++) { y = Math.pow(R(), .8) * hh; u = y / hh; o.globalAlpha = rn(.1, .5); o.beginPath(); o.ellipse(rn(0, W), Q + 6 + y, 6 + u * rn(20, 90), .5 + u * 2.4, 0, 0, 7); o.fill(); }
+  o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; return true;
+}
+function save() { var a = document.createElement('a'); a.download = 'newyear-city.webp'; a.href = document.getElementById('out').todataURL('image/webp', .7); a.click(); }
+paint();
+</script>

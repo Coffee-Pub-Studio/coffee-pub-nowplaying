@@ -54,6 +54,9 @@
     { kind: 'face', id: 'fjord', label: 'Northern Lights', group: 'Analog', src: '/faces/fjord.js', chimes: true },
     { kind: 'face', id: 'fjord-flip', label: 'Northern Lights Flip', group: 'Digital', src: '/faces/fjord.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'fjord-digital', label: 'Northern Lights Digital', group: 'Digital', src: '/faces/fjord.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'newyear', label: 'New Year\u2019s Eve', group: 'Analog', src: '/faces/newyear.js', chimes: true },
+    { kind: 'face', id: 'newyear-flip', label: 'New Year\u2019s Eve Flip', group: 'Digital', src: '/faces/newyear.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'newyear-digital', label: 'New Year\u2019s Eve Digital', group: 'Digital', src: '/faces/newyear.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -82,6 +85,7 @@
     { kind: 'frame', id: 'liquid', label: 'Liquid Light', src: '/frames/liquid.js' },
     { kind: 'frame', id: 'lamps', label: 'Twelve Lamps', src: '/frames/lamps.js' },
     { kind: 'frame', id: 'fjord', label: 'Northern Lights', src: '/frames/fjord.js' },
+    { kind: 'frame', id: 'newyear', label: 'New Year\u2019s Eve', src: '/frames/newyear.js' },
     // Backgrounds drawn by the display page itself (core: no file of their own). Scene backgrounds in their own files
     // come from public/scenes/manifest.js. Listed here so the admin can switch them off in Settings > Themes.
     { kind: 'background', id: 'album', label: 'Blurred Album', group: 'Album Art', core: true },
@@ -113,6 +117,7 @@
     { kind: 'panel', id: 'liquid', label: 'Liquid Light', src: '/panels/liquid.js' },
     { kind: 'panel', id: 'lamps', label: 'Twelve Lamps', src: '/panels/lamps.js' },
     { kind: 'panel', id: 'fjord', label: 'Northern Lights', src: '/panels/fjord.js' },
+    { kind: 'panel', id: 'newyear', label: 'New Year\u2019s Eve', src: '/panels/newyear.js' },
     // Built-in themes: bundles of the items above that belong together. In Settings > Themes each gets its own box
     // (tick boxes, Preview, Apply) and its items sit there instead of the general Built-in list; the dropdowns group
     // them under the theme's name. items = "kind:id" keys.
@@ -140,6 +145,10 @@
     { kind: 'bundle', id: 'halloween', label: 'Halloween', group: 'Holidays', artStyle: 'standard',
       description: 'The haunted-hill Halloween background, a carved jack-o\u2019-lantern clock face with a spooky waltz on the hour, and a cobweb album art frame with a spider.',
       items: ['background:halloween', 'face:halloween', 'frame:halloween', 'panel:halloween'] },
+    { kind: 'bundle', id: 'new-years-eve', label: 'New Year\u2019s Eve', group: 'Holidays', artStyle: 'standard',
+      description: 'A city across the water with fireworks going up behind it, three black-and-gold clocks (dial, Flip and Digital) with a crystal ball that drops to Auld Lang Syne, and a champagne-glass frame and panel. At midnight on December 31 it counts down and lights up the new year.',
+      items: ['background:newyear', 'face:newyear', 'face:newyear-flip', 'face:newyear-digital', 'frame:newyear', 'panel:newyear'],
+      labels: { 'face:newyear-flip': 'New Year\u2019s Eve Flip', 'face:newyear-digital': 'New Year\u2019s Eve Digital' } },
     { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland', group: 'Seasons', artStyle: 'standard',
       description: 'A frozen pond at twilight with snowy spruces, lanterns and falling snow (no holiday decorations), three clocks of ice in a bank of snow (dial, Flip and Digital) with two skaters who waltz round on the hour, and an iced-glass frame and panel with frost, snow crystals and spruce.',
       items: ['background:winter-pond', 'face:winter', 'face:winter-flip', 'face:winter-digital', 'frame:winter', 'panel:winter'],
