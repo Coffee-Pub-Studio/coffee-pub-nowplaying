@@ -23,6 +23,8 @@
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'glass', label: 'Glass', group: 'Classic' },
+    { id: 'eclipse', label: 'Eclipse', group: 'Classic' },
+    { id: 'softrooms', label: 'Soft Corners', group: 'Classic' },
     { id: 'sundayfunnies', label: 'Sunday Funnies', group: 'Sunday Funnies' },
     // Two winters, two themes: 'winter' is the original drawing (now Snowy Pines), 'winter-pond' the painted one (Winter Wonderland).
     { id: 'winter-pond', label: 'Winter Wonderland', group: 'Seasons' },
