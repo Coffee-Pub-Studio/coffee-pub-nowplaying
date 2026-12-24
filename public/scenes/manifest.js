@@ -8,6 +8,7 @@
     // Holidays
     { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
     { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
+    { id: 'valentine-roses', label: 'Valentine\u2019s Day Roses', group: 'Holidays' },
     { id: 'july4', label: '4th of July', group: 'Holidays' },
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'comics', label: 'Christmas Comics', group: 'Holidays' },
