@@ -17,6 +17,7 @@
     { kind: 'face', id: 'sunburst', label: 'Sunburst', group: 'Analog', src: '/faces/sunburst.js', chimes: true },
     { kind: 'face', id: 'ball', label: 'Ball', group: 'Analog', src: '/faces/ball.js', chimes: true },
     { kind: 'face', id: 'modern', label: 'Modern', group: 'Analog', src: '/faces/modern.js', chimes: true },
+    { kind: 'face', id: 'button', label: 'Button Dial', group: 'Analog', src: '/faces/button.js', chimes: true },
     { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
     { kind: 'face', id: 'rock', label: 'Rock & Roll', group: 'Analog', src: '/faces/rock.js', chimes: true },
