@@ -137,6 +137,16 @@
         for(i=N;i<L;i++) d[i]=keep*0.5*(d[i-N]+(i>N?d[i-N-1]:d[0])); }
       s.buffer=b; s.playbackRate.value=e.f*(N+0.5)/sr; lp.type='lowpass'; lp.frequency.value=Math.min(6500,1800+e.f*5); body.type='peaking'; body.frequency.value=190; body.Q.value=1.1; body.gain.value=5;
       g.gain.setValueAtTime(e.vol*1.7,e.t0); g.gain.setValueAtTime(e.vol*1.7,e.t0+len); g.gain.linearRampToValueAtTime(0.0001,e.t0+len+0.35); s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(e.t0); s.stop(e.t0+len+0.4); },
+    // A surf guitar: a bright electric string through a trembling amplifier, with the splashy echo of a spring reverb.
+    twang:function(c,out,e){ var t=e.t0, L=Math.max(0.16,e.len), D=L*0.55+0.35, lp=c.createBiquadFilter(), g=c.createGain(), tr=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(), end=t+L+D+0.1;
+      lp.type='lowpass'; lp.Q.value=1.6; lp.frequency.setValueAtTime(Math.min(7000,e.f*11+900),t); lp.frequency.exponentialRampToValueAtTime(Math.max(500,e.f*3),t+0.22); lp.frequency.exponentialRampToValueAtTime(Math.max(320,e.f*1.7),t+L+D);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(e.vol,t+0.004); g.gain.exponentialRampToValueAtTime(Math.max(0.0002,e.vol*0.42),t+Math.min(0.3,L)); if(L>0.3) g.gain.exponentialRampToValueAtTime(Math.max(0.0002,e.vol*0.24),t+L); g.gain.exponentialRampToValueAtTime(0.0001,t+L+D);
+      tr.gain.value=0.8; lfo.frequency.value=7.6; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(0.2,t+0.18); lfo.connect(lg); lg.connect(tr.gain); lfo.start(t); lfo.stop(end);
+      [['sawtooth',-3,0.34],['triangle',2,0.6]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); o.type=p[0]; o.detune.value=p[1]; o.frequency.setValueAtTime(e.f*1.012,t); o.frequency.exponentialRampToValueAtTime(e.f,t+0.05); v.gain.value=p[2]; o.connect(v); v.connect(lp); o.start(t); o.stop(end); });
+      lp.connect(g); g.connect(tr); tr.connect(out); [[0.061,0.24],[0.113,0.18],[0.187,0.12],[0.29,0.07]].forEach(function(p){ var d=c.createDelay(0.5), v=c.createGain(), hp=c.createBiquadFilter(); hp.type='bandpass'; hp.frequency.value=1500; hp.Q.value=0.4; d.delayTime.value=p[0]; v.gain.value=p[1]; tr.connect(d); d.connect(hp); hp.connect(v); v.connect(out); }); },
+    // Something light dropped in a pool: a slap of water, the spray falling back over len seconds, and a few bubbles.
+    splash:function(c,out,e){ var t=e.t0, L=Math.max(0.6,e.len), i; noise(c,out,t,0.28,2.2,'bandpass',700,0.7,e.vol*1.4); noise(c,out,t+0.03,L,2.4,'highpass',2600,0.5,e.vol*0.5);
+      for(i=0;i<5;i++){ var o=c.createOscillator(), g=c.createGain(), b=t+0.3+i*0.09+Math.random()*0.04, q=420+Math.random()*420; o.frequency.setValueAtTime(q,b); o.frequency.exponentialRampToValueAtTime(q*1.9,b+0.07); g.gain.setValueAtTime(0.0001,b); g.gain.exponentialRampToValueAtTime(e.vol*0.35,b+0.012); g.gain.exponentialRampToValueAtTime(0.0001,b+0.09); o.connect(g); g.connect(out); o.start(b); o.stop(b+0.1); } },
     // A photo put down on a table: a soft slide of paper and a small tap.
     card:function(c,out,e){ noise(c,out,e.t0,0.07,1.2,'bandpass',2400,0.8,e.vol*0.7); noise(c,out,e.t0+0.05,0.035,4,'lowpass',620,0.9,e.vol*2.2); },
     // A cello: a bowed string that swells in, with a warm wooden body and a slow vibrato that opens up on long notes.

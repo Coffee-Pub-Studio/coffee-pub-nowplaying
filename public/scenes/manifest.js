@@ -20,6 +20,8 @@
     { id: 'amb-liquid', label: 'Liquid Light', group: 'Retro', file: 'ambient' },
     { id: 'lounge', label: 'Twelve Lamps', group: 'Retro' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
+    // Two views of one theme: 'mountains-lake' is the painted one, 'mountains' the first, cut-paper one.
+    { id: 'mountains-lake', label: 'Mountains at Last Light', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },

@@ -2735,7 +2735,8 @@ adb install -r NowPlayingTV.apk</code></pre>
           var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'');
           // The picture shows the clock picked below; clicking it opens the full preview.
           var shot=document.createElement('button'); shot.type='button'; shot.className='thshot'; shot.setAttribute('aria-label','Preview '+t.label); c.appendChild(shot);
-          function shoot(){ themeShot(shot,{id:t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
+          // The stored pictures show the theme's first background; another one gets a live picture.
+          function shoot(){ var bg=t.items.find(function(k){ return k.indexOf('background:')===0; }), other=bg&&ch.background&&bg!=='background:'+ch.background; themeShot(shot,{id:!other&&t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
           var hd=document.createElement('div'); hd.className='tht';
           var b=document.createElement('b'); b.textContent=t.label; hd.appendChild(b);
           var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'':t.author?'by '+t.author:''; if(by.textContent) hd.appendChild(by);
