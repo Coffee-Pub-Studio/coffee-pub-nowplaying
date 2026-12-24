@@ -20,6 +20,8 @@
     { kind: 'face', id: 'sunburst', label: 'Sunburst', group: 'Analog', src: '/faces/sunburst.js', chimes: true },
     { kind: 'face', id: 'ball', label: 'Ball', group: 'Analog', src: '/faces/ball.js', chimes: true },
     { kind: 'face', id: 'modern', label: 'Modern', group: 'Analog', src: '/faces/modern.js', chimes: true },
+    { kind: 'face', id: 'modern-flip', label: 'Modern Flip', group: 'Digital', src: '/faces/modern.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'modern-digital', label: 'Modern Digital', group: 'Digital', src: '/faces/modern.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'button', label: 'Button Dial', group: 'Analog', src: '/faces/button.js', chimes: true },
     { kind: 'face', id: 'button-flip', label: 'Button Dial Flip', group: 'Digital', src: '/faces/button.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'button-digital', label: 'Button Dial Digital', group: 'Digital', src: '/faces/button.js', time: 'digital', chimes: true },
@@ -139,6 +141,7 @@
     { kind: 'frame', id: 'line', label: 'Thin Dark Border', src: '/frames/line.js' },
     { kind: 'frame', id: 'glass', label: 'Frosted Glass', src: '/frames/glass.js' },
     { kind: 'frame', id: 'eclipse', label: 'Eclipse', src: '/frames/eclipse.js' },
+    { kind: 'frame', id: 'modern', label: 'Modern', src: '/frames/modern.js' },
     { kind: 'frame', id: 'wood', label: 'Wooden Frame', src: '/frames/wood.js' },
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
@@ -199,6 +202,7 @@
     { kind: 'panel', id: 'softrooms', label: 'Soft Corners', src: '/panels/softrooms.js' },
     { kind: 'panel', id: 'line', label: 'Thin Dark Border', src: '/panels/line.js' },
     { kind: 'panel', id: 'eclipse', label: 'Eclipse', src: '/panels/eclipse.js' },
+    { kind: 'panel', id: 'modern', label: 'Modern', src: '/panels/modern.js' },
     { kind: 'panel', id: 'rock', label: 'Rock & Roll', src: '/panels/rock.js' },
     { kind: 'panel', id: 'newwave', label: 'New Wave', src: '/panels/newwave.js' },
     { kind: 'panel', id: 'waves', label: 'Waves', src: '/panels/waves.js' },
@@ -386,6 +390,11 @@
       description: 'Rounded openings set one inside another, lit by hidden light that drifts slowly through four colours, three soft-cornered satin clocks (dial, Flip and Digital) with twelve lit windows and a slow vibraphone chime, and a frame and panel with a softly lit edge.',
       items: ['background:softrooms', 'face:softrooms', 'face:softrooms-flip', 'face:softrooms-digital', 'frame:softrooms', 'panel:softrooms'],
       labels: { 'face:softrooms-flip': 'Soft Corners Flip', 'face:softrooms-digital': 'Soft Corners Digital' } },
+    // The Modern clock and Solid Colour were here first and are unchanged; Solid Colour keeps its name, so people who use it still find it.
+    { kind: 'bundle', id: 'modern', label: 'Modern', group: 'Classic', artStyle: 'standard',
+      description: 'One plain colour of your choice behind everything, three cream and ink clocks with a touch of orange (a dial with bold numerals, a Flip clock like a station board, and Digital with the seconds running round its edge) and a soft station chime, a clear glass album art frame with the clock\u2019s minute marks round it, and a dark glass panel to match.',
+      items: ['background:color', 'face:modern', 'face:modern-flip', 'face:modern-digital', 'frame:modern', 'panel:modern'],
+      labels: { 'background:color': 'Solid Colour', 'face:modern-flip': 'Modern Flip', 'face:modern-digital': 'Modern Digital' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;

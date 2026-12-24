@@ -386,6 +386,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - The weather line is cut with an ellipsis when it is long, so to hang something outside its box (a speech bubble's tail) use
   `overflow: clip` with `overflow-clip-margin: 60px`.
 - The digital clock's `data-date` is optional; the core puts no date on the flip clock, but your `tick` can.
+- Minute marks round a rectangular plate look right when each lies on the line from the middle at its real angle (minute x 6
+  degrees) and runs between two round-cornered rectangles, one inside the other. The 2, 4, 8 and 10 then land in the corners.
 - A flip clock doesn't have to flip. To let the figures arrive another way (slide up, drop in, fade), hide the core's halves
   (`.fc .h`, `.fc::after { display: none; }`) and in `tick` read each card's figure from its `.u span`; when it changes, put your own
   element in the card, bring it in and push the old one out. Give the card `overflow: hidden`. No figure means a one-figure hour.
