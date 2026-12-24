@@ -445,7 +445,19 @@ function panelVal(v, legacyDef, legacy) {
   if (legacy) { if (v == null) v = legacyDef; if (v === 'frosted' || v === 'glass') return ''; }
   return panelOk(v) ? v : '';
 }
+// The Four Panels clock moved from Sunday Funnies to the Christmas Comics theme. A profile that follows Sunday Funnies with
+// that clock keeps it: its clocks that say 'theme' name the face instead. Returns a changed copy, or d itself.
+function keepPanelsFace(d) {
+  if (!d || typeof d !== 'object' || d.theme !== 'bundle:sunday-funnies' || !d.themeItems || d.themeItems.face !== 'panels') return d;
+  const fix = (o) => (o && o.clockFace === 'theme' ? Object.assign({}, o, { clockFace: 'panels' }) : o);
+  const out = fix(Object.assign({}, d));
+  out.themeItems = Object.assign({}, d.themeItems, { face: 'funnies' });
+  if (d.npW) out.npW = fix(d.npW);
+  if (Array.isArray(d.screens)) out.screens = d.screens.map((sc) => (sc && sc.w ? Object.assign({}, sc, { w: fix(sc.w) }) : sc));
+  return out;
+}
 function normalizeDisplay(d) {
+  d = keepPanelsFace(d);
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
     const legacyPanels = d.panelStyle == null;
