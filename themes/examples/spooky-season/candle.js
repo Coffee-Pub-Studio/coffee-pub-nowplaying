@@ -1,7 +1,7 @@
-// Candlelit panel: a dark plum surface with a warm candle glow along the top and an amber edge.
+// Smoked plum glass, warm along the bottom edge as if a candle stood behind it. Dark enough for white text.
 NPPanel.register('spooky-season/candle', {
-  css: '.np-panel { background-color: #140c18; background-image: radial-gradient(ellipse at 50% 0%, rgba(255,150,60,0.2), transparent 65%);' +
-       ' -webkit-backdrop-filter: none; backdrop-filter: none; border: 0.2vmin solid rgba(255,170,80,0.6);' +
-       ' box-shadow: 0 0 2vmin rgba(255,150,60,0.35); }\n' +
-       '.lite .np-panel { box-shadow: none; }\n'
+  css: '.np-panel { background-color: rgba(24,12,34,0.62); background-image: linear-gradient(0deg, rgba(255,150,60,0.22), transparent 26%);' +
+       ' -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);' +
+       ' box-shadow: inset 0 0 0 0.15vmin rgba(255,190,120,0.45), 0 1.6vmin 4vmin rgba(0,0,0,0.45); }\n' +
+       '.lite .np-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(24,12,34,0.9); }\n'
 });
