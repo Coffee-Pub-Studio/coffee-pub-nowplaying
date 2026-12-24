@@ -23,6 +23,7 @@
     { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
+    { id: 'autumn', label: 'Autumn', group: 'Seasons' },
     { id: 'glass', label: 'Glass', group: 'Classic' },
     { id: 'eclipse', label: 'Eclipse', group: 'Classic' },
     { id: 'softrooms', label: 'Soft Corners', group: 'Classic' },

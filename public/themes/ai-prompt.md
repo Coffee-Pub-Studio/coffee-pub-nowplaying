@@ -131,6 +131,9 @@ House rules (not machine-checked, but follow them):
 - **Make one set of pieces and use it everywhere.** If the theme has a pattern background or a cast of objects, let the hour marks,
   the frame's corners and the panel use the same pieces in the same colours, drawn with more depth than the background so they
   stand out from it (a shadow, an edge, a highlight).
+- Draw a natural thing in several kinds, not one stamped twelve times: twelve different leaves, each with its own veins, blotches
+  and lean, look real where twelve copies look like clip art. Build a landscape in layers from far to near, each a little less
+  hazy, with patches of sun and cloud shadow over it.
 - For neon or anything that glows, draw the line three to six times in widening, fainter strokes with a pale thin one on top. It
   looks like light, costs nothing, and needs no SVG `filter` or animated `box-shadow`.
 - Parts are also drawn small, in the Settings previews. Inside an SVG animate `scale` and `rotate`, not `translate` in px,
@@ -355,6 +358,8 @@ NPFace.register('spooky-season/pumpkin-digital', {
 - Give the figures something of the theme to be made of (carved through a pumpkin, printed on old paper, bulbs in a sign),
   rather than a themed font on a plain plate, and let one part of the drawing count the seconds.
 - The marks can do more than chime: `tick(date)` can keep the one for the current hour lit.
+- When the marks themselves take part in the show (leaves that fall, flakes that melt), let them go on the beat, and land each one
+  back on its own hour by the end, so the clock is whole again.
 - For something that crosses the plate during a chime (bats, birds, a sleigh), add plain HTML elements after the dial's
   `<svg>` and move them with percentages, shown only under `html.clock-ev`. They pass behind the time, so it stays readable.
 
@@ -408,9 +413,10 @@ a few lines of code. `C` is the chime kit:
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),
   `synth` (an early-eighties synth: bright and short for a melody, or low for a bass line), `strings` (a soft string machine
   that holds its note; keep each note of a chord near 0.05),
+  `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
-- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds).
+- For `hit`: `kick`, `snare`, `crash`, `stick`, `brush`, `cowbell`, `gate` (an eighties gated snare), `pop` (a champagne cork), `boom` (a firework far off), `shutter` (a camera's click), `wind` (winding film on: small ratchet clicks for `len` seconds), `rustle` (dry leaves in a gust: rises and falls over `len` seconds).
 - `C.voices` lists them all; `C.n('A4')` gives Hz.
 - `C.bars([[['C4', 1], ['E4', 1], ['G4', 2]], [...]])` turns bars of `[note, beats]` (4 beats a bar) into
   `[note, startBeat, beats]` triples; multiply beats by your beat length in seconds.
