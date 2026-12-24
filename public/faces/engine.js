@@ -11,6 +11,7 @@
 //                                                     // (a theme pack's "pack/item" id is html.face-pack--item)
 //     snow: { hour: 70, half: 24, gold: true, hold: 9 }, // optional: flakes that drift over the face on a chime
 //     digital: false, weather: false,                // optional: hide the core's digital time / weather on this face
+//     animWithSound: true,                           // optional: play the chime animation only when the sound is on
 //     chimes: function (C) { return { hour: fn, half: fn, quarter: fn, strike: {gap, fn}, ownCount: false }; }
 //   });
 //
@@ -24,6 +25,14 @@
 //                 (the four figures), data-ap (AM/PM) and data-date; #timeface has class h1 for a one-figure hour.
 //                 digit: function (n, K) { return '...'; }     one numeral 0-9, put inside data-d: SVG shapes, LED
 //                 segments or plain text. tick(date) can move extras such as a seconds line.
+//   covers = covers: function (urls, o) {...}, for a face made of the person's own album covers (any kind of face). Called
+//                 when the face is put up and whenever the covers change. urls = up to 60 picture addresses, shuffled, none
+//                 twice; it can be short or empty (new listener, no music server), so draw something of your own in the gaps.
+//                 o.tiles = 1, 9 or 25 (how many the person likes to see), o.big = the first cover in full size, o.ease =
+//                 true when they should change gently in place. The Clock Art settings pick the covers and how often they
+//                 change (built-in faces: covers: true in the registry shows them); var(--covers-overlay) = the overlay
+//                 they chose. An element with data-tiles gets the class tglow on the chime cue 'tiles'; the cue 'reshuffle'
+//                 brings a new set.
 // Size things with var(--art), the clock's width. html.has-wx is set while the weather line shows at the bottom.
 //
 // During a chime html has clock-ev + ev-hour|ev-half|ev-quarter and --ev-dur (the song length) is set on :root.
@@ -113,9 +122,10 @@
   function time(id) { var e = entry(id); return (e && e.time) || ''; }
   function face(id) { var d = DEFS[id]; try { return d && d.face ? d.face(kit()) : ''; } catch (e) { console.warn('[face] ' + id + ' failed to draw', e); return ''; } }
   function digit(id, n) { var d = DEFS[id]; try { return d && d.digit ? d.digit(n, kit()) : String(n); } catch (e) { return String(n); } }
+  function covers(id, urls, o) { var d = DEFS[id]; if (d && d.covers) { try { d.covers(urls, o); } catch (e) { console.warn('[face] ' + id + ' covers failed', e); } } }
   function tick(id, date) { var d = DEFS[id]; if (d && d.tick) { try { d.tick(date, kit()); } catch (e) { /* keep the clock going */ } } }
   window.NPFace = {
-    register: register, analog: analog, dial: dial, tick: tick, time: time, face: face, digit: digit, load: load, kit: KIT,
+    register: register, analog: analog, dial: dial, tick: tick, covers: covers, time: time, face: face, digit: digit, load: load, kit: KIT,
     has: function (id) { return !!entry(id); },
     cssId: function (id) { return String(id).replace(/\//g, '--'); },   // "pack/item" -> "pack--item" for class names
     ready: function (id) { return !!DEFS[id]; },
