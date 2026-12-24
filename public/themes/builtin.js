@@ -38,6 +38,9 @@
     { kind: 'face', id: 'lamps', label: 'Twelve Lamps', group: 'Analog', src: '/faces/lamps.js', chimes: true },
     { kind: 'face', id: 'lamps-flip', label: 'Twelve Lamps Flip', group: 'Digital', src: '/faces/lamps.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'lamps-digital', label: 'Twelve Lamps Digital', group: 'Digital', src: '/faces/lamps.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'glass', label: 'Glass', group: 'Analog', src: '/faces/glass.js', chimes: true },
+    { kind: 'face', id: 'glass-flip', label: 'Glass Flip', group: 'Digital', src: '/faces/glass.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'glass-digital', label: 'Glass Digital', group: 'Digital', src: '/faces/glass.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'funnies', label: 'Sunday Strip', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'pond', label: 'Skating Pond', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
@@ -136,6 +139,11 @@
       description: 'A late-fifties lounge at night with twelve lava lamps along a walnut sideboard, three clocks (a starburst of twelve little lamps, Flip, and Digital figures built from lamp tubes) with a space-age cha-cha chime, and a clear glass frame and panel edged in copper.',
       items: ['background:lounge', 'face:lamps', 'face:lamps-flip', 'face:lamps-digital', 'frame:lamps', 'panel:lamps'],
       labels: { 'face:lamps-flip': 'Twelve Lamps Flip', 'face:lamps-digital': 'Twelve Lamps Digital' } },
+    // The frame and panel are the app's own Frosted Glass and keep that name, so people who use them still find them.
+    { kind: 'bundle', id: 'glass', label: 'Glass', artStyle: 'standard',
+      description: 'City lights at dusk behind a rainy window, three clocks (a bevelled glass dial, Flip and Digital) with twelve cut prisms that light up in rainbow colours with a crystal chime, and the Frosted Glass album art frame and panel.',
+      items: ['background:glass', 'face:glass', 'face:glass-flip', 'face:glass-digital', 'frame:glass', 'panel:glass'],
+      labels: { 'face:glass-flip': 'Glass Flip', 'face:glass-digital': 'Glass Digital', 'frame:glass': 'Frosted Glass', 'panel:glass': 'Frosted Glass' } },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = BUILTIN;
   else root.NP_BUILTIN_THEMES = BUILTIN;
