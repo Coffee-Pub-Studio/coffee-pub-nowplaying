@@ -10,7 +10,8 @@
 //           the core (index.html).
 //   A bundle's items all take the bundle's name (labels: {"kind:id": "name"} where one needs another).
 //   time = (faces) 'flip' or 'digital' for a theme's own flip or digital clock (public/faces/engine.js); none = hands.
-//   covers = (faces) true when the face shows the person's album covers (Settings shows the Clock Art options for it).
+//   covers = (faces) true when the face shows the person's album covers (Settings shows the Clock Art options for it);
+//            'one' = it shows a single cover, so not the options for how many and their overlay.
 //   chimes = (faces) true when the face has clock chimes (Settings shows the chime options for it).
 (function (root) {
   var BUILTIN = [
@@ -23,6 +24,9 @@
     { kind: 'face', id: 'covers', label: 'Album Covers', group: 'Analog', chimes: true, covers: true },
     { kind: 'face', id: 'covers-flip', label: 'Cover Mosaic Flip', group: 'Digital', src: '/faces/covers.js', time: 'flip', chimes: true, covers: true },
     { kind: 'face', id: 'covers-digital', label: 'Cover Mosaic Digital', group: 'Digital', src: '/faces/covers.js', time: 'digital', chimes: true, covers: true },
+    { kind: 'face', id: 'slide', label: 'Sliding Tiles', group: 'Analog', src: '/faces/slide.js', chimes: true, covers: 'one' },
+    { kind: 'face', id: 'slide-flip', label: 'Sliding Tiles Flip', group: 'Digital', src: '/faces/slide.js', time: 'flip', chimes: true },
+    { kind: 'face', id: 'slide-digital', label: 'Sliding Tiles Digital', group: 'Digital', src: '/faces/slide.js', time: 'digital', chimes: true },
     { kind: 'face', id: 'xmas', label: 'Christmas', group: 'Analog', src: '/faces/xmas.js', chimes: true },
     { kind: 'face', id: 'xmas-flip', label: 'Christmas Flip', group: 'Digital', src: '/faces/xmas.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'xmas-digital', label: 'Christmas Digital', group: 'Digital', src: '/faces/xmas.js', time: 'digital', chimes: true },
@@ -133,6 +137,7 @@
     { kind: 'frame', id: 'wood', label: 'Wooden Frame', src: '/frames/wood.js' },
     { kind: 'frame', id: 'shadow', label: 'Shadow Box', src: '/frames/shadow.js' },
     { kind: 'frame', id: 'polaroid', label: 'Polaroid', src: '/frames/polaroid.js' },
+    { kind: 'frame', id: 'slide', label: 'Sliding Tiles', src: '/frames/slide.js' },
     { kind: 'frame', id: 'mat', label: 'Gallery Mat', src: '/frames/mat.js' },
     { kind: 'frame', id: 'holiday', label: 'Holiday', src: '/frames/holiday.js' },
     { kind: 'frame', id: 'wrap', label: 'Christmas Wrap', src: '/frames/wrap.js' },
@@ -208,6 +213,7 @@
     { kind: 'panel', id: 'ocean', label: 'Ocean', src: '/panels/ocean.js' },
     { kind: 'panel', id: 'newyear', label: 'New Year\u2019s Eve', src: '/panels/newyear.js' },
     { kind: 'panel', id: 'covers', label: 'Cover Mosaic', src: '/panels/covers.js' },
+    { kind: 'panel', id: 'slide', label: 'Sliding Tiles', src: '/panels/slide.js' },
     { kind: 'panel', id: 'july4', label: '4th of July', src: '/panels/july4.js' },
     { kind: 'panel', id: 'photos', label: 'Photos', src: '/panels/photos.js' },
     { kind: 'panel', id: 'polaroid', label: 'Polaroid', src: '/panels/polaroid.js' },
@@ -338,6 +344,10 @@
       description: 'A wall of your own album covers, three clocks made of them (the round Album Covers dial, Flip, where every new figure turns up another cover, and Digital, where the covers light up one by one through each minute) with an electric piano chime that deals a new set on the hour, the Shadow Box album art frame, and a record-sleeve panel with the record sliding out.',
       items: ['background:mosaic', 'face:covers', 'face:covers-flip', 'face:covers-digital', 'frame:shadow', 'panel:covers'],
       labels: { 'face:covers': 'Album Covers', 'face:covers-flip': 'Cover Mosaic Flip', 'face:covers-digital': 'Cover Mosaic Digital', 'frame:shadow': 'Shadow Box' } },
+    { kind: 'bundle', id: 'sliding-tiles', label: 'Sliding Tiles', group: 'Everyday', artStyle: 'standard',
+      description: 'A wall of album covers or your own photos that slides like a puzzle, and three clocks made from the toy itself, ivory tiles in a blue enamel tray (hands over a picture puzzle that puts itself back together every minute, Flip, where the figures slide up into place, and Digital, where small tiles rearrange into the time) with a marimba tune that starts out of order and sorts itself out, a frame of clear glass tiles with one missing, and a blue glass panel.',
+      items: ['background:tiles', 'face:slide', 'face:slide-flip', 'face:slide-digital', 'frame:slide', 'panel:slide'],
+      labels: { 'face:slide-flip': 'Sliding Tiles Flip', 'face:slide-digital': 'Sliding Tiles Digital' } },
     // The app's plain default look. Everything but the panel was here first and keeps its id and its drawing; Blurred
     // Album and Clean keep their names, so people who use them still find them.
     { kind: 'bundle', id: 'classic', label: 'Classic', group: 'Classic', artStyle: 'standard',
