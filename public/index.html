@@ -808,7 +808,8 @@
   #remote .pb { width: 9vmin; height: 9vmin; display: flex; align-items: center; justify-content: center; }
   #remote .pb svg { width: 4.4vmin; height: 4.4vmin; fill: currentColor; }
   #remote .pb.main { width: 11vmin; }
-  #remote .sb { padding: 1.3vmin 2.2vmin; min-width: 17vmin; text-align: left; display: flex; flex-direction: column; gap: 0.3vmin; }
+  #remote .rside { width: 22vmin; }
+  #remote .sb { padding: 1.3vmin 2.2vmin; min-width: 17vmin; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 0.3vmin; }
   #remote .sb .k { font-size: 1.5vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   #remote .sb .v { font-size: 2.3vmin; font-weight: 600; white-space: nowrap; }
   #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
@@ -4273,7 +4274,8 @@
 
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
-  // Top row sends play/pause/next/prev to the person's Plex player; below it Style, Lyrics, Theme, Screen Set, Screen and Player, then lyrics timing.
+  // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
+  // Player, Theme, Screen Set, Screen. The playback buttons go to the person's player.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4481,10 +4483,9 @@
     [['prev','skipPrevious'],[(NP_LAST.state==='playing'||NP_LAST.state==='buffering')?'pause':'play','toggle'],['next','skipNext']].forEach(function(x,i){
       var b=document.createElement('button'); b.className='pb'+(i===1?' main':''); b.innerHTML=ICONS[x[0]];
       b.setAttribute('aria-label',x[1]); b.disabled=!canControl(); b._act=function(){ sendCmd(x[1]); };
-      pr.appendChild(b); prow.push(b);
+      b._key=i===1?'toggle':x[1]; prow.push(b);
     });
-    host.appendChild(pr); rows.push(prow);
-    var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
+    var side={}; // Lyrics and Style, either side of the playback buttons
     SETTINGS[screen].forEach(function(st){
       if((st.k==='npLyrics'||st.k==='npInfoLyr')&&!LYRICS_ON) return;
       // With a layout: the Lyrics switch is Song Info's auto-switch, so only when Song Info has a slot and Lyrics doesn't.
@@ -4494,46 +4495,31 @@
       // Style only when album art shows: in a layout slot (or a rotation), or classic Now Playing not set to Details Only.
       if(st.art&&(NP.on?NP.used.indexOf('art')<0:d.npView==='details')) return;
       var cur=d[st.k], idx=0; st.opts.forEach(function(o,i){ if(o[0]===cur) idx=i; });
-      var b=document.createElement('button'); b.className='sb';
+      var b=document.createElement('button'); b.className='sb rside';
       b.innerHTML='<span class="k"></span><span class="v"></span>'; b.querySelector('.k').textContent=st.label; b.querySelector('.v').textContent=st.opts[idx][1];
       b._act=function(){ var nx=st.opts[(idx+1)%st.opts.length][0]; OVR[st.k]=nx; applyDisplay(effD()); rmRender(); };
-      sr.appendChild(b); srow.push(b);
+      b._key=st.label; side[st.label]=b;
     });
-    // Theme: cycles through the themes; the first press starts from the one in use. "Saved" = back to the settings.
-    var TS=themeSetsLive();
-    if(TS.length){
-      var base=Object.assign({},screenOver(LAST_D)||{},OVR), fol=themeFollows(base), own=null;
-      if(fol) TS.forEach(function(t){ if(t.id===base.theme) own=t; }); else own=themeInUse(base);
-      var to=TS.map(function(t){ return [t.id,t.label]; }); if(!own) to.push(['','Saved']);
-      var cur=THEME_PICK||(own?own.id:''), ti=0; to.forEach(function(o,i){ if(o[0]===cur) ti=i; });
-      var tb=document.createElement('button'); tb.className='sb';
-      tb.innerHTML='<span class="k">Theme</span><span class="v"></span>'; tb.querySelector('.v').textContent=to[ti][1];
-      tb._act=function(){ var nx=to[(ti+1)%to.length][0]; THEME_PICK=(own&&nx===own.id)?'':nx; applyDisplay(effD()); rmRender(); };
-      sr.appendChild(tb); srow.push(tb);
+    // With only one of the two, an empty space keeps play/pause in the middle.
+    var gap=function(){ var g=document.createElement('div'); g.className='rside'; return g; };
+    if(side.Lyrics||side.Style) pr.appendChild(side.Lyrics||gap());
+    prow.forEach(function(b){ pr.appendChild(b); });
+    if(side.Lyrics||side.Style) pr.appendChild(side.Style||gap());
+    if(side.Lyrics) prow.unshift(side.Lyrics);
+    if(side.Style) prow.push(side.Style);
+    host.appendChild(pr); rows.push(prow);
+    // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
+    if(screen==='np'&&LYR.want){
+      var lr=document.createElement('div'); lr.className='rrow'; var lrow=[];
+      [['\u2212 0.25s',-250],['Lyrics timing',0],['+ 0.25s',250]].forEach(function(x){
+        var b=document.createElement('button'); b.className='sb';
+        if(x[1]){ b.innerHTML='<span class="k">'+(x[1]<0?'Earlier':'Later')+'</span><span class="v"></span>'; b.querySelector('.v').textContent=x[0]; b._act=function(){ lyrSetOff(LYR.off+x[1],true); rmRender(); }; }
+        else { b.innerHTML='<span class="k">Lyrics timing</span><span class="v"></span>'; b.querySelector('.v').textContent=lyrOffLabel()+(LYR.off?'  \u00b7 reset':''); b._act=function(){ lyrSetOff(0,true); rmRender(); }; }
+        b._key='timing'+x[1]; lr.appendChild(b); lrow.push(b);
+      });
+      host.appendChild(lr); rows.push(lrow);
     }
-    // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
-    // plays, the default screen otherwise); a picked screen stays until changed back.
-    var LD=LAST_D||{};
-    var LS=(Array.isArray(LD.sets)?LD.sets:[]).filter(function(x){ return setFind(x.id); });
-    if(LS.length>=2){
-      var so=[['','Schedule']].concat(LS.map(function(x){ return [x.id,x.name]; })), si=0;
-      so.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) si=i; });
-      var scb=document.createElement('button'); scb.className='sb';
-      scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
-      scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
-      sr.appendChild(scb); srow.push(scb);
-    }
-    // Screen: step through every screen (any set); "Schedule" goes back to the profile's rule.
-    var LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&!x.music; });
-    if(LSC.length>=2){
-      var co=[['','Schedule']].concat(LSC.map(function(x){ return [x.id,x.name||'Screen']; })), ci=0;
-      co.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) ci=i; });
-      if(!ci&&!pickLive()){ var showing=scrNow().idle; co.forEach(function(o,i){ if(i&&o[0]===showing) co[0]=['','Schedule \u00b7 '+o[1]]; }); }
-      var cb2=document.createElement('button'); cb2.className='sb';
-      cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
-      cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
-      sr.appendChild(cb2); srow.push(cb2);
-    }
+    var sr=document.createElement('div'); sr.className='rrow'; var srow=[];
     // Player: Auto (the profile's player list) or pin this display to one player. Applies right away.
     if(PLAYERS.length){
       var popts=[{id:'',name:'Auto'}].concat(PLAYERS), qi=0;
@@ -4546,20 +4532,44 @@
         try{ if(PLAYER) localStorage.setItem(playerKey(),PLAYER); else localStorage.removeItem(playerKey()); }catch(e){}
         rmRender(); clearTimeout(RM.plTimer); RM.plTimer=setTimeout(function(){ poll(); },700);
       };
-      sr.appendChild(qb); srow.push(qb);
+      qb._key='Player'; sr.appendChild(qb); srow.push(qb);
+    }
+    // Theme: cycles through the themes; the first press starts from the one in use. "Saved" = back to the settings.
+    var TS=themeSetsLive();
+    if(TS.length){
+      var base=Object.assign({},screenOver(LAST_D)||{},OVR), fol=themeFollows(base), own=null;
+      if(fol) TS.forEach(function(t){ if(t.id===base.theme) own=t; }); else own=themeInUse(base);
+      var to=TS.map(function(t){ return [t.id,t.label]; }); if(!own) to.push(['','Saved']);
+      var cur=THEME_PICK||(own?own.id:''), ti=0; to.forEach(function(o,i){ if(o[0]===cur) ti=i; });
+      var tb=document.createElement('button'); tb.className='sb';
+      tb.innerHTML='<span class="k">Theme</span><span class="v"></span>'; tb.querySelector('.v').textContent=to[ti][1];
+      tb._act=function(){ var nx=to[(ti+1)%to.length][0]; THEME_PICK=(own&&nx===own.id)?'':nx; applyDisplay(effD()); rmRender(); };
+      tb._key='Theme'; sr.appendChild(tb); srow.push(tb);
+    }
+    // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
+    // plays, the default screen otherwise); a picked screen stays until changed back.
+    var LD=LAST_D||{};
+    var LS=(Array.isArray(LD.sets)?LD.sets:[]).filter(function(x){ return setFind(x.id); });
+    if(LS.length>=2){
+      var so=[['','Schedule']].concat(LS.map(function(x){ return [x.id,x.name]; })), si=0;
+      so.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) si=i; });
+      var scb=document.createElement('button'); scb.className='sb';
+      scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
+      scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
+      scb._key='Screen Set'; sr.appendChild(scb); srow.push(scb);
+    }
+    // Screen: step through every screen (any set); "Schedule" goes back to the profile's rule.
+    var LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&!x.music; });
+    if(LSC.length>=2){
+      var co=[['','Schedule']].concat(LSC.map(function(x){ return [x.id,x.name||'Screen']; })), ci=0;
+      co.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) ci=i; });
+      if(!ci&&!pickLive()){ var showing=scrNow().idle; co.forEach(function(o,i){ if(i&&o[0]===showing) co[0]=['','Schedule \u00b7 '+o[1]]; }); }
+      var cb2=document.createElement('button'); cb2.className='sb';
+      cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
+      cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
+      cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
-    // Lyrics timing: nudge this display's lyrics earlier or later (saved on the server for this display).
-    if(screen==='np'&&LYR.want){
-      var lr=document.createElement('div'); lr.className='rrow'; var lrow=[];
-      [['\u2212 0.25s',-250],['Lyrics timing',0],['+ 0.25s',250]].forEach(function(x){
-        var b=document.createElement('button'); b.className='sb';
-        if(x[1]){ b.innerHTML='<span class="k">'+(x[1]<0?'Earlier':'Later')+'</span><span class="v"></span>'; b.querySelector('.v').textContent=x[0]; b._act=function(){ lyrSetOff(LYR.off+x[1],true); rmRender(); }; }
-        else { b.innerHTML='<span class="k">Lyrics timing</span><span class="v"></span>'; b.querySelector('.v').textContent=lyrOffLabel()+(LYR.off?'  \u00b7 reset':''); b._act=function(){ lyrSetOff(0,true); rmRender(); }; }
-        lr.appendChild(b); lrow.push(b);
-      });
-      host.appendChild(lr); rows.push(lrow);
-    }
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
@@ -4584,16 +4594,28 @@
     }
   }
   function rmFocusable(r,c){ var b=RM.rows[r]&&RM.rows[r][c]; return b&&!b.disabled; }
+  // The column in row r nearest to c that can be focused, or -1 (a row of greyed-out buttons).
+  function rmNearest(r,c){
+    var row=RM.rows[r]||[], best=-1;
+    row.forEach(function(b,i){ if(!b.disabled&&(best<0||Math.abs(i-c)<Math.abs(best-c))) best=i; });
+    return best;
+  }
   function rmFix(){
-    if(RM.r>=RM.rows.length) RM.r=RM.rows.length-1;
-    if(!rmFocusable(RM.r,Math.min(RM.c,RM.rows[RM.r].length-1))){ RM.r=RM.rows.length-1; }
-    RM.c=Math.min(RM.c,RM.rows[RM.r].length-1);
-    RM.rows.forEach(function(row,ri){ row.forEach(function(b,ci){ b.classList.toggle('f',ri===RM.r&&ci===RM.c); }); });
+    // Follow the focused button when a row comes or goes above it (lyrics timing).
+    RM.rows.forEach(function(row,ri){ row.forEach(function(b,ci){ if(RM.focus&&b._key===RM.focus){ RM.r=ri; RM.c=ci; } }); });
+    RM.r=Math.min(RM.r,RM.rows.length-1);
+    var c=rmNearest(RM.r,RM.c);
+    for(var i=0;c<0&&i<RM.rows.length;i++){ c=rmNearest(i,RM.c); if(c>=0) RM.r=i; }
+    RM.c=Math.max(0,c); rmMark();
+  }
+  function rmMark(){
+    var f=rmFocusable(RM.r,RM.c)?RM.rows[RM.r][RM.c]:null; RM.focus=f?f._key:'';
+    RM.rows.forEach(function(row){ row.forEach(function(b){ b.classList.toggle('f',b===f); }); });
   }
   function rmRender(){ if(!RM.el||!RM.el.classList.contains('show')) return; rmBuild(); rmFix(); }
   function rmShow(){
     if(!RM.el||!RM.el.classList.contains('show')){
-      rmBuild(); RM.r=canControl()?0:1; RM.c=canControl()?1:0; rmFix(); RM.el.classList.add('show');
+      rmBuild(); RM.focus='toggle'; RM.r=0; RM.c=0; rmFix(); RM.el.classList.add('show'); // starts on play/pause
     }
     clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
   }
@@ -4601,9 +4623,13 @@
   function rmShown(){ return !!(RM.el&&RM.el.classList.contains('show')); }
   function rmMove(dr,dc){
     var r=RM.r, c=RM.c;
-    if(dr){ var nr=r+dr; if(nr<0||nr>=RM.rows.length) return; var nc=Math.round(c*(RM.rows[nr].length-1)/Math.max(1,RM.rows[r].length-1)); if(!rmFocusable(nr,nc)) return; RM.r=nr; RM.c=nc; }
+    if(dr){
+      // Skips a row with nothing to press, and lands beside a greyed-out button rather than refusing to move.
+      for(var nr=r+dr, nc=-1;nr>=0&&nr<RM.rows.length;nr+=dr){ nc=rmNearest(nr,Math.round(c*(RM.rows[nr].length-1)/Math.max(1,RM.rows[r].length-1))); if(nc>=0) break; }
+      if(nc<0) return; RM.r=nr; RM.c=nc;
+    }
     if(dc){ var n2=c+dc; while(n2>=0&&n2<RM.rows[r].length&&!rmFocusable(r,n2)) n2+=dc; if(n2<0||n2>=RM.rows[r].length) return; RM.c=n2; }
-    rmFix();
+    rmMark();
   }
   document.addEventListener('keydown',function(e){
     var k=e.key;
@@ -4624,7 +4650,7 @@
   document.addEventListener('click',function(e){
     if(PREVIEW) return;
     var b=e.target.closest&&e.target.closest('#remote button');
-    if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
+    if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); rmMark(); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
     if(rmShown()) rmHide(); else rmShow();
   });
 
