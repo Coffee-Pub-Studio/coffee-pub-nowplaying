@@ -391,7 +391,6 @@
   .lite #clockev { display: none; }
   html.face-flip #dial, html.face-flip #glass { display: none; }
   html.face-digital #dial { inset: 31% 7%; border-radius: 3vmin; }
-  html.face-led #dial { inset: 30% 9%; border-radius: 2vmin; background: linear-gradient(#0c0707, #170c0a); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.35vmin rgba(255,255,255,0.1), inset 0 0.8vmin 2vmin rgba(0,0,0,0.8), 0 1.2vmin 3vmin rgba(0,0,0,0.5); }
   html.face-time #analog, html.face-analog #timeface { display: none; }
   #timeface { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
   html.face-time #timeface { display: flex; }
@@ -401,7 +400,7 @@
 
   /* Shapes */
   /* Each face owns its backing shape (Clock Fill is the material): round analogue faces, a rounded square of covers,
-     and a rectangle around the digits of the flip, digital and LED faces. */
+     and a rectangle around the digits of the flip and digital faces. */
   html.shape-circle #clockface { border-radius: 50%; }
   html.shape-rect #clockface { height: calc(var(--art) * 0.5); border-radius: 3vmin; }
   html.shape-rect #dial { inset: 13% 6%; }
@@ -466,16 +465,6 @@
   .lite .dg3 .dcol i { animation: none; }
   @keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
 
-  /* LED (7-segment, amber) */
-  .led { display: flex; align-items: center; justify-content: center; gap: calc(var(--art) * 0.02); }
-  .led .lh, .led .lm { display: flex; gap: calc(var(--art) * 0.022); }
-  .led .ld { height: calc(var(--art) * 0.2); width: auto; display: block; overflow: visible; }
-  .led .ld .on { fill: #ff6a2b; filter: drop-shadow(0 0 calc(var(--art) * 0.012) rgba(255,106,43,0.9)); }
-  .led .ld .off { fill: rgba(255,106,43,0.07); }
-  .led .lc { display: flex; flex-direction: column; gap: calc(var(--art) * 0.05); }
-  .led .lc i { width: calc(var(--art) * 0.026); height: calc(var(--art) * 0.026); background: #ff6a2b; box-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.9); animation: blink 2s steps(1) infinite; }
-  .led .lap { align-self: flex-end; font-size: calc(var(--art) * 0.036); font-weight: 800; letter-spacing: 0.1em; color: #ff6a2b; text-shadow: 0 0 calc(var(--art) * 0.015) rgba(255,106,43,0.8); margin-left: calc(var(--art) * 0.01); }
-  .lite .led .lc i { animation: none; }
   .no-weather #aweather { display: none; }
   .no-digital #digital { display: none; }
   html.face-nodigital #digital, html.face-noweather #aweather { display: none !important; }
@@ -2879,12 +2868,12 @@
   function lyrOffLabel(){ var s=LYR.off/1000; return (s>0?'+':s<0?'\u2212':'')+Math.abs(s).toFixed(2).replace(/\.?0+$/,'')+'s'; }
   addEventListener('resize',function(){ LYR.cur=-2; });
   // ---- Clock faces ---------------------------------------------------------------------------------------------
-  // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital | led (time faces).
+  // display.clockFace: classic | sunburst | ball | modern | xmas (analog) and flip | digital (time faces).
   // The backing shape follows the face (setShape). ?face= / ?shape= (square | circle | rect) override for testing.
-  // Faces come from the theme registry (NPFace.has). Built into this page: Album Covers and the three time faces.
+  // Faces come from the theme registry (NPFace.has). Built into this page: Album Covers and the two time faces.
   // A theme can bring its own time faces: its registry entry has time:'flip' (these flip cards, dressed by the theme's
   // CSS) or time:'digital' (the theme's own layout and numerals).
-  var TIME_FACES=['flip','digital','led'];
+  var TIME_FACES=['flip','digital'];
   function isTimeFace(f){ return TIME_FACES.indexOf(f)>=0||!!NPFace.time(f); }
   var SHAPES=['square','circle','rect'];
   var FACE_FROM_URL=(function(){ var s=_qp.get('face'); return NPFace.has(s)?s:''; })();
@@ -2911,15 +2900,6 @@
        secHand('#ffb020')+'<circle cx="50" cy="50" r="3.2" fill="#fff" '+O+'/><circle cx="50" cy="50" r="1.2" fill="#ffb020"/></g>';
     return s;
   }
-  // 7-segment LED digit (amber), used by the LED face.
-  var SEG={a:'M3.5 2 L18.5 2 L20.5 4 L18.5 6 L3.5 6 L1.5 4 Z',g:'M3.5 18 L18.5 18 L20.5 20 L18.5 22 L3.5 22 L1.5 20 Z',d:'M3.5 34 L18.5 34 L20.5 36 L18.5 38 L3.5 38 L1.5 36 Z',
-    f:'M2 7 L4 9 L4 16 L2 18 L0 16 L0 9 Z',b:'M20 7 L22 9 L22 16 L20 18 L18 16 L18 9 Z',e:'M2 22 L4 24 L4 31 L2 33 L0 31 L0 24 Z',c:'M20 22 L22 24 L22 31 L20 33 L18 31 L18 24 Z'};
-  var SEGMAP={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
-  function ledDigit(n){
-    var on=SEGMAP[n]||'', s='<svg class="ld" viewBox="-4 0 26.5 40" aria-hidden="true"><g transform="skewX(-5)">';
-    'abcdefg'.split('').forEach(function(k){ s+='<path d="'+SEG[k]+'" class="'+(on.indexOf(k)>=0?'on':'off')+'"/>'; });
-    return s+'</g></svg>';
-  }
   var TF_KEY='', TF_DIG=[];
   function buildTimeFace(f){
     var h='';
@@ -2929,10 +2909,8 @@
     } else if(f==='digital'){
       h='<div class="dg3"><div class="dt"><span class="dh"></span><span class="dcol"><i></i><i></i></span><span class="dm"></span><span class="dmer"><b class="am">AM</b><b class="pm">PM</b></span></div>'+
         '<div class="dbar"><i></i></div><div class="ddate"></div></div>';
-    } else if(NPFace.time(f)){
+    } else {
       h=NPFace.face(f);   // '' until the theme's file has loaded
-    } else { // led
-      h='<div class="led"><span class="lh"></span><span class="lc"><i></i><i></i></span><span class="lm"></span><span class="lap"></span></div>';
     }
     el.timeface.innerHTML=h; TF_KEY=''; TF_DIG=[];
   }
@@ -2971,10 +2949,6 @@
       root.querySelector('.dmer .am').classList.toggle('on',ap==='AM'); root.querySelector('.dmer .pm').classList.toggle('on',ap==='PM');
       var bar=root.querySelector('.dbar i'); bar.style.animation='none'; void bar.offsetWidth; bar.style.animation='dsec 60s linear '+(-d.getSeconds())+'s 1 forwards';
       var dd=root.querySelector('.ddate'); try{ dd.textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).replace(/,/g,' \u00b7'); }catch(e){ dd.textContent=''; }
-    } else if(FACE==='led'){
-      root.querySelector('.lh').innerHTML=(hs.length>1?ledDigit(+hs.charAt(0)):'<svg class="ld" viewBox="-4 0 26.5 40"></svg>')+ledDigit(+hs.charAt(hs.length-1));
-      root.querySelector('.lm').innerHTML=ledDigit(+ms.charAt(0))+ledDigit(+ms.charAt(1));
-      root.querySelector('.lap').textContent=ap;
     }
   }
 

@@ -13,7 +13,7 @@
 //   chimes = (faces) true when the face has clock chimes (Settings shows the chime options for it).
 (function (root) {
   var BUILTIN = [
-    // Clock faces (public/faces/<id>.js). Album Covers and the time faces (Flip, Digital, LED) are drawn by index.html.
+    // Clock faces (public/faces/<id>.js). Album Covers and the time faces (Flip, Digital) are drawn by index.html.
     { kind: 'face', id: 'classic', label: 'Classic', group: 'Analog', src: '/faces/classic.js', chimes: true },
     { kind: 'face', id: 'sunburst', label: 'Sunburst', group: 'Analog', src: '/faces/sunburst.js', chimes: true },
     { kind: 'face', id: 'ball', label: 'Ball', group: 'Analog', src: '/faces/ball.js', chimes: true },
@@ -48,7 +48,6 @@
     { kind: 'face', id: 'panels', label: 'Four Panels', group: 'Sunday Funnies', src: '/faces/funnies.js', chimes: true },
     { kind: 'face', id: 'flip', label: 'Flip', group: 'Digital' },
     { kind: 'face', id: 'digital', label: 'Digital', group: 'Digital' },
-    { kind: 'face', id: 'led', label: 'LED', group: 'Digital' },
     // Album art frames (public/frames/<id>.js). Clean = no frame, the default.
     // The same frames go round photos (Photo widget, Photos background); Soft Corners, Thin Dark Border and Gallery Mat
     // came from there. Clean = no frame ("None (edge to edge)" on photos).

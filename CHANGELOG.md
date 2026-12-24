@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Eight backgrounds: Fireside, Fireplace, Birthday, Easter, St Patrick's Day, Thanksgiving, Farmland and Big City. A screen that used one now shows Blurred Album, and they drop out of any Random or Cycle list.
 - The Window View background (the Christmas village seen through a window). A screen that used it now shows Christmas Village, in Random and Cycle lists too.
+- The LED clock face. A screen that used it now shows Digital.
 
 ### Fixed
 
