@@ -115,7 +115,6 @@
     { kind: 'panel', id: 'holiday', label: 'Christmas Village', core: true },
     { kind: 'panel', id: 'wrap', label: 'Christmas Wrap', src: '/panels/wrap.js' },
     { kind: 'panel', id: 'plaid', label: 'Holiday Plaid', src: '/panels/plaid.js' },
-    { kind: 'panel', id: 'soft', label: 'Soft Corners', src: '/panels/soft.js' },
     { kind: 'panel', id: 'soft', label: 'Plain Soft Corners', src: '/panels/soft.js' },
     { kind: 'panel', id: 'softrooms', label: 'Soft Corners', src: '/panels/softrooms.js' },
     { kind: 'panel', id: 'line', label: 'Thin Dark Border', src: '/panels/line.js' },
