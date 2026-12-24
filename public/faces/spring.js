@@ -1,9 +1,9 @@
 // Clock face: Spring. A cream dial with a leafy vine around it; twelve blossoms mark the hours. On the hour and the half
 // hour the blossoms fold to buds and open again one by one with the tune, and petals drift down.
-// The tune is the Button Dial's. BIRDS = true adds two songbirds over the hour tune's last chord.
+// The tune is the Button Dial's. Two songbirds sing over the hour tune's last chord (BIRDS = false: the tune alone).
 // Built-in face; see public/faces/engine.js for the contract.
 (function () {
-  var BIRDS = false;
+  var BIRDS = true;
   var K = NPFace.kit, pol = K.pol, f1 = K.f1;
   // Small repeatable random numbers, so the vine is the same every time.
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
