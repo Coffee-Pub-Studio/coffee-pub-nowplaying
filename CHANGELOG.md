@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Every progress bar style has the same shadow as the song text over drawn backgrounds and patterns, and like the text has none on a panel. The unplayed part of the Line, Ring and Silhouette bars is solid there, so it reads over a busy picture.
+- Letters that hang below the line (g, p, y) are no longer cut off at the bottom of the song title.
 - Photos no longer say "No photos yet" when photos are set up. The Photo widget and Photos background now say why nothing shows: "Loading photos…" while a big library (Plex) is still being read, "No photo sources are turned on" or "This screen's photo album isn't set up any more" when nothing is mapped, "Photos couldn't be loaded: <reason>" when the source fails, and "Photos are set up, but they didn't load: <reason>" when the list is fine but the pictures fail. One picture that fails no longer leaves the space empty (up to four are tried), and a failed or still-loading list is asked for again in seconds instead of after 20 minutes. /api/photos answers within a few seconds while a slow source keeps loading.
 
 ### Added
