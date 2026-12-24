@@ -214,6 +214,8 @@ Both kinds work in a pack. Pick the simplest that does the job:
 - **Still water that mirrors a scene**: paint everything above the shore upside down on a small canvas, then copy it to the
   water in thin rows (1 unit high far off, 5 close by), each shifted a little by a slow `Math.sin`. It looks like a real
   reflection, and moving things (fireworks, lights) are mirrored for free.
+- **Light that comes and goes on a painted scene**: make the picture twice, dull and sunlit, lay one on the other and change only
+  the top one's opacity, in small steps every second or so. While `html.ev-hour` is set, let it rise to full.
 - **Shader or full custom backgrounds** (lava lamp, liquid colour, plasma, neon fields, anything in WebGL): use an
   own-DOM scene. Here the core only gives you the empty `host` div, so you take over what it normally does:
   - Make one `<canvas>` filling `host` at `W` x `H` CSS pixels, with a backing size of up to 1.5x the device pixel
