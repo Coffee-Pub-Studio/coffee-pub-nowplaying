@@ -98,6 +98,14 @@
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol,t+0.045); g.gain.linearRampToValueAtTime(e.vol*0.8,t+L*0.8); g.gain.linearRampToValueAtTime(0.0001,t+L+0.12); g.connect(out);
       [[1,1],[2,0.22],[3,0.09],[4,0.03]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); v.gain.value=p[1]; o.frequency.value=e.f*p[0]; lg.connect(o.frequency); o.connect(v); v.connect(g); o.start(t); o.stop(t+L+0.15); });
       noise(c,out,t,0.09,1.5,'bandpass',Math.min(6000,e.f*3),1.2,e.vol*0.35); },
+    // A concertina: two reeds a hair apart, softened, with the bellows swelling and closing. Holds its note.
+    concertina:function(c,out,e){ var t=e.t0, L=e.len, g=c.createGain(), lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.min(5200,e.f*6); lp.Q.value=0.4;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*0.8,t+0.04); g.gain.linearRampToValueAtTime(e.vol,t+L*0.45); g.gain.linearRampToValueAtTime(e.vol*0.7,t+L); g.gain.linearRampToValueAtTime(0.0001,t+L+0.09); lp.connect(g); g.connect(out);
+      [[1,-5,0.3],[1,6,0.3],[2,3,0.1]].forEach(function(p){ var o=c.createOscillator(), v=c.createGain(); o.type='sawtooth'; o.frequency.value=e.f*p[0]; o.detune.value=p[1]; v.gain.value=p[2]; o.connect(v); v.connect(lp); o.start(t); o.stop(t+L+0.12); }); },
+    // A whale far off: a round moan that climbs, holds and slides away, with its echo.
+    whale:function(c,out,e){ [[0,1],[0.42,0.35],[0.84,0.14]].forEach(function(p){ var t=e.t0+p[0], L=e.len, o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), v=c.createGain(); v.gain.value=0.18;
+      [[o,1],[o2,2]].forEach(function(q){ q[0].frequency.setValueAtTime(e.f*0.8*q[1],t); q[0].frequency.exponentialRampToValueAtTime(e.f*1.06*q[1],t+L*0.32); q[0].frequency.linearRampToValueAtTime(e.f*q[1],t+L*0.55); q[0].frequency.exponentialRampToValueAtTime(e.f*0.72*q[1],t+L); q[0].start(t); q[0].stop(t+L+0.05); });
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.vol*p[1],t+L*0.3); g.gain.linearRampToValueAtTime(e.vol*p[1]*0.75,t+L*0.6); g.gain.linearRampToValueAtTime(0.0001,t+L); o.connect(g); o2.connect(v); v.connect(g); g.connect(out); }); },
     // An early-eighties synth: two saws a hair apart through a filter that opens and closes with each note.
     synth:function(c,out,e){ var t=e.t0, L=e.len, lp=c.createBiquadFilter(), g=c.createGain(), top=Math.min(9000,e.f*9+700); lp.type='lowpass'; lp.Q.value=3;
       lp.frequency.setValueAtTime(e.f*2,t); lp.frequency.exponentialRampToValueAtTime(top,t+0.02); lp.frequency.exponentialRampToValueAtTime(Math.max(180,e.f*1.6),t+0.12+L);
