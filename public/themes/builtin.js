@@ -131,7 +131,7 @@
       items: ['background:halloween', 'face:halloween', 'frame:halloween', 'panel:halloween'] },
     { kind: 'bundle', id: 'winter-wonderland', label: 'Winter Wonderland', artStyle: 'standard',
       description: 'A frozen pond at twilight with snowy spruces, lanterns and falling snow (no holiday decorations), three clocks of ice in a bank of snow (dial, Flip and Digital) with two skaters who waltz round on the hour, and an iced-glass frame and panel with frost, snow crystals and spruce.',
-      items: ['background:winter', 'face:winter', 'face:winter-flip', 'face:winter-digital', 'frame:winter', 'panel:winter'],
+      items: ['background:winter-pond', 'face:winter', 'face:winter-flip', 'face:winter-digital', 'frame:winter', 'panel:winter'],
       labels: { 'face:winter-flip': 'Winter Wonderland Flip', 'face:winter-digital': 'Winter Wonderland Digital' } },
     { kind: 'bundle', id: 'spring', label: 'Spring', artStyle: 'standard',
       description: 'A cherry orchard at sunrise with swaying flowers and drifting petals, three clocks (dial, Flip and Digital) with a vine of twelve blossoms that open with the marimba chimes, a flowering vine album art frame, and a leaf-green panel.',

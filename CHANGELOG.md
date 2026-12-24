@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The Winter Wonderland background is redrawn, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. It is still winter without Christmas.
+- The Winter Wonderland theme has a new background, less like paper cut-outs: a frozen pond at twilight with snow-laden spruces, moonlit mountains, two lit lanterns and snow falling near and far. The original background is still there, unchanged, now named Snowy Pines, and screens that used it keep it.
 - The Winter Wonderland theme has a clock of its own, a frozen pond in a bank of snow, in place of the Skating Pond comic clock. Skating Pond is still there as a clock face, and screens that use it keep it.
 - The Forest background is redrawn, less like paper cut-outs: the same moonlit clearing with real-looking spruces, bark on the near trunks, moonbeams, ferns and toadstools, and the same drifting mist and fireflies.
 - Winter Wonderland and Sunday Funnies have new album art frames and panels, both in glass, so the background shows through. Winter is iced glass with frost, snow crystals and frosted spruce in the corners; Sunday Funnies is a clear comic panel with a sun, a moon and a little house on its edges, and its album title moved off the cover to the bottom of the frame. Photos in these frames match. Song text on the Winter panel is easier to read over snow.
