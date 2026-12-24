@@ -40,13 +40,14 @@
     var s = '<defs><linearGradient id="smB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1d6d7c"/><stop offset=".48" stop-color="#114e5e"/><stop offset=".52" stop-color="#0d4150"/><stop offset="1" stop-color="#08303d"/></linearGradient></defs>' + glows(), i, a;
     for (i = 0; i < 12; i++) { a = i * Math.PI / 6; s += glass(i, 50 + 29.8 * Math.sin(a), 50 - 29.8 * Math.cos(a), i % 3 ? 5.6 : 7.4); }
     return s + '<g transform="translate(50 50)"><g class="smo"><g transform="translate(0 -37.4)">' + crab(15) + '</g></g></g>' +
-      '<g class="hlow">' + board('hhour', 30, 56.5, 2.7, 37) + board('hmin', 22.5, 58, 1.95, 30) + '</g>' +
+      '<g class="hlow">' + board('hhour', 31, 57, 3, 38) + board('hmin', 22, 58.5, 2.15, 30) + '</g>' +
       '<g class="hhigh"><g id="hsec" class="hand"><path d="M50 22L50.32 50V61H49.68V50Z" fill="#e9552f"/><circle cx="50" cy="59.5" r="1.5" fill="#ffc94f" stroke="#e9552f" stroke-width=".6"/></g></g><g class="smh">' + img('dollar', 45.6, 45.6, 9.1, 9.1) + '</g>';
   }
 
   // ---- the plate of the Flip and Digital clocks, 188 x 108 ----
   var SPOT = [[94, 17], [125, 17], [156, 17], [170.5, 54], [156, 91], [125, 91], [94, 91], [63, 91], [32, 91], [17.5, 54], [32, 17], [63, 17]];
-  function plate(wet) { return svg(188, 108, img('plate', 0, 0, 188, 108)) + (wet ? sea() : '') + svg(188, 108, glows() + SPOT.map(function (p, i) { return glass(i, p[0], p[1], i % 3 ? 4.6 : 5.8); }).join('') + '<g class="smr">' + crab(17) + '</g>'); }
+  function plate() { return svg(188, 108, img('plate', 0, 0, 188, 108)); }
+  function marks() { return svg(188, 108, glows() + SPOT.map(function (p, i) { return glass(i, p[0], p[1], i % 3 ? 5.6 : 7); }).join('') + '<g class="smr">' + crab(17) + '</g>'); }
 
   // ---- Digital: figures drawn in the sand. A figure's cell is 24 x 40. ----
   function cell(n) { return '<svg class="smn" width="24" height="40" viewBox="' + n * 24 + ' 0 24 40"><image href="' + url('figures') + '" width="264" height="40" preserveAspectRatio="none"/></svg>'; }
@@ -54,7 +55,7 @@
   function face() {
     var t = '', i; for (i = 0; i < 60; i++) t += '<path class="smk" d="M' + f(S0 + i * S1) + ' ' + f(SY - 1.7) + 'l.5 -.9M' + f(S0 + i * S1 + .5) + ' ' + f(SY + 1.5) + 'l.5 .9M' + f(S0 + i * S1 + .2) + ' ' + f(SY - .1) + 'h.5"/>';
     return svg(188, 108, '<g class="smfw"><g class="smz">' + [37, 58.5, 90.5, 112].map(function (x, i) { return '<g transform="translate(' + x + ' 20.5)" data-d="' + i + '"></g>'; }).join('') + '<g transform="translate(74.5 20.5)">' + cell(10) + '</g><text class="sma" data-ap="1" x="138" y="57"></text></g><g class="smts">' + t + '</g><text class="smx" data-date="1" x="94" y="76"></text></g>') +
-      sea() + svg(188, 108, '<g class="smp"><g transform="translate(0 ' + SY + ')">' + crab(11.5) + '</g></g>');
+      sea() + marks() + svg(188, 108, '<g class="smp"><g transform="translate(0 ' + SY + ')">' + crab(11.5) + '</g></g>');
   }
   function tick(d) {
     tide(d); var s = d.getSeconds(), k = document.querySelectorAll('.smk'), c = document.querySelector('.smp'), i;
@@ -77,7 +78,7 @@
       H + '.smf { animation: smdrift 90s linear infinite; }\n@keyframes smdrift { to { transform: translateX(' + N(-.9) + '); } }\n' +
       H + '.smd { inset: 0; opacity: 0; background: linear-gradient(rgba(96,60,28,.5), rgba(96,60,28,.62)); }\n' +
       E + '.sms { animation: smwave ' + WLEN + 's ' + WAVE + 's both; }\n@keyframes smwave { 0% { transform: none; animation-timing-function: cubic-bezier(.3,0,.3,1); } 9% { transform: translateY(5%); animation-timing-function: cubic-bezier(.25,.3,.3,1); } 48% { transform: translateY(-96%); animation-timing-function: cubic-bezier(.5,0,.5,1); } 100% { transform: none; } }\n' +
-      E + '.smd { animation: smwet 7s ' + (WAVE + WLEN * .46) + 's linear both; }\n@keyframes smwet { 0% { opacity: 1; } 30% { opacity: .9; } 100% { opacity: 0; } }\n' +
+      E + '.smd { animation: smwet 7s ' + (WAVE + WLEN * .46) + 's linear forwards; }\n@keyframes smwet { 0% { opacity: 0; } 2% { opacity: 1; } 30% { opacity: .9; } 100% { opacity: 0; } }\n' +
       // sea glass
       H + '.smgl { opacity: 0; }\n' + H + '.smg.evp .smgl { animation: smglow 1.9s ease-out; }\n' + H + '.smg.evp .smgp { animation: smhop .8s ease-out; }\n@keyframes smglow { 0% { opacity: 0; transform: scale(.5); } 14% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.12); } }\n@keyframes smhop { 0%, 100% { transform: none; } 22% { transform: scale(1.24) rotate(8deg); } 55% { transform: scale(.97) rotate(-3deg); } }\n' +
       // the crab
@@ -88,16 +89,16 @@
   var RUN = 12 * BEAT + .5;
   var W = 'html.face-summer ', P = 'html.face-summer-flip ', D = 'html.face-summer-digital ';
   var DIAL = W + '#dial, ' + W + '#analog { inset: 0; width: 100%; height: 100%; } ' + W + '#dial { background: none; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }\n' + W + '#dial > svg { filter: drop-shadow(0 ' + N(.012) + ' ' + N(.02) + ' rgba(20,6,20,.6)); }\nhtml.lite.face-summer #dial > svg { filter: none; }\n' +
-    W + '.smw { inset: 15.2%; border-radius: 50%; --lo: 92%; --up: 13%; box-shadow: inset ' + N(.004) + ' ' + N(.006) + ' ' + N(.012) + ' rgba(60,34,10,.45); }\n' +
+    W + '.smw { inset: 15.2%; border-radius: 50%; --lo: 92%; --up: 11%; box-shadow: inset ' + N(.004) + ' ' + N(.006) + ' ' + N(.012) + ' rgba(60,34,10,.45); }\n' +
     W + '#analog .hlow { filter: drop-shadow(.4px .9px .5px rgba(50,26,6,.55)); } ' + W + '#analog .hhigh { filter: drop-shadow(.5px 1.1px .5px rgba(50,26,6,.45)); }\nhtml.lite.face-summer #analog .hlow, html.lite.face-summer #analog .hhigh { filter: none; }\n' +
-    'html.face-summer.face-analog #aweather { top: 28.5%; max-width: 36%; } html.face-summer.face-analog #aweather .wsub { font-size: .84em; font-weight: 600; } html.face-summer.face-analog #digital { top: 61%; font-weight: 700; }\n' +
+    'html.face-summer.face-analog #aweather { top: 28.5%; max-width: 36%; } html.face-summer.face-analog #aweather .wsub { font-size: .84em; font-weight: 600; } html.face-summer.face-analog #digital { top: 59.5%; font-weight: 700; }\n' +
     'html.face-summer.ev-hour .smo { animation: smround ' + RUN + 's ' + (T0 - .25) + 's linear both; }\n@keyframes smround { 0% { opacity: 1; transform: rotate(-15deg) scale(.86); } 3% { transform: rotate(-4deg); } 96% { opacity: 1; transform: rotate(356deg); } 100% { opacity: 0; transform: rotate(371deg) scale(.86); } }\n' +
     'html.face-summer.ev-half .smo { animation: smhalf ' + (7 * BEAT) + 's ' + (T0 - .25) + 's linear both; }\n@keyframes smhalf { 0% { opacity: 1; transform: rotate(-15deg) scale(.86); } 4% { transform: rotate(-3deg); } 94% { opacity: 1; transform: rotate(190deg); } 100% { opacity: 0; transform: rotate(202deg) scale(.86); } }\n';
   var ROAD = 'path("M94 7.4H176A4 4 0 0 1 180.6 12V96A4 4 0 0 1 176 100.6H12A4 4 0 0 1 7.4 96V12A4 4 0 0 1 12 7.4Z")';
   function plateCss(H) {
     var E = H.slice(0, -1);
     return H + '#dial { inset: 1.5%; border-radius: 0; background: none; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }\n' + H + '#dial > svg:first-child { filter: drop-shadow(0 ' + N(.01) + ' ' + N(.016) + ' rgba(20,6,20,.6)); }\n' + H.replace('html', 'html.lite') + '#dial > svg:first-child { filter: none; }\n' +
-      H + '.smw { inset: 10.4% 6% 10.6%; border-radius: ' + N(.01) + '; --lo: 96%; --up: 9%; }\n' + H + '#aweather { font-size: ' + N(.029) + '; font-weight: 600; bottom: 21.6%; max-width: 74%; }\n' +
+      H + '.smw { inset: 10.4% 6% 10.6%; border-radius: ' + N(.01) + '; --lo: 96%; --up: 6.5%; }\n' + H + '#aweather { font-size: ' + N(.029) + '; font-weight: 600; bottom: 23.6%; max-width: 74%; }\n' +
       H + '.smr { offset-path: ' + ROAD + '; offset-rotate: auto; }\n' + E + '.ev-hour .smr { animation: smroad ' + RUN + 's ' + (T0 - .25) + 's linear both; }\n' + E + '.ev-half .smr { animation: smroadh ' + (7 * BEAT) + 's ' + (T0 - .25) + 's linear both; }\n@supports not (offset-path: path("M0 0H1")) { .smr { display: none; } }\n' +
       '@keyframes smroad { 0% { opacity: 0; offset-distance: 0%; } 3%, 97% { opacity: 1; } 100% { opacity: 0; offset-distance: 100%; } }\n@keyframes smroadh { 0% { opacity: 0; offset-distance: 0%; } 4%, 95% { opacity: 1; } 100% { opacity: 0; offset-distance: 53%; } }\n';
   }
@@ -109,9 +110,10 @@
     P + '.fcol i { width: ' + N(.05) + '; height: ' + N(.05) + '; border-radius: 0; background: url(' + url('dollar') + ') center / 100% no-repeat; box-shadow: none; } ' + P + '.fcol { gap: ' + N(.03) + '; padding: 0; }\nhtml.lite.face-summer-flip .fc { filter: none; }\n';
   var DIG = 'html.face-summer-digital.face-time #timeface { inset: 1.5%; display: block; }\n.smn { animation: smdraw .9s ease-out; } @keyframes smdraw { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } } html.lite .smn { animation: none; }\n' +
     '.sma, .smx { font-weight: 800; fill: #5b351a; } .sma { font-size: 8.4px; } .smx { font-size: 6.2px; font-weight: 700; letter-spacing: .02em; text-anchor: middle; }\n.smk { fill: none; stroke: #6d441f; stroke-width: .62; stroke-linecap: round; stroke-opacity: .85; }\n#timeface.h1 .smz { transform: translateX(-10.5px); }\n' +
+    'html.face-summer-digital.ev-hour .smp { animation: smswim ' + WLEN + 's ' + WAVE + 's both; }\n@keyframes smswim { 0%, 22% { opacity: 1; } 34%, 62% { opacity: 0; } 76%, 100% { opacity: 1; } }\n' +
     // the wave takes the figures with it, and they are drawn again
     'html.face-summer-digital.ev-hour .smz, html.face-summer-digital.ev-hour .smts { animation: smgone ' + WLEN + 's ' + WAVE + 's both; }\n@keyframes smgone { 0%, 34% { opacity: 1; clip-path: inset(-5%); } 44% { opacity: 0; clip-path: inset(-5%); } 72% { opacity: 1; clip-path: inset(-5% 105% -5% -5%); } 100% { opacity: 1; clip-path: inset(-5%); } }\n' +
-    'html.face-summer-digital:not(.has-wx) .smfw { transform: translateY(3px); } html.face-summer-digital:not(.has-wx) .smp { translate: 0 3px; }\nhtml.face-summer-digital .smp .smleg { animation-play-state: running; animation-duration: 1s; } html.lite .smp .smleg { animation: none; } html.light.face-summer-digital .smz, html.light.face-summer-digital .smts { animation: none; }\n';
+    'html.face-summer-digital:not(.has-wx) .smfw { transform: translateY(3px); } html.face-summer-digital:not(.has-wx) .smp { translate: 0 3px; }\nhtml.face-summer-digital .smp .smleg { animation-play-state: running; animation-duration: 1s; } html.lite .smp .smleg { animation: none; } html.light.face-summer-digital .smz, html.light.face-summer-digital .smts, html.light.face-summer-digital .smp { animation: none; }\n';
 
   // The chime: a steel drum's tune over a strummed ukulele, then a wave. Original.
   var TUNE = [['G4', 0, .5], ['C5', .5, .5], ['E5', 1, 1], ['D5', 2, .5], ['C5', 2.5, 1], ['A4', 3.5, .5], ['C5', 4, .5], ['F5', 4.5, .5], ['A5', 5, 1], ['G5', 6, .5], ['F5', 6.5, 1], ['D5', 7.5, .5], ['G4', 8, .5], ['B4', 8.5, .5], ['D5', 9, 1], ['F5', 10, .5], ['E5', 10.5, 1], ['D5', 11.5, .5], ['E5', 12, .5], ['C5', 12.5, .5], ['G4', 13, 1], ['C5', 14, 2.4]],
@@ -132,6 +134,6 @@
     };
   }
   NPFace.register('summer', { analog: analog, dial: dial, tick: tide, css: shared('summer') + DIAL, chimes: chimes });
-  NPFace.register('summer-flip', { dial: function () { return plate(true); }, tick: tide, css: shared('summer-flip') + plateCss(P) + FLIP, chimes: chimes });
-  NPFace.register('summer-digital', { dial: function () { return plate(false); }, face: face, digit: cell, tick: tick, css: shared('summer-digital') + plateCss(D) + DIG, chimes: chimes });
+  NPFace.register('summer-flip', { dial: function () { return plate() + sea() + marks(); }, tick: tide, css: shared('summer-flip') + plateCss(P) + FLIP, chimes: chimes });
+  NPFace.register('summer-digital', { dial: plate, face: face, digit: cell, tick: tick, css: shared('summer-digital') + plateCss(D) + DIG, chimes: chimes });
 })();

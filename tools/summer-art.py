@@ -299,8 +299,8 @@ def p_figures():
             for y in (13, 25): x0, y0 = off((11, y)); d.ellipse([x0 - 8, y0 - 8, x0 + 8, y0 + 8], fill=0)
         D = nd.distance_transform_edt(np.asarray(im) > 128) / k; D = D + .16 * noise(h, w, 30, 60 + n, 1.6) + .05 * noise(h, w, 5, 80 + n, 1.)
         H = -34 * np.exp(-(D / 2.05) ** 4) + 11 * np.exp(-((D - 3.15) / .72) ** 2) * (1 + .3 * noise(h, w, 14, 90 + n, 1.4)); r = Relief(h, w); r.H = H.astype(np.float32); r.A[:] = 1; f = Relief(160, 160); f.A[:] = 1
-        l = r.lit(reach=1.5, warm=False, amb=.40)[..., 1] / f.lit(reach=1.5, warm=False, amb=.40)[4, 4, 1]; l = l * (1 - .50 * np.exp(-(D / 2.0) ** 4)); dark = clip(1 - l) * .98; lite = clip((l - 1.02) * 1.5, 0, .75)
-        a = np.maximum(dark, lite); out.append((np.where((dark > lite)[..., None], hexc('#3f2510'), hexc('#fffaf0')).astype(np.float32), a))
+        l = r.lit(reach=1.5, warm=False, amb=.40)[..., 1] / f.lit(reach=1.5, warm=False, amb=.40)[4, 4, 1]; l = l * (1 - .72 * np.exp(-(D / 2.15) ** 4)); dark = clip(1 - l) * .98; lite = clip((l - 1.02) * 1.5, 0, .75)
+        a = np.maximum(dark, lite); out.append((np.where((dark > lite)[..., None], hexc('#38200d'), hexc('#fffaf0')).astype(np.float32), a))
     save('figures', np.hstack([o[0] for o in out]), np.hstack([o[1] for o in out]), 2, 84)
 
 
@@ -412,3 +412,8 @@ def p_beach():
     c = c * (1 + gr * dry)[..., None]; q = r.random(t.shape) > .9994; q = nd.maximum_filter(q, 2); c = c + (q * dry * .28)[..., None] * np.array([1, .8, .6])
     wet = 1 - dry; sheen = ramp(clip(.10 + t * 1.3 + .02 * pick(n2, v, u * .4)), SKY) * .80; g = np.exp(-(np.abs(X - sx) / (120 + 260 * t)) ** 1.8); c = mix(c, sheen, wet * (.74 - .9 * t)); c = c + np.array([.62, .36, .15]) * (g * wet * (.75 + .1 * pick(n2, v * .6, u * .3)))[..., None]; c = c + np.array([.12, .065, .02]) * (np.exp(-(np.abs(X - sx) / 620) ** 2) * dry * (1 - .7 * t))[..., None]
     save('beach', c.astype(np.float32), None, k, 82)
+
+
+if __name__ == '__main__':
+    todo = sys.argv[1:] or [k[2:] for k in list(globals()) if k.startswith('p_')]
+    for k in todo: globals()['p_' + k]()
