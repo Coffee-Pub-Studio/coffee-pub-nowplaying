@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A new analogue clock face, Button Dial: a cream dial with coloured buttons for the hours, taken from the Neighborhood Notes theme pack. It comes with its own chimes, a marimba tune on the hour that pops the buttons in turn.
+
 - Themes can suggest an album art style. A theme pack says so with `"artStyle"` in theme.json (Album Cover, LP Record, Cassette, ...). Profile > Theme shows the suggestion when you apply a theme, with a choice to keep your own style. Now Playing Style has a new "Theme" option that follows whatever the theme suggests (Album Cover when it suggests nothing). A style you pick yourself always wins, and saved profiles are unchanged. The built-in themes all suggest Album Cover, the only style that shows their frames.
 
 - The remote has a Style button again on Now Playing: it cycles Album Cover, LP Record, Picture Vinyl, Cassette, Picture Cassette, 8-Track, CD, Picture CD, Digital Player, Phone, Random, Cycle and By Era. It shows whenever album art is on screen (in a layout slot or rotation, or classic Now Playing not set to Details Only) and, like the remote's other look changes, lasts on that display until it reloads without touching saved settings.
