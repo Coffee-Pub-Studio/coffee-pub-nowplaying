@@ -1,5 +1,4 @@
-// Panel: Soft Corners (the theme's). Dark satin with a stepped, softly lit edge, matching the frame. The plain card is a
-// panel of its own, public/panels/soft.js. The clock keeps the shape its face gives it.
+// Panel: Soft Corners. Dark satin with a stepped, softly lit edge, matching the frame. The clock keeps the shape its face gives it.
 // Built-in panel; see public/panels/engine.js for the contract.
 NPPanel.register('softrooms', { css:
   '.np-panel:not(#clockface) { border-radius: 4.4vmin; }\n' +

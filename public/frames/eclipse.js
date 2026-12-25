@@ -1,5 +1,5 @@
 // Album art frame + photo look: Eclipse. The Thin Dark Border, with the light getting out behind it: the cover is the
-// moon. The glow takes the cover's own colour (--artglow). Needs scenes/corona.js. The plain Thin Dark Border (frames/line.js) is separate and unchanged.
+// moon. The glow takes the cover's own colour (--artglow). Needs scenes/corona.js.
 (function () {
   'use strict';
   var S = 'html.np-std.af-eclipse ', E = window.NPEclipse;

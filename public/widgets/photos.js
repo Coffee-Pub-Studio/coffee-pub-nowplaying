@@ -107,7 +107,7 @@
   //      arr grid|mosaic|askew|strip, anim fade|slide|zoom|flip|drop|none, fit fill|fit,
   //      frame = '' (automatic) | none (clean = none, print = polaroid) | any album art frame id in the theme registry
   //      (window.NP_THEMES kind 'frame', incl. theme packs), lite, bg (true = the Photos background) }
-  // None, Soft Corners, Thin Dark Border, Polaroid, Frosted Glass and Gallery Mat are drawn here; every other frame
+  // None, plain rounded corners (Automatic), Polaroid, Frosted Glass and Gallery Mat are drawn here; every other frame
   // brings its own photo look (NPFrame.photo, public/frames/engine.js) and is drawn with class 'fx pfr-<id>'.
   // With several photos, one of them changes every `secs`, in turn, so the wall is never all new at once.
   var CSS = '.npph{position:relative;width:100%;height:100%;overflow:hidden}' +
@@ -124,8 +124,6 @@
     '.npph.none:not(.bg) .pf{box-shadow:0 .6vmin 2vmin rgba(0,0,0,.4)}' +
     '.npph.soft .pf{border-radius:var(--rad,10px);box-shadow:0 .5vmin 1.6vmin rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}' +
     '.npph.soft .pf .pi{border-radius:inherit}' +
-    '.npph.line .pf{background:#0d0f13;border-radius:calc(var(--rad,10px)*.35);box-shadow:0 .5vmin 1.6vmin rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.09)}' +
-    '.npph.line .pf .pi{border-radius:calc(var(--rad,10px)*.2)}' +
     '.npph.polaroid .pf{background:linear-gradient(170deg,#fdfcf8 0%,#f3f0e8 60%,#ebe7dd 100%);border-radius:2px;box-shadow:0 .25vmin .5vmin rgba(0,0,0,.35),0 1.4vmin 3.2vmin rgba(0,0,0,.42)}' +
     '.npph.polaroid .pf .pi{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);outline:1px solid rgba(0,0,0,.12);outline-offset:-1px;filter:saturate(1.04) contrast(1.02)}' +
     '.npph.glass .pf{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08)),var(--glass-bg,rgba(255,255,255,.1));-webkit-backdrop-filter:blur(var(--glass-blur,14px)) saturate(1.3);backdrop-filter:blur(var(--glass-blur,14px)) saturate(1.3);border-radius:var(--rad,10px);box-shadow:var(--glass-shadow,0 1vmin 3vmin rgba(0,0,0,.35)),inset 0 0 0 1px rgba(255,255,255,.22)}' +
@@ -197,7 +195,8 @@
     }
     return out;
   }
-  var FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'];
+  // Drawn here. 'soft' (plain rounded corners) is what Automatic and a frame with no photo look use; it can't be picked.
+  var FRAMES = ['none', 'polaroid', 'glass', 'mat'];
   // A saved frame value -> { id: one of FRAMES, '' (automatic) or 'fx', fx: the registry frame's photo look }.
   // ready() runs once a registry frame's file has loaded.
   function frameOf(v, ready) {
@@ -210,7 +209,7 @@
   }
   // Border width for a frame, as a share of the screen's short side: the same on every photo, big or small (Thomas).
   // Only tiles too small for it (a Wall of tiny photos) get a thinner one, so the photo still shows.
-  var FRAME_PAD = { none: 0, soft: 0, line: 0.007, polaroid: 0.014, glass: 0.011, mat: 0.03 };
+  var FRAME_PAD = { none: 0, soft: 0, polaroid: 0.014, glass: 0.011, mat: 0.03 };
   function scr() { return Math.min(window.innerWidth || 1920, window.innerHeight || 1080) || 1080; }
   function mountWidget(el, o) {
     css();

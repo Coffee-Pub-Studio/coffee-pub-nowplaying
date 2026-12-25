@@ -12,7 +12,7 @@
 //   #art / #artph  the cover image / its placeholder
 //   #afback, #affront  decoration layers (display:none until the frame's CSS shows them)
 //   #afcap     holds the album title as text (the core fills it); a frame may show and style it (Polaroid) or use the
-//              box as a plain layer with font-size:0 (Wooden Frame)
+//              box as a plain layer with font-size:0
 //   #art-wrap::before / ::after  free for the frame (::after carries the default sheen)
 // Frames apply only to the Album Cover style, so start selectors with html.np-std.af-<id> (a theme pack's
 // "pack/item" id is written pack--item there).
@@ -33,7 +33,7 @@
 //   }
 //
 // Inside .np-photo, var(--pb) is the border width and var(--rad) a corner radius that suits the photo's size.
-// A frame without `photo` gets the plain Soft Corners look on photos. None, Soft Corners, Thin Dark Border, Polaroid,
+// A frame without `photo` gets plain rounded corners on photos. None, Polaroid,
 // Frosted Glass and Gallery Mat are drawn by the photo wall itself (public/widgets/photos.js).
 (function () {
   'use strict';
