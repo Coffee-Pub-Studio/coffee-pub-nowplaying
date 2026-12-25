@@ -277,7 +277,8 @@ function pickNpW(o, ev) {
   if (['both', 'next', 'agenda', 'ticker'].includes(e.style)) out.style = e.style;
   if (['today', '2d', '7d'].includes(e.range)) out.range = e.range;
   if ([3, 4, 5, 6, 8, 10, 12].includes(Number(e.max))) out.max = Number(e.max);
-  if (panelOk(e.bg)) out.bg = e.bg;
+  const bg = still('panel', e.bg);
+  if (panelOk(bg)) out.bg = bg;
   ['dots', 'clock24', 'showAllDay'].forEach(function (k) { if (typeof e[k] === 'boolean') out[k] = e[k]; });
   w.ev = out;
   return w;
@@ -293,10 +294,19 @@ const SCREEN_MAX = 24, SET_MAX = 8;
 // time (screen.secs). display.sets = [{ id, name }]; schedule.set = the default set (plays when no time block runs);
 // a time block plays a set. schedule.default only says which screen's design is kept in the Idle (am*) keys.
 const SCREEN_SECS = [30, 60, 120, 300, 600, 900, 1800, 3600];
-const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_SIZES = ['single', 'large', 'medium', 'small', 'tiny', 'wall'], PHOTO_FRAMES = ['none', 'soft', 'line', 'polaroid', 'glass', 'mat'], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
+const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_SIZES = ['single', 'large', 'medium', 'small', 'tiny', 'wall'], PHOTO_FRAMES = ['none', 'polaroid', 'glass', 'mat'], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
+// Built-in parts that were removed, and what a saved setting with one gets instead. The backgrounds became the newer one of
+// their theme; the plain frames and panels became the ones of the theme that grew from them.
+const GONE = {
+  background: { window: 'xmas', 'amb-psyche': 'amb-neon', ocean: 'ocean-night', july4: 'july4-lake', valentine: 'valentine-roses' },
+  frame: { wood: 'mat', soft: 'softrooms', line: 'eclipse' },
+  panel: { soft: 'softrooms', line: 'eclipse' },
+};
+function still(kind, v) { const m = GONE[kind]; return m && typeof v === 'string' && Object.hasOwn(m, v) ? m[v] : v; }
 // A photo frame: '' = automatic, 'theme' = the profile theme's frame, 'none' (Clean = none), or any album art frame in
-// the theme registry (the photo wall's own None/Soft/Thin/Polaroid/Glass/Mat are registry frames too). 'print' = Polaroid.
+// the theme registry (the photo wall's own None/Polaroid/Glass/Mat are registry frames too). 'print' = Polaroid.
 function photoFrame(v) {
+  v = still('frame', v);
   if (v === 'print') return 'polaroid';
   if (v === 'clean') return 'none';
   return v === 'theme' || PHOTO_FRAMES.includes(v) || FRAME_IDS.includes(v) ? v : '';
@@ -442,6 +452,7 @@ function defaultDisplayBase() {
 // Frosted Glass widgets follow the profile's new Frosted Glass style, anything else stays as an override.
 function panelOk(v) { return v === 'none' || PANEL_IDS.includes(v); }
 function panelVal(v, legacyDef, legacy) {
+  v = still('panel', v);
   if (legacy) { if (v == null) v = legacyDef; if (v === 'frosted' || v === 'glass') return ''; }
   return panelOk(v) ? v : '';
 }
@@ -461,14 +472,15 @@ function normalizeDisplay(d) {
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
     const legacyPanels = d.panelStyle == null;
-    out.panelStyle = d.panelStyle === 'theme' ? 'theme' : !legacyPanels && panelOk(d.panelStyle) ? d.panelStyle : 'glass';
+    const ps = still('panel', d.panelStyle);
+    out.panelStyle = ps === 'theme' ? 'theme' : !legacyPanels && panelOk(ps) ? ps : 'glass';
     // Follow the theme: background, clock face, album art frame and Panel Style can be 'theme' = whatever the profile's
     // theme (display.theme, a theme set id from themeSets(); themeItems = the item picked where a theme has several of a
     // kind) or the remote's Theme pick gives. Anything picked on its own overrides it.
     out.theme = /^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(String(d.theme || '')) ? d.theme : '';
     out.themeItems = {};
     const ti = (d.themeItems && typeof d.themeItems === 'object') ? d.themeItems : {};
-    ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && /^[a-z0-9][a-z0-9_/-]{0,80}$/.test(ti[k])) out.themeItems[k] = ti[k]; });
+    ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && /^[a-z0-9][a-z0-9_/-]{0,80}$/.test(ti[k])) out.themeItems[k] = still(k, ti[k]); });
     if (PACK_TOOLS.ART_STYLES.includes(ti.style)) out.themeItems.style = ti.style;
     out.themeV = 1;
     const g = parseInt(d.pauseGraceMs, 10);
@@ -486,7 +498,8 @@ function normalizeDisplay(d) {
     out.npInfoPanel = panelVal(d.npInfoPanel, 'none', legacyPanels);
     out.npProgress = ['wave', 'line', 'dots', 'reflect', 'led', 'pill', 'ruler', 'ring', 'sil'].includes(d.npProgress) ? d.npProgress : 'wave';
     out.npLyrics = d.npLyrics === 'lines' ? 'lines' : 'off';
-    out.npArtFrame = d.npArtFrame === 'theme' || FRAME_IDS.includes(d.npArtFrame) ? d.npArtFrame : 'clean';
+    const af = still('frame', d.npArtFrame);
+    out.npArtFrame = af === 'theme' || FRAME_IDS.includes(af) ? af : 'clean';
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
@@ -496,9 +509,7 @@ function normalizeDisplay(d) {
     const wasSaver = d.ambientView === 'saver';
     out.ambientView = (d.ambientView === 'clock' || d.ambientView === 'stats' || d.ambientView === 'none') ? d.ambientView : (wasSaver ? 'clock' : 'both');
     const BGS = ['album', 'color', 'tiles', 'mosaic', 'xmas', 'aurora', 'pat-xmas', 'pat-rock', 'pat-shapes', 'pat-waves', 'pat-plaid'].concat(SCENE_IDS);
-    // Window View (the Christmas village through a window) is gone; saved settings with it get Christmas Village.
-    // Psychedelic is gone too; it becomes Neon Swirl.
-    const GONE = { window: 'xmas', 'amb-psyche': 'amb-neon' }, bgId = (v) => Object.hasOwn(GONE, v) ? GONE[v] : v;
+    const bgId = (v) => still('background', v);
     const npBg = bgId(d.npBackground), amBgId = bgId(d.ambientBackground);
     out.npBackground = BGS.concat(['random', 'cycle', 'theme']).includes(npBg) ? npBg : 'album';
     // "Album Tiles in a Frame" used to be a screen background; it is really how the clock is filled. Old configs
@@ -629,7 +640,7 @@ function normalizeDisplay(d) {
     // News, Sports and Stocks widgets (feeds.js): style (list | one at a time | ticker), panel, seconds per item.
     ['news', 'sports', 'stocks'].forEach(function (k) {
       out[k + 'Style'] = FEED_STYLES.includes(d[k + 'Style']) ? d[k + 'Style'] : 'list';
-      out[k + 'Bg'] = panelOk(d[k + 'Bg']) ? d[k + 'Bg'] : '';
+      out[k + 'Bg'] = panelVal(d[k + 'Bg']);
       out[k + 'Secs'] = FEED_SECS.includes(Number(d[k + 'Secs'])) ? Number(d[k + 'Secs']) : 12;
     });
     out.newsImg = d.newsImg !== false;

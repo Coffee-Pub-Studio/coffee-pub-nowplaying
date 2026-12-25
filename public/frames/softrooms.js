@@ -1,5 +1,5 @@
-// Album art frame: Soft Corners (the theme's). The cover lies in a soft-cornered recess with a hidden light round it, in
-// the cover's own colour (--artglow). The plain rounded cover is a frame of its own, public/frames/soft.js.
+// Album art frame: Soft Corners. The cover lies in a soft-cornered recess with a hidden light round it, in
+// the cover's own colour (--artglow).
 // Built-in frame; see public/frames/engine.js for the contract.
 NPFrame.register('softrooms', { css:
   'html.np-std.af-softrooms #art-wrap { padding: calc(var(--art) * .062); border-radius: calc(var(--art) * .125); background: linear-gradient(165deg, rgba(84,80,98,.74), rgba(34,32,44,.8)); box-shadow: 0 1.6vmin 4.4vmin rgba(8,6,18,.45), 0 .4vmin 1vmin rgba(8,6,18,.35); }\n' +

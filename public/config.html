@@ -1359,7 +1359,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f amPhotoFitBox"><label class="lbl">Fit</label><select class="amPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
-        <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="soft">Soft corners</option><option value="line">Thin dark border</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
       <div class="dim amPhotoNote" style="margin-top:10px"></div>
     </div>
@@ -1380,7 +1380,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="row" style="margin-top:12px">
         <div class="f npPhotoFitBox"><label class="lbl">Fit</label><select class="npPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
-        <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="soft">Soft corners</option><option value="line">Thin dark border</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
+        <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
       <div class="dim npPhotoNote" style="margin-top:10px"></div>
     </div>
@@ -2325,7 +2325,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amUsed(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
       photoExtra(k,uw);
       $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
-        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = Soft Corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme). Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
+        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = rounded corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme). Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
     // Photo 2 / Photo 3 slots: a card each, picking only what differs from the settings above ('' = same as Photo).
     function photoExtra(k,uw){
       var host=$('.'+k+'PhotoExtra',node); if(!host) return;

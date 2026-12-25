@@ -7,9 +7,7 @@
     // { id: 'my-scene', label: 'My Scene', group: 'Holidays' },  // file defaults to the id; set file: 'x' to share one
     // Holidays
     { id: 'newyear', label: 'New Year\u2019s Eve', group: 'Holidays' },
-    { id: 'valentine', label: 'Valentine\u2019s Day', group: 'Holidays' },
     { id: 'valentine-roses', label: 'Valentine\u2019s Day Roses', group: 'Holidays' },
-    { id: 'july4', label: '4th of July', group: 'Holidays' },
     { id: 'july4-lake', label: '4th of July Lake', group: 'Holidays' },
     { id: 'halloween', label: 'Halloween', group: 'Holidays' },
     { id: 'comics', label: 'Christmas Comics', group: 'Holidays' },
@@ -25,9 +23,7 @@
     { id: 'mountains-lake', label: 'Mountains at Last Light', group: 'Landscapes' },
     { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
     { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
-    // Two views of the sea, both in the Ocean theme: 'ocean-night' is the painted one, 'ocean' the original drawing.
     { id: 'ocean-night', label: 'Moonlit Ocean', group: 'Landscapes' },
-    { id: 'ocean', label: 'Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
     { id: 'beach', label: 'Summer', group: 'Seasons' },
     { id: 'autumn', label: 'Autumn', group: 'Seasons' },
