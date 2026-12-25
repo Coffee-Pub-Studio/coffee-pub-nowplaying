@@ -1,4 +1,4 @@
-/* Apps widget: the apps picked for this TV (Settings > My Displays > More > Apps), opened with the TV remote.
+/* Apps widget: the apps picked for this TV (Settings > My Displays > Apps), opened with the TV remote.
  *
  * Only the Android TV app can open other apps, so index.html mounts this only there (and in Settings' preview, with
  * made-up apps). Like every widget it fills the box it is mounted in and centres itself there; its look is its own:
@@ -57,7 +57,7 @@
       if (!apps) return;
       if (!apps.length) {
         var nt = document.createElement('div'); nt.className = 'npapps-note';
-        nt.textContent = 'Pick this TV\u2019s apps in Settings \u203a My Displays \u203a More \u203a Apps'; card.appendChild(nt); return;
+        nt.textContent = 'Pick this TV\u2019s apps in Settings \u203a My Displays'; card.appendChild(nt); return;
       }
       var grid = document.createElement('div'); grid.className = 'npapps-grid';
       apps.forEach(function (a) {
@@ -71,19 +71,22 @@
       });
       card.appendChild(grid); mark();
     }
-    // The number of columns that lets the tiles be biggest in this slot, up to a size that suits the couch.
+    // Tiles and icons fill the slot in rows, left to right then down: as many columns as fit while an icon stays close
+    // to the biggest it could be here (up to a size that suits the couch). A list is a column, and gets a second one
+    // only when the slot is too short.
     function size() {
       var r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
-      var most = Math.min(window.innerWidth, window.innerHeight) / 100 * 1.25, u = 0, n = tiles.length, best = 0;
+      var most = Math.min(window.innerWidth, window.innerHeight) / 100 * (look.style === 'icons' ? 1.6 : 1.25), u = 0, n = tiles.length;
       if (!n) u = Math.min(r.width / 50, r.height / 14, most);
       else {
         var t = TILE[look.style], pad = root.classList.contains('bg-none') ? 0 : 2 * PAD;
-        for (var c = 1; c <= n; c++) {
-          var rows = Math.ceil(n / c), v = Math.min(most, r.width / (c * (t[0] + GAP) - GAP + pad), r.height / (rows * (t[1] + GAP) - GAP + pad));
-          // Equally big either way: fewer empty places in the last row, then the shape closer to the slot's.
-          var fit = -(c * rows - n) - Math.abs(Math.log((c * t[0]) / (rows * t[1]) / (r.width / r.height)));
-          if (v > u + 0.01 || (Math.abs(v - u) <= 0.01 && fit > best)) { u = Math.max(u, v); cols = c; best = fit; }
-        }
+        var sizes = tiles.map(function (x, i) {
+          var c = i + 1, rows = Math.ceil(n / c);
+          return Math.min(most, r.width / (c * (t[0] + GAP) - GAP + pad), r.height / (rows * (t[1] + GAP) - GAP + pad));
+        }), top = Math.max.apply(null, sizes), i;
+        if (look.style === 'list') { for (i = 0; sizes[i] < top - 0.01; i++); }
+        else { for (i = n - 1; sizes[i] < top * 0.8; i--); }
+        u = sizes[i]; cols = i + 1;
         card.querySelector('.npapps-grid').style.gridTemplateColumns = 'repeat(' + cols + ',auto)';
       }
       root.style.setProperty('--u', u.toFixed(2) + 'px');

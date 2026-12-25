@@ -224,6 +224,11 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'w
 // quad = four equal quarters: top-left, top-right, bottom-left, bottom-right.
 // SLOT_MAX = the most slots any shape has (fullcorner); every slots / rotate array is this long.
 const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5, crawls: 3, quad: 4 };
+// What an Apps slot shows on a screen that can't open apps (display.amAppsAlt / npAppsAlt; '' = the first of these that
+// isn't on that screen already). The order is the default order: the ones that always have something to show come first.
+// Same lists as APPS_ALT in index.html and config.html.
+const AM_APPS_ALT = ['clock', 'facts', 'weather', 'photo', 'month', 'week', 'events', 'news', 'sports', 'stocks'];
+const NP_APPS_ALT = ['art', 'info'].concat(AM_APPS_ALT);
 const CRAWL_WIDGETS = ['news', 'sports', 'stocks'];
 const slotTakes = (shape, i, w) => shape !== 'crawls' || i === 0 || w === 'none' || w === 'rotate' || CRAWL_WIDGETS.includes(w);
 const SLOT_MAX = 5;
@@ -323,7 +328,7 @@ const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals', 'AppsAlt']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
@@ -585,6 +590,7 @@ function normalizeDisplay(d) {
       out[k + 'PhotoArr'] = PHOTO_ARRS.includes(d[k + 'PhotoArr']) ? d[k + 'PhotoArr'] : 'grid';
       out[k + 'PhotoAnim'] = PHOTO_ANIMS.includes(d[k + 'PhotoAnim']) ? d[k + 'PhotoAnim'] : (out[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
       // Frame: '' = automatic (Soft corners for the widget, none behind, Polaroid for Askew); the old white print = Polaroid.
+      out[k + 'AppsAlt'] = (k === 'np' ? NP_APPS_ALT : AM_APPS_ALT).includes(d[k + 'AppsAlt']) ? d[k + 'AppsAlt'] : '';
       out[k + 'PhotoFrame'] = photoFrame(d[k + 'PhotoFrame']);
       // Photo 2 / Photo 3 slots: only what differs from this screen's Photos settings.
       ['Photo2', 'Photo3'].forEach(function (pk) {

@@ -2212,6 +2212,14 @@
   // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
   var AMROT_FROM_URL=(function(){ var s=_qp.get('amrot'); return s?s.split('|').map(function(x){ return x?x.split(/[+ ]/):[]; }):null; })();
   var AM={key:'',layout:'dual',slots:['clock','facts'],rot:[[],[],[]],used:['clock','facts'],rotSec:30,rotTimer:0};
+  // An Apps slot on a screen that can't open apps shows another widget: the one picked in Settings (display.amAppsAlt /
+  // npAppsAlt), or the first of these that isn't on this screen already. Same lists as in server.js and config.html.
+  var APPS_ALT=['clock','facts','weather','photo','month','week','events','news','sports','stocks'], APPS_ALT_NP=['art','info'].concat(APPS_ALT);
+  function appsAlt(pick,order,used){
+    // Lyrics on its own may turn into Song Info (no lyrics for a track), so the two are not paired here.
+    var free=order.filter(function(w){ return used.indexOf(w)<0&&!(w==='info'&&used.indexOf('lyrics')>=0); });
+    return free.indexOf(pick)>=0?pick:(free[0]||'none'); }
+  function wantsApps(layout,i,w,list){ return !APPS_OK&&(layout!=='crawls'||i===0)&&(w==='apps'||(w==='rotate'&&Array.isArray(list)&&list.indexOf('apps')>=0)); }
   function applyAmLayout(layout, slots, amv, rot){
     if(AMVIEW_FROM_URL) amv=AMVIEW_FROM_URL;
     // Old configs (and ?amview=) only had a view: map it onto the matching layout.
@@ -2222,17 +2230,19 @@
     if(!AM_FR[layout]) layout='dual';
     rot=Array.isArray(rot)?rot:[];
     // Each widget is on screen once: in one slot, or in one slot's rotation. Earlier slots win.
-    var fr=AM_FR[layout], use=[], lists=[], seen={}, i;
+    var fr=AM_FR[layout], use=[], lists=[], seen={}, alt=-1, i;
     function fix(w){ return w==='stats'?'facts':w; }
     for(i=0;i<fr.length;i++){
-      var w=fix((slots&&slots[i])||'none'), list=[];
+      var w=fix((slots&&slots[i])||'none'), list=[], ap=wantsApps(layout,i,w,rot[i]);
       if(w==='rotate'){
         (Array.isArray(rot[i])?rot[i]:[]).map(fix).forEach(function(x){ if(AM_WIDGET[x]&&!seen[x]&&slotTakes(layout,i,x)){ seen[x]=1; list.push(x); } });
         w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
       }else if(!AM_WIDGET[w]||seen[w]||!slotTakes(layout,i,w)) w='none';
       else seen[w]=1;
+      if(ap&&w==='none') alt=i;
       use.push(w); lists.push(list);
     }
+    if(alt>=0){ var aw=appsAlt(AM.alt,APPS_ALT,Object.keys(seen)); use[alt]=aw; if(aw!=='none') seen[aw]=1; }
     var key=layout+':'+use.join(',')+':'+lists.map(function(l){ return l.join('+'); }).join('|')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
     AM.used=Object.keys(seen);
     // The clock, Fact Cards, Weather and Events are lent to the Now Playing layout while that screen is up: rebuild
@@ -2294,16 +2304,18 @@
     var sh=(d.npLayouts&&d.npLayouts[layout])||null;
     var slots=NPSLOTS_FROM_URL||(sh&&Array.isArray(sh.slots)?sh.slots:Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
     var rot=NPROT_FROM_URL||(sh&&Array.isArray(sh.rotate)?sh.rotate:Array.isArray(d.npRotate)?d.npRotate:[]);
-    var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], i;
+    var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], alt=-1, i;
     function take(w){ var id=NP_WIDGET[w]; if(!id||seenEl[id]) return false; seenEl[id]=1; used.push(w); return true; }
     for(i=0;i<fr.length;i++){
-      var w=(slots&&slots[i])||'none', list=[];
+      var w=(slots&&slots[i])||'none', list=[], ap=wantsApps(layout,i,w,rot[i]);
       if(w==='rotate'){
         (Array.isArray(rot[i])?rot[i]:[]).forEach(function(x){ if(NP_ROTW.indexOf(x)>=0&&slotTakes(layout,i,x)&&take(x)) list.push(x); });
         w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
       }else if(!NP_WIDGET[w]||!slotTakes(layout,i,w)||!take(w)) w='none';
+      if(ap&&w==='none') alt=i;
       use.push(w); lists.push(list);
     }
+    if(alt>=0){ var aw=appsAlt(d.npAppsAlt,APPS_ALT_NP,used); use[alt]=aw; take(aw); }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
     // No Lyrics slot: Song Info (in a slot of its own, not a rotation) can turn into lyrics when a track has them.
     var il=!NP.lyrics&&use.indexOf('info')>=0&&d.npInfoLyr===true; if(il!==NP.infoLyr){ NP.infoLyr=il; NP.key=''; }
@@ -3891,7 +3903,7 @@
   // switch each half on. Each face's sounds and animation cues live in public/scenes/chimes.js. Browsers only allow
   // sound after the page has been tapped/clicked once, so the first touch unlocks it.
   var EV_SOUND=false, EV_ANIM=true, EV_COUNT=true, ACTX=null;
-  // Sound (Profile > Sound): the profile's volume, or this display's own (My Displays > More), and quiet hours in the
+  // Sound (Profile > Sound): the profile's volume, or this display's own (My Displays), and quiet hours in the
   // profile's time zone, when sounds play at the quiet volume at most (0 = silent). Returns 0..1.
   var SOUND={vol:100,quiet:false,from:'22:00',to:'07:00',qvol:0}, DISP_VOL=null;
   function hhmm(t){ var m=/^(\d\d):(\d\d)$/.exec(t||''); return m?(+m[1])*60+(+m[2]):-1; }
@@ -4158,7 +4170,7 @@
     npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
     // Each shape keeps its own slots (display.amLayouts), so a shape picked on the remote brings back its own.
     var amSh=(d.amLayouts&&d.amLayouts[d.amLayout])||null, amSl=amSh?amSh.slots:d.amSlots, amRo=amSh?amSh.rotate:d.amRotate;
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=amSl; AM.cfgView=d.ambientView; AM.cfgRot=amRo; 
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=amSl; AM.cfgView=d.ambientView; AM.cfgRot=amRo; AM.alt=d.amAppsAlt||'';
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
     applyAmLayout(d.amLayout, amSl, d.ambientView, amRo);
     applyNpLayout();
@@ -4546,7 +4558,7 @@
     var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
     return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;
@@ -4669,7 +4681,7 @@
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
-    // Apps on this TV (My Displays > More > Apps): only inside the Android TV app, which can open them.
+    // Apps on this TV (My Displays > Apps): only inside the Android TV app, which can open them.
     if(TVA.show.length){
       var ar=document.createElement('div'); ar.className='rrow'; var arow=[];
       TVA.show.forEach(function(a){
