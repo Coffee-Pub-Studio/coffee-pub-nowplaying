@@ -321,6 +321,11 @@ NPFace.register('spooky-season/pumpkin', {
 - Your own gradient or element ids must start with a prefix unique to your pack.
 - The core puts a drop shadow on the hands (`#analog .hlow` and `.hhigh`) that turns into a grey smudge round the middle of a pale dial. Give
   your face its own: `html.face-<pack>--<item> #analog .hlow { filter: drop-shadow(.3px .6px .4px rgba(0,0,0,.4)); }` (SVG units).
+- **Cut and folded paper** is easy to get right in flat shapes: pile up sheets, each with its own colour, a soft shadow on the sheet
+  behind and a thin pale line on the edge that faces the light. Cut each sheet's opening a little wider than the one behind and the clock
+  becomes a deep box with a scene at the back. For a fold, split the shape along the crease and give the two sides a light and a
+  darker tone; ten such triangles make a folded star, a handful a crane. Clip whatever moves to the opening, so that it comes out
+  from behind the paper.
 - **Small solid things** (sweets, buttons, coins, shells) look far more real as a height map than as SVG gradients. Once, when the
   face is drawn: for each pixel of a small canvas work out a height (a dome or a bevel from the distance to the shape's edge,
   plus ridges or grain), take its slope from the neighbouring pixels, light it from the top left with a soft highlight, and use
@@ -522,7 +527,7 @@ a few lines of code. `C` is the chime kit:
   - `s.cue(t, cue)`: an animation cue with no sound.
   - `return s.done(minSeconds)` at the end of every song.
 - For `note`: `bell`, `tower` (big church bell), `glock`, `vib` (vibraphone), `marimba`, `soft`, `epiano`, `piano`,
-  `kantele` (a plucked northern harp), `guitar` (a steel-string acoustic; rings for up to 3 seconds, good for picked chords), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
+  `kantele` (a plucked northern harp), `zither` (steel strings that ring over a wooden box; good for a waltz: one low note, then two quiet chords near 0.03), `guitar` (a steel-string acoustic; rings for up to 3 seconds, good for picked chords), `musicbox` (a plucked steel comb: sweet and plain; slow the last bars down, as if the spring
   runs out), `bass`, `wah` (a wah-wah guitar; quiet chops of about 0.16 seconds, `vol` 0.04 to
   0.06, make a groove), `rim` (a finger round a wine glass; swells in slowly, so give it 1 second
   or more), `flute` (wooden; holds its note, so give it the length you want to hear), `gtr` (distorted power chord),

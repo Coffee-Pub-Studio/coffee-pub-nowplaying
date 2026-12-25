@@ -19,9 +19,9 @@
     { id: 'sunburst', label: 'Sunburst', group: 'Retro' },
     { id: 'ball', label: 'Ball', group: 'Retro' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
-    // Two views of one theme: 'mountains-lake' is the painted one, 'mountains' the first, cut-paper one.
+    // 'mountains-lake' belongs to the Mountains theme; 'mountains' is the first, cut-paper scene, now the Paper Peaks theme's.
     { id: 'mountains-lake', label: 'Mountains at Last Light', group: 'Landscapes' },
-    { id: 'mountains', label: 'Mountains', group: 'Landscapes' },
+    { id: 'mountains', label: 'Paper Peaks', group: 'Landscapes' },
     { id: 'fjord', label: 'Northern Lights', group: 'Landscapes' },
     { id: 'ocean-night', label: 'Moonlit Ocean', group: 'Landscapes' },
     { id: 'spring', label: 'Spring', group: 'Seasons' },
