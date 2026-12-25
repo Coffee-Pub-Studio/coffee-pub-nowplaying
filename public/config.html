@@ -1580,6 +1580,28 @@ adb install -r NowPlayingTV.apk</code></pre>
     </div>
   </section>
 
+  <section class="sec page wsec" data-w="apps" data-page="idle-apps">
+    <h2><span class="grp">Idle Mode</span>Apps</h2>
+    <div class="card">
+      <div class="row">
+        <div class="f" style="flex:0 1 240px">
+          <label class="lbl">Apps Style</label>
+          <select class="appsStyle">
+            <option value="tiles">Tiles (name under the icon)</option>
+            <option value="list">List (name beside the icon)</option>
+            <option value="icons">Icons Only</option>
+          </select>
+        </div>
+        <div class="f" style="flex:0 1 240px">
+          <label class="lbl">Panel</label>
+          <select class="appsBg panelSel"></select>
+        </div>
+      </div>
+      <div class="dim" style="margin-top:10px">Opens Plex, Netflix and other apps on a TV that runs the Mantel <b>TV app</b>. On any other screen its slot stays empty. Tick each TV’s apps under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> &gt; More &gt; Apps.</div>
+      <div class="dim" style="margin-top:6px">On the TV remote, press an arrow to highlight an app, then OK to open it. Press OK with nothing highlighted, or Down past the last row, for the display’s menu.</div>
+    </div>
+  </section>
+
   <section class="sec page wsec" data-w="facts" data-page="idle-facts">
     <h2><span class="grp">Idle Mode</span>Fact Cards</h2>
     <div class="card">
@@ -1692,7 +1714,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
   });
   // Now Playing's own Clock / Fact Cards / Weather pages: copies of Idle Mode's, bound to display.npW.
-  ['clock','facts','weather','news','sports','stocks'].forEach(function(k){
+  ['clock','facts','weather','news','sports','stocks','apps'].forEach(function(k){
     var src=tpl.content.querySelector('.wsec[data-w="'+k+'"]'), c=src.cloneNode(true), anc=tpl.content.querySelector('.npwAnchor');
     c.setAttribute('data-page','np-'+k); c.classList.remove('wsec'); c.querySelector('.grp').textContent='Now Playing Mode';
     anc.parentNode.insertBefore(c,anc);
@@ -1755,14 +1777,14 @@ adb install -r NowPlayingTV.apk</code></pre>
   function thLabels(node,d){ var t=thSet(d);
     node.querySelectorAll('option.thFollow').forEach(function(o){ var kind=o.getAttribute('data-kind');
       o.textContent=t?'Theme ('+t.label+(kind==='style'?': '+styleLabel(thRes(d,kind,'theme')):thKind(t,kind).length?'':': '+thItemLabel(kind,TH_DEF[kind]))+')':'Theme (none picked: '+thItemLabel(kind,thRes(d,kind,'theme'))+')'; }); }
-  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','showWeather','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg','wxShow','newsStyle','newsBg','newsSecs','newsImg','sportsStyle','sportsBg','sportsSecs','stocksStyle','stocksBg','stocksSecs'];
+  var NPW_KEYS=['clockFace','clockFill','clockEvent','clockEventSound','clockEventAnim','clockHourCount','clockArt','clockArtMins','tiles','overlayColor','overlayOpacity','showDigital','showWeather','factStyle','factBg','factRotateSec','factGroups','wxStyle','wxBg','wxShow','newsStyle','newsBg','newsSecs','newsImg','sportsStyle','sportsBg','sportsSecs','stocksStyle','stocksBg','stocksSecs','appsStyle','appsBg'];
   // The backgrounds a Random/Cycle list can hold, grouped as in the dropdown: [[group,[[id,label],...]],...]
   var BG_GROUPS=[].map.call(tpl.content.querySelector('.npBg').querySelectorAll('optgroup'),function(g){ return [g.label,[].map.call(g.querySelectorAll('option:not(.thoff)'),function(o){ return [o.value,o.textContent]; })]; }).filter(function(g){ return g[0]!=='Mix'&&g[1].length; });
   var BG_ALL=[].concat.apply([],BG_GROUPS.map(function(g){ return g[1].map(function(x){ return x[0]; }); }));
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['theme','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
+  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -1861,7 +1883,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','remote','timezone','weather','calendar','news','sports','stocks','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','np-apps','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','idle-apps','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5,crawls:3,quad:4};
@@ -1940,13 +1962,13 @@ adb install -r NowPlayingTV.apk</code></pre>
     function anyPh(l){ return l.some(function(w){ return /^photo[23]?$/.test(w); }); }
     if(p==='idle-photo') return anyPh(am)||bgPh('am');
     if(p==='np-photo') return anyPh(np)||bgPh('np');
-    if((m=/^idle-(clock|facts|weather|events|news|sports|stocks)$/.exec(p))) return am.indexOf(m[1])>=0;
-    if((m=/^np-(clock|facts|weather|events|news|sports|stocks)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
+    if((m=/^idle-(clock|facts|weather|events|news|sports|stocks|apps)$/.exec(p))) return am.indexOf(m[1])>=0;
+    if((m=/^np-(clock|facts|weather|events|news|sports|stocks|apps)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
     if(p==='np-info') return np.indexOf('info')>=0||np.indexOf('lyrics')>=0;
     if(p==='np-lyrics') return !lay||np.indexOf('lyrics')>=0||(d.npInfoLyr===true&&Array.isArray(d.npSlots)&&d.npSlots.slice(0,AM_N[d.npLayout]).indexOf('info')>=0);
     return true; }
-  var WPAGES=['idle-news','idle-sports','idle-stocks','np-news','np-sports','np-stocks','idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
+  var WPAGES=['idle-apps','np-apps','idle-news','idle-sports','idle-stocks','np-news','np-sports','np-stocks','idle-clock','idle-facts','idle-weather','idle-events','idle-photo','np-photo','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events'];
   var BG_REFRESH=null;   // the open profile's showBg (Background pages follow the layouts: Photo widget options)
   function updateIdleNav(){ if(BG_REFRESH) try{ BG_REFRESH(); }catch(e){}
     WPAGES.forEach(function(p){ var a=document.querySelector('.navlink[data-page="'+p+'"]'); if(a) a.classList.toggle('hide',!idleShows(p)); });
@@ -1957,8 +1979,8 @@ adb install -r NowPlayingTV.apk</code></pre>
   // Each screen has one page (screen-<id>) that shows all its sections together: the Now Playing ones for a music
   // screen, the Idle ones for the others. The old single-section ids (np-layout, idle-clock...) open the screen being
   // edited and scroll to that section.
-  var SCR_SECS={np:['scr-head','np-bg','np-layout','np-art','np-info','np-lyrics','np-photo','np-clock','np-facts','np-weather','np-news','np-sports','np-stocks','np-events','cal-views'],
-    am:['scr-head','idle-bg','idle-layout','idle-photo','idle-clock','idle-weather','idle-facts','idle-news','idle-sports','idle-stocks','idle-events','cal-views']};
+  var SCR_SECS={np:['scr-head','np-bg','np-layout','np-art','np-info','np-lyrics','np-photo','np-clock','np-facts','np-weather','np-news','np-sports','np-stocks','np-apps','np-events','cal-views'],
+    am:['scr-head','idle-bg','idle-layout','idle-photo','idle-clock','idle-weather','idle-facts','idle-news','idle-sports','idle-stocks','idle-apps','idle-events','cal-views']};
   function scrOfPage(p){ var m=/^screen-(.+)$/.exec(p||''), u=cur(), d=u&&u.display; return m&&scrOk(d)?scrGet(d,m[1]):null; }
   function scrSecs(sc){ return SCR_SECS[sc.music?'np':'am'].filter(function(x){ return x==='scr-head'||(x==='cal-views'&&sc.music?idleShows('np-cal-views'):idleShows(x)); }); }
   function pageOk(p){ return !!scrOfPage(p) || (PROFILE_PAGES.indexOf(p)>=0 && idleShows(p)) || (ME.role==='admin' && ADMIN_PAGES.indexOf(p)>=0); }
@@ -2489,7 +2511,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Idle layout: a shape and what goes in each slot (slots carry no styling of their own).
     var LAYOUTS=[['single','Single',[1]],['dual','Dual',[1,1]],['bigright','Big Right',[1,2]],['bigleft','Big Left',[2,1]],['hero','Hero Center',[1,2,1]],['triple','Triple',[1,1,1]],['corner','Corners',[1,1,1,1]],['fullcorner','Full + Corners',[1,1,1,1,1]],['crawls','Full + Crawls',[6,1,1]],['quad','Quadrants',[1,1,1,1]]];
     var DRAWN={corner:1,fullcorner:1,crawls:1,quad:1};
-    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks'],['rotate','Rotate…'],['none','Empty']];
+    var WIDGETS=[['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks'],['apps','Apps (TV app only)'],['rotate','Rotate…'],['none','Empty']];
     var ROTW=WIDGETS.filter(function(w){ return w[0]!=='rotate'&&w[0]!=='none'; });
     if(!AM_N[d.amLayout]){ d.amLayout=(d.ambientView&&d.ambientView!=='both')?'single':'dual'; }
     if(!Array.isArray(d.amSlots)) d.amSlots=(d.ambientView&&d.ambientView!=='both')?[d.ambientView,'facts','weather']:['clock','facts','weather'];
@@ -2570,8 +2592,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Now Playing layout: the same shapes as Idle Mode. Album Art, Song Info and Lyrics only go here; Lyrics never
     // rotates. Lyrics without a Song Info slot falls back to Song Info; with one, it stays empty when there are none. With no npLayout the
     // profile keeps its classic view: the picker shows that view's shape, and nothing is saved until it is changed.
-    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks'],['rotate','Rotate…'],['none','Empty']];
-    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks']];
+    var NPW=[['art','Album Art'],['info','Song Info'],['lyrics','Lyrics'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks'],['apps','Apps (TV app only)'],['rotate','Rotate…'],['none','Empty']];
+    var NPROTW=[['art','Album Art'],['info','Song Info'],['clock','Clock'],['facts','Fact Cards'],['weather','Weather'],['events','Events'],['week','Week calendar'],['month','Month calendar'],['photo','Photo'],['photo2','Photo 2'],['photo3','Photo 3'],['news','News'],['sports','Sports'],['stocks','Stocks'],['apps','Apps (TV app only)']];
     var npSlots=Array.isArray(d.npSlots)?d.npSlots.slice(0,SLOT_MAX):npClassicSlots(d), npRot=Array.isArray(d.npRotate)?d.npRotate.map(function(l){ return Array.isArray(l)?l.slice():[]; }):[];
     while(npSlots.length<SLOT_MAX) npSlots.push('none'); while(npRot.length<SLOT_MAX) npRot.push([]);
     var npLay=AM_N[d.npLayout]?d.npLayout:'';
@@ -2727,6 +2749,8 @@ adb install -r NowPlayingTV.apk</code></pre>
         pick(k,'.'+k+'Bg',panelPick(o[k+'Bg']),function(v){ o[k+'Bg']=v; });
         pick(k,'.'+k+'Secs',[8,12,20,30,60].indexOf(+o[k+'Secs'])>=0?+o[k+'Secs']:12,function(v){ o[k+'Secs']=+v||12; });
       });
+      pick('apps','.appsStyle',['tiles','list','icons'].indexOf(o.appsStyle)>=0?o.appsStyle:'tiles',function(v){ o.appsStyle=v; });
+      pick('apps','.appsBg',panelPick(o.appsBg),function(v){ o.appsBg=v; });
       var ni=q('news','.newsImg'); ni.checked=o.newsImg!==false; ni.addEventListener('change',function(){ o.newsImg=ni.checked; });
     }
     bindW(d,'idle-'); bindW(d.npW,'np-');
@@ -2855,7 +2879,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       psel.value=d.panelStyle==='theme'?'theme':panelPick(d.panelStyle)||'glass';
       var W=[['Clock (Idle Mode)',d,'clockFill'],['Clock (Now Playing)',d.npW,'clockFill'],['Song Info',d,'npInfoPanel'],['Lyrics',d,'npLyrPanel'],
         ['Weather (Idle Mode)',d,'wxBg'],['Weather (Now Playing)',d.npW,'wxBg'],['Fact Cards (Idle Mode)',d,'factBg'],['Fact Cards (Now Playing)',d.npW,'factBg'],
-        ['News (Idle Mode)',d,'newsBg'],['News (Now Playing)',d.npW,'newsBg'],['Sports (Idle Mode)',d,'sportsBg'],['Sports (Now Playing)',d.npW,'sportsBg'],['Stocks (Idle Mode)',d,'stocksBg'],['Stocks (Now Playing)',d.npW,'stocksBg']];
+        ['News (Idle Mode)',d,'newsBg'],['News (Now Playing)',d.npW,'newsBg'],['Sports (Idle Mode)',d,'sportsBg'],['Sports (Now Playing)',d.npW,'sportsBg'],['Stocks (Idle Mode)',d,'stocksBg'],['Stocks (Now Playing)',d.npW,'stocksBg'],['Apps (Idle Mode)',d,'appsBg'],['Apps (Now Playing)',d.npW,'appsBg']];
       function same(){ node.querySelectorAll('select.panelSel option[value=""]').forEach(function(o){ o.textContent='Same as profile ('+(d.panelStyle==='theme'?'Theme: ':'')+panelLabel(thRes(d,'panel',d.panelStyle||'glass'))+')'; }); thLabels(node,d); }
       function showOvr(){
         var L=W.filter(function(w){ return w[1]&&w[1][w[2]]; });
@@ -3453,7 +3477,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var hint=box.lastChild;
     if(!x.tvApps){ hint.textContent='The newest Mantel TV app can open other apps, like Plex or Netflix, from this display\u2019s menu. To update it, press Back on the TV remote and pick Check for updates. The TV\u2019s apps are listed here after that.'; return; }
     if(!x.tvApps.length){ hint.textContent='No other apps were found on this TV.'; return; }
-    hint.textContent='Tick the apps to put in this display\u2019s menu, so you can open them with the TV remote. They show in the order you tick them, up to '+APPS_MAX+'.';
+    hint.textContent='Tick the apps you want to open from this display with the TV remote. They show in its menu, and in the Apps widget if a screen\u2019s layout has one. They show in the order you tick them, up to '+APPS_MAX+'.';
     var pick=(x.apps||[]).filter(function(id){ return x.tvApps.some(function(a){ return a.id===id; }); });
     var grid=document.createElement('div'); grid.className='dapps'; box.appendChild(grid);
     var rows=x.tvApps.map(function(a){

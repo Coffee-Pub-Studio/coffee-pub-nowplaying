@@ -206,13 +206,13 @@ const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', '
 // the widgets ticked for that slot (amRotate[i]).
 // Photo can be in up to three slots (photo, photo2, photo3), each with its own photos and timing (screen keys
 // Photo2 / Photo3 hold what differs from the Photos section); every other widget appears once per screen.
-const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'none', 'rotate'];
-const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks'];
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
 // picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
-const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'none', 'rotate'];
-const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks'];
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps'];
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
@@ -275,7 +275,7 @@ const FACT_GROUPS = ['tops', 'plays', 'streaks', 'when', 'discover'];
 // What the Weather widget can show besides its temperature, condition and high/low (display.wxShow).
 const WX_EXTRAS = ['feels', 'humidity', 'wind', 'pressure', 'rain', 'uv', 'sun', 'aqi', 'clouds', 'visibility', 'forecast'];
 const FEED_STYLES = ['list', 'one', 'ticker'], FEED_SECS = [8, 12, 20, 30, 60];
-const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'showWeather', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg', 'wxShow', 'newsStyle', 'newsBg', 'newsSecs', 'newsImg', 'sportsStyle', 'sportsBg', 'sportsSecs', 'stocksStyle', 'stocksBg', 'stocksSecs'];
+const NPW_KEYS = ['clockFace', 'clockFill', 'clockEvent', 'clockEventSound', 'clockEventAnim', 'clockHourCount', 'clockArt', 'clockArtMins', 'tiles', 'overlayColor', 'overlayOpacity', 'showDigital', 'showWeather', 'factStyle', 'factBg', 'factRotateSec', 'factGroups', 'wxStyle', 'wxBg', 'wxShow', 'newsStyle', 'newsBg', 'newsSecs', 'newsImg', 'sportsStyle', 'sportsBg', 'sportsSecs', 'stocksStyle', 'stocksBg', 'stocksSecs', 'appsStyle', 'appsBg'];
 function pickNpW(o, ev) {
   const w = {};
   NPW_KEYS.forEach(function (k) { w[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; });
@@ -651,6 +651,9 @@ function normalizeDisplay(d) {
       out[k + 'Secs'] = FEED_SECS.includes(Number(d[k + 'Secs'])) ? Number(d[k + 'Secs']) : 12;
     });
     out.newsImg = d.newsImg !== false;
+    // Apps widget (public/widgets/apps.js; TV app only): which apps is each display's own setting, only the look is here.
+    out.appsStyle = ['tiles', 'list', 'icons'].includes(d.appsStyle) ? d.appsStyle : 'tiles';
+    out.appsBg = panelVal(d.appsBg);
     // Now Playing layout. Without one the profile keeps its classic view; its slots start as that view.
     out.npLayout = AM_LAYOUTS.includes(d.npLayout) ? d.npLayout : '';
     const npDef = out.npView === 'art' ? ['art', 'none', 'none'] : out.npView === 'details' ? [out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none', 'none'] : ['art', out.npLyrics === 'lines' ? 'lyrics' : 'info', 'none'];
@@ -2536,7 +2539,7 @@ function readRaw(req, limit) {
 // A theme pack for Settings > Themes, with the profiles that use something from it.
 // Profiles whose display settings pick a theme item (Now Playing and Idle Mode, incl. Now Playing's own clock copy).
 function themeUsers(kind, id) {
-  const keys = { face: ['clockFace'], frame: ['npArtFrame', 'npPhotoFrame', 'amPhotoFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg', 'newsBg', 'sportsBg', 'stocksBg'] }[kind] || [];
+  const keys = { face: ['clockFace'], frame: ['npArtFrame', 'npPhotoFrame', 'amPhotoFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg', 'newsBg', 'sportsBg', 'stocksBg', 'appsBg'] }[kind] || [];
   return config.users.filter((u) => { const d = u.display || {};
     const it = (d.themeItems || {})[kind] === id;
     return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id) || (it && (d[k] === 'theme' || (d.npW && d.npW[k] === 'theme')))); }).map((u) => u.label);
