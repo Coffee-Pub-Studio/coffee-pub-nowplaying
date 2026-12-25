@@ -211,6 +211,14 @@
   .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
   .dapps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px;margin-top:10px;}
+  .dapps + .dim{margin-top:8px;}
+  /* My Displays: a section per display, everything in the open. */
+  .dsec{scroll-margin-top:16px;}
+  @media (max-width:860px){ .dsec{scroll-margin-top:72px;} }
+  .dsec .dtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .dsec .dtop h3{font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
+  .dsec .dset{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+  .dsec .dbtns{display:flex;gap:8px;flex-wrap:wrap;}
   .dapps .an{overflow-wrap:anywhere;}
   .chk input{width:18px;height:18px;accent-color:var(--accent);}
   /* On/off switch (Settings > Themes): <label class="sw"><input type="checkbox"><i></i>Enabled</label> */
@@ -535,11 +543,8 @@
       </div>
       <div class="dim" id="claimMsg" style="margin-top:8px"></div>
     </div>
-    <div class="card">
-      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Your Displays</div>
-      <div id="myDispList"></div>
-      <div class="dim" id="myDispMsg" style="margin-top:10px"></div>
-    </div>
+    <!-- one section per display (dispRender) -->
+    <div id="myDispList"></div>
   </section>
 
   <section class="sec page" id="displaysSec" data-page="displays">
@@ -622,7 +627,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           <li>It asks for the display address. Enter this site's address: <code class="tvSiteTxt">this site</code></li>
           <li>The TV shows a 6-character code. Type it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> and the TV shows your profile within a few seconds.</li>
           <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV and Google TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
-          <li>To open other apps, like Plex or Netflix, from Mantel: under <a href="#mydisplays" style="color:var(--accent)">My Displays</a>, open <b>More</b> on this TV and tick them under <b>Apps</b>. Then press an arrow or <b>OK</b> on the remote for the display's menu; the apps are in its last row.</li>
+          <li>To open other apps, like Plex or Netflix, from Mantel: under <a href="#mydisplays" style="color:var(--accent)">My Displays</a>, find this TV and tick them under <b>Apps</b>. Then press an arrow or <b>OK</b> on the remote for the display's menu; the apps are in its last row.</li>
         </ol>
       </details>
 
@@ -707,7 +712,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     <h2><span class="grp">Profile</span>Sound</h2>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Volume</div>
-      <div class="dim">How loud this profile's displays play their sounds (the clock chimes). Each display can have its own volume too: My Displays, More.</div>
+      <div class="dim">How loud this profile's displays play their sounds (the clock chimes). Each display can have its own volume too, under My Displays.</div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div class="f" style="flex:0 1 340px"><label class="lbl">Volume <span class="sndVolPct"></span></label><input type="range" class="soundVol" min="0" max="100" step="5" style="width:100%"></div>
         <div style="flex:0 0 auto;padding-bottom:2px"><button class="btn sndTest" type="button">Test</button></div>
@@ -1597,7 +1602,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           <select class="appsBg panelSel"></select>
         </div>
       </div>
-      <div class="dim" style="margin-top:10px">Opens Plex, Netflix and other apps on a TV that runs the Mantel <b>TV app</b>. On any other screen its slot stays empty. Tick each TV’s apps under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> &gt; More &gt; Apps.</div>
+      <div class="dim" style="margin-top:10px">Opens Plex, Netflix and other apps on a TV that runs the Mantel <b>TV app</b>. On any other screen the slot shows the widget you pick under it on the Layout. Tick each TV’s apps under <a href="#mydisplays" style="color:var(--accent)">My Displays</a>.</div>
       <div class="dim" style="margin-top:6px">On the TV remote, press an arrow to highlight an app, then OK to open it. Press OK with nothing highlighted, or Down past the last row, for the display’s menu.</div>
     </div>
   </section>
@@ -1926,6 +1931,23 @@ adb install -r NowPlayingTV.apk</code></pre>
     v.className='sl-v'; v.textContent=lower?(n>1?V[i].toLowerCase()+' slot':'slot 1'):V[i];
     t.appendChild(h); t.appendChild(v); return t;
   }
+  // An Apps slot on a screen that can't open apps shows another widget: the one picked (amAppsAlt / npAppsAlt), or the
+  // first of these that isn't on that screen already. Same lists and rule as in index.html (and the lists in server.js).
+  var APPS_ALT={am:['clock','facts','weather','photo','month','week','events','news','sports','stocks']}; APPS_ALT.np=['art','info'].concat(APPS_ALT.am);
+  function appsAltFree(k,used){ return APPS_ALT[k].filter(function(w){ return used.indexOf(w)<0&&!(w==='info'&&used.indexOf('lyrics')>=0); }); }
+  function appsAltOf(d,k,used){ var free=appsAltFree(k,used), v=d[k+'AppsAlt']; return free.indexOf(v)>=0?v:(free[0]||'none'); }
+  // An Apps slot needs its alternate: Apps on its own, or the only thing ticked in a rotation (others just take over).
+  function appsAltSlot(slots,rot,n){ for(var i=0;i<n;i++) if(slots[i]==='apps'||(slots[i]==='rotate'&&(rot[i]||[]).join()==='apps')) return i; return -1; }
+  function withAlt(d,k,out,slots,rot,n){ if(appsAltSlot(slots||[],rot||[],n)>=0){ var w=appsAltOf(d,k,out); if(w!=='none') out.push(w); } return out; }
+  // Under that slot's own pick: what other screens show there.
+  function appsAltPick(f,d,k,used,names,changed){
+    var lb=document.createElement('label'), se=document.createElement('select'), nt=document.createElement('div');
+    lb.className='lbl'; lb.style.marginTop='10px'; lb.textContent='On Screens Without Apps, Show'; se.className='appsAlt'; se.setAttribute('aria-label',lb.textContent);
+    names.forEach(function(w){ if(appsAltFree(k,used).indexOf(w[0])<0) return; var o=document.createElement('option'); o.value=w[0]; o.textContent=w[1]; se.appendChild(o); });
+    se.value=appsAltOf(d,k,used); se.addEventListener('change',function(){ d[k+'AppsAlt']=se.value; changed(); });
+    nt.className='dim'; nt.style.marginTop='6px'; nt.textContent='Only the Mantel TV app can open apps. A browser or a Pi shows this instead.';
+    f.appendChild(lb); f.appendChild(se); f.appendChild(nt);
+  }
   // Every widget the layout puts on screen: in a slot, or in a slot's rotation. (Old 'stats' = Fact Cards.)
   function amUsed(d){ d=d||{}; var lay=AM_N[d.amLayout]?d.amLayout:(d.ambientView&&d.ambientView!=='both'?'single':'dual');
     var sl=Array.isArray(d.amSlots)?d.amSlots:(d.ambientView&&d.ambientView!=='both'?[d.ambientView]:['clock','facts']), out=[];
@@ -1934,6 +1956,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       list.forEach(function(x){ x=x==='stats'?'facts':x; if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
     });
     return out; }
+  // ...plus what an Apps slot shows on screens without apps, whose look needs its settings too.
+  function amAll(d){ d=d||{}; return withAlt(d,'am',amUsed(d),d.amSlots,d.amRotate,AM_N[d.amLayout]||0); }
   // Now Playing: the classic view (no npLayout) as a shape and slots.
   function npClassicLayout(d){ return (d&&(d.npView==='art'||d.npView==='details'))?'single':'dual'; }
   function npClassicSlots(d){ d=d||{}; var inf=d.npLyrics==='lines'?'lyrics':'info'; return d.npView==='art'?['art','none','none']:d.npView==='details'?[inf,'none','none']:['art',inf,'none']; }
@@ -1945,11 +1969,11 @@ adb install -r NowPlayingTV.apk</code></pre>
     return out; }
   // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
   // Widget pages show only when that screen's layout uses the widget (Idle Mode and Now Playing each have their own).
-  function npAll(d){ d=d||{}; var np=npUsed(d);
+  function npAll(d){ d=d||{}; var np=npUsed(d); if(AM_N[d.npLayout]) withAlt(d,'np',np,d.npSlots,d.npRotate,AM_N[d.npLayout]);
     if(AM_N[d.npLayout]&&np.indexOf('lyrics')>=0&&['clock','facts','weather','events','info'].indexOf(d.npLyrFail)>=0&&np.indexOf(d.npLyrFail)<0) np.push(d.npLyrFail);
     return np; }
   function idleShows(p){ var u=cur(), d=(u&&u.display)||{}, m;
-    var np=npAll(d), lay=!!AM_N[d.npLayout], am=amUsed(d);
+    var np=npAll(d), lay=!!AM_N[d.npLayout], am=amAll(d);
     // Week and Month calendars: one look for every screen (its own section, page cal-views).
     function cv(list){ return list.indexOf('week')>=0||list.indexOf('month')>=0; }
     if(p==='cal-views') return cv(am);
@@ -2002,7 +2026,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     document.querySelectorAll('.navlink').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-page')===p); });
     mtopWhere(p);
     if(p==='themes'&&window.NPThemesPage) NPThemesPage.load();
-    if((p==='displays'||p==='mydisplays')&&typeof dispLoad==='function'){ if(p==='mydisplays') $('#myDispList').innerHTML=''; dispLoad(); }
+    if((p==='displays'||p==='mydisplays')&&typeof dispLoad==='function'){ DISP.schedEdit=false; if(p==='mydisplays') $('#myDispList').innerHTML=''; dispLoad(); }
     if(scroll) window.scrollTo(0,0);
     if(jump&&secs.indexOf(jump)>0){ var js=document.querySelector('.page.on[data-page="'+jump+'"]'); if(js) setTimeout(function(){ js.scrollIntoView({block:'start'}); },0); }
     if(typeof pvKick==='function') pvKick();
@@ -2377,7 +2401,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ab=$('.'+k+'PhotoArrBox',node); if(!ab) return; ab.style.display=n>1?'':'none';
       $('.'+k+'PhotoFitBox',node).style.display=(ask&&n>1)?'none':'';
       $('.'+k+'PhotoSecsLbl',node).textContent=n>1?'Change a Photo Every':'Each Photo For';
-      var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amUsed(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
+      var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amAll(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
       photoExtra(k,uw);
       $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
         ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = rounded corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme). Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
@@ -2418,7 +2442,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     var EVCAL=null;
     function evCalsBox(k){
       var box=k==='am'?$('#evCalsSec .amEvCalsBox'):$('.'+k+'EvCalsBox',node); if(!box) return;
-      var uw=(k==='np'?npAll(d):amUsed(d)), on=['events','week','month'].some(function(w){ return uw.indexOf(w)>=0; }); box.style.display=on?'':'none'; if(!on) return;
+      var uw=(k==='np'?npAll(d):amAll(d)), on=['events','week','month'].some(function(w){ return uw.indexOf(w)>=0; }); box.style.display=on?'':'none'; if(!on) return;
       if(!Array.isArray(d[k+'EvCals'])) d[k+'EvCals']=[];
       if(!EVCAL){ box.innerHTML='<div class="dim">Loading calendars…</div>'; return; }
       var list=[]; ((EVCAL.google||{}).calendars||[]).forEach(function(c){ if(c.on&&c.ck) list.push([c.ck,c.summary,c.color]); });
@@ -2576,6 +2600,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           if(d.amRotate[i].length<2){ var nt=document.createElement('div'); nt.className='dim'; nt.textContent='Tick two or more.'; box.appendChild(nt); }
           f.appendChild(box);
         }
+        if(i===appsAltSlot(d.amSlots,d.amRotate,AM_N[d.amLayout])) appsAltPick(f,d,'am',amUsed(d),WIDGETS,updateIdleNav);
         ss.appendChild(f);
       });
       crawlNote(ss,node,'idle-',d.amLayout,d.amSlots,d.amRotate);
@@ -2660,6 +2685,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           var nt=document.createElement('div'); nt.className='dim'; nt.textContent=(npRot[i].length<2?'Tick two or more. ':'')+(lay==='crawls'&&i?'':'Lyrics can\u2019t rotate.'); box.appendChild(nt);
           f.appendChild(box);
         }
+        if(npLay&&i===appsAltSlot(npSlots,npRot,AM_N[lay])) appsAltPick(f,d,'np',npUsed(d),NPW,updateIdleNav);
         ss.appendChild(f);
       });
       crawlNote(ss,node,'np-',lay,npSlots,npRot);
@@ -3049,7 +3075,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // left and loads the new one (scrSwap). Saving puts the schedule's own screens back in those keys first, because the
   // server reads the schedule's music and default screens from them.
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   var SCR_MAX=24;
   function scrClone(v){ return v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
   function scrOk(d){ return d&&Array.isArray(d.screens)&&d.screens.length&&d.schedule; }
@@ -3354,9 +3380,12 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- Displays: Admin > Displays (every display) and Profile > My Displays (this profile's displays) ----
-  // Both draw the same compact card: name, profile (admin only), status, Identify, More, Forget/Remove. "More" opens
-  // the rest: orientation, performance, lyrics timing, the display's own schedule and, on a Pi, its controls.
-  var DISP={timer:0,open:{},admin:{box:'#dispList',msg:'#dispMsg',admin:true},mine:{box:'#myDispList',msg:'#myDispMsg',admin:false}};
+  // My Displays gives each display a section of its own with everything in the open: name, orientation, performance,
+  // volume, lyrics timing, the apps on a TV, a Pi's controls and the display's schedule. Admin > Displays lists every
+  // display there is, so it stays a compact row (name, profile, status) with the same settings behind "More".
+  var DISP={timer:0,open:{},admin:{box:'#dispList',msg:'#dispMsg',admin:true},mine:{box:'#myDispList',admin:false},jump:'',schedEdit:false,navFor:null};
+  // My Displays is long, so what was saved is said in the bar at the bottom, always in sight.
+  function dispSay(sc,msg,bad){ if(sc.admin) $(sc.msg).textContent=msg; else setStatus(msg,bad?'err':msg?'ok':''); }
   function ago(ms){ var s=Math.max(0,Math.round(ms/1000)); if(s<60) return 'just now'; var m=Math.round(s/60); if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<48) return h+' h ago'; return Math.round(h/24)+' days ago'; }
   function dispUrl(sc,path){ var u=cur(); return path+(!sc.admin&&ME.role==='admin'&&u&&u.id?'?user='+encodeURIComponent(u.id):''); }
   function dispKind(x){ return x.pi?'Raspberry Pi':(x.autoName||'Display'); }
@@ -3377,22 +3406,28 @@ adb install -r NowPlayingTV.apk</code></pre>
   function dispRender(d,sc){
     sc=sc||DISP.admin; var box=$(sc.box); if(!box) return;
     if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)) return; // don't clobber a name being typed
-    if(box.querySelector('.dmore.on .own')) return; // don't redraw under someone editing a display's own schedule
+    if(DISP.schedEdit&&box.querySelector('.own')) return; // don't redraw under someone editing a display's own schedule
     box.innerHTML='';
+    if(!sc.admin) dispNav(d.displays||[]);
     if(!(d.displays||[]).length){
       box.innerHTML=sc.admin?'<div class="dim" style="margin-top:10px">No displays yet. Open Mantel on a screen and it appears here: right away for the TV app, a Pi frame or a home-screen app, or after 10 minutes in a browser.</div>'
-        :'<div class="dim">No displays yet. Add one above with the code it shows.</div>';
+        :'<div class="card dim">No displays yet. Add one above with the code it shows.</div>';
       return; }
     d.displays.forEach(function(x){
       var on=d.now-x.lastSeen<60000, key=(sc.admin?'a:':'m:')+x.id;
-      var r=document.createElement('div'); r.className='dcard'; r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px';
-      r.innerHTML='<div class="row" style="align-items:flex-end"><div class="f"><label class="lbl">Name</label><input type="text" class="dn" maxlength="40"></div>'+
-        (sc.admin?'<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>':'')+
-        '<div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost di" type="button">Identify</button><button class="btn ghost dmb" type="button" aria-expanded="false">More \u25BE</button><button class="btn danger dr" type="button">'+(sc.admin?'Forget':'Remove')+'</button></div></div>'+
+      var r=document.createElement('div'), nameF='<div class="f"@><label class="lbl">Name</label><input type="text" class="dn" maxlength="40"></div>';
+      if(sc.admin){ r.className='dcard'; r.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px'; }
+      else { r.className='card dsec'; r.id='disp-'+x.id; }
+      r.innerHTML=(sc.admin?
+        '<div class="row" style="align-items:flex-end">'+nameF.replace('@','')+'<div class="f"><label class="lbl">Profile</label><select class="dp"></select></div>'+
+        '<div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost di" type="button">Identify</button><button class="btn ghost dmb" type="button" aria-expanded="false">More \u25BE</button><button class="btn danger dr" type="button">Forget</button></div></div>'+
         '<div class="dim ds" style="margin-top:8px"></div>'+
-        '<div class="dmore" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'+
-          '<div class="row" style="align-items:flex-end">'+
-            '<div class="f" style="flex:0 1 230px"><label class="lbl">Orientation</label><select class="dly"><option value="auto">Auto: follow the screen shape</option><option value="horizontal">Landscape: side by side</option><option value="vertical">Portrait: stacked</option></select></div>'+
+        '<div class="dmore" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+        :
+        '<div class="dtop"><div><h3 class="dtitle"></h3><div class="dim ds"></div></div><div class="dbtns"><button class="btn ghost di" type="button">Identify</button><button class="btn danger dr" type="button">Remove</button></div></div>'+
+        '<div class="dmore">')+
+          '<div class="row dset" style="align-items:flex-end">'+(sc.admin?'':nameF.replace('@',' style="flex:0 1 230px"'))+
+            '<div class="f" style="flex:0 1 230px"><label class="lbl">Orientation</label><select class="dly"><option value="auto">Auto: follow the screen</option><option value="horizontal">Landscape: side by side</option><option value="vertical">Portrait: stacked</option></select></div>'+
             '<div class="f" style="flex:0 1 260px"><label class="lbl">Performance</label><select class="dl"><option value="full">Full: every effect and animation</option><option value="balanced">Balanced: lighter effects</option><option value="light">Light: still backgrounds (Pi 3, Fire tablet)</option></select></div>'+
             '<div class="f" style="flex:0 1 200px"><label class="lbl">Volume</label><select class="dvol"><option value="">Same as profile</option>'+[100,90,80,70,60,50,40,30,20,10].map(function(v){ return '<option value="'+v+'">'+v+'%</option>'; }).join('')+'<option value="0">Muted</option></select></div>'+
             '<div class="f" style="flex:0 1 240px"><label class="lbl">Lyrics Timing <span class="lyv"></span></label><input type="range" class="lyo" min="-3" max="3" step="0.1" style="width:100%"></div>'+
@@ -3401,6 +3436,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         '</div>';
       var dn=r.querySelector('.dn'), dp=r.querySelector('.dp'), more=r.querySelector('.dmore'), mb=r.querySelector('.dmb');
       dn.value=x.name; dn.placeholder=x.autoName;
+      if(!sc.admin) r.querySelector('.dtitle').textContent=x.name||x.autoName||'Display';
       if(dp){
         var opts=[['__none','Not set (shows a set-up code)']].concat((d.profiles||[]).map(function(p){ return [p.id,p.label+(p.id===d.defaultUserId?' (default)':'')]; }));
         opts.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; dp.appendChild(e); });
@@ -3411,12 +3447,12 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(on) ds.style.color='#43c164';
       var why=on?dispWhy(x):''; if(why){ var dw=document.createElement('div'); dw.className='dim'; dw.style.cssText='color:#e5a54b;margin-top:4px'; dw.textContent=why; ds.parentNode.insertBefore(dw,ds.nextSibling); }
       function setMore(open){ more.style.display=open?'':'none'; more.classList.toggle('on',open); mb.textContent=open?'Less \u25B4':'More \u25BE'; mb.setAttribute('aria-expanded',open?'true':'false'); DISP.open[key]=open; }
-      mb.addEventListener('click',function(){ setMore(!more.classList.contains('on')); });
+      if(mb) mb.addEventListener('click',function(){ setMore(!more.classList.contains('on')); });
       var post=function(url,body,msg){ dispPost(url,body,msg,sc); };
       if(x.pi) dispPiUi(more,x,d,post);
       dispAppsUi(more,x,sc);
       dispSchedUi(more,x,sc);
-      setMore(!!DISP.open[key]);
+      if(mb) setMore(!!DISP.open[key]);
       var dly=r.querySelector('.dly'); dly.value=x.layout||'auto';
       dly.addEventListener('change',function(){ post('/api/displays/update',{id:x.id,layout:dly.value},'Orientation saved. The display switches within a few seconds.'); });
       var lyo=r.querySelector('.lyo'), lyv=r.querySelector('.lyv');
@@ -3438,8 +3474,21 @@ adb install -r NowPlayingTV.apk</code></pre>
       });
       box.appendChild(r);
     });
+    if(!sc.admin&&DISP.jump){ var to=document.getElementById('disp-'+DISP.jump); DISP.jump=''; if(to) to.scrollIntoView({block:'start'}); }
   }
-  // Raspberry Pi helper installed: status, local page, resolution and remote buttons (inside More).
+  // Left nav: each display's section under My Displays.
+  function dispNav(list){
+    document.querySelectorAll('.side .displink').forEach(function(a){ a.remove(); });
+    var at=document.querySelector('.side .navlink[data-page="mydisplays"]');
+    list.forEach(function(x){
+      var a=document.createElement('a'); a.className='navlink scrin displink'; a.href='#mydisplays'; a.textContent=x.name||x.autoName||'Display';
+      a.addEventListener('click',function(ev){ ev.preventDefault(); setNav(false);
+        var to=PAGE==='mydisplays'&&document.getElementById('disp-'+x.id);
+        if(to){ to.scrollIntoView({block:'start'}); return; }
+        DISP.jump=x.id; history.replaceState(null,'','#mydisplays'); showPage('mydisplays',true); });
+      at.parentNode.insertBefore(a,at.nextSibling); at=a; });
+  }
+  // Raspberry Pi helper installed: status, local page, resolution and remote buttons.
   function dispPiUi(more,x,d,post){
     var pi=x.pi, st=pi.status||{}, pon=d.now-pi.lastSeen<60000, pb=document.createElement('div');
     pb.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
@@ -3468,7 +3517,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     }); });
     more.appendChild(pb);
   }
-  // The Android TV app only: which of that TV's apps are in the display menu's Apps row (inside More).
+  // The Android TV app only: which of that TV's apps are in the display menu's Apps row.
   var APPS_MAX=12;   // as APPS_SHOWN_MAX in server.js
   function dispAppsUi(more,x,sc){
     if(!x.tvApps&&x.autoName!=='TV app') return;
@@ -3487,14 +3536,14 @@ adb install -r NowPlayingTV.apk</code></pre>
       cb.addEventListener('change',function(){
         pick=pick.filter(function(id){ return id!==a.id; }); if(cb.checked) pick.push(a.id);
         draw();
-        postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,apps:pick}).then(function(res){ $(sc.msg).textContent=res.ok?'Apps saved. The display\u2019s menu picks them up within a few seconds.':(res.error||'Something went wrong'); });
+        postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,apps:pick}).then(function(res){ dispSay(sc,res.ok?'Apps saved. The display picks them up within a few seconds.':(res.error||'Something went wrong'),!res.ok); });
       });
       return {id:a.id,cb:cb,no:l.querySelector('.ao')};
     });
     function draw(){ rows.forEach(function(r){ var i=pick.indexOf(r.id); r.cb.checked=i>=0; r.cb.disabled=i<0&&pick.length>=APPS_MAX; r.no.textContent=i>=0?String(i+1):''; }); }
     draw();
   }
-  // A display's own schedule, or the profile's (inside More).
+  // A display's own schedule, or the profile's.
   function dispSchedUi(more,x,sc){
     var pu=state.users.filter(function(u){ return u.id&&u.id===(x.assigned||x.user); })[0], pd=pu&&pu.display;
     var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
@@ -3503,7 +3552,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     var body=document.createElement('div'); box.appendChild(body);
     var mode=document.createElement('select'); mode.innerHTML='<option value="profile">The profile\u2019s schedule ('+(pu.label||pu.id).replace(/[<>&"]/g,'')+')</option><option value="own">Its own schedule</option>';
     mode.value=x.sched?'own':'profile';
-    var save=function(){ postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,sched:sch}).then(function(res){ $(sc.msg).textContent=res.ok?'Schedule saved. The display picks it up within a few seconds.':(res.error||'Something went wrong'); }); };
+    ['input','click'].forEach(function(ev){ body.addEventListener(ev,function(e){ if(e.target.closest('.own')) DISP.schedEdit=true; }); });
+    var save=function(){ postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,sched:sch}).then(function(res){ dispSay(sc,res.ok?'Schedule saved. The display picks it up within a few seconds.':(res.error||'Something went wrong'),!res.ok); }); };
     var sch=x.sched?JSON.parse(JSON.stringify(x.sched)):null;
     function drawOwn(){ body.querySelectorAll('.own').forEach(function(e){ e.remove(); }); if(!sch) return;
       var w=document.createElement('div'); w.className='own';
@@ -3523,11 +3573,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     var mf=document.createElement('div'); mf.className='f'; mf.style.maxWidth='360px'; mf.appendChild(ml); mf.appendChild(mode); body.appendChild(mf);
     drawOwn();
   }
-  function dispPost(url,body,msg,sc){ sc=sc||DISP.admin; $(sc.msg).textContent=''; postJson(dispUrl(sc,url),body).then(function(res){ if(res.ok){ if(document.activeElement) document.activeElement.blur(); dispRender(res,sc); $(sc.msg).textContent=msg; } else $(sc.msg).textContent=res.error||'Something went wrong'; }); }
+  function dispPost(url,body,msg,sc){ sc=sc||DISP.admin; dispSay(sc,''); if(/remove$/.test(url)) DISP.schedEdit=false; postJson(dispUrl(sc,url),body).then(function(res){ if(res.ok){ if(document.activeElement) document.activeElement.blur(); dispRender(res,sc); dispSay(sc,msg); } else dispSay(sc,res.error||'Something went wrong',true); }); }
   function dispLoad(){
     [DISP.admin,DISP.mine].forEach(function(sc){
-      if(PAGE!==(sc.admin?'displays':'mydisplays')||(sc.admin&&ME.role!=='admin')) return;
-      fetch(dispUrl(sc,'/api/displays'),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){ if(res.ok) dispRender(res,sc); }).catch(function(){});
+      // My Displays is also read once per profile, for the displays listed in the left nav.
+      var u=cur(), nav=!sc.admin&&u&&u.id&&DISP.navFor!==u.id;
+      if(PAGE!==(sc.admin?'displays':'mydisplays')&&!nav||(sc.admin&&ME.role!=='admin')) return;
+      if(nav) DISP.navFor=u.id;
+      fetch(dispUrl(sc,'/api/displays'),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){ if(res.ok&&(sc.admin||(cur()||{}).id===u.id)) dispRender(res,sc); }).catch(function(){});
     });
   }
   function dispStart(){ if(DISP.timer) return; dispLoad(); DISP.timer=setInterval(dispLoad,10000); }
@@ -3544,7 +3597,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   $('#claimBtn').addEventListener('click',claimDisplay);
   $('#claimCode').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); claimDisplay(); } });
 
-  personSel.addEventListener('change',function(){ state.sel=parseInt(personSel.value,10)||0; render(); });
+  personSel.addEventListener('change',function(){ state.sel=parseInt(personSel.value,10)||0; dispNav([]); DISP.navFor=null; render(); dispLoad(); });
 
   // ---- Live preview beside Now Playing Mode and Idle Mode: the display page (/?preview=chime&pvlive=1) in a frame,
   // drawn at TV size (1920x1080, or 1080x1920 in Portrait) and scaled down. It gets this profile's unsaved display
