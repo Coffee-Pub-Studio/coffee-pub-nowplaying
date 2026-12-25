@@ -289,7 +289,7 @@
       items: ['background:valentine-roses', 'face:valentine', 'face:valentine-flip', 'face:valentine-digital', 'frame:valentine', 'panel:valentine'],
       labels: { 'background:valentine-roses': 'Valentine\u2019s Day Roses', 'face:valentine-flip': 'Valentine\u2019s Day Flip', 'face:valentine-digital': 'Valentine\u2019s Day Digital' } },
     { kind: 'bundle', id: 'halloween', label: 'Halloween', group: 'Holidays', artStyle: 'standard',
-      description: 'The haunted-hill Halloween background, three clocks (a carved jack-o\u2019-lantern dial, Flip with spell-book cards under a harvest moon, and Digital with the time carved through a pumpkin) with a spooky waltz on the hour, a cobweb album art frame with a spider, and a dark panel with an ember glow.',
+      description: 'The haunted-hill Halloween background, three clocks (a carved jack-o\u2019-lantern dial, Flip with spell-book cards under a harvest moon, and Digital with the time shining out of a jack-o\u2019-lantern\u2019s mouth) with a spooky waltz on the hour, a cobweb album art frame with a spider, and a dark panel with an ember glow.',
       items: ['background:halloween', 'face:halloween', 'face:halloween-flip', 'face:halloween-digital', 'frame:halloween', 'panel:halloween'],
       labels: { 'face:halloween-flip': 'Halloween Flip', 'face:halloween-digital': 'Halloween Digital' } },
     { kind: 'bundle', id: 'new-years-eve', label: 'New Year\u2019s Eve', group: 'Holidays', artStyle: 'standard',

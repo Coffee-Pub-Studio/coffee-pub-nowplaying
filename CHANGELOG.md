@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Halloween pumpkin clocks look like jack-o'-lanterns now. The round one has carved eyes, a nose and a wide grin lit from inside, clear of the hour marks, on a rounder pumpkin with a stem. Digital has the same face with the time shining out of its mouth; candle light runs along the lower lip through each minute.
 - The display's remote overlay is laid out in a new order: Lyrics, previous, play/pause, next and Style on top; lyrics timing under it while lyrics are on; then Player, Theme, Screen Set and Screen. Play/pause stays in the middle, and the highlight stays on the button you are using when the lyrics timing row appears.
 - The Ocean theme has a new background, Moonlit Ocean: the same idea as the original, painted. A lighthouse with a turning beam stands on a rocky headland, clouds drift past the full moon, and real-looking swells roll in under its light. A whale comes up now and then, and always when the clock chimes the hour. It replaces the original. Pictures: `tools/ocean-art/night.py`.
 - The 4th of July theme has a new background, 4th of July Lake: a small town across a lake at dusk, with a turning Ferris wheel, a lit bandstand, sparklers on the shore and fireworks reflected in the water; a run of shells goes up when the clock chimes the hour. It replaces the original.
