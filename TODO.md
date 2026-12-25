@@ -15,6 +15,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 1. Screens under the hood: display.screens + display.schedule, migration, ?screen= (no visible change) (PR 123)
 - [x] 2. (PR 124) Settings (Screens group, Widgets group, Schedule page) and a Screen row on the remote
 - [x] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
+- [x] One Screen button on the remote (Auto + every screen); a pick stays until changed (replaces Screen Set and the remote hold)
 - [x] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
 - [ ] Photos: check against a real Plex photo library (section listing type=13 and /photo/:/transcode are unverified) and on the Shield/Pi (pan-and-zoom smoothness)
 - [x] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums

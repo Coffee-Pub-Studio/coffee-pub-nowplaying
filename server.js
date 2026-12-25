@@ -341,11 +341,11 @@ function normScreen(sc, d) {
 }
 // The list and the schedule, after out (the normalized display) has its np*/am* keys. Old profiles get two screens
 // made from those keys and today's rule (music shows Now Playing, otherwise Idle), so nothing on screen changes.
-// The schedule's time blocks and remote hold (also used for a display's own schedule, where okId only checks the
+// The schedule's time blocks (also used for a display's own schedule, where okId only checks the
 // shape of an id because the display's profile can change). Days: 0 = Sunday. A block whose end is before its start
 // runs past midnight. A block plays a Screen Set and can keep music from taking over (noMusic). Blocks saved before
 // sets existed named screens: setOf maps the first of them to its set.
-const SCHED_BLOCKS = 12, SCHED_HOLD = ['60', 'block', 'forever'];
+const SCHED_BLOCKS = 12;
 function hhmm(v) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); if (!m || +m[1] > 23 || +m[2] > 59) return ''; return String(+m[1]).padStart(2, '0') + ':' + m[2]; }
 function normSchedule(sch, okId, setOf) {
   sch = (sch && typeof sch === 'object') ? sch : {};
@@ -358,7 +358,7 @@ function normSchedule(sch, okId, setOf) {
     if (!days.length || !start || !end || start === end || !set || !okId(set)) return null;
     return { days: days, start: start, end: end, set: set, noMusic: b.noMusic === true };
   }).filter(Boolean);
-  return { blocks: blocks, hold: SCHED_HOLD.includes(String(sch.hold)) ? String(sch.hold) : 'forever' };
+  return { blocks: blocks };
 }
 function normScreens(d, out) {
   const raw = Array.isArray(d.screens) ? d.screens.filter((x) => x && typeof x === 'object') : [];

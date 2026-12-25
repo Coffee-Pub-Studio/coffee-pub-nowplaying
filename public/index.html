@@ -4279,7 +4279,7 @@
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
-  // Player, Theme, Screen Set, Screen. The playback buttons go to the person's player.
+  // Player, Theme, Screen. The playback buttons go to the person's player.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4320,7 +4320,7 @@
     next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>',
     play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
     pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
-  // The remote is for couch changes only: playback, Style, Lyrics, lyrics timing, Theme and Screen Set. Every other look
+  // The remote is for couch changes only: playback, Style, Lyrics, lyrics timing, Theme and Screen. Every other look
   // (layout, frame, panel, progress, background, profile) is set once in Settings.
   var SETTINGS={
     np:[
@@ -4380,14 +4380,16 @@
     return o; }
   // Screens (display.screens + display.schedule, see server.js): the schedule's music and default screens live in the
   // Now Playing (np*) and Idle (am*) keys already. Showing any other screen copies its design over those keys, so the
-  // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (?screen= for now).
-  // A pick made on this display's remote is kept here (per profile) until changed back to "Schedule".
-  // What this display shows, top layer first: a screen picked on its remote (held for the schedule's hold time), music
+  // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (the remote, or ?screen=).
+  // A pick made on this display's remote is kept here (per profile), through reloads, until another screen or "Auto".
+  // What this display shows, top layer first: a screen picked on its remote (stays until changed), music
   // (the music screen, unless the current time block says not to interrupt), the time block's Screen Set, then the
   // default Screen Set. A set shows its screens in turn, each for its own time (setAt). The display's own schedule (Settings > Displays) replaces the profile's when set.
-  var SCREEN={pick:(_qp.get('screen')||'').toLowerCase(), until:0, base:'', dsched:null, key:''};
+  var SCREEN={pick:(_qp.get('screen')||'').toLowerCase(), dsched:null, key:''};
   if(!SCREEN.pick&&!_qp.get('preview')){ try{ var _sp=JSON.parse(localStorage.getItem('np-screen:'+USER)||'null');
-    if(typeof _sp==='string') _sp={id:_sp}; if(_sp&&_sp.id){ SCREEN.pick=_sp.id; SCREEN.until=_sp.until||0; SCREEN.base=_sp.base||''; } }catch(e){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e2){} } }
+    if(typeof _sp==='string') _sp={id:_sp};
+    // until / base: a pick saved when picks could run out. It was never meant to stay, so it isn't kept.
+    if(_sp&&_sp.id&&!_sp.until&&!_sp.base) SCREEN.pick=_sp.id; }catch(e){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e2){} } }
   function scrFind(id){ var d=LAST_D, sc=null; if(id&&d&&Array.isArray(d.screens)) d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; }); return sc; }
   // Screen Sets: the screens of a set (in order) and whether a set exists.
   function setList(id){ var d=LAST_D; return (d&&Array.isArray(d.screens)?d.screens:[]).filter(function(x){ return x&&!x.music&&x.set===id; }); }
@@ -4415,22 +4417,20 @@
     if(bl){ var sec=bl.since*60+n.getSeconds(); return {id:setAt(bl.b.set,sec)||sch.default, set:bl.b.set, why:'time block', noMusic:!!bl.b.noMusic}; }
     var st=setFind(sch.set)?sch.set:'';
     return {id:(st&&setAt(st,daySec()))||sch.default, set:st, why:'default', noMusic:false}; }
-  // A remote pick is a Screen Set (or, from ?screen=, one screen).
-  function pickLive(){ if(!SCREEN.pick) return false; if(!setFind(SCREEN.pick)&&!scrFind(SCREEN.pick)) return false;
-    if(SCREEN.until&&Date.now()>SCREEN.until) return false;
-    if(SCREEN.base&&SCREEN.base!==schedIdle().set) return false;
-    return true; }
+  // The screen picked on the remote, or null (Auto, or the picked screen was deleted).
+  function pickLive(){ return scrFind(SCREEN.pick); }
   var SCR_PV=!!_qp.get('preview');   // Settings' preview: always the screens being edited (kept in the np*/am* keys)
   function scrNow(){ if(SCR_PV){ var ps0=schedOf(); return {idle:ps0.default, music:ps0.music, hold:false, why:'default'}; }
-    var si=schedIdle(), sch=schedOf(), live=pickLive(), ps=live&&setFind(SCREEN.pick), pk=live&&!ps?scrFind(SCREEN.pick):null;
-    if(ps) return {idle:setAt(SCREEN.pick,daySec()), music:sch.music, hold:true, why:'remote'};
-    return {idle:pk&&!pk.music?pk.id:si.id, music:pk&&pk.music?pk.id:sch.music, hold:!!(pk&&!pk.music)||si.noMusic, why:pk?'remote':si.why}; }
+    var si=schedIdle(), sch=schedOf(), pk=pickLive();
+    // Now Playing picked: it shows whenever something plays, also in a "Don't interrupt for music" block. With nothing
+    // playing it has nothing to show, so the scheduled screen does.
+    if(pk&&pk.music) return {idle:si.id, music:pk.id, hold:false, why:'remote'};
+    return {idle:pk?pk.id:si.id, music:sch.music, hold:!!pk||si.noMusic, why:pk?'remote':si.why}; }
   // A non-music screen picked on the remote, or a time block that says so, stays up even while music plays.
   function scrHold(){ return scrNow().hold; }
   function scrPick(id){
-    var sch=schedOf(), h=sch.hold||'forever';
-    SCREEN.pick=id||''; SCREEN.until=SCREEN.pick&&h==='60'?Date.now()+3600000:0; SCREEN.base=SCREEN.pick&&h==='block'?schedIdle().set:'';
-    try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,JSON.stringify({id:SCREEN.pick,until:SCREEN.until,base:SCREEN.base})); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
+    SCREEN.pick=id||'';
+    try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,JSON.stringify({id:SCREEN.pick})); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
     scrTick(true);
   }
   // Every 20 s (and on any change): if the screen to show changed, apply it.
@@ -4550,24 +4550,17 @@
       tb._act=function(){ var nx=to[(ti+1)%to.length][0]; THEME_PICK=(own&&nx===own.id)?'':nx; applyDisplay(effD()); rmRender(); };
       tb._key='Theme'; sr.appendChild(tb); srow.push(tb);
     }
-    // Screen: which saved screen this display shows. "Schedule" = the profile's rule (music screen while music
-    // plays, the default screen otherwise); a picked screen stays until changed back.
-    var LD=LAST_D||{};
-    var LS=(Array.isArray(LD.sets)?LD.sets:[]).filter(function(x){ return setFind(x.id); });
-    if(LS.length>=2){
-      var so=[['','Schedule']].concat(LS.map(function(x){ return [x.id,x.name]; })), si=0;
-      so.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) si=i; });
-      var scb=document.createElement('button'); scb.className='sb';
-      scb.innerHTML='<span class="k">Screen Set</span><span class="v"></span>'; scb.querySelector('.v').textContent=so[si][1];
-      scb._act=function(){ scrPick(so[(si+1)%so.length][0]); rmRender(); };
-      scb._key='Screen Set'; sr.appendChild(scb); srow.push(scb);
-    }
-    // Screen: step through every screen (any set); "Schedule" goes back to the profile's rule.
-    var LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&!x.music; });
+    // Screen: Auto (what's set up in Settings: the schedule, its Screen Sets and music) or any one screen, in the order
+    // of Settings > Screens. A picked screen stays until another one or Auto is picked.
+    var LD=LAST_D||{}, LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&x.music; });
+    (Array.isArray(LD.sets)?LD.sets:[]).forEach(function(t){ LSC=LSC.concat(setList(t.id)); });
     if(LSC.length>=2){
-      var co=[['','Schedule']].concat(LSC.map(function(x){ return [x.id,x.name||'Screen']; })), ci=0;
-      co.forEach(function(o,i){ if(pickLive()&&o[0]===SCREEN.pick) ci=i; });
-      if(!ci&&!pickLive()){ var showing=scrNow().idle; co.forEach(function(o,i){ if(i&&o[0]===showing) co[0]=['','Schedule \u00b7 '+o[1]]; }); }
+      var setName=function(id){ var r=''; LD.sets.forEach(function(t){ if(t.id===id) r=t.name; }); return r; };
+      var co=[['','Auto']].concat(LSC.map(function(x){ var nm=x.name||'Screen';
+        // The same name in two sets: say which one.
+        var twin=LSC.some(function(y){ return y!==x&&(y.name||'Screen')===nm; });
+        return [x.id,twin&&x.set?nm+' \u00b7 '+setName(x.set):nm]; })), ci=0;
+      co.forEach(function(o,i){ if(o[0]===SCREEN.pick) ci=i; });
       var cb2=document.createElement('button'); cb2.className='sb';
       cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
       cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
