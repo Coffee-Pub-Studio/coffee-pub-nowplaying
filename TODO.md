@@ -23,6 +23,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 
 ## News, Sports and Stocks widgets
 
+- [x] Full + Crawls layout (tickers above and below one big area) and Quadrants layout
 - [x] News (RSS), Sports (ESPN scoreboards), Stocks (Finnhub) widgets with List / One at a Time / Ticker, sources under Connections
 - [ ] Check on the Shield/Pi (ticker smoothness) and with a real Finnhub key; ESPN and the news sites were only reached from the dev sandbox partly
 
