@@ -28,7 +28,7 @@
   // The surfaces a panel styles. The class is repeated so a panel's rules beat the core's Frosted Glass rules.
   function targets(id) {
     var c = '.pnl-' + cssId(id), k = c + c + c + c + c;
-    return ['#clockface' + k, '#info' + k, '#lyrw' + k, '#awx' + k, '#afacts' + k + ' .fcard', '.npev' + k + ' .npev-card', '.npfd' + k + ' .npfd-card'];
+    return ['#clockface' + k, '#info' + k, '#lyrw' + k, '#awx' + k, '#afacts' + k + ' .fcard', '.npev' + k + ' .npev-card', '.npfd' + k + ' .npfd-card', '.npapps' + k + ' .npapps-card'];
   }
   // Rewrites ".np-panel" in every top-level selector (and inside @media) to the real surfaces.
   function scope(css, id) {

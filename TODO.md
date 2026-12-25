@@ -204,5 +204,5 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [ ] Overscan / safe-area margin setting for TVs
 - [x] Launcher, step 1: an Apps row in the display's menu, TV app only, with the apps ticked per TV in My Displays (Thomas, 2026-12-25)
 - [ ] Verify the Apps row on the Shield and a Fire TV (which apps are listed, opening them, Back returning to Mantel)
-- [ ] Launcher, step 2: an Apps panel, a widget that goes in a slot and is navigated with the remote (reuse `window.MantelTV` and the display's `apps`)
+- [x] Launcher, step 2: the Apps widget goes in a slot on any screen and is navigated with the remote (`public/widgets/apps.js`)
 - [ ] Launcher, step 3: open Mantel when the TV starts (Shield: may need "Display over other apps"; Fire TV is stricter)

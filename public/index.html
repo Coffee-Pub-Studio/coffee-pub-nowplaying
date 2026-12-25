@@ -588,7 +588,7 @@
   .aslot.rfade > * { opacity: 0; }
   .lite .aslot[data-rot] > * { transition: none; }
   /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
-  #aevents, #aweek, #amonth, #anews, #asports, #astocks { position: relative; width: 100%; height: 100%; }
+  #aevents, #aweek, #amonth, #anews, #asports, #astocks, #aapps { position: relative; width: 100%; height: 100%; }
   /* Photo widget (public/widgets/photos.js): fills its slot, the photo centred in it */
   #aphoto, #aphoto2, #aphoto3 { position: relative; width: 100%; height: 100%; }
   html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
@@ -895,7 +895,7 @@
         </div>
       </div>
     </div>
-    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div><div id="aphoto2"></div><div id="aphoto3"></div><div id="anews"></div><div id="asports"></div><div id="astocks"></div></div>
+    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div><div id="aphoto2"></div><div id="aphoto3"></div><div id="anews"></div><div id="asports"></div><div id="astocks"></div><div id="aapps"></div></div>
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
@@ -925,6 +925,7 @@
 <script src="/widgets/calview.js?v=__BUILD__"></script>
 <script src="/widgets/feeds.js?v=__BUILD__"></script>
 <script src="/widgets/photos.js?v=__BUILD__"></script>
+<script src="/widgets/apps.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script src="/scenes/chimes.js?v=__BUILD__"></script>
@@ -2185,7 +2186,9 @@
   // takes a widget that can crawl, and that widget is always a ticker there (feedLook), whatever its Style.
   // Quadrants: four equal quarters, in reading order, the same in portrait.
   var CRAWL_W=['news','sports','stocks'];
-  function slotTakes(layout,i,w){ return layout!=='crawls'||i===0||w==='rotate'||CRAWL_W.indexOf(w)>=0; }
+  // The Apps widget needs the Android TV app (window.MantelTV). Anywhere else its slot is empty and rotations skip it.
+  var APPS_OK=!!window.MantelTV||_qp.get('preview')==='chime';
+  function slotTakes(layout,i,w){ if(w==='apps'&&!APPS_OK) return false; return layout!=='crawls'||i===0||w==='rotate'||CRAWL_W.indexOf(w)>=0; }
   function shapeGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
     if(layout==='crawls'||layout==='quad'){
       var cr=layout==='crawls', big=v?12:8, half='repeat(2,minmax(0,1fr))';
@@ -2203,7 +2206,7 @@
     if(off){ ss[0].style.gridColumn='1 / -1'; ss[0].style.gridRow='1 / -1'; }
     for(var i=off;i<ss.length;i++){ var c=CORNER_CELLS[i-off]; if(!c) break; ss[i].style.gridColumn=c[0]; ss[i].style.gridRow=c[1]; ss[i].style.zIndex='1'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
-  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks'};
+  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
   var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
   // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
@@ -2241,7 +2244,7 @@
     var legacy=(layout!=='corner'&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
     h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
-    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks','aapps'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     if(legacy){
       amb.insertBefore($('aleft'),park);
@@ -2272,11 +2275,11 @@
   // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
   // No npLayout (older profiles) = the classic view (npView), exactly as before.
   // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
-  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks'};
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
   // Lyrics with Song Info on screen too = its own slot (#lyrw, lines only); alone it is Song Info with the lyrics on.
   function npEl(w){ return (w==='lyrics'&&!NP.split)?'info':NP_WIDGET[w]; }
-  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo','photo2','photo3','news','sports','stocks'];
-  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks'];
+  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo','photo2','photo3','news','sports','stocks','apps'];
+  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks','aapps'];
   var SHARE={owner:'am'};
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
@@ -2401,6 +2404,7 @@
   function rotSlots(box){
     [].slice.call(box.querySelectorAll('.aslot[data-rot]')).forEach(function(s){
       var kids=s.children, n=kids.length; if(n<2) return;
+      if(APW&&APW.focused()&&s.contains($('aapps'))) return;   // someone is picking an app: don't turn the page under them
       var cur=+s.getAttribute('data-rot')||0, nx=(cur+1)%n;
       function swap(){ kids[cur].classList.add('aoff'); kids[nx].classList.remove('aoff'); s.setAttribute('data-rot',String(nx)); slotSize(box); s.classList.remove('rfade'); }
       if(LIGHT) swap(); else { s.classList.add('rfade'); setTimeout(swap,650); }
@@ -2418,7 +2422,7 @@
       if(on&&!CVW[v]) CVW[v]=NPCalView.mount($('a'+v),{view:v,api:api,token:deviceToken,override:EV_OVR});
       else if(!on&&CVW[v]){ CVW[v].unmount(); CVW[v]=null; }
     });
-    photoSync(); feedSync();
+    photoSync(); feedSync(); appsSync();
   }
   // News, Sports and Stocks widgets (widgets/feeds.js): mounted only while a slot uses them. Their look (style, panel,
   // seconds per item, pictures) is the screen's own widget setting; the sources come from the profile with the data.
@@ -2433,6 +2437,25 @@
       else if(key!==h.key){ h.key=key; h.w.update(lk,LITE); }
     });
   }
+  // Apps widget (widgets/apps.js): the same apps as the menu's Apps row, in the same order.
+  var APW=null, APW_KEY='', APW_TIMER=0;
+  var APPS_SAMPLE=['Movies','Shows','Music','Photos','Games','Sports'].map(function(n,i){ return {id:n,name:n,icon:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill="hsl('+(i*60+10)+',55%,48%)"/><text x="5" y="7.1" font-family="sans-serif" font-size="6" font-weight="700" fill="#fff" text-anchor="middle">'+n.charAt(0)+'</text></svg>')}; });
+  function appsSync(){
+    var on=usedNow().indexOf('apps')>=0&&!!window.NPApps;
+    if(!on){ if(APW){ APW.unmount(); APW=null; } return; }
+    var d=widgetsFor(WD.d||{}), o={look:{style:d.appsStyle,bg:d.appsBg},
+      apps:PREVIEW?APPS_SAMPLE:(TVA&&TVA.ready)?TVA.show.map(function(a){ return {id:a.id,name:a.name,icon:TVA.icons[a.id]||''}; }):null,
+      open:function(a){ if(!PREVIEW) tvAppOpen(a); }};
+    var key=JSON.stringify(o)+PANEL_STYLE;
+    if(!APW){ APW=NPApps.mount($('aapps'),o); APW_KEY=key; }
+    else if(key!==APW_KEY){ APW_KEY=key; APW.update(o); }
+  }
+  // The remote on the Apps widget: an arrow highlights an app while the menu is closed, the arrows move, OK opens it.
+  // Down past the last row goes to the menu, and up past the menu's top row comes back.
+  function appsUp(){ var e=$('aapps'); return !!(APW&&e.getClientRects().length&&!e.parentNode.classList.contains('rfade')); }
+  function appsStay(){ clearTimeout(APW_TIMER); APW_TIMER=setTimeout(appsBlur,10000); }
+  function appsBlur(){ clearTimeout(APW_TIMER); if(APW) APW.blur(); }
+  function appsFocus(fromBelow){ if(!appsUp()||!APW.focus(fromBelow)) return false; appsStay(); return true; }
   // Photo widget: mounted only while a slot uses it. Which photos and how long each come from the screen that is up
   // (its Photos settings, shared with the Photos background); the frame is the widget's own setting.
   // Photo can be in up to three slots (photo, photo2, photo3); Photo 2 and 3 take the screen's Photos settings with
@@ -4069,7 +4092,7 @@
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
     SOUND={vol:d.soundVol==null?100:+d.soundVol,quiet:d.quietOn===true,from:d.quietFrom||'22:00',to:d.quietTo||'07:00',qvol:d.quietVol==null?0:+d.quietVol};   // before the change check: it's not in the key
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,onAmbientScreen()]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.appsStyle,d.appsBg,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4274,7 +4297,7 @@
   // Apps on this TV. Only the Android TV app has window.MantelTV (AppLauncher.kt): apps() lists what is installed (''
   // while it is still looking), icon(id) draws one's icon, open(id) starts it. The page reports the list to the server so
   // Settings > My Displays can offer it, and gets back the ones picked for the menu's Apps row (x.apps, in order).
-  var TVA={raw:'',rev:'',list:[],show:[],icons:{},busy:false,sentAt:0};
+  var TVA={raw:'',rev:'',list:[],show:[],icons:{},busy:false,ready:false,sentAt:0};
   function tvAppsSync(x){
     var tv=window.MantelTV; if(!tv||!Array.isArray(x.apps)) return;
     try{
@@ -4293,7 +4316,7 @@
     var show=x.apps.map(function(id){ return TVA.list.filter(function(a){ return a.id===id; })[0]; }).filter(Boolean);
     var was=JSON.stringify(TVA.show); TVA.show=show;
     if(was!==JSON.stringify(show)) rmRender();
-    tvAppIcons();
+    TVA.ready=true; appsSync(); tvAppIcons();
   }
   // Icons are drawn ahead of time and one at a time, so neither opening the menu nor an animation waits for them.
   function tvAppIcons(){
@@ -4302,11 +4325,11 @@
     TVA.busy=true;
     setTimeout(function(){
       try{ TVA.icons[next.id]=window.MantelTV.icon(next.id)||''; }catch(e){ TVA.icons[next.id]=''; }
-      TVA.busy=false; rmRender(); tvAppIcons();
+      TVA.busy=false; rmRender(); appsSync(); tvAppIcons();
     },150);
   }
   function tvAppOpen(a){
-    rmHide(); var ok=false;
+    rmHide(); appsBlur(); var ok=false;
     try{ ok=window.MantelTV.open(a.id); }catch(e){}
     if(!ok) notice(a.name+' isn\u2019t on this TV any more');
   }
@@ -4722,7 +4745,7 @@
     if(dr){
       // Skips a row with nothing to press, and lands beside a greyed-out button rather than refusing to move.
       for(var nr=r+dr, nc=-1;nr>=0&&nr<RM.rows.length;nr+=dr){ nc=rmNearest(nr,Math.round(c*(RM.rows[nr].length-1)/Math.max(1,RM.rows[r].length-1))); if(nc>=0) break; }
-      if(nc<0) return; RM.r=nr; RM.c=nc;
+      if(nc<0){ if(dr<0&&appsFocus(true)) rmHide(); return; } RM.r=nr; RM.c=nc;
     }
     if(dc){ var n2=c+dc; while(n2>=0&&n2<RM.rows[r].length&&!rmFocusable(r,n2)) n2+=dc; if(n2<0||n2>=RM.rows[r].length) return; RM.c=n2; }
     rmMark();
@@ -4736,6 +4759,15 @@
     if(k==='MediaTrackNext'||k==='MediaFastForward'){ e.preventDefault(); sendCmd('skipNext'); return; }
     if(k==='MediaTrackPrevious'||k==='MediaRewind'){ e.preventDefault(); sendCmd('skipPrevious'); return; }
     if(k==='Escape'||k==='GoBack'||k==='BrowserBack'){ if(rmShown()){ e.preventDefault(); rmHide(); } return; }
+    var ar={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
+    if(!rmShown()&&APW&&APW.focused()&&appsUp()){
+      e.preventDefault(); appsStay();
+      if(ar){ if(!APW.move(ar[0],ar[1])&&ar[0]>0){ appsBlur(); rmShow(); } }
+      else if(/^(Enter| |Select|Accept)$/.test(k)) APW.press();
+      else if(k==='ContextMenu'){ appsBlur(); rmShow(); }
+      return;
+    }
+    if(!rmShown()&&ar&&appsFocus(false)){ e.preventDefault(); return; }
     if(!rmShown()){ if(/^(Arrow|Enter| |Select|Accept)/.test(k)||k==='ContextMenu'){ e.preventDefault(); rmShow(); } return; }
     e.preventDefault(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
     if(k==='ArrowLeft') rmMove(0,-1); else if(k==='ArrowRight') rmMove(0,1);
