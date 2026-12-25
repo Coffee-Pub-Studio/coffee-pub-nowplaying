@@ -822,6 +822,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     <h2><span class="grp">Profile</span>Remote Control</h2>
     <div class="card">
       <div class="dim" style="margin-bottom:10px">Every display has an on-screen menu. On a TV, press any arrow or Select on the remote. It shows up on screens with a mouse too: click anywhere (or tap, on a touch screen).</div>
+      <div class="dim" style="margin-bottom:10px">The menu's Screen button starts on Auto, which follows your schedule. Pick a screen and that display stays on it, even when music plays, until you pick another screen or Auto.</div>
       <label class="chk"><input type="checkbox" class="menuClockTest"> Show clock tests in the menu</label>
       <div class="dim" style="margin-top:6px">Adds a last row that plays the clock's hour, half hour or quarter hour chime and animation right away, with this profile's sound settings.</div>
     </div>
@@ -881,7 +882,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       </div>
       <div class="dim scMax" style="margin-top:10px"></div>
     </div>
-    <div class="dim">A Screen Set is a group of screens that take turns: each one stays up for its own time, then the next one shows, and after the last one it starts again. The default set plays whenever the Schedule has nothing else; the Schedule can play a different set at certain times, and the remote can pick a set. Changes here are saved with Save settings.</div>
+    <div class="dim">A Screen Set is a group of screens that take turns: each one stays up for its own time, then the next one shows, and after the last one it starts again. The default set plays whenever the Schedule has nothing else; the Schedule can play a different set at certain times. The Screen button on a display's menu can pick any one screen from any set. Changes here are saved with Save settings.</div>
   </section>
 
   <section class="sec page" data-page="schedule">
@@ -2930,11 +2931,11 @@ adb install -r NowPlayingTV.apk</code></pre>
     var acc=node.querySelector('.page[data-page="account"]'); if(acc) acc.appendChild($('#profHead'));
     if(PAGE) showPage(PAGE);
   }
-  // ---- Schedule editor: time blocks + remote hold, for a profile (d.schedule) or a display's own schedule ----
+  // ---- Schedule editor: time blocks, for a profile (d.schedule) or a display's own schedule ----
   var SCH_DAYS=['S','M','T','W','T','F','S'], SCH_DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   // sets: the profile's Screen Sets; each block plays one of them.
   function schedEditor(host,sch,sets,changed){
-    sch.blocks=Array.isArray(sch.blocks)?sch.blocks:[]; if(!sch.hold) sch.hold='forever';
+    sch.blocks=Array.isArray(sch.blocks)?sch.blocks:[];
     var idle=sets||[];
     sch.blocks.forEach(function(b){ if(!b.set||!idle.some(function(x){ return x.id===b.set; })) b.set=idle[0]&&idle[0].id; });
     function nameOf(id){ var n=id; idle.forEach(function(x){ if(x.id===id) n=x.name; }); return n; }
@@ -2978,9 +2979,6 @@ adb install -r NowPlayingTV.apk</code></pre>
       var add=el('button','btn','+ Add Time Block'); add.type='button'; add.disabled=sch.blocks.length>=12||!idle.length;
       add.addEventListener('click',function(){ sch.blocks.push({days:[1,2,3,4,5],start:'07:00',end:'09:00',set:idle[0].id,noMusic:false}); changed(); draw(); });
       var fa=el('div','f'); fa.style.flex='0 0 auto'; fa.appendChild(add); ra.appendChild(fa);
-      var fh=el('div','f'); fh.style.flex='0 1 340px'; fh.appendChild(el('label','lbl','A Set Picked on the Remote Stays')); var hs=el('select');
-      [['60','For 1 hour'],['block','Until the scheduled set changes'],['forever','Until switched back to Schedule']].forEach(function(o){ var e=el('option','',o[1]); e.value=o[0]; hs.appendChild(e); });
-      hs.value=sch.hold; hs.addEventListener('change',function(){ sch.hold=hs.value; changed(); }); fh.appendChild(hs); ra.appendChild(fh);
       host.appendChild(ra);
     }
     draw();
@@ -3313,7 +3311,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function dispWhy(x){
     var shw=String(x.showing||'').split('|'), out=[];
     if(shw[3]) out.push('Pinned to the player \u201c'+(shw[3]==='?'?'one no longer listed':shw[3])+'\u201d with the remote\u2019s Player button, so it only shows what that player plays. Set Player back to Auto on the remote.');
-    if(shw[2]==='1'&&shw[1]==='remote') out.push('This screen was picked with the remote\u2019s Screen button, so music doesn\u2019t take over. Press Screen on the remote until it says Schedule.');
+    if(shw[2]==='1'&&shw[1]==='remote') out.push('This screen was picked with the remote\u2019s Screen button, so music doesn\u2019t take over. Press Screen on the remote until it says Auto.');
     else if(shw[2]==='1') out.push('A schedule time block that doesn\u2019t interrupt for music is on.');
     return out.join(' ');
   }
@@ -3432,7 +3430,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       schedEditor(w.querySelector('.oed'),sch,psets,save);
       body.appendChild(w); }
     mode.addEventListener('change',function(){
-      if(mode.value==='own'){ sch=JSON.parse(JSON.stringify({set:pd.schedule.set,music:pd.schedule.music,blocks:pd.schedule.blocks||[],hold:pd.schedule.hold||'forever'})); }
+      if(mode.value==='own'){ sch=JSON.parse(JSON.stringify({set:pd.schedule.set,music:pd.schedule.music,blocks:pd.schedule.blocks||[]})); }
       else sch=null;
       drawOwn(); save(); });
     var ml=document.createElement('label'); ml.className='lbl'; ml.textContent='This Display Follows';
