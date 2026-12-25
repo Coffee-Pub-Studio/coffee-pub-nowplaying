@@ -3868,8 +3868,29 @@
   }
   window.NPSoundLevel=soundLevel;
   // latencyHint: a tenth of a second of sound in hand, so a busy moment on a TV box isn't heard as a click.
-  function audioCtx(){ if(!ACTX){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ ACTX=new C({latencyHint:0.1}); }catch(e){ return null; } } if(ACTX.state==='suspended') ACTX.resume(); return ACTX; }
-  ['pointerdown','keydown','touchstart'].forEach(function(ev){ window.addEventListener(ev,function(){ if(EV_SOUND) audioCtx(); },{passive:true}); });
+  var ACTX_AT=0, ACTX_DEAD=false;
+  function newCtx(){ var C=window.AudioContext||window.webkitAudioContext; ACTX=null; ACTX_DEAD=false; ACTX_AT=Date.now(); if(C) try{ ACTX=new C({latencyHint:0.1}); }catch(e){} }
+  // An iPad has a third state, 'interrupted' (the screen locked, another app took the sound), and there a plain resume()
+  // can do nothing for good: WebKit needs a suspend() first (bugs.webkit.org 273511, 276016).
+  function audioCtx(){
+    if(!ACTX) newCtx();
+    var c=ACTX; if(!c||c.state==='running') return c;
+    function go(){ c.resume().catch(function(){}); }
+    if(c.state==='interrupted') c.suspend().then(go,go); else go();
+    return c;
+  }
+  // The tap that allows sound. It has to be 'click': on an iPad the start of a touch doesn't count as a tap, and asking
+  // then can leave the sound stuck off. Sound that isn't running by the time of a tap is replaced, not resumed, for the
+  // same reason (and so that a chime that was never heard doesn't come out late). Capture: runs before the buttons do.
+  function unlockAudio(){
+    if(!EV_SOUND) return;
+    if(ACTX&&(ACTX.state!=='running'||ACTX_DEAD)&&Date.now()-ACTX_AT>1000){ try{ ACTX.close().catch(function(){}); }catch(e){} newCtx(); }
+    var c=audioCtx(); if(!c) return;
+    // "Running", but its clock stands still: also dead, so the next tap replaces it.
+    setTimeout(function(){ if(c!==ACTX||c.state!=='running') return; var t=c.currentTime; setTimeout(function(){ if(c===ACTX&&c.state==='running') ACTX_DEAD=c.currentTime===t; },500); },300);
+  }
+  ['click','keydown'].forEach(function(ev){ window.addEventListener(ev,unlockAudio,true); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&EV_SOUND&&ACTX) audioCtx(); });
   var EV_IDS=[], CLOCK_EVENT='60', EV_LAST='', EV_TIMER=0, EV_STOP=null, EV_PULSES=[];
   var EV_FROM_URL=(function(){ var v=_qp.get('clockevent'); return v==null?'':(v==='half'||v==='quarter'||v==='quarter-to'?v:'hour'); })();
   function evTier(m){ return m===0?'hour':m===30?'half':(m===15||m===45)?'quarter':''; }
@@ -3886,7 +3907,7 @@
     fireClockEvent(tier,{hour:(clockNow().getHours()%12)||12,pos:pos,sound:EV_SOUND,anim:anim});
     if(!EV_SOUND) notice('Clock test: Play Sounds is off for this clock',6000);
     else if(!soundLevel()) notice(inQuietHours(clockNow())?'Clock test: silent because of quiet hours':'Clock test: the volume is 0',6000);
-    else setTimeout(function(){ if(!ACTX||ACTX.state!=='running') notice('Clock test: sound is blocked until this display is tapped or clicked once',8000); },1000);
+    else setTimeout(function(){ if(!ACTX||ACTX.state!=='running'||ACTX_DEAD) notice('Clock test: this device is not letting the page play sound. Try the test once more, or close the page and open it again',8000); },1500);
   }
   function clockEventCheck(d){
     if(PREVIEW||!window.NPChimes||!NPChimes.has(FACE)||(!EV_SOUND&&!EV_ANIM)) return;
