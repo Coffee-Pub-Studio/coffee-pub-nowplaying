@@ -230,6 +230,10 @@ Both kinds work in a pack. Pick the simplest that does the job:
   light (morning, noon, evening, night), one fading over the other by the real time, checked twice a minute. Movement is then a
   few small elements that only change `opacity` and `transform` in CSS (a spark on the metal, a patch that brightens). No canvas
   and no frame loop, so it stays smooth on slow displays.
+- **Glow without blur**: a neon line or a blade of light is a dozen strokes on the same path, wide and faint to narrow and bright, with
+  a white one on top. It looks like a blur filter, and costs next to nothing to turn or move.
+- **A visitor**: something small that looks in every ten minutes or so (a robot who polishes a mark, a bird that lands) keeps a clock
+  alive for years. Run its frame loop only while it is there, and send it away when a chime starts.
 - **A background that answers the clock**: listen for `animationstart` on `document`. When `event.target.closest('#clockface [data-h]')`
   finds a mark, a chime has just played that hour's note, so light up something in the scene in the same direction. Remove
   the listener in `unmount`, and leave it out when `opts.still`.
@@ -536,6 +540,8 @@ a few lines of code. `C` is the chime kit:
   0.02 seconds apart, each near 0.05), `pan` (a steel drum),
   `concertina` (a squeezebox; holds its note, so give it the length you want to hear), `whale` (a whale far off, with its echo;
   a note from D3 to G3, 2 seconds or more),
+  `brass` (an orchestra's trumpets and trombones: bright and bold; a fanfare near 0.25, chords near 0.1), `timp` (a kettledrum; D2 or A1),
+  `warp` (engines winding up: give it D2 and the seconds until they let go), `zap` (two blades of light meet; frequency 1, `len` = how long they stay locked), `bolt` (a far-off laser shot; frequency 1, about 0.16 seconds, `vol` 0.04),
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
   `twang` (a surf guitar: a bright string with tremolo and a spring echo; best from A2 to B4, for a lively tune),
