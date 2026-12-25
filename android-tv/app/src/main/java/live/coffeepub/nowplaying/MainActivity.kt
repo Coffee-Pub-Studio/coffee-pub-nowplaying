@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -37,6 +38,8 @@ import android.widget.Toast
  *  - Speakers: watches Cast devices (Chromecast, Google TV, Nest speakers) and Sonos speakers on this network and
  *    reports what they play to the server, so YouTube Music and anything else cast shows up (SpeakerListener).
  *    On by default; the Back menu turns it off.
+ *  - Apps: tells the display page which apps this TV has and opens one when the page asks (AppLauncher, window.MantelTV),
+ *    for the Apps row in the display's menu.
  *  - Updates itself: checks for a newer app now and then (Updater), downloads it, then shows a banner; OK installs.
  */
 class MainActivity : Activity() {
@@ -65,6 +68,28 @@ class MainActivity : Activity() {
             handler.postDelayed(this, if (l?.token.isNullOrEmpty()) 5000 else 60000)
         }
     }
+
+    private val apps by lazy { AppLauncher(applicationContext) }
+    // Only pages from the saved address may use window.MantelTV. Set on the UI thread, read on the page's own thread.
+    @Volatile private var ownPage = false
+
+    /** window.MantelTV in the display page. These run on a WebView thread, not the UI thread. */
+    private inner class PageBridge {
+        /** The apps on this TV as JSON, or "" while the list isn't ready. */
+        @JavascriptInterface fun apps(): String = if (ownPage) apps.json else ""
+        @JavascriptInterface fun icon(id: String?): String = if (ownPage && id != null) apps.icon(id) else ""
+        /** Opens an app; false when it isn't on this TV. */
+        @JavascriptInterface fun open(id: String?): Boolean {
+            val i = (if (ownPage && id != null) apps.intentFor(id) else null) ?: return false
+            runOnUiThread {
+                try { startActivity(i) }
+                catch (e: Exception) { Log.w("Mantel", "could not open $id: $e"); Toast.makeText(this@MainActivity, "That app didn't open.", Toast.LENGTH_LONG).show() }
+            }
+            return true
+        }
+    }
+
+    private fun refreshApps() { Thread { apps.refresh() }.start() }
 
     private lateinit var banner: TextView
     private val updater by lazy { Updater(applicationContext) }
@@ -99,7 +124,12 @@ class MainActivity : Activity() {
                 useWideViewPort = true
             }
             webChromeClient = WebChromeClient()
+            addJavascriptInterface(PageBridge(), "MantelTV")
             webViewClient = object : WebViewClient() {
+                override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) {
+                    val h = host(url)
+                    ownPage = h.isNotEmpty() && h == host(savedUrl())
+                }
                 override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                     if (r.isForMainFrame) {
                         failed = true
@@ -165,6 +195,7 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun host(u: String?): String = try { android.net.Uri.parse(u ?: "").host.orEmpty().lowercase() } catch (_: Exception) { "" }
     private fun origin(u: String): String = Regex("^(https?://[^/?#]+)").find(u)?.groupValues?.get(1).orEmpty()
 
     private fun startSpeakers() {
@@ -293,7 +324,7 @@ class MainActivity : Activity() {
         if (hasFocus) hideSystemUi()
     }
 
-    override fun onResume() { super.onResume(); web.onResume(); web.resumeTimers() }
+    override fun onResume() { super.onResume(); web.onResume(); web.resumeTimers(); refreshApps() }
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onDestroy() { stopSpeakers(); handler.removeCallbacksAndMessages(null); web.destroy(); super.onDestroy() }
 }
