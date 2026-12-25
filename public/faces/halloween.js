@@ -1,22 +1,42 @@
 // Clock faces: Halloween, Halloween Flip and Halloween Digital.
-// Halloween: a carved jack-o'-lantern. Ribbed pumpkin dial, triangle-cut hour marks that glow candle-gold
-// as the chime plays, a carved grin, black iron hands with a purple second hand, embers drifting up on the hour.
-// Flip (spell-book cards under a harvest moon) and Digital (the time carved through a pumpkin) share its waltz.
+// Halloween: a carved jack-o'-lantern with eyes, a nose and a grin lit from inside. Ribbed pumpkin dial, triangle-cut hour marks that glow candle-gold
+// as the chime plays, black iron hands with a purple second hand, embers drifting up on the hour.
+// Flip (spell-book cards under a harvest moon) and Digital (a jack-o'-lantern with the time shining out of its mouth) share its waltz.
 // Original drawing and original tunes. Built-in faces; see public/faces/engine.js for the contract.
 (function () {
   var K = NPFace.kit, pol = K.pol, f1 = K.f1;
+  // A cut right through the skin: its dark edge, the pale flesh of the wall, and the candle light behind it (shifted, so the
+  // wall shows). wall and light are gradient ids.
+  var cutN = 0;
+  function carve(d, wall, light, dx, dy, edge) {
+    var id = 'hcK' + (++cutN);   // clip ids are never reused: a figure is drawn again before the old one is gone
+    return '<clipPath id="' + id + '"><path clip-rule="evenodd" d="' + d + '"/></clipPath><path d="' + d + '" fill-rule="evenodd" fill="url(#' + wall + ')" stroke="#4a1a04" stroke-width="' + edge + '" stroke-linejoin="round"/>' +
+      '<g clip-path="url(#' + id + ')"><path d="' + d + '" fill-rule="evenodd" fill="url(#' + light + ')" transform="translate(' + dx + ' ' + dy + ')"/></g>';
+  }
   function dial() {
-    var D = '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><defs>' +
-      '<radialGradient id="gHwPump" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#ffa13a"/><stop offset=".65" stop-color="#e2650f"/><stop offset="1" stop-color="#9c3d07"/></radialGradient>' +
-      '<radialGradient id="gHwGlow" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#ff8a1e"/></radialGradient></defs>' +
-      '<circle cx="50" cy="50" r="47" fill="url(#gHwPump)" stroke="#6e2a05" stroke-width="1"/>';
-    // Ribs: soft darker arcs from top to bottom.
-    [-34, -20, -7, 7, 20, 34].forEach(function (dx) {
-      D += '<path d="M' + f1(50 + dx * 0.5) + ' 3.6 Q' + f1(50 + dx * 1.32) + ' 50 ' + f1(50 + dx * 0.5) + ' 96.4" fill="none" stroke="#a8450a" stroke-opacity="0.45" stroke-width="1.1"/>';
+    var D = '<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true"><defs>' +
+      '<radialGradient id="gHwPump" cx=".42" cy=".3" r=".8"><stop offset="0" stop-color="#ffac4a"/><stop offset=".5" stop-color="#ec751b"/><stop offset="1" stop-color="#8f3808"/></radialGradient>' +
+      '<radialGradient id="gHwRib"><stop offset=".6" stop-color="#5a1c03" stop-opacity="0"/><stop offset=".86" stop-color="#5a1c03" stop-opacity=".24"/><stop offset="1" stop-color="#3a1002" stop-opacity=".62"/></radialGradient>' +
+      '<radialGradient id="gHwShade" cx=".45" cy=".38" r=".66"><stop offset=".5" stop-color="#2a0a04" stop-opacity="0"/><stop offset="1" stop-color="#2a0a04" stop-opacity=".5"/></radialGradient>' +
+      '<radialGradient id="gHwHalo"><stop offset="0" stop-color="#ffd766" stop-opacity=".8"/><stop offset="1" stop-color="#ffab30" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="gHwWall" x2="0" y2="1"><stop offset="0" stop-color="#8f3c08"/><stop offset="1" stop-color="#ffc06a"/></linearGradient>' +
+      '<linearGradient id="gHwGlow" x2="0" y2="1"><stop offset="0" stop-color="#ffc63a"/><stop offset=".6" stop-color="#ffe98f"/><stop offset="1" stop-color="#fffbe0"/></linearGradient></defs>' +
+      '<path d="M44.8 5.4Q47 3.6 46.4 .2Q49.4 -1.8 53.8 -1Q52.2 .8 52.8 2.8T55.4 5.4Q50 7.4 44.8 5.4Z" fill="#5d5a2a" stroke="#24220c" stroke-width=".5"/><path d="M47.8 5Q49.2 2.6 48.6 -.4M51.2 5Q51 2.4 51.4 -.8" fill="none" stroke="#a7a05a" stroke-width=".4"/>' +
+      '<circle cx="50" cy="50" r="47" fill="#5a2105" stroke="#3f1503" stroke-width=".8"/>';
+    // Ribs: the outer ones first, each turning away into the grooves beside it.
+    [[-32, 15, 35], [32, 15, 35], [-20.5, 18, 42.5], [20.5, 18, 42.5], [-10, 16, 45.6], [10, 16, 45.6], [0, 13.5, 47]].forEach(function (l) {
+      var cx = 50 + l[0], e = '<ellipse cx="' + cx + '" cy="50" rx="' + l[1] + '" ry="' + l[2] + '" fill="url(#', k, u;
+      D += e + 'gHwPump)" stroke="#5d2004" stroke-opacity=".6" stroke-width=".4"/>' + e + 'gHwRib)"/>';
+      for (k = 0; k < 6; k++) { u = -0.75 + k * 0.3;
+        D += '<path d="M' + f1(cx + u * l[1] * 0.35) + ' ' + f1(50 - l[2] * 0.86) + 'Q' + f1(cx + u * l[1] * 1.5) + ' 50 ' + f1(cx + u * l[1] * 0.35) + ' ' + f1(50 + l[2] * 0.86) + '" fill="none" stroke="' + (k % 2 ? '#ffd08a' : '#7a2c05') + '" stroke-opacity=".13" stroke-width=".35"/>'; }
+      D += '<path d="M' + f1(cx - l[1] * 0.45) + ' ' + f1(50 - l[2] * 0.8) + 'Q' + f1(cx - l[1] * 0.1) + ' ' + f1(50 - l[2] * 0.95) + ' ' + f1(cx + l[1] * 0.3) + ' ' + f1(50 - l[2] * 0.88) + '" fill="none" stroke="#ffe9bd" stroke-opacity=".4" stroke-width=".7" stroke-linecap="round"/>';
     });
-    // Carved grin (glowing inside), low on the dial under the digital time.
-    D += '<path d="M31 77 Q50 92 69 77 L65 79.5 L62 76.6 L58 81.8 L54 78.2 L50 83 L46 78.2 L42 81.8 L38 76.6 L35 79.5 Z" fill="url(#gHwGlow)" stroke="#3a1602" stroke-width="0.8" stroke-linejoin="round"/>';
-    return D + '</svg>';
+    D += '<circle cx="50" cy="50" r="47" fill="url(#gHwShade)"/><g class="hwlit"><circle cx="28" cy="38" r="15" fill="url(#gHwHalo)"/><circle cx="72" cy="38" r="15" fill="url(#gHwHalo)"/><ellipse cx="50" cy="72" rx="33" ry="15" fill="url(#gHwHalo)"/></g>';
+    // The face. It keeps clear of the hour marks, the weather (between the eyes) and the digital time (above the grin).
+    return D + [
+      'M18.6 44.4L24.4 27.6L36.8 42.6Q27.6 46.2 18.6 44.4Z', 'M81.4 44.4L75.6 27.6L63.2 42.6Q72.4 46.2 81.4 44.4Z', 'M50 41.6L55.4 52.4L50 50.8L44.6 52.4Z',
+      'M22.6 61.4Q29.6 67 37.4 68.6L39.2 73L44 69.8Q50 70.6 56 69.8L60.8 73L62.6 68.6Q70.4 67 77.4 61.4Q75 71 66.4 76L62 72.8L58.4 79.8Q50 81.8 41.6 79.8L38 72.8L33.6 76Q25 71 22.6 61.4Z'
+    ].map(function (d) { return carve(d, 'gHwWall', 'gHwGlow', 0.8, 0.9, 0.9); }).join('') + '</svg>';
   }
   function analog() {
     var s = K.minuteTicks(42.5, 44.5, '#3a1602', 0.7, 0.45), i;
@@ -41,8 +61,10 @@
     '@keyframes hwglow { 0% { fill: #2a1002; transform: scale(1); } 20% { fill: #ffd760; transform: scale(1.35); filter: drop-shadow(0 0 1.2px rgba(255,200,80,1)); } 100% { fill: #2a1002; transform: scale(1); } }\n' +
     'html.lite.face-halloween #analog .hwm.evp { animation-name: hwglowlite; }\n' +
     '@keyframes hwglowlite { 0% { fill: #2a1002; } 20% { fill: #ffd760; } 100% { fill: #2a1002; } }\n' +
-    'html.face-halloween #aweather, html.face-halloween #digital { color: #2a1002; text-shadow: 0 0 0.6vmin rgba(255,190,90,0.5); }\n' +
-    'html.face-halloween.face-analog #digital { top: 54%; }\n';
+    'html.face-halloween #aweather, html.face-halloween #digital { color: #fff0cf; text-shadow: 0 0 .25vmin #2a0d02, 0 0 .5vmin #2a0d02, 0 .1vmin 1vmin rgba(42,13,2,.9); }\n' +
+    'html.face-halloween.face-analog #digital { top: 56%; font-size: 1.95vmin; } html.face-halloween.face-analog #aweather { top: 21%; max-width: 27%; font-size: 1.5vmin; }\n' +
+    'html.face-halloween .hwlit { opacity: .55; } html.clock-ev.face-halloween .hwlit { animation: hwblaze var(--ev-dur) ease-in-out 1; } html.light.face-halloween .hwlit { animation: none; }\n' +
+    '@keyframes hwblaze { 0%, 100% { opacity: .55; } 6%, 28%, 52%, 80% { opacity: 1; } 16%, 40%, 66% { opacity: .7; } }\n';
   function chimes(C) {
     // An original, slightly spooky waltz in D minor on vibraphone over a deep tower bell, one carved mark lit per note.
     var M = [['D5', 1], ['F5', 1], ['A5', 1], ['G#5', 2], ['A5', 1], ['F5', 1], ['E5', 1], ['D5', 1], ['C#5', 2], ['D5', 1],
@@ -159,7 +181,7 @@
   }
   function flipDial() { return plate(night) + spider(); }
 
-  // Digital: the round dial's pumpkin grown wide, with the time carved right through it.
+  // Digital: the round dial's jack-o'-lantern grown wide, with the time shining out of its mouth.
   function pumpkin(R) {
     var s = '<rect x="15" y="15" width="158" height="78" fill="url(#hpS)"/><rect x="15" y="50" width="158" height="43" fill="url(#hpF)"/><g fill="none" stroke="#0a0510" stroke-linecap="round">' + tree(rng(52), 20, 92, 17, -1.45, 3, 6) + tree(rng(29), 169, 92, 17, -1.7, 3, 6) + '</g>' +
       '<path d="M15 84Q50 78 94 82T173 80V93H15Z" fill="#0a0510"/><ellipse cx="94" cy="83" rx="72" ry="4" fill="#ff8a1e" fill-opacity=".22"/><ellipse cx="94" cy="83.5" rx="66" ry="2.6" fill="#000" fill-opacity=".7"/>', i;
@@ -182,35 +204,35 @@
     'M.6 9.4L3.4 2.6L10 0L17 2L19.6 9L17.6 15.4L9.4 24.6L19 24L19.6 32L.4 31.4L.8 25L11.8 12.6L12.6 9L10.4 6.8L7.6 8L6.8 11.4Z', 'M1.4 .6L18.6 0L18.8 6L12.6 12.4L18 15.4L19.6 21.6L17 29L10 32L3 30L.2 23.2L6.4 21.4L8 25L11 25.4L13 21.6L11 18L5.4 17.6L5.2 13L10.4 6.8L1.8 7Z',
     'M10.6 0L16.2 .6L15.8 17.6L19.8 17.4L19.6 23.6L15.8 23.8L16 32L9.6 31.6L9.8 24L.2 24.4L0 18.4ZM9.8 10L5.6 18L10 17.8Z', 'M2 0L18.4 .6L18 7L8.2 6.6L7.8 11.4L13.4 11L19 15L19.8 22L17 29L10 32L3 30.2L.2 24L6.2 21.8L8.4 25.4L11.4 25L13 21L11.2 17.2L7.6 17.4L1.4 19Z',
     SIX, 'M.4 .4L19.6 0L19.2 6.4L11.4 32L4.6 31.2L11.6 7.4L1 7.6Z', 'M10 0L16.6 2L18.6 7.6L15.6 14.6L19.8 20.6L18.4 28.6L12.4 32L6 31.6L1 27.6L.2 20.4L4.4 14.6L1.2 7.8L3.8 2ZM10 5L7.2 8.4L10 11.8L12.6 8.2ZM10 17.6L6.6 22.8L10.4 26.6L13.4 22.6Z', SIX];
-  // A cut: the dark edge in the skin, the pale flesh of the wall, and the candle light behind (shifted, so the wall shows).
-  var cutN = 0;
-  function cut(d, turn) {
-    var id = 'hcK' + (++cutN);   // clip ids are never reused: a figure is drawn again before the old one is gone
-    return '<g' + (turn ? ' transform="rotate(180 10 16)"' : '') + '><clipPath id="' + id + '"><path clip-rule="evenodd" d="' + d + '"/></clipPath><path d="' + d + '" fill-rule="evenodd" fill="url(#hcW)" stroke="#4a1a04" stroke-width="1.5" stroke-linejoin="round"/>' +
-      '<g clip-path="url(#' + id + ')"><path class="hwk" d="' + d + '" fill-rule="evenodd" fill="url(#' + (turn ? 'hcU' : 'hcG') + ')" transform="translate(' + (turn ? '-1.1 -1.3' : '1.1 1.3') + ')"/></g></g>';
+  // The figures are candle flame in the dark of the mouth.
+  function digit(n) {
+    return '<path class="hwn" d="' + CUT[n] + '" fill-rule="evenodd" fill="url(#' + (n === 9 ? 'hcU' : 'hcG') + ')"' + (n === 9 ? ' transform="rotate(180 10 16)"' : '') + '/>';
   }
-  function digit(n) { return cut(CUT[n], n === 9); }
-  // The dial's carved grin, under the time: candle light creeps along it through each minute.
-  var GRIN = 'M0 0L7 3.2L13 1.2L19 5L26 2L33 6.2L40 2.6L46 6.6L52 2.6L59 6.2L66 2L73 5L79 1.2L85 3.2L92 0Q84 8.6 72 10.4L67 7.4L61 11.2Q46 12.8 31 11.2L25 7.4L20 10.4Q8 8.6 0 0Z';
+  // The mouth: a wide grin with teeth in both lips. LIP is the lower lip alone: candle light creeps along it through each minute.
+  var LIP = 'M26.6 34.6C26 55 38 69.6 60 72.8Q75 74.6 89.4 74.8L94 70.4L98.6 74.8Q113 74.6 128 72.8C150 69.6 162 55 161.4 34.6';
+  var MOUTH = LIP + 'Q147 40.4 125 40.8L121.6 43.8L118 41Q106 41.4 97.6 41.4L94 44.2L90.4 41.4Q82 41.4 70 41L66.4 43.8L63 40.8Q41 40.4 26.6 34.6Z';
   function digitalFace() {
-    function eye(y) { return '<g transform="translate(90.6 ' + y + ')">' + cut('M3.4 0L6.8 6.4L0 6Z') + '</g>'; }
+    function dot(y) { return '<path class="hwn" transform="translate(90.9 ' + y + ')" d="M3.1 0L6.2 5.8L0 5.5Z" fill="url(#hcG)"/>'; }
     // The same units as the plate, so the face lines up with it.
     return '<svg class="hwd" aria-hidden="true" viewBox="-6 -6 200 120"><defs>' +
       '<linearGradient id="hcW" x2="0" y2="1"><stop offset="0" stop-color="#8f3c08"/><stop offset="1" stop-color="#ffc06a"/></linearGradient>' +
       '<linearGradient id="hcG" x2="0" y2="1"><stop offset="0" stop-color="#ffc63a"/><stop offset=".6" stop-color="#ffe98f"/><stop offset="1" stop-color="#fffbe0"/></linearGradient>' +
       '<linearGradient id="hcU" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffe98f"/><stop offset="1" stop-color="#ffc63a"/></linearGradient>' +
-      '<radialGradient id="hcA"><stop offset="0" stop-color="#ffd766" stop-opacity=".9"/><stop offset="1" stop-color="#ffab30" stop-opacity="0"/></radialGradient>' +
-      '<clipPath id="hcF"><rect class="hwf" x="0" y="-1" width="92" height="15"/></clipPath></defs>' +
-      '<g class="hwt"><ellipse class="hwa" cx="94" cy="42" rx="66" ry="25" fill="url(#hcA)"/>' + [40, 64.6, 102.6, 127.2].map(function (x, i) { return '<g data-d="' + i + '" transform="translate(' + x + ' 25)"></g>'; }).join('') + eye(31) + eye(43) + '</g>' +
-      '<text class="hwap" data-ap="1" x="154.4" y="56.6"></text>' +
-      '<g transform="translate(48 60.4)"><path d="' + GRIN + '" fill="#2a1002" stroke="#4a1a04" stroke-width="1.1" stroke-linejoin="round"/><g clip-path="url(#hcF)"><path class="hwk" d="' + GRIN + '" fill="url(#hcG)"/></g></g>' +
-      '<text class="hwdt" data-date="1" x="94" y="79.2"></text></svg>';
+      '<radialGradient id="hcM" cx=".5" cy=".9" r=".75"><stop offset="0" stop-color="#7a2a06"/><stop offset=".55" stop-color="#3a1204"/><stop offset="1" stop-color="#180601"/></radialGradient>' +
+      '<radialGradient id="hcA"><stop offset="0" stop-color="#ffd766" stop-opacity=".9"/><stop offset="1" stop-color="#ffab30" stop-opacity="0"/></radialGradient></defs>' +
+      '<g class="hwa"><ellipse cx="57" cy="29" rx="20" ry="13" fill="url(#hcA)"/><ellipse cx="131" cy="29" rx="20" ry="13" fill="url(#hcA)"/></g>' +
+      ['M43.6 32.6L50 20.6L70 33.4Q56 36.6 43.6 32.6Z', 'M144.4 32.6L138 20.6L118 33.4Q132 36.6 144.4 32.6Z', 'M94 27L99.6 36L94 34.6L88.4 36Z'].map(function (d) { return carve(d, 'hcW', 'hcG', 0.9, 1, 1.1); }).join('') +
+      carve(MOUTH, 'hcW', 'hcM', 1, 1.2, 1.3) +
+      '<path class="hwf" pathLength="100" d="' + LIP + '" fill="none" stroke="#ffd45a" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<g class="hwt">' + [47.2, 67.8, 101.2, 121.8].map(function (x, i) { return '<g transform="translate(' + x + ' 45.4)scale(.83 .7)"><g data-d="' + i + '"></g></g>'; }).join('') + dot(48.6) + dot(59.2) + '</g>' +
+      '<text class="hwap" data-ap="1" x="146.4" y="54"></text>' +
+      '<text class="hwdt" data-date="1" x="94" y="81.4"></text></svg>';
   }
   function tickTime(d) {
     var on = document.querySelector('.hwpl .hwj.now'), h = d.getHours() % 12;
     if (!on || +on.getAttribute('data-h') !== h) { if (on) on.classList.remove('now'); on = document.querySelector('.hwpl .hwj[data-h="' + h + '"]'); if (on) on.classList.add('now'); }
     var f = document.querySelector('#timeface .hwf'); if (!f) return;
-    var s = d.getSeconds(); f.classList.toggle('back', !s); f.style.transform = 'scaleX(' + (s / 59).toFixed(4) + ')';
+    var s = d.getSeconds(); f.classList.toggle('back', !s); f.style.strokeDashoffset = (100 - 100 * s / 59).toFixed(2);
   }
 
   var F = 'html.face-halloween-flip ', G = 'html.face-halloween-digital ', B = [F, G];
@@ -251,11 +273,12 @@
     'html.lite.face-halloween-flip .fc { filter: none; } html.light .hwsp, html.light .hwsp svg { animation: none !important; }\n';
   var DIGITAL_CSS =
     'html.face-halloween-digital.has-wx #timeface { bottom: 0; } .hwd { position: absolute; inset: 0; width: 100%; height: 100%; }\n' +
-    '.hwap { font: 400 8.6px ' + GOTH + '; } .hwap, .hwdt { fill: #ffe3a0; stroke: #3a1002; stroke-width: 1.1px; stroke-linejoin: round; paint-order: stroke; text-anchor: middle; } .hwdt { font: 400 6px ' + GOTH + '; letter-spacing: .1px; }\n' +
-    '#timeface.h1 .hwt, #timeface.h1 .hwap { transform: translate(-9px, 0); }\n' +   // a one-figure hour: keep the time centred
-    '.hwf { transform-origin: 0 0; transform: scaleX(0); transition: transform 1s linear; } .hwf.back { transition: transform .3s ease-out; }\n' +
+    '.hwap { font: 400 7.4px ' + GOTH + '; } .hwap, .hwdt { fill: #ffe3a0; stroke: #3a1002; stroke-width: 1.1px; stroke-linejoin: round; paint-order: stroke; text-anchor: middle; } .hwdt { font: 400 6px ' + GOTH + '; letter-spacing: .1px; }\n' +
+    '#timeface.h1 .hwt, #timeface.h1 .hwap { transform: translate(-10.3px, 0); }\n' +   // a one-figure hour: keep the time centred
+    '.hwf { stroke-dasharray: 100 200; stroke-dashoffset: 100; transition: stroke-dashoffset 1s linear; } .hwf.back { transition: stroke-dashoffset .3s ease-out; }\n' +
+    '.hwn { stroke: #ff8a1e; stroke-opacity: .55; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }\n' +
     '.hwa { animation: hwcand 5.3s ease-in-out infinite; } @keyframes hwcand { 0%, 100% { opacity: .55; } 11% { opacity: .8; } 17% { opacity: .5; } 34% { opacity: .75; } 52% { opacity: .6; } 63% { opacity: .9; } 71% { opacity: .55; } 86% { opacity: .75; } }\n' +
-    'html.clock-ev .hwa { animation: hwblaze var(--ev-dur) ease-in-out 1; } @keyframes hwblaze { 0%, 100% { opacity: .55; } 6%, 28%, 52%, 80% { opacity: 1; } 16%, 40%, 66% { opacity: .7; } }\n' +
+    'html.clock-ev .hwa { animation: hwblaze var(--ev-dur) ease-in-out 1; }\n' +
     'html.light .hwa { animation: none; opacity: .65; } html.light .hwf { transition: none; }\n';
   NPFace.register('halloween', { analog: analog, dial: dial, css: CSS, chimes: chimes, snow: { hour: 40, half: 14, gold: true, hold: 9 } });
   NPFace.register('halloween-flip', { dial: flipDial, tick: tickTime, css: PLATE_CSS + FLIP_CSS, chimes: chimes });
