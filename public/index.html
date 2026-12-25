@@ -2173,13 +2173,27 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1,1,1,1],fullcorner:[1,1,1,1,1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1,1,1,1],fullcorner:[1,1,1,1,1],crawls:[8,1,1],quad:[1,1,1,1]};
   // Corner: four small slots, one in each corner (a 1:2:1 grid, the corners in its corner cells; 1:1:1 the other
   // way). Full + Corner: slot 1 fills the whole screen (like Single) and the four corners sit over it (a clock over
   // photos, say). Slot order keeps older saves in place: bottom-right first, then top-left, top-right, bottom-left.
   // An Empty corner draws nothing.
   var CORNER_CELLS=[['3','3'],['1','1'],['3','1'],['1','3']];
-  function cornerGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
+  // Crawls: slot 1 is the big area, slots 2 and 3 are thin strips above and below it, the same width. A strip only
+  // takes a widget that can crawl, and that widget is always a ticker there (feedLook), whatever its Style.
+  // Quadrants: four equal quarters, in reading order, the same in portrait.
+  var CRAWL_W=['news','sports','stocks'];
+  function slotTakes(layout,i,w){ return layout!=='crawls'||i===0||w==='rotate'||CRAWL_W.indexOf(w)>=0; }
+  function shapeGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
+    if(layout==='crawls'||layout==='quad'){
+      var cr=layout==='crawls', big=v?12:8, half='repeat(2,minmax(0,1fr))';
+      box.style.gridTemplateColumns=cr?'minmax(0,1fr)':half;
+      box.style.gridTemplateRows=cr?'minmax(0,1fr) minmax(0,'+big+'fr) minmax(0,1fr)':half;
+      [].slice.call(box.querySelectorAll('.aslot')).forEach(function(s,i){
+        s.style.gridColumn=cr?'1':String(i%2+1); s.style.gridRow=cr?['2','1','3'][i]:String(Math.floor(i/2)+1);
+        if(cr&&i) s.classList.add('astrip'); });
+      return;
+    }
     box.style.gridTemplateColumns=on?(v?'repeat(3,minmax(0,1fr))':'minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)'):'';
     box.style.gridTemplateRows=on?(v?'minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)':'repeat(3,minmax(0,1fr))'):'';
     var ss=box.querySelectorAll('.aslot'); if(!on||!ss.length) return;
@@ -2208,9 +2222,9 @@
     for(i=0;i<fr.length;i++){
       var w=fix((slots&&slots[i])||'none'), list=[];
       if(w==='rotate'){
-        (Array.isArray(rot[i])?rot[i]:[]).map(fix).forEach(function(x){ if(AM_WIDGET[x]&&!seen[x]){ seen[x]=1; list.push(x); } });
+        (Array.isArray(rot[i])?rot[i]:[]).map(fix).forEach(function(x){ if(AM_WIDGET[x]&&!seen[x]&&slotTakes(layout,i,x)){ seen[x]=1; list.push(x); } });
         w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
-      }else if(!AM_WIDGET[w]||seen[w]) w='none';
+      }else if(!AM_WIDGET[w]||seen[w]||!slotTakes(layout,i,w)) w='none';
       else seen[w]=1;
       use.push(w); lists.push(list);
     }
@@ -2242,7 +2256,7 @@
         amb.insertBefore(s,park);
       });
     }
-    cornerGrid(amb,legacy?'':layout);
+    shapeGrid(amb,legacy?'':layout);
     factsRestart();
     eventsSync();
     rotRestart();
@@ -2280,9 +2294,9 @@
     for(i=0;i<fr.length;i++){
       var w=(slots&&slots[i])||'none', list=[];
       if(w==='rotate'){
-        (Array.isArray(rot[i])?rot[i]:[]).forEach(function(x){ if(NP_ROTW.indexOf(x)>=0&&take(x)) list.push(x); });
+        (Array.isArray(rot[i])?rot[i]:[]).forEach(function(x){ if(NP_ROTW.indexOf(x)>=0&&slotTakes(layout,i,x)&&take(x)) list.push(x); });
         w=list.length>1?'rotate':(list[0]||'none'); if(w!=='rotate') list=[];
-      }else if(!NP_WIDGET[w]||!take(w)) w='none';
+      }else if(!NP_WIDGET[w]||!slotTakes(layout,i,w)||!take(w)) w='none';
       use.push(w); lists.push(list);
     }
     NP.on=true; NP.layout=layout; NP.slots=use; NP.rot=lists; NP.used=used; NP.lyrics=use.indexOf('lyrics')>=0;
@@ -2325,7 +2339,7 @@
       [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
       [art,info].forEach(function(e){ e.style.transform=''; e.style.width=''; e.style.removeProperty('--art'); e.classList.remove('aoff'); });
       st.insertBefore(art,park); st.insertBefore(info,park); park.appendChild($('lyrw')); npLyrPlace();
-      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); cornerGrid(st,'');
+      st.style.removeProperty('--npcols'); st.style.removeProperty('--nprows'); shapeGrid(st,'');
       npRotRestart(); applyViews(NP.cfg.npView, NP.cfg.ambientView);
       return;
     }
@@ -2356,14 +2370,14 @@
         NP.rot[i].forEach(function(x,j){ var e=$(npEl(x)); if(j) e.classList.add('aoff'); s.appendChild(e); });
       }else if(w!=='none') s.appendChild($(npEl(w)));
       // Auto alignment: left in a slot with another slot to its left (side by side, not Hero's centre), else centred.
-      var lyLeft=NP.align==='left'||(NP.align==='auto'&&i>0&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)&&NP.layout!=='fullcorner'&&NP.layout!=='corner');
+      var lyLeft=NP.align==='left'||(NP.align==='auto'&&NP.layout==='quad'&&i%2===1)||(NP.align==='auto'&&i>0&&NP.layout!=='quad'&&!h.contains('vert')&&!((NP.layout==='hero'||NP.layout==='triple')&&i===1)&&NP.layout!=='fullcorner'&&NP.layout!=='corner');
       if(w==='lyrics'&&lyLeft) s.classList.add('lyl');
       // Song Info that switches to lyrics follows the same Alignment while it shows them.
       if(w==='info'&&NP.infoLyr&&lyLeft) s.classList.add('lyli');
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
-    cornerGrid(st,NP.layout);
+    shapeGrid(st,NP.layout);
     factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }
@@ -2407,7 +2421,7 @@
   // News, Sports and Stocks widgets (widgets/feeds.js): mounted only while a slot uses them. Their look (style, panel,
   // seconds per item, pictures) is the screen's own widget setting; the sources come from the profile with the data.
   var FDW={}, FEED_W=['news','sports','stocks'];
-  function feedLook(w){ var d=widgetsFor(WD.d||{}); return {style:d[w+'Style'],bg:d[w+'Bg'],secs:d[w+'Secs'],img:w==='news'?d.newsImg!==false:true}; }
+  function feedLook(w){ var d=widgetsFor(WD.d||{}), s=$('a'+w).parentNode, strip=!!(s&&s.classList.contains('astrip')); return {style:strip?'ticker':d[w+'Style'],bg:d[w+'Bg'],secs:d[w+'Secs'],img:w==='news'?d.newsImg!==false:true}; }
   function feedSync(){
     FEED_W.forEach(function(w){
       var on=usedNow().indexOf(w)>=0&&!!window.NPFeedW, h=FDW[w];

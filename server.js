@@ -200,7 +200,7 @@ const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Screen orientation per display: '' or 'auto' = follow the screen's shape, or side by side / stacked.
 const DISP_LAYOUTS = ['auto', 'horizontal', 'vertical'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
-const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner'];
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner', 'crawls', 'quad'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
 // Photo can be in up to three slots (photo, photo2, photo3), each with its own photos and timing (screen keys
@@ -218,13 +218,18 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'w
 // fullcorner = slot 1 fills the whole screen (like single), the corners sit over it.
 // Both have all four corners. Slot order keeps older saves where they were: corner = bottom-right, top-left,
 // top-right, bottom-left; fullcorner = full screen, then the corners in that order. Empty corners draw nothing.
+// crawls = one big slot with a thin strip above and below it, all the same width: slot 1 is the big one, then the top
+// and the bottom strip. The strips only take widgets that can crawl (CRAWL_WIDGETS), which always show as a ticker there.
+// quad = four equal quarters: top-left, top-right, bottom-left, bottom-right.
 // SLOT_MAX = the most slots any shape has (fullcorner); every slots / rotate array is this long.
-const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5 };
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5, crawls: 3, quad: 4 };
+const CRAWL_WIDGETS = ['news', 'sports', 'stocks'];
+const slotTakes = (shape, i, w) => shape !== 'crawls' || i === 0 || w === 'none' || w === 'rotate' || CRAWL_WIDGETS.includes(w);
 const SLOT_MAX = 5;
 const slotRange = () => Array.from({ length: SLOT_MAX }, (_, i) => i);
 const emptyRot = () => slotRange().map(() => []);
-const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'] };
-const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'] };
+const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'], crawls: ['info', 'news', 'sports'], quad: ['art', 'info', 'clock', 'weather'] };
+const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'], crawls: ['clock', 'news', 'sports'], quad: ['clock', 'weather', 'facts', 'photo'] };
 // One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
 function shapeSlots(shape, sl, rot, widgets, rotW) {
   const n = LAYOUT_N[shape], seen = new Set(), outRot = emptyRot();
@@ -233,12 +238,12 @@ function shapeSlots(shape, sl, rot, widgets, rotW) {
     let w = Array.isArray(sl) && widgets.includes(sl[i] === 'stats' ? 'facts' : sl[i]) ? (sl[i] === 'stats' ? 'facts' : sl[i]) : 'none';
     if (w === 'rotate') {
       const list = (Array.isArray(rot) && Array.isArray(rot[i]) ? rot[i] : []).map(function (x) { return x === 'stats' ? 'facts' : x; })
-        .filter(function (x, j, a) { return rotW.includes(x) && !seen.has(x) && a.indexOf(x) === j; });
+        .filter(function (x, j, a) { return rotW.includes(x) && slotTakes(shape, i, x) && !seen.has(x) && a.indexOf(x) === j; });
       list.forEach(function (x) { seen.add(x); });
       outRot[i] = list;
       return list.length ? 'rotate' : 'none';
     }
-    if (w === 'none' || seen.has(w)) return 'none';
+    if (w === 'none' || seen.has(w) || !slotTakes(shape, i, w)) return 'none';
     seen.add(w); return w;
   });
   return { slots: slots, rotate: outRot };
@@ -252,10 +257,11 @@ function shapeSet(saved, active, slots, rot, defs, widgets, rotW) {
     if (L === active) { out[L] = shapeSlots(L, slots, rot, widgets, rotW); return; }
     const sv = saved && typeof saved === 'object' && saved[L];
     if (sv && Array.isArray(sv.slots)) { out[L] = shapeSlots(L, sv.slots, sv.rotate, widgets, rotW); return; }
-    const n = LAYOUT_N[L], pick = cur.slice(0, n), used = new Set();
+    // Crawls: only the big slot starts from the current picks, the strips from the shape's own defaults.
+    const n = LAYOUT_N[L], pick = cur.slice(0, L === 'crawls' ? 1 : n), used = new Set();
     pick.forEach(function (x) { if (x.w === 'rotate') x.r.forEach(function (y) { used.add(y); }); else used.add(x.w); });
     // Lyrics with Song Info gone: Song Info (which can switch to lyrics) is the better seed for a smaller shape.
-    defs[L].forEach(function (w) { if (pick.length < n && !used.has(w) && !(w === 'info' && used.has('lyrics'))) { pick.push({ w: w, r: [] }); used.add(w); } });
+    defs[L].forEach(function (w) { if (pick.length < n && !used.has(w) && slotTakes(L, pick.length, w) && !(w === 'info' && used.has('lyrics'))) { pick.push({ w: w, r: [] }); used.add(w); } });
     out[L] = shapeSlots(L, pick.map(function (x) { return x.w; }), pick.map(function (x) { return x.r; }), widgets, rotW);
   });
   return out;
