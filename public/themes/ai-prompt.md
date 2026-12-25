@@ -232,7 +232,7 @@ Both kinds work in a pack. Pick the simplest that does the job:
   and no frame loop, so it stays smooth on slow displays.
 - **Glow without blur**: a neon line or a blade of light is a dozen strokes on the same path, wide and faint to narrow and bright, with
   a white one on top. It looks like a blur filter, and costs next to nothing to turn or move.
-- **A visitor**: something small that looks in every ten minutes or so (a robot who polishes a mark, a bird that lands) keeps a clock
+- **A visitor**: something small that looks in every five or ten minutes (a robot who polishes a mark, a bird that lands) keeps a clock
   alive for years. Run its frame loop only while it is there, and send it away when a chime starts.
 - **A background that answers the clock**: listen for `animationstart` on `document`. When `event.target.closest('#clockface [data-h]')`
   finds a mark, a chime has just played that hour's note, so light up something in the scene in the same direction. Remove
