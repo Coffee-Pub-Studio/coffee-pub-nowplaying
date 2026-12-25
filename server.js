@@ -24,6 +24,7 @@
  *   GET /api/pair/list, POST /api/pair/decide, POST /api/pair/remove   approve/deny/remove displays (sign-in required)
  *   POST /api/agent           a Raspberry Pi helper checks in (status) and picks up a queued command
  *   GET /api/displays, POST /api/displays/update|identify|command|remove   every display that checked in; name it, set its profile (admin)
+ *   POST /api/display/apps    the Android TV app's page says which apps its TV has (for the Apps row in the display's menu)
  *   GET /art?path=...         proxied Plex image (or album art from i.scdn.co / coverartarchive.org)
  *   GET /spotify/connect?user=, /spotify/callback   connect a profile's Spotify account (sign-in required)
  *   POST /api/spotify/app, /api/spotify/disconnect  Spotify app keys (admin); disconnect a profile's Spotify
@@ -1721,7 +1722,7 @@ function loadDisplays() {
       displays.set(id, { id, hash: d.hash, name: String(d.name || '').slice(0, 40), autoName: String(d.autoName || 'Browser').slice(0, 40),
         ip: String(d.ip || ''), screen: String(d.screen || ''), user: String(d.user || ''),
         assigned: d.assigned == null ? null : String(d.assigned), assignRev: String(d.assignRev || ''),
-        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', layout: DISP_LAYOUTS.includes(d.layout) ? d.layout : '', lyrOff: clampLyrOff(d.lyrOff), vol: dispVol(d.vol), sched: dispSched(d.sched), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
+        serial: String(d.serial || ''), tz: validTz(d.tz) ? d.tz : '', perf: normPerf(d.perf, d.lite), res: PI_RES.includes(d.res) ? d.res : '', layout: DISP_LAYOUTS.includes(d.layout) ? d.layout : '', lyrOff: clampLyrOff(d.lyrOff), vol: dispVol(d.vol), sched: dispSched(d.sched), tvApps: cleanTvApps(d.tvApps), tvAppsRev: appsRev(d.tvAppsRev), apps: cleanAppIds(d.apps), firstSeen: Number(d.firstSeen) || Date.now(), lastSeen: Number(d.lastSeen) || 0 });
     }
   } catch (e) { /* none yet */ }
 }
@@ -1733,6 +1734,24 @@ function dispSched(v) {
   o.set = screenId(v.set); o.music = screenId(v.music);
   return o;
 }
+// ---- Apps on a TV (the Android TV app only) ----
+// tvApps = what is installed on that TV, [{id, name}], as its page reports it (POST /api/display/apps); null = it never
+// did (not the TV app, or one too old to). tvAppsRev = the page's own mark for that list, sent back on each poll so it
+// reports again whenever the two differ. apps = the ids picked for the display's Apps row, in order. They belong to the
+// TV, not to the profile, so they stay when the display moves to another profile.
+const APP_ID = /^[A-Za-z]\w*(\.\w+)+$/, APPS_SHOWN_MAX = 12;
+function cleanTvApps(v) {
+  if (!Array.isArray(v)) return null;
+  const seen = new Set(), out = [];
+  for (const a of v.slice(0, 300)) {
+    const id = String((a && a.id) || ''); if (id.length > 150 || !APP_ID.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name: String(a.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) || id });
+  }
+  return out;
+}
+function cleanAppIds(v) { return [...new Set((Array.isArray(v) ? v : []).map(String).filter((x) => x.length <= 150 && APP_ID.test(x)))].slice(0, APPS_SHOWN_MAX); }
+function appsRev(v) { return String(v || '').replace(/[^\w-]/g, '').slice(0, 24); }
 // What each display says it is showing (X-Display-Showing: "<screen id>|<why>"), for Settings > Displays.
 const showingNow = new Map();
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -1773,7 +1792,7 @@ function clearlyDisplay(req, hash, serial) {
 // A display that was only ever a passing tab: nothing set on it, no Pi, not paired, seen for under DISPLAY_PROVE_MS.
 // Unset displays also go after 30 days unseen.
 function strayDisplay(d, now) {
-  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.layout || d.lyrOff || d.vol != null || pairedAnywhere(d.hash)) return false;
+  if (d.name || d.assigned != null || d.serial || d.perf || d.res || d.layout || d.lyrOff || d.vol != null || (d.apps && d.apps.length) || pairedAnywhere(d.hash)) return false;
   return (d.lastSeen - d.firstSeen) < DISPLAY_PROVE_MS || now - d.lastSeen > 30 * 86400000;
 }
 function pruneDisplays() {
@@ -1821,6 +1840,7 @@ function seeDisplay(req, userId) {
   out.lyrOff = d.lyrOff || 0;
   out.vol = d.vol == null ? null : d.vol;
   out.sched = d.sched || null;
+  if (d.tvApps || autoDisplayName(req) === 'TV app') { out.apps = d.apps || []; out.appsRev = d.tvAppsRev || ''; }
   const shw = String(req.headers['x-display-showing'] || '').slice(0, 120);
   if (shw) showingNow.set(id, shw);
   if ((identifyUntil.get(id) || 0) > now) out.identify = true;
@@ -1953,7 +1973,7 @@ function displayList(onlyUser) {
   const all = onlyUser == null;
   return [...displays.values()].filter((d) => all || d.assigned === onlyUser).sort((a, b) => b.lastSeen - a.lastSeen).map((d) => ({
     id: d.id, name: d.name, autoName: d.autoName, ip: all ? d.ip : '', screen: d.screen, user: all || d.user === onlyUser ? d.user : '', userLabel: all || d.user === onlyUser ? label(d.user) : '',
-    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || 'full', layout: d.layout || 'auto', res: d.res || '', lyrOff: d.lyrOff || 0, vol: d.vol == null ? null : d.vol, sched: d.sched || null, showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
+    assigned: d.assigned, firstSeen: d.firstSeen, lastSeen: d.lastSeen, perf: d.perf || 'full', layout: d.layout || 'auto', res: d.res || '', lyrOff: d.lyrOff || 0, vol: d.vol == null ? null : d.vol, sched: d.sched || null, tvApps: d.tvApps || null, apps: d.apps || [], showing: showingNow.get(d.id) || '', tz: d.tz || '', effTz: displayTz(d), autoTz: ((runtime.get(d.user) || {}).weather || {}).tz || '',
     pi: d.serial && agents.has(d.serial) ? (({ status, lastSeen, pending, lastCmd, lastCmdAt }) => ({ status, lastSeen, pending, lastCmd, lastCmdAt }))(agents.get(d.serial)) : null,
   }));
 }
@@ -3019,6 +3039,7 @@ const server = http.createServer(async (req, res) => {
         if (b.lyrOff !== undefined) d.lyrOff = clampLyrOff(b.lyrOff);
         if (b.vol !== undefined) d.vol = dispVol(b.vol);
         if (b.sched !== undefined) d.sched = dispSched(b.sched);
+        if (b.apps !== undefined) d.apps = cleanAppIds(b.apps);
         if (b.perf !== undefined) { d.perf = PERF_MODES.includes(b.perf) ? b.perf : null; audit(`display ${d.id} performance set to ${d.perf || 'full'} by ${s.user}`); }
         if (b.layout !== undefined) d.layout = DISP_LAYOUTS.includes(b.layout) ? b.layout : '';
         if (b.res !== undefined) { d.res = PI_RES.includes(b.res) ? b.res : ''; audit(`display ${d.id} resolution set to ${d.res || '(Pi default)'} by ${s.user}`); }
@@ -3057,6 +3078,16 @@ const server = http.createServer(async (req, res) => {
     if (!d) return json(res, { ok: false, error: 'Unknown display' }, 404);
     d.lyrOff = clampLyrOff(b.lyrOff); displaysDirty = true;
     return json(res, { ok: true, lyrOff: d.lyrOff });
+  }
+  // The TV app's page reporting what is installed on its TV.
+  if (p === '/api/display/apps' && req.method === 'POST') {
+    const b = await readJson(req, res); if (!b) return;
+    const tok = deviceToken(req), d = tok && displays.get(sha256(tok).slice(0, 12));
+    if (!d) return json(res, { ok: false, error: 'Unknown display' }, 404);
+    const list = cleanTvApps(b.apps);
+    if (!list) return json(res, { ok: false, error: 'bad request' }, 400);
+    d.tvApps = list; d.tvAppsRev = appsRev(b.rev); displaysDirty = true;
+    return json(res, { ok: true });
   }
   // Timed lyrics for what a display is showing: ?user= and ?player= as for /api/nowplaying.
   if (p === '/api/lyrics') {

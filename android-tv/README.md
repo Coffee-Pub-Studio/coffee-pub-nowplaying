@@ -32,6 +32,10 @@ Local build (needs the Android SDK + JDK 17): `gradle assembleDebug [-PdefaultUr
   the APK), downloads a newer APK in the background and shows a banner: OK installs (via PackageInstaller, so Android's
   own Install prompt follows; first time it may ask to allow installing apps), Back hides it. Back menu → Check for updates.
   After an update it tries to reopen itself; if Android blocks that, open Mantel from the app row. Code: `Updater.kt`.
+- **Opens other apps**: the display's own menu (an arrow or OK on the remote) gets an Apps row with the apps ticked for this
+  TV under Settings → My Displays → More → Apps. The page talks to the app through `window.MantelTV` (`apps()`, `icon(id)`,
+  `open(id)`), which only answers pages from the saved address. The list of installed apps goes to your own server
+  (`POST /api/display/apps`). Code: `AppLauncher.kt`.
 - Keeps the screen awake, hides system bars, retries every 15 s if the network drops.
 - "Start on boot" may be blocked on newer Android TV versions unless you also grant the app
   "Display over other apps".

@@ -812,6 +812,8 @@
   #remote .sb { padding: 1.3vmin 2.2vmin; min-width: 17vmin; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 0.3vmin; }
   #remote .sb .k { font-size: 1.5vmin; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   #remote .sb .v { font-size: 2.3vmin; font-weight: 600; white-space: nowrap; }
+  #remote .sb.app { min-width: 0; flex-direction: row; align-items: center; gap: 1.2vmin; padding: 1.1vmin 2vmin 1.1vmin 1.3vmin; }
+  #remote .sb.app img { width: 4.6vmin; height: 4.6vmin; object-fit: contain; border-radius: 0.9vmin; }
   #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
   #remote button[disabled] { opacity: 0.32; cursor: default; }
   #remote .rnote { font-size: 1.6vmin; color: var(--muted); min-height: 1em; text-align: center; }
@@ -3925,6 +3927,7 @@
   }
   function clockEventCheck(d){
     if(PREVIEW||!window.NPChimes||!NPChimes.has(FACE)||(!EV_SOUND&&!EV_ANIM)) return;
+    if(window.MantelTV&&document.hidden) return;   // another app is on this TV's screen: don't chime over it
     var anim=evAnimOn(); if(!EV_SOUND&&!anim) return;
     var m=d.getMinutes(), tier=evTier(m), key=d.getHours()+':'+m;
     if(!tier||key===EV_LAST) return;
@@ -4268,6 +4271,46 @@
     lk.querySelector('.lkid').textContent=x&&x.id?(x.name||'Display'):'';
   }
 
+  // Apps on this TV. Only the Android TV app has window.MantelTV (AppLauncher.kt): apps() lists what is installed (''
+  // while it is still looking), icon(id) draws one's icon, open(id) starts it. The page reports the list to the server so
+  // Settings > My Displays can offer it, and gets back the ones picked for the menu's Apps row (x.apps, in order).
+  var TVA={raw:'',rev:'',list:[],show:[],icons:{},busy:false,sentAt:0};
+  function tvAppsSync(x){
+    var tv=window.MantelTV; if(!tv||!Array.isArray(x.apps)) return;
+    try{
+      var raw=tv.apps()||''; if(!raw) return;
+      if(raw!==TVA.raw){
+        TVA.raw=raw; TVA.list=JSON.parse(raw);
+        for(var h=5381,i=0;i<raw.length;i++) h=((h*33)^raw.charCodeAt(i))>>>0;
+        TVA.rev=h.toString(36)+'-'+raw.length.toString(36);
+      }
+    }catch(e){ return; }
+    if(x.appsRev!==TVA.rev&&Date.now()-TVA.sentAt>30000){
+      TVA.sentAt=Date.now();
+      fetch('/api/display/apps',{method:'POST',headers:pairHeaders(),credentials:'same-origin',body:JSON.stringify({rev:TVA.rev,apps:TVA.list})}).catch(function(){});
+    }
+    // One that was removed from the TV since it was picked is left out.
+    var show=x.apps.map(function(id){ return TVA.list.filter(function(a){ return a.id===id; })[0]; }).filter(Boolean);
+    var was=JSON.stringify(TVA.show); TVA.show=show;
+    if(was!==JSON.stringify(show)) rmRender();
+    tvAppIcons();
+  }
+  // Icons are drawn ahead of time and one at a time, so neither opening the menu nor an animation waits for them.
+  function tvAppIcons(){
+    if(TVA.busy) return;
+    var next=TVA.show.filter(function(a){ return TVA.icons[a.id]===undefined; })[0]; if(!next) return;
+    TVA.busy=true;
+    setTimeout(function(){
+      try{ TVA.icons[next.id]=window.MantelTV.icon(next.id)||''; }catch(e){ TVA.icons[next.id]=''; }
+      TVA.busy=false; rmRender(); tvAppIcons();
+    },150);
+  }
+  function tvAppOpen(a){
+    rmHide(); var ok=false;
+    try{ ok=window.MantelTV.open(a.id); }catch(e){}
+    if(!ok) notice(a.name+' isn\u2019t on this TV any more');
+  }
+
   // Settings > Displays can give this display a profile (handy on a frame with no keyboard or mouse). Each assignment
   // has a revision and is applied once, so a profile picked later on this display's own remote still sticks.
   // Returns true when the page is reloading.
@@ -4289,6 +4332,7 @@
     DISP_VOL=typeof x.vol==='number'?x.vol:null;
     if(typeof x.lyrOff==='number'&&Date.now()>LYR.offHold&&x.lyrOff!==LYR.off) lyrSetOff(x.lyrOff,false);
     var ds=x.sched||null; if(JSON.stringify(ds)!==JSON.stringify(SCREEN.dsched)){ SCREEN.dsched=ds; scrTick(true); }
+    tvAppsSync(x);
     var idn=$('identify');
     if(x.identify){
       if(!idn){ idn=document.createElement('div'); idn.id='identify';
@@ -4314,7 +4358,7 @@
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
-  // Player, Theme, Screen. The playback buttons go to the person's player.
+  // Player, Theme, Screen; then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4602,6 +4646,17 @@
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
+    // Apps on this TV (My Displays > More > Apps): only inside the Android TV app, which can open them.
+    if(TVA.show.length){
+      var ar=document.createElement('div'); ar.className='rrow'; var arow=[];
+      TVA.show.forEach(function(a){
+        var b=document.createElement('button'); b.className='sb app'; b.innerHTML='<span class="v"></span>'; b.querySelector('.v').textContent=a.name;
+        b.setAttribute('aria-label','Open '+a.name);
+        if(TVA.icons[a.id]){ var im=document.createElement('img'); im.alt=''; im.src=TVA.icons[a.id]; b.insertBefore(im,b.firstChild); }
+        b._act=function(){ tvAppOpen(a); }; b._key='app-'+a.id; ar.appendChild(b); arow.push(b);
+      });
+      host.appendChild(ar); rmFitRow(host,ar,arow,rows);
+    }
     // Clock tests: play a chime and its animation now. The menu closes so the clock is in full view.
     if(LAST_D&&LAST_D.menuClockTest){
       var tr=document.createElement('div'); tr.className='rrow'; var trow=[];

@@ -210,6 +210,8 @@
   .sl-v{display:none;} html.set-vert .sl-v{display:inline;} html.set-vert .sl-h{display:none;}
   .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
+  .dapps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px;margin-top:10px;}
+  .dapps .an{overflow-wrap:anywhere;}
   .chk input{width:18px;height:18px;accent-color:var(--accent);}
   /* On/off switch (Settings > Themes): <label class="sw"><input type="checkbox"><i></i>Enabled</label> */
   .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:14px;}
@@ -620,6 +622,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           <li>It asks for the display address. Enter this site's address: <code class="tvSiteTxt">this site</code></li>
           <li>The TV shows a 6-character code. Type it under <a href="#mydisplays" style="color:var(--accent)">My Displays</a> and the TV shows your profile within a few seconds.</li>
           <li>Press <b>Back</b> on the remote any time for the menu: <b>Reload</b>, <b>Change address</b>, <b>Start on boot</b> and <b>Exit</b>. On newer Android TV and Google TV, Start on boot may also need <b>Display over other apps</b> allowed for the app.</li>
+          <li>To open other apps, like Plex or Netflix, from Mantel: under <a href="#mydisplays" style="color:var(--accent)">My Displays</a>, open <b>More</b> on this TV and tick them under <b>Apps</b>. Then press an arrow or <b>OK</b> on the remote for the display's menu; the apps are in its last row.</li>
         </ol>
       </details>
 
@@ -3387,6 +3390,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       mb.addEventListener('click',function(){ setMore(!more.classList.contains('on')); });
       var post=function(url,body,msg){ dispPost(url,body,msg,sc); };
       if(x.pi) dispPiUi(more,x,d,post);
+      dispAppsUi(more,x,sc);
       dispSchedUi(more,x,sc);
       setMore(!!DISP.open[key]);
       var dly=r.querySelector('.dly'); dly.value=x.layout||'auto';
@@ -3439,6 +3443,32 @@ adb install -r NowPlayingTV.apk</code></pre>
       post('/api/displays/command',{id:x.id,cmd:c},'Sent. The Pi picks it up within 15 seconds.');
     }); });
     more.appendChild(pb);
+  }
+  // The Android TV app only: which of that TV's apps are in the display menu's Apps row (inside More).
+  var APPS_MAX=12;   // as APPS_SHOWN_MAX in server.js
+  function dispAppsUi(more,x,sc){
+    if(!x.tvApps&&x.autoName!=='TV app') return;
+    var box=document.createElement('div'); box.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
+    box.innerHTML='<div class="sh" style="margin:0 0 6px;padding:0;border:0">Apps</div><div class="dim"></div>'; more.appendChild(box);
+    var hint=box.lastChild;
+    if(!x.tvApps){ hint.textContent='The newest Mantel TV app can open other apps, like Plex or Netflix, from this display\u2019s menu. To update it, press Back on the TV remote and pick Check for updates. The TV\u2019s apps are listed here after that.'; return; }
+    if(!x.tvApps.length){ hint.textContent='No other apps were found on this TV.'; return; }
+    hint.textContent='Tick the apps to put in this display\u2019s menu, so you can open them with the TV remote. They show in the order you tick them, up to '+APPS_MAX+'.';
+    var pick=(x.apps||[]).filter(function(id){ return x.tvApps.some(function(a){ return a.id===id; }); });
+    var grid=document.createElement('div'); grid.className='dapps'; box.appendChild(grid);
+    var rows=x.tvApps.map(function(a){
+      var l=document.createElement('label'); l.className='chk'; l.innerHTML='<input type="checkbox"><span class="an"></span><span class="ao dim"></span>';
+      l.querySelector('.an').textContent=a.name; l.title=a.id; grid.appendChild(l);
+      var cb=l.querySelector('input');
+      cb.addEventListener('change',function(){
+        pick=pick.filter(function(id){ return id!==a.id; }); if(cb.checked) pick.push(a.id);
+        draw();
+        postJson(dispUrl(sc,'/api/displays/update'),{id:x.id,apps:pick}).then(function(res){ $(sc.msg).textContent=res.ok?'Apps saved. The display\u2019s menu picks them up within a few seconds.':(res.error||'Something went wrong'); });
+      });
+      return {id:a.id,cb:cb,no:l.querySelector('.ao')};
+    });
+    function draw(){ rows.forEach(function(r){ var i=pick.indexOf(r.id); r.cb.checked=i>=0; r.cb.disabled=i<0&&pick.length>=APPS_MAX; r.no.textContent=i>=0?String(i+1):''; }); }
+    draw();
   }
   // A display's own schedule, or the profile's (inside More).
   function dispSchedUi(more,x,sc){
