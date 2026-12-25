@@ -4,7 +4,7 @@
 //   'spaceopera-flip'     a port's departures board: the time, and where the ship goes next
 //   'spaceopera-digital'  an amber plotting scope: the way from this world to the next
 // On the hour the lamps count up, the glass fills with streaking stars at JUMP and goes quiet at LAND (as in the scene's file).
-// On Flip and Digital a level blade grows through the hour. On the half hour the swords fight; now and then a robot looks in.
+// On Flip and Digital a level blade grows through the hour. On the half hour the swords fight; every five minutes a robot looks in.
 // Pictures: public/themes/art/spaceopera-*.webp, made by tools/spaceopera-art.py. The worlds' names match scenes/spaceopera.js.
 // Lettering: B612 (SIL Open Font License), cut down to the characters used.
 // Built-in faces; see public/faces/engine.js for the contract.
@@ -148,11 +148,12 @@ window.NPSpaceOperaArt = function (k) { return '/themes/art/spaceopera-' + k + '
     raf = 0; if (!act && !bot) return; var now = performance.now(), dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
     if (act && !document.contains(act.sp.h)) act = null; if (act) fight((now - act.t0) / 1000, dt); if (bot) perform((now - bot.t0) / 1000, dt); go();
   }
-  var due = 0, turn = Math.random() < .5;
+  // The robot comes out on every fifth minute, a few seconds in; when a chime is playing by then (the hour, the half, the quarters) it stays away.
+  var seen = -1, turn = Math.random() < .5;
   function tick(d) {
-    var b = $('.sobar'), n = Date.now(); if (b && !act) barAt(b, barU(d), 1);
-    if (!due) due = n + (4 + Math.random() * 8) * 6e4;
-    if (n > due && !root.classList.contains('light')) { due = n + (9 + Math.random() * 12) * 6e4; if (!document.hidden) { visit(turn ? 'bolt' : 'lamp'); turn = !turn; } }
+    var b = $('.sobar'), m = d.getMinutes(), s = d.getSeconds(); if (b && !act) barAt(b, barU(d), 1);
+    if (m % 5) seen = -1;
+    else if (m !== seen && s >= 3 && s < 20) { seen = m; if (!document.hidden && !root.classList.contains('light') && visit(turn ? 'bolt' : 'lamp')) turn = !turn; }
   }
   // The duel starts with the half-hour chime (the page marks it with the class ev-half).
   new MutationObserver(function (r) { var on = /\bev-half\b/; if (!on.test(root.className)) { if (act) end(); return; } if (/\bface-spaceopera/.test(root.className) && r.some(function (x) { return !on.test(x.oldValue || ''); })) duel(); }).observe(root, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });

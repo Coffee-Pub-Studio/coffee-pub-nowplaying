@@ -288,7 +288,7 @@
       labels: { 'face:newwave-flip': 'New Wave Flip', 'face:newwave-digital': 'New Wave Digital' } },
     // An original space adventure: no names, ships, characters or music from any film.
     { kind: 'bundle', id: 'space-opera', label: 'Space Opera', group: 'Pop Culture', artStyle: 'standard',
-      description: 'The view from an old starship: twelve painted worlds, one for each hour, with a jump to light speed between them. Three worn steel cockpit clocks (a dial with two laser swords for hands, Flip as a departures board, and Digital as an amber scope) play an original brass fanfare on the hour, a sword duel on the half hour and a dogfight on the quarters, and a coffee-pot robot looks in now and then to make repairs. The album art frame is a viewport with steel clamps, and the panel is dark cabin glass.',
+      description: 'The view from an old starship: twelve painted worlds, one for each hour, with a jump to light speed between them. Three worn steel cockpit clocks (a dial with two laser swords for hands, Flip as a departures board, and Digital as an amber scope) play an original brass fanfare on the hour, a sword duel on the half hour and a dogfight on the quarters, and a coffee-pot robot looks in every five minutes to make repairs. The album art frame is a viewport with steel clamps, and the panel is dark cabin glass.',
       items: ['background:spaceopera', 'face:spaceopera', 'face:spaceopera-flip', 'face:spaceopera-digital', 'frame:spaceopera', 'panel:spaceopera'],
       labels: { 'face:spaceopera-flip': 'Space Opera Flip', 'face:spaceopera-digital': 'Space Opera Digital' } },
     { kind: 'bundle', id: 'waves', label: 'Waves', group: 'Patterns', artStyle: 'standard',
