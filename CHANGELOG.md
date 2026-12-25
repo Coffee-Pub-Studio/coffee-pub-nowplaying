@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clock chimes play on an iPad again after a tap. The page asked for sound at the start of a touch, which an iPad doesn't count as a tap, and it never recovered when the iPad stopped its sound (the screen locked, or another app played something). Every full tap now starts the sound, afresh if it is stuck, and the clock test no longer asks for a tap you have just made. The Test and chime Preview buttons in Settings recover the same way. An iPad in Silent Mode still stays quiet.
 - The last row of a Sports, News or Stocks list no longer touches the bottom edge of its panel in a short slot.
 - Clock chimes should no longer crackle on a TV box. Each song is now worked out a few seconds ahead and only played back while the clock animates, instead of every note being made live. A chime starts a moment later (about half a second on a fast computer), and its animation waits for the first note.
 - Clock chimes no longer go silent after the first note on a TV box or a Pi. A whole song was handed to the browser at once, and a long one (Christmas Wrap, Waves, Christmas Village) could be more than the screen's processor kept up with until the song was nearly over. Notes are now handed over just before they play, for every clock and theme pack. The songs themselves are unchanged.

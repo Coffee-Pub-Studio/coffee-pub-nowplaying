@@ -1767,7 +1767,16 @@ adb install -r NowPlayingTV.apk</code></pre>
   // Clock chime preview: the display page in a frame (?preview=chime shows only the clock and never checks in as a
   // display), with buttons that fire each chime. The sound plays through this page's AudioContext, because the click
   // happens here and browsers only allow sound after a click on the page that makes it.
-  var CHIME_CTX=null;
+  var CHIME_CTX=null, CHIME_CTX_AT=0;
+  // Call from a click. Sound that has stopped (an iPad 'interrupts' it when it locks or another app plays) is replaced,
+  // because resuming it can do nothing there.
+  function chimeCtx(){
+    var C=window.AudioContext||window.webkitAudioContext;
+    if(CHIME_CTX&&CHIME_CTX.state!=='running'&&Date.now()-CHIME_CTX_AT>1000){ try{ CHIME_CTX.close().catch(function(){}); }catch(e){} CHIME_CTX=null; }
+    if(!CHIME_CTX&&C) try{ CHIME_CTX=new C(); CHIME_CTX_AT=Date.now(); }catch(e){}
+    if(CHIME_CTX&&CHIME_CTX.state!=='running') CHIME_CTX.resume().catch(function(){});
+    return CHIME_CTX;
+  }
   // o (optional, Settings > Themes): {src (frame URL), title, chimes (show the chime buttons)}.
   function openChimePreview(u,d,o){
     o=o||{}; var chimes=o.chimes!==false;
@@ -1789,8 +1798,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       if(e.target===m||(b&&b.getAttribute('data-x')==='close')){ m.remove(); if(CHIME_CTX){ try{ CHIME_CTX.close(); }catch(err){} CHIME_CTX=null; } return; }
       var t=b&&b.getAttribute('data-t'); if(!t) return;
       var snd=m.querySelector('[data-x="snd"]').checked;
-      if(snd&&!CHIME_CTX){ var C=window.AudioContext||window.webkitAudioContext; if(C) try{ CHIME_CTX=new C(); }catch(err){} }
-      if(CHIME_CTX&&CHIME_CTX.state==='suspended') CHIME_CTX.resume();
+      if(snd) chimeCtx();
       var pv=(u&&u.display&&u.display.soundVol!=null)?u.display.soundVol:(d.soundVol!=null?d.soundVol:100);
       try{ fr.contentWindow.NPChimePreview(t,CHIME_CTX,snd,d.clockHourCount!==false,pv/100); }catch(err){}
     });
@@ -2428,9 +2436,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       [[qf,'quietFrom'],[qt,'quietTo']].forEach(function(p){ p[0].addEventListener('change',function(){ var v=String(p[0].value||'').slice(0,5); if(HM.test(v)) d[p[1]]=v; else p[0].value=d[p[1]]; show(); }); });
       // Test: a two-note ding at the picked volume (same loudness curve as the display: 0.5 x volume squared).
       $('.sndTest',node).addEventListener('click',function(){
-        var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
-        if(!CHIME_CTX) try{ CHIME_CTX=new C(); }catch(e){ return; }
-        var c=CHIME_CTX; if(c.state==='suspended') c.resume();
+        var c=chimeCtx(); if(!c) return;
         var lv=d.soundVol/100, g0=0.5*lv*lv; if(!g0) return;
         [['E5',0],['C5',0.32]].forEach(function(n){ var f=n[0]==='E5'?659.25:523.25, t=c.currentTime+0.05+n[1], o=c.createOscillator(), g=c.createGain();
           o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35*g0,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+1.4);
