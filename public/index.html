@@ -4446,9 +4446,10 @@
     am:[]
   };
   // Theme: a whole theme (built-in or pack: background + clock face + album art frame + panel) picked on the remote.
+  // The profile's own themes (display.myThemes) come first.
   // Like the other remote changes it lasts on this display until the page reloads and never touches saved settings.
   var THEME_PICK='';
-  function themeSetsLive(){ return (window.NP_THEME_SETS||[]).filter(function(t){ return t&&t.items&&t.items.length; }); }
+  function themeSetsLive(){ return NPThemeSets(LAST_D).filter(function(t){ return t&&t.items&&t.items.length; }); }
   function themeItems(t,kind){ return t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(function(k){ return k.slice(kind.length+1); }); }
   // The theme the saved settings already match (same test as Settings > Theme's "In use"), or null.
   function themeInUse(d){ var r=null; themeSetsLive().forEach(function(t){ if(r) return;

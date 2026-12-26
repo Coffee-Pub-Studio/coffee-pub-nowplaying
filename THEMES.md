@@ -92,6 +92,8 @@ Pop Culture, Seasons or Holidays (`THEME_GROUPS` in `public/config.html` has the
 picture of its screen per clock, `public/themes/previews/<theme>-<clock>.webp`. Take them with
 `node tools/theme-previews.js` (see the top of that file) when you add a theme or change its looks. Without a picture,
 and for theme packs, Settings shows a small live preview.
+Run it with `--parts <theme id>` as well: it takes the picture of each part for the theme builder (Profile > Theme > Make
+your own), `public/themes/parts/<kind>-<id>.webp`.
 
 ## The rules
 

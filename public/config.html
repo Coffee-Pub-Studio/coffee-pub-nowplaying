@@ -71,6 +71,74 @@
   .thp .thclk select{flex:1 1 0;min-width:0}
   .thp details{margin-top:12px;font-size:13px}
   .thp summary{cursor:pointer;color:var(--muted)}
+  .thnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:210px;padding:20px;border:2px dashed var(--line);border-radius:14px;background:transparent;color:var(--fg);font:inherit;text-align:center;cursor:pointer}
+  .thnew:hover:not(:disabled),.thnew:focus-visible{border-color:var(--accent);outline:none}
+  .thnew:disabled{opacity:.6;cursor:default}
+  .thnew .plus{font-size:34px;line-height:1;color:var(--accent)}
+  .thnew .dim{font-size:13px;max-width:230px}
+  /* The theme builder: preview and the five parts on the left, pictures to pick from on the right (stacked on phones). */
+  .tb{position:fixed;inset:0;z-index:60;background:var(--bg)}
+  .tbin{height:100%;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 22px;padding:16px 22px;padding-bottom:max(16px,env(safe-area-inset-bottom));max-width:1700px;margin:0 auto}
+  .tbh{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px}
+  .tbl{min-width:0;min-height:0;overflow-y:auto}
+  .tbpv{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+  .tbpv iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+  .tbparts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .tbp{display:flex;align-items:center;gap:12px;width:100%;padding:6px;border:2px solid transparent;border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+  .tbp:hover{background:var(--panel2)}
+  .tbp.on{border-color:var(--accent);background:var(--panel2)}
+  .tbs{position:relative;display:block;overflow:hidden;border-radius:8px;background:#000;aspect-ratio:4/3}
+  .tbs img{display:block;width:100%;height:100%;object-fit:cover}
+  .tbs iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+  .tbp .tbs{flex:0 0 72px;aspect-ratio:4/3}
+  .tbpt{display:flex;flex-direction:column;min-width:0}
+  .tbpt .dim{font-size:12px}
+  .tbpt b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tbr{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  .tbrh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);min-height:58px}
+  .tbclk{display:inline-flex;gap:4px}
+  .tbclk button{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .tbclk button.on{background:var(--accent);border-color:var(--accent);color:#1a1300}
+  .tbchime{margin-left:auto}
+  .tbgrid{flex:1 1 0;min-height:0;overflow-y:auto;padding:14px 16px 20px;-webkit-overflow-scrolling:touch}
+  .tbgrid .thgh{margin:18px 0 8px}
+  .tbgrid .thgh:first-child{margin-top:0}
+  .tbopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .tbopts.wide{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .tbopts.wide .tbs{aspect-ratio:16/9}
+  .tbo{display:block;min-width:0;padding:4px;border:2px solid transparent;border-radius:12px;background:transparent;color:var(--fg);font:inherit;text-align:center;cursor:pointer}
+  .tbo:hover{background:var(--panel2)}
+  .tbo.on{border-color:var(--accent);background:var(--panel2)}
+  .tbn{display:block;padding:5px 2px 2px;font-size:13px;line-height:1.25}
+  .tbo.on .tbn{color:var(--accent);font-weight:700}
+  .tb button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tbf{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+  .tbf .lbl{margin:0}
+  .tbf input{flex:0 1 340px;min-width:0;margin-right:auto}
+  .tbf .btn{white-space:nowrap}
+  @media (max-width:860px){
+    .tbin{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+    .tbh{font-size:16px}
+    .tbl{overflow:visible}
+    .tbpv{max-width:calc(30vh*16/9);margin:0 auto}
+    .tbparts{flex-direction:row;margin-top:8px;gap:4px}
+    .tbp{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:3px}
+    .tbp .tbs{flex:none;width:100%}
+    .tbpt{width:100%;text-align:center}
+    .tbpt b{display:none}
+    .tbpt .dim{font-size:11px;line-height:1.2;color:var(--muted)}
+    .tbrh{padding:8px 12px;min-height:0;gap:8px}
+    .tbt{display:none}
+    .tbrh.bare{display:none}
+    .tbchime{margin-left:0}
+    .tbgrid{padding:10px 10px 16px}
+    .tbopts{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+    .tbopts.wide{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+    .tbf{flex-wrap:wrap;gap:8px}
+    .tbf .lbl{display:none}
+    .tbf input{flex:1 1 100%}
+    .tbf .btn{flex:1 1 0}
+  }
   .thbd{display:flex;gap:16px;align-items:flex-start}
   .thbd .thshot{flex:0 0 200px;width:200px}
   .thbd>div:last-child{flex:1 1 0;min-width:0}
@@ -684,8 +752,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="theme">
     <h2><span class="grp">Profile</span>Theme</h2>
     <div class="card">
-      <div class="dim">A theme sets this profile's clock face, album art frame and backgrounds in one go, on both screens (Idle Mode and Now Playing). Apply one, then change any part on its own page if you like.</div>
+      <div class="dim">A theme sets this profile's clock face, album art frame and backgrounds in one go, on both screens (Idle Mode and Now Playing). Apply one, or make your own from the parts you like. You can still change any part on its own page.</div>
       <div class="dim thCur" style="margin-top:10px"></div>
+      <button class="btn primary thMake" type="button" style="margin-top:14px">Make your own theme</button>
     </div>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Panel Style</div>
@@ -1746,29 +1815,111 @@ adb install -r NowPlayingTV.apk</code></pre>
   // A little picture of a theme's screen in el: the one taken for the built-in theme and clock (public/themes/previews),
   // else (theme packs, or no picture yet) a small live preview that runs only while it is in view.
   // t = {id: bundle id or '', label, ch: {background, face, frame, panel, style}}
+  function lookQuery(ch,slots){ var q=['preview=chime','pvscreen=np','nplayout='+(slots.indexOf(',')>0?'triple':'single'),'npslots='+slots,'np='+(ch.style||'standard')];
+    [['npbg','background'],['face','face'],['artframe','frame'],['panel','panel']].forEach(function(k){ q.push(k[0]+'='+encodeURIComponent(ch[k[1]]||TH_DEF[k[1]])); });
+    return '/?'+q.join('&'); }
+  // The display page (src) in el, drawn at 1280x720 and scaled to fill its width; it runs only while it is in view.
+  function liveShot(el,label,src){
+    el.innerHTML='';
+    var fr=null;
+    function show(on){
+      if(on&&!fr){ fr=document.createElement('iframe'); fr.tabIndex=-1; fr.title=label+' preview'; fr.setAttribute('aria-hidden','true'); fr.src=src; el.appendChild(fr); }
+      else if(!on&&fr){ fr.remove(); fr=null; }
+      if(fr){ var z=Math.max(el.clientWidth/1280,el.clientHeight/720); fr.style.transform='translate('+(el.clientWidth-1280*z)/2+'px,'+(el.clientHeight-720*z)/2+'px) scale('+z+')'; } }
+    if(!window.IntersectionObserver){ show(true); return; }
+    var io=new IntersectionObserver(function(es){ show(es[es.length-1].isIntersecting); }); io.observe(el);
+    var ro=window.ResizeObserver?new ResizeObserver(function(){ if(fr) show(true); }):null; if(ro) ro.observe(el);
+    el._stop=function(){ io.disconnect(); if(ro) ro.disconnect(); el._stop=null; };
+  }
   function themeShot(el,t){
     if(el._stop) el._stop(); el.innerHTML='';
-    function live(){
-      el.innerHTML='';
-      var ch=t.ch, q=['preview=chime','pvscreen=np','nplayout=triple','npslots=art,clock,info','np='+(ch.style||'standard')];
-      [['npbg','background'],['face','face'],['artframe','frame'],['panel','panel']].forEach(function(k){ q.push(k[0]+'='+encodeURIComponent(ch[k[1]]||TH_DEF[k[1]])); });
-      var fr=null;
-      function show(on){
-        if(on&&!fr){ fr=document.createElement('iframe'); fr.tabIndex=-1; fr.title=t.label+' preview'; fr.setAttribute('aria-hidden','true'); fr.src='/?'+q.join('&'); el.appendChild(fr); }
-        else if(!on&&fr){ fr.remove(); fr=null; }
-        if(fr) fr.style.transform='scale('+(el.clientWidth/1280)+')'; }
-      if(!window.IntersectionObserver){ show(true); return; }
-      var io=new IntersectionObserver(function(es){ show(es[es.length-1].isIntersecting); }); io.observe(el);
-      var ro=window.ResizeObserver?new ResizeObserver(function(){ if(fr) show(true); }):null; if(ro) ro.observe(el);
-      el._stop=function(){ io.disconnect(); if(ro) ro.disconnect(); el._stop=null; };
-    }
+    function live(){ liveShot(el,t.label,lookQuery(t.ch,'art,clock,info')); }
     if(!t.id||!t.ch.face) return live();
     var im=document.createElement('img'); im.loading='lazy'; im.alt=t.label+' theme'; im.width=640; im.height=360;
     im.addEventListener('error',function(){ if(im.parentNode===el) live(); });
     im.src='/themes/previews/'+t.id+'-'+t.ch.face+'.webp?v=__BUILD__'; el.appendChild(im);
   }
   window.NPThemeShot=themeShot; window.NPThemeGroups=themeGroups;
-  function thSet(d){ var r=null; (window.NP_THEME_SETS||[]).forEach(function(t){ if(t.id===(d&&d.theme)) r=t; }); return r; }
+  // ---- The theme builder (Profile > Theme > Make your own): one pick of each part, from pictures, beside a live preview.
+  // Nothing is saved until Save. o = {u, start: {background, face, frame, panel, style}, name, isNew, taken: [names],
+  // done(result {name, background, ...}, apply)}.
+  var TB_PARTS=[['background','Background'],['face','Clock'],['frame','Album Art Frame'],['panel','Panel'],['style','Album Art Style']];
+  var TB_CLOCKS=[['','Analogue'],['flip','Flip'],['digital','Digital']];
+  function clockType(x){ return x.time||(x.id==='flip'||x.id==='digital'?x.id:''); }
+  // Everything there is of a kind: [{id, label, group, time}], in the Theme page's groups.
+  function partList(kind){
+    if(kind==='style') return NP_CYCLE_LIST.map(function(x){ return {id:x[0],label:x[1],group:''}; });
+    var by={}; (window.NP_THEME_SETS||[]).forEach(function(t){ t.items.forEach(function(k){ by[k]=t.builtin?(t.group||'Classic'):PACK_GROUP; }); });
+    var L=THEMES.filter(function(x){ return x.kind===kind; }).map(function(x){ return {id:x.id,label:x.label,group:by[kind+':'+x.id]||(x.pack?PACK_GROUP:'Classic'),time:kind==='face'?clockType(x):''}; });
+    if(kind==='panel') L.unshift({id:'none',label:'None',group:'Classic'});
+    return L; }
+  // A part's picture (tools/theme-previews.js --parts); one without (theme packs) gets a small live one, or with
+  // still = true (the row of parts) nothing but its name.
+  function partShot(el,kind,x,still){
+    if(el._stop) el._stop(); el.innerHTML='';
+    function live(){ if(still) return; var ch={background:'album',panel:kind==='face'?'none':'glass'}; ch[kind]=x.id; liveShot(el,x.label,lookQuery(ch,{background:'none',face:'clock',frame:'art',panel:'info',style:'art'}[kind])); }
+    if(x.id.indexOf('/')>=0) return live();
+    var im=document.createElement('img'); im.loading='lazy'; im.alt='';
+    im.addEventListener('error',function(){ if(im.parentNode===el){ im.remove(); live(); } });
+    im.src='/themes/parts/'+kind+'-'+x.id+'.webp?v=__BUILD__'; el.appendChild(im); }
+  function openThemeBuilder(o){
+    var pick=Object.assign({},o.start), first=JSON.stringify(pick), part='background', lists={}, clk='', back=document.activeElement, ready=false;
+    TB_PARTS.forEach(function(p){ var L=lists[p[0]]=partList(p[0]); if(!L.some(function(x){ return x.id===pick[p[0]]; })) pick[p[0]]=TH_DEF[p[0]]; });
+    function find(kind){ return lists[kind].find(function(x){ return x.id===pick[kind]; })||lists[kind][0]; }
+    clk=find('face').time;
+    var m=document.createElement('div'); m.id='themeBuilder'; m.className='tb'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label',o.isNew?'Make your own theme':'Edit theme');
+    m.innerHTML='<div class="tbin"><div class="tbh"><b>'+(o.isNew?'Make your own theme':'Edit theme')+'</b><button class="btn ghost" type="button" data-x="cancel">Cancel</button></div>'+
+      '<div class="tbl"><div class="tbpv"></div><div class="tbparts"></div></div>'+
+      '<div class="tbr"><div class="tbrh"><b class="tbt"></b><span class="tbclk"></span><button class="btn ghost tbchime" type="button">Hear its chime</button></div><div class="tbgrid"></div></div>'+
+      '<div class="tbf"><label class="lbl" for="tbName">Name</label><input id="tbName" type="text" maxlength="40" autocomplete="off"><button class="btn" type="button" data-x="save">Save</button><button class="btn primary" type="button" data-x="apply">Save and apply</button></div></div>';
+    var nm=m.querySelector('#tbName'), pv=m.querySelector('.tbpv'), pr=m.querySelector('.tbparts'), grid=m.querySelector('.tbgrid'), ck=m.querySelector('.tbclk'), chm=m.querySelector('.tbchime');
+    nm.value=o.name;
+    // The preview is the profile's own display page (its covers and photos), on the Now Playing screen with art, clock and
+    // Song Info side by side; each pick is sent to it, so it changes in place.
+    var fr=document.createElement('iframe'); fr.title='Theme preview'; fr.tabIndex=-1; fr.src='/?preview=chime&pvlive=1&pvscreen=np'+(o.u.id?'&user='+encodeURIComponent(o.u.id):''); pv.appendChild(fr);
+    function fit(){ fr.style.transform='scale('+pv.clientWidth/1920+')'; }
+    function send(){ if(!ready) return;
+      var d=JSON.parse(JSON.stringify(o.u.display)), sl=['art','clock','info'];
+      d.layout='auto'; d.npLayout='triple'; d.npSlots=sl; d.npRotate=[[],[],[]]; d.npLayouts=Object.assign({},d.npLayouts,{triple:{slots:sl,rotate:[[],[],[]]}}); d.npInfoLyr=false; d.npLyrics='off'; d.npInfoPanel='';
+      d.npBackground=pick.background; d.npArtFrame=pick.frame; d.panelStyle=pick.panel; d.npStyle=pick.style;
+      d.clockFace=pick.face; d.npW=Object.assign({},d.npW,{clockFace:pick.face,clockFill:''});
+      try{ fr.contentWindow.postMessage({np:'preview',display:d,screen:'np'},location.origin); }catch(e){} }
+    function onMsg(e){ if(e.origin===location.origin&&e.source===fr.contentWindow&&e.data&&e.data.np==='preview-ready'){ ready=true; send(); } }
+    function drawParts(){ pr.innerHTML='';
+      TB_PARTS.forEach(function(p){ var x=find(p[0]), b=document.createElement('button'), s=document.createElement('span'), t=document.createElement('span'), k=document.createElement('span'), n=document.createElement('b');
+        b.type='button'; b.className='tbp'+(part===p[0]?' on':''); b.setAttribute('aria-pressed',String(part===p[0])); b.setAttribute('data-k',p[0]);
+        s.className='tbs'; partShot(s,p[0],x,true); t.className='tbpt'; k.className='dim'; k.textContent=p[1]; n.textContent=x.label; t.appendChild(k); t.appendChild(n); b.appendChild(s); b.appendChild(t);
+        b.addEventListener('click',function(){ part=p[0]; drawParts(); drawGrid(true); pr.querySelector('[data-k="'+part+'"]').focus({preventScroll:true}); }); pr.appendChild(b); }); }
+    function stopShots(){ grid.querySelectorAll('.tbs').forEach(function(s){ if(s._stop) s._stop(); }); }
+    function mark(){ grid.querySelectorAll('.tbo').forEach(function(b){ var on=b.getAttribute('data-id')===pick[part]; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }); showChime(); }
+    function showChime(){ var fc=THEMES.find(function(x){ return x.kind==='face'&&x.id===pick.face; }); chm.style.display=part==='face'&&fc&&fc.chimes?'':'none'; }
+    function drawGrid(jump){
+      stopShots(); grid.innerHTML=''; ck.innerHTML=''; m.querySelector('.tbrh').classList.toggle('bare',part!=='face'); m.querySelector('.tbt').textContent=TB_PARTS.find(function(p){ return p[0]===part; })[1];
+      if(part==='face') TB_CLOCKS.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.textContent=c[1]; b.className=clk===c[0]?'on':''; b.setAttribute('aria-pressed',String(clk===c[0]));
+        b.addEventListener('click',function(){ clk=c[0]; drawGrid(true); }); ck.appendChild(b); });
+      var L=lists[part].filter(function(x){ return part!=='face'||x.time===clk; });
+      if(part==='frame'&&pick.style!=='standard'){ var nt=document.createElement('div'); nt.className='dim'; nt.style.marginBottom='12px'; nt.textContent='The frame goes around the Album Cover style and your photos. This theme shows album art as '+styleLabel(pick.style)+', which has no frame.'; grid.appendChild(nt); }
+      (part==='style'?[['',L]]:themeGroups(L)).forEach(function(g){
+        if(g[0]){ var h=document.createElement('h3'); h.className='thgh'; h.textContent=g[0]; grid.appendChild(h); }
+        var w=document.createElement('div'); w.className='tbopts'+(part==='background'?' wide':''); grid.appendChild(w);
+        g[1].forEach(function(x){ var b=document.createElement('button'), s=document.createElement('span'), n=document.createElement('span'); b.type='button'; b.className='tbo'; b.setAttribute('data-id',x.id);
+          s.className='tbs'; n.className='tbn'; n.textContent=x.label; b.appendChild(s); b.appendChild(n); w.appendChild(b); partShot(s,part,x);
+          b.addEventListener('click',function(){ pick[part]=x.id; mark(); drawParts(); send(); }); }); });
+      mark();
+      if(jump){ grid.scrollTop=0; var on=grid.querySelector('.tbo.on'); if(on) grid.scrollTop=Math.max(0,on.getBoundingClientRect().top-grid.getBoundingClientRect().top-60); } }
+    function close(){ window.removeEventListener('message',onMsg); window.removeEventListener('resize',fit); document.removeEventListener('keydown',onKey,true); stopShots(); m.remove(); document.body.style.overflow='';
+      if(CHIME_CTX){ try{ CHIME_CTX.close(); }catch(e){} CHIME_CTX=null; } if(back&&back.isConnected) back.focus({preventScroll:true}); }
+    function cancel(){ if((JSON.stringify(pick)!==first||nm.value!==o.name)&&!confirm('Close without saving this theme?')) return; close(); }
+    function onKey(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); cancel(); }
+      // Tab stays inside the builder.
+      else if(e.key==='Tab'){ var f=[].filter.call(m.querySelectorAll('button,input'),function(x){ return x.offsetParent; }), a=f[0], z=f[f.length-1];
+        if(!m.contains(document.activeElement)||(e.shiftKey&&document.activeElement===a)){ e.preventDefault(); (e.shiftKey?z:a).focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } } }
+    function finish(apply){ var r=Object.assign({name:nm.value.trim()||o.name},pick); close(); o.done(r,apply); }
+    m.addEventListener('click',function(e){ var x=e.target.closest('[data-x]'); if(!x) return; x=x.getAttribute('data-x'); if(x==='cancel') cancel(); else finish(x==='apply'); });
+    chm.addEventListener('click',function(){ chimeCtx(); var d=o.u.display||{}; try{ fr.contentWindow.NPChimePreview('hour',CHIME_CTX,true,d.clockHourCount!==false,(d.soundVol!=null?d.soundVol:100)/100); }catch(e){} });
+    window.addEventListener('message',onMsg); window.addEventListener('resize',fit); document.addEventListener('keydown',onKey,true);
+    document.body.appendChild(m); document.body.style.overflow='hidden'; fit(); drawParts(); drawGrid(true); pr.querySelector('.on').focus({preventScroll:true}); }
+  function thSet(d){ var r=null; NPThemeSets(d).forEach(function(t){ if(t.id===(d&&d.theme)) r=t; }); return r; }
   function thKind(t,kind){ return t.items.filter(function(k){ return k.indexOf(kind+':')===0; }).map(function(k){ return k.slice(kind.length+1); }); }
   // What 'theme' means right now for a kind ('background' | 'face' | 'frame' | 'panel'); v = a saved value.
   function thRes(d,kind,v){ if(v!=='theme') return v; var t=thSet(d), ti=(d&&d.themeItems)||{};
@@ -1789,7 +1940,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['theme','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
+  var DEF_DISPLAY={myThemes:[],pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -2783,6 +2934,29 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Profile > Theme: pick a whole theme (built-in bundle or pack) and apply its face, frame and backgrounds here.
     (function(){
       var SETS=window.NP_THEME_SETS||[], box=$('.thPick',node), curEl=$('.thCur',node);
+      // The profile's own themes (d.myThemes: {id, name, background, face, frame, panel, style}).
+      function buildTheme(id){
+        var old=(d.myThemes||[]).find(function(x){ return x.id===id; }), names=(d.myThemes||[]).map(function(x){ return x.name; }), n=1, name='My theme';
+        while(names.indexOf(name)>=0) name='My theme '+(++n);
+        // A new one starts from what the profile shows now, so any part left alone stays as it is.
+        var start={}; ['background','face','frame','panel','style'].forEach(function(k){ start[k]=old?old[k]:thRes(d,k,k==='background'?d.npBackground:k==='face'?d.clockFace:k==='frame'?d.npArtFrame:k==='panel'?d.panelStyle||'glass':d.npStyle||'standard'); });
+        openThemeBuilder({u:u,start:start,name:old?old.name:name,isNew:!old,done:function(r,apply){
+          var t=Object.assign({id:old?old.id:'mine:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},r);
+          d.myThemes=old?d.myThemes.map(function(x){ return x===old?t:x; }):(d.myThemes||[]).concat(t);
+          if(apply||d.theme===t.id) d.themeItems=picks(t);
+          if(apply) follow(t.id,picks(t));
+          save(apply?t.name+' saved and applied.':t.name+' saved. It is under My Themes.'); }}); }
+      function picks(t){ return {background:t.background,face:t.face,frame:t.frame,panel:t.panel,style:t.style}; }
+      // The profile follows theme id from now on: whatever is set to "Theme" (on every screen) takes its items (ch), and
+      // the screens being edited switch to "Theme" for the parts the theme has.
+      function follow(id,ch){
+        d.theme=id; d.themeItems={};
+        ['background','face','frame','panel','style'].forEach(function(k){ if(ch[k]) d.themeItems[k]=ch[k]; });
+        if(ch.style) d.npStyle='theme';
+        if(ch.face){ d.clockFace='theme'; d.npW.clockFace='theme'; }
+        if(ch.frame){ d.npArtFrame='theme'; photoTheme(d,'np'); photoTheme(d,'am'); }
+        if(ch.background){ d.npBackground='theme'; d.ambientBackground='theme'; }
+        if(ch.panel) d.panelStyle='theme'; }
       var KN={background:'Background',face:'Clock face',frame:'Album art frame',panel:'Panel'};
       function item(k){ var i=k.indexOf(':'), kind=k.slice(0,i), id=k.slice(i+1); return THEMES.find(function(x){ return x.kind===kind&&x.id===id; })||{kind:kind,id:id,label:id}; }
       function inUse(t){ return d.theme===t.id; }
@@ -2810,6 +2984,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function draw(){
         box.innerHTML='';
         var cur=thSet(d), L=own();
+        var full=(d.myThemes||[]).length>=40; $('.thMake',node).disabled=full;
         curEl.innerHTML='';
         curEl.appendChild(document.createTextNode(cur?'Now using: '+cur.label+'. Anything set to "Theme" follows it, and so does the remote\u2019s Theme button.':'No theme picked yet. Apply one below.'));
         if(cur&&L.length){
@@ -2818,6 +2993,12 @@ adb install -r NowPlayingTV.apk</code></pre>
           a.addEventListener('click',function(ev){ ev.preventDefault(); followAll(); save('Everything now follows '+cur.label+'. Saved.'); });
           curEl.appendChild(a);
         }
+        // My Themes: the ones made here, then the card that starts a new one.
+        var mh=document.createElement('h3'), mg=document.createElement('div'), nw=document.createElement('button'); mh.className='thgh'; mh.textContent='My Themes'; mg.className='thgrid'; box.appendChild(mh); box.appendChild(mg);
+        NPThemeSets(d).forEach(function(t){ if(t.mine) mg.appendChild(card(t)); });
+        nw.type='button'; nw.className='thnew'; nw.innerHTML='<span class="plus" aria-hidden="true">+</span><b>Make your own</b><span class="dim">Pick a background, clock, frame, panel and album art style</span>';
+        if(full){ nw.disabled=true; nw.lastChild.textContent='You have 40 themes. Delete one to make another.'; }
+        nw.addEventListener('click',function(){ buildTheme(''); }); mg.appendChild(nw);
         if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }
         themeGroups(SETS).forEach(function(g){
           var gh=document.createElement('h3'), grid=document.createElement('div'); gh.className='thgh'; gh.textContent=g[0]; grid.className='thgrid'; box.appendChild(gh); box.appendChild(grid);
@@ -2848,7 +3029,7 @@ adb install -r NowPlayingTV.apk</code></pre>
               its.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.label; se.appendChild(o); });
               se.value=ch[kind]; se.setAttribute('aria-label',t.label+' '+KN[kind].toLowerCase()); se.addEventListener('change',function(){ ch[kind]=se.value; shoot(); }); r.appendChild(se); }
             else r.appendChild(document.createTextNode(its[0].label));
-            if(kind==='face'&&its.length>1){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
+            if(kind==='face'&&its.length>1&&!t.mine){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
           });
           // Sliding Tiles and Cover Mosaic: what the pictures are, for the background on both screens and the clocks that show some.
           var pics=null;
@@ -2861,9 +3042,9 @@ adb install -r NowPlayingTV.apk</code></pre>
           // The album art style the theme suggests: taken unless "Keep" is picked.
           var sug=thKind(t,'style')[0], mine=thRes(d,'style',d.npStyle||'standard');
           if(sug){
-            ch.style=inUse(t)&&d.npStyle!=='theme'&&mine!==sug?'':sug;
+            ch.style=!t.mine&&inUse(t)&&d.npStyle!=='theme'&&mine!==sug?'':sug;
             var sr=document.createElement('div'), sl=document.createElement('span'); sl.className='dim'; sl.textContent='Album art style: '; sr.appendChild(sl);
-            if(mine===sug) sr.appendChild(document.createTextNode(styleLabel(sug)));
+            if(mine===sug||t.mine) sr.appendChild(document.createTextNode(styleLabel(sug)));
             else { var ss=document.createElement('select'); ss.className='thStyle';
               [[sug,styleLabel(sug)+' (suggested)'],['','Keep '+styleLabel(mine)]].forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; ss.appendChild(o); });
               ss.value=ch.style; ss.addEventListener('change',function(){ ch.style=ss.value; }); sr.appendChild(ss); }
@@ -2873,19 +3054,19 @@ adb install -r NowPlayingTV.apk</code></pre>
           var ac=document.createElement('div'); ac.className='tha';
           var ap=document.createElement('button'); ap.type='button'; ap.className='btn primary'; ap.textContent=inUse(t)?'Apply again':'Apply';
           ap.addEventListener('click',function(){
-            // The profile now follows this theme: whatever is set to "Theme" (on every screen) takes its items, and the
-            // screens being edited switch to "Theme" for the parts the theme has.
-            d.theme=t.id; d.themeItems={};
-            if(sug) d.npStyle=ch.style?'theme':mine;
-            ['background','face','frame','panel','style'].forEach(function(k){ if(ch[k]) d.themeItems[k]=ch[k]; });
-            if(ch.face){ d.clockFace='theme'; d.npW.clockFace='theme'; }
-            if(ch.frame){ d.npArtFrame='theme'; photoTheme(d,'np'); photoTheme(d,'am'); }
-            if(ch.background){ d.npBackground='theme'; d.ambientBackground='theme'; }
-            if(ch.panel) d.panelStyle='theme';
+            if(sug&&!ch.style) d.npStyle=mine;
+            follow(t.id,ch);
             if(pics) [[d,'npTilesArt'],[d,'amTilesArt'],[d,'clockArt'],[d.npW,'clockArt']].forEach(function(x){ if(pics.value==='photos') x[0][x[1]]='photos'; else if(x[0][x[1]]==='photos') x[0][x[1]]='top'; });
             save(t.label+' applied and saved. Anything set to "Theme" follows it; pick something else on a screen to override it there.');
           });
           ac.appendChild(ap);
+          if(t.mine){
+            var ed=document.createElement('button'); ed.type='button'; ed.className='btn ghost'; ed.textContent='Edit'; ed.addEventListener('click',function(){ buildTheme(t.id); }); ac.appendChild(ed);
+            var rm=document.createElement('button'); rm.type='button'; rm.className='btn ghost'; rm.textContent='Delete'; rm.addEventListener('click',function(){
+              // A deleted theme that was in use leaves its look behind (d.themeItems) until another one is applied.
+              if(!confirm('Delete the theme "'+t.label+'"?'+(inUse(t)?'\n\nYour screens keep how they look now.':''))) return;
+              d.myThemes=d.myThemes.filter(function(x){ return x.id!==t.id; }); if(inUse(t)) d.theme='';
+              save(t.label+' deleted.'); }); ac.appendChild(rm); }
           var pv=document.createElement('button'); pv.type='button'; pv.className='btn ghost'; pv.textContent=ch.face?'Preview clock':'Preview';
           pv.addEventListener('click',function(){
             var fc=THEMES.find(function(x){ return x.kind==='face'&&x.id===ch.face; });
@@ -2898,6 +3079,7 @@ adb install -r NowPlayingTV.apk</code></pre>
             ac.appendChild(pf); }
           c.insertBefore(ac,de); shoot(); return c;
       }
+      $('.thMake',node).addEventListener('click',function(){ buildTheme(''); });
       draw();
       // Panel Style: the profile's one pick; every widget's Panel follows it unless set otherwise.
       var psel=$('.panelStyle',node), ovr=$('.thOvr',node);

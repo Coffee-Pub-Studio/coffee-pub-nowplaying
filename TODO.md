@@ -8,6 +8,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] PR 2: clock face plug-in API (NPFace.register, public/faces/), move the nine drawn faces, chimes kit
 - [x] PR 3: theme packs (theme.json), Settings > Themes (admin: upload, remove, on/off), checker
 - [x] PR 4: THEMES.md, paste-in AI prompt (Settings > Themes > Copy the AI prompt), example pack
+- [x] Make your own theme from the parts of any theme (Profile > Theme > My Themes)
 - [ ] Later: image-only themes (Thomas: interesting for the future)
 
 ## Screens and schedules (design: https://claude.ai/artifact/DcVWKG4DCdoUqwHD446NWp)
