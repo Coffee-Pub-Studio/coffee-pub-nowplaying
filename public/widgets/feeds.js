@@ -4,7 +4,7 @@
  * there. Where the data comes from is the profile's Settings > Connections > News / Sports / Stocks (served by
  * feeds.js through /api/news, /api/sports, /api/stocks). How it looks is the widget's own setting per screen:
  *   style: 'list' (as many as fit) | 'one' (one at a time, bigger) | 'ticker' (one scrolling line)
- *   bg: panel id ('' = the profile's Panel Style), secs: seconds per item for 'one', img (News): show pictures.
+ *   bg: panel id ('' = the panel of the profile's theme), secs: seconds per item for 'one', img (News): show pictures.
  *
  *   var w = NPFeedW.mount(hostEl, { kind: 'news' | 'sports' | 'stocks', api: fn, token: fn, look: {...}, lite: bool });
  *   w.update(look); w.unmount();

@@ -644,8 +644,7 @@ NPFrame.register('my-pack/pane', {
 ## 6. Panels (`"kind": "panel"`)
 
 The surface behind a widget: the clock's round (or rectangular) backing, the Song Info and Lyrics boxes, the Weather
-box, and each Fact Card, Events card and News, Sports or Stocks card. A profile picks one Panel Style and every widget
-uses it, so one panel styles them all, from a small card to a tall lyrics box. A panel is CSS only, written against the
+box, and each Fact Card, Events card and News, Sports or Stocks card. Every widget takes the panel of the profile's theme, so one panel styles them all, from a small card to a tall lyrics box. A panel is CSS only, written against the
 placeholder class `.np-panel` (the display rewrites it to every surface):
 
 ```js

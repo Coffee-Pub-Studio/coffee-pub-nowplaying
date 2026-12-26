@@ -130,6 +130,6 @@ House rules for everyone, built-in themes included:
   (`public/widgets/photos.js`). A photo frame saved as `theme` takes the profile theme's frame.
 - Panel: one line in `public/themes/builtin.js` (`kind: 'panel'`, `src`) plus `public/panels/<id>.js` calling
   `NPPanel.register` with CSS on `.np-panel` (looks only: background, border, shadow, blur). Add `panel:<id>` to the
-  theme's bundle so applying the theme on Profile > Theme sets it as the profile's Panel Style.
+  theme's bundle so applying the theme on Profile > Theme sets it for every widget.
 
 Built-in files are not run through the pack checker, but follow the same contracts and house rules.

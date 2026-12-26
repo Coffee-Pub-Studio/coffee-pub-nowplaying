@@ -77,7 +77,7 @@
       '<div class="f"><label class="lbl">Style</label><select data-k="style">' + opt('both', 'Next up + Agenda', s.style) + opt('next', 'Next up', s.style) + opt('agenda', 'Agenda', s.style) + opt('ticker', 'One line', s.style) + '</select></div>' +
       '<div class="f"><label class="lbl">Show</label><select data-k="range">' + opt('today', 'Today', s.range) + opt('2d', 'Today and tomorrow', s.range) + opt('7d', 'Next 7 days', s.range) + '</select></div>' +
       '<div class="f" style="flex:0 1 140px"><label class="lbl">Most events</label><select data-k="max">' + [3, 4, 5, 6, 8, 10, 12].map(function (n) { return opt(String(n), String(n), String(s.max)); }).join('') + '</select></div>' +
-      '<div class="f" style="flex:0 1 200px"><label class="lbl">Panel</label><select data-k="bg">' + opt('', 'Same as profile', s.bg || '') + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.bg); }).join('') + '</select></div>' +
+      '<div class="f" style="flex:0 1 200px"><label class="lbl">Panel</label><select data-k="bg">' + opt('', 'Theme', s.bg || '') + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.bg); }).join('') + '</select></div>' +
       '</div><div class="row" style="margin-top:12px;gap:22px">' +
       '<label class="chk"><input type="checkbox" data-k="dots"' + (s.dots ? ' checked' : '') + '> Calendar colour dots</label>' +
       '<label class="chk"><input type="checkbox" data-k="clock24"' + (s.clock24 ? ' checked' : '') + '> 24-hour times</label>' +
@@ -99,7 +99,7 @@
       '<div class="row" style="margin-top:14px">' +
       '<div class="f" style="flex:0 1 200px"><label class="lbl">Week starts on</label><select data-k="weekStart">' + opt('0', 'Sunday', ws) + opt('1', 'Monday', ws) + '</select></div>' +
       '<div class="f" style="flex:0 1 240px"><label class="lbl">Week calendar shows</label><select data-k="weekMode">' + opt('next7', 'Today and the next 6 days', s.weekMode || 'next7') + opt('cal', 'This week (' + (ws === '1' ? 'Mon' : 'Sun') + ' to ' + (ws === '1' ? 'Sun' : 'Sat') + ')', s.weekMode || 'next7') + '</select></div>' +
-      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Same as profile', s.calBg == null ? 'same' : s.calBg) + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
+      '<div class="f" style="flex:0 1 220px"><label class="lbl">Panel</label><select data-k="calBg">' + opt('same', 'Same as Events', s.calBg || 'same') + opt('', 'Theme', s.calBg == null ? 'same' : s.calBg) + (window.NP_PANEL_OPTS || [['none', 'None'], ['glass', 'Frosted Glass']]).map(function (o) { return opt(o[0], o[1], s.calBg); }).join('') + '</select></div>' +
       '</div><div class="row" style="margin-top:12px;gap:22px"><label class="chk"><input type="checkbox" data-k="calTimes"' + (s.calTimes !== false ? ' checked' : '') + '> Show start times</label></div>' +
       '<div class="sh">Preview</div><div style="display:flex;gap:12px;flex-wrap:wrap">' +
       '<div style="position:relative;flex:1 1 420px;height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#3b2a4a,#12101a 70%)"><div id="cvPrevMonth" style="position:absolute;inset:14px"></div></div>' +

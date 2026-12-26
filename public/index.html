@@ -3791,7 +3791,7 @@
   var XMAS_RS=0;
   window.addEventListener('resize',function(){ if(!XMAS.on) return; clearTimeout(XMAS_RS); XMAS_RS=setTimeout(function(){ if(XMAS.on){ XMAS.host=null; xmasSetup(XMAS.key,XMAS.scene); } },300); });
   // Which background is showing depends on which screen is up (Now Playing or Clock & Stats).
-  // Panels (the surface behind a widget): each widget's setting is '' = the profile's Panel Style (display.panelStyle),
+  // Panels (the surface behind a widget): each widget's setting is '' = the panel of the profile's theme (display.panelStyle),
   // or its own pick: 'none', 'glass' (Frosted Glass), 'holiday' (the Christmas Village panel) or a theme panel
   // (public/panels/engine.js: drawn on the Frosted Glass layout, its own look via class pnl-<id>). ?panel= forces the style.
   var PANEL_STYLE='glass', PANEL_FROM_URL=_qp.get('panel')||'';
@@ -4454,23 +4454,28 @@
   // The theme the saved settings already match (same test as Settings > Theme's "In use"), or null.
   function themeInUse(d){ var r=null; themeSetsLive().forEach(function(t){ if(r) return;
     var ok=function(kind,v){ var l=themeItems(t,kind); return !l.length||l.indexOf(v)>=0; };
-    if(ok('face',d.clockFace)&&ok('frame',d.npArtFrame)&&ok('panel',d.panelStyle||'glass')&&ok('background',d.npBackground)&&ok('background',d.ambientBackground)) r=t; });
+    if(ok('face',d.clockFace)&&ok('frame',d.npArtFrame)&&ok('background',d.npBackground)&&ok('background',d.ambientBackground)) r=t; });
     return r; }
-  // "Follow the theme": a background, clock face, album art frame or Panel Style saved as 'theme' takes the item from the
+  // "Follow the theme": a background, clock face, album art frame or panel saved as 'theme' takes the item from the
   // profile's theme (o.theme; o.themeItems = the item picked where a theme has several of a kind), or from the remote's
   // Theme pick while there is one. A theme without that kind (or none at all) leaves the default.
   var THEME_DEF={background:'album',face:'classic',frame:'clean',panel:'glass'};
   // Photo frames (np/am PhotoFrame, and Photo 2 / Photo 3's own frame) follow the theme's frame too.
   var PH_FR=['npPhotoFrame','amPhotoFrame'], PH_X=['npPhoto2','npPhoto3','amPhoto2','amPhoto3'];
   function photoFollows(o){ return PH_FR.some(function(k){ return o[k]==='theme'; })||PH_X.some(function(k){ return o[k]&&o[k].frame==='theme'; }); }
-  function themeFollows(o){ return o.clockFace==='theme'||(o.npW&&o.npW.clockFace==='theme')||o.npArtFrame==='theme'||o.npBackground==='theme'||o.ambientBackground==='theme'||o.panelStyle==='theme'||photoFollows(o); }
+  function themeFollows(o){ return o.clockFace==='theme'||(o.npW&&o.npW.clockFace==='theme')||o.npArtFrame==='theme'||o.npBackground==='theme'||o.ambientBackground==='theme'||photoFollows(o); }
   function themeOver(o){
     var TS=themeSetsLive(), find=function(id){ var r=null; TS.forEach(function(x){ if(x.id===id) r=x; }); return r; };
     var pick=find(THEME_PICK);
     // Style = Theme: the album art style the theme suggests, or Album Cover when it suggests none. A style picked on its
     // own (Settings or the remote) always wins: a theme only suggests.
     if(o.npStyle==='theme'){ var st=pick||find(o.theme), sl=st?themeItems(st,'style'):[]; o.npStyle=sl[0]||(!st&&o.themeItems&&o.themeItems.style)||'standard'; }
-    // Nothing on this screen follows the theme: the remote's pick swaps everything, as before.
+    var t=pick||find(o.theme), ti=o.themeItems||{};
+    var res=function(kind){ if(t){ var l=themeItems(t,kind); if(l.length) return (!pick&&l.indexOf(ti[kind])>=0)?ti[kind]:l[0]; if(pick) return THEME_DEF[kind]; }
+      return (!t&&ti[kind])||THEME_DEF[kind]; };
+    // The panel always comes from the theme.
+    if(o.panelStyle==='theme') o.panelStyle=res('panel');
+    // Nothing else on this screen follows the theme: the remote's pick swaps everything, as before.
     if(pick&&!themeFollows(o)){
       var one=function(kind,cur){ var l=themeItems(pick,kind); return l.length?(l.indexOf(cur)>=0?cur:l[0]):null; };
       var f=one('face',o.clockFace), fr=one('frame',o.npArtFrame), bg=one('background',o.ambientBackground), pn=one('panel',o.panelStyle||'glass');
@@ -4481,15 +4486,11 @@
       return o;
     }
     if(!themeFollows(o)) return o;
-    var t=pick||find(o.theme), ti=o.themeItems||{};
-    var res=function(kind){ if(t){ var l=themeItems(t,kind); if(l.length) return (!pick&&l.indexOf(ti[kind])>=0)?ti[kind]:l[0]; if(pick) return THEME_DEF[kind]; }
-      return (!t&&ti[kind])||THEME_DEF[kind]; };
     if(o.clockFace==='theme') o.clockFace=res('face');
     if(o.npW&&o.npW.clockFace==='theme') o.npW=Object.assign({},o.npW,{clockFace:res('face')});
     if(o.npArtFrame==='theme') o.npArtFrame=res('frame');
     if(o.npBackground==='theme') o.npBackground=res('background');
     if(o.ambientBackground==='theme') o.ambientBackground=res('background');
-    if(o.panelStyle==='theme') o.panelStyle=res('panel');
     PH_FR.forEach(function(k){ if(o[k]==='theme') o[k]=res('frame'); });
     PH_X.forEach(function(k){ if(o[k]&&o[k].frame==='theme') o[k]=Object.assign({},o[k],{frame:res('frame')}); });
     return o; }
