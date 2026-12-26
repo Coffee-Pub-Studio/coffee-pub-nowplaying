@@ -3,7 +3,7 @@
 // Run it again when a theme's looks change or a theme is added. A theme without a picture still works: Settings then
 // shows a small live preview instead.
 //
-// With --parts it takes the pictures the theme builder shows instead (Settings > Theme > Make your own): one per part,
+// With --parts it takes the pictures the theme builder shows instead (Settings > Theme > Custom Themes): one per part,
 // public/themes/parts/<kind>-<id>.webp. Backgrounds are 400x225, the other parts 400x300 on a soft, plain backdrop.
 //
 // Needs Playwright with Chromium (not a dependency of the app) and a running server:

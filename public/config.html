@@ -584,8 +584,8 @@
       <div class="dim" id="thBuiltinMsg" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own</div>
-      <div class="muted">Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Make your own theme pack</div>
+      <div class="muted">For new artwork, clocks and sounds. (To combine parts of the themes you already have, use Custom Themes on Profile &gt; Theme.) Anyone can make a pack with an AI assistant. Copy the prompt, paste it into the assistant, and say what you
         want (for example, "a pumpkin theme that plays a spooky tune on the hour"). It makes a complete theme: background, three clocks,
         frame, panel and chime. Zip the folder and add it
         here. The prompt holds every rule a theme follows, so the pack passes the checks. The example is the Christmas Village theme as a
@@ -752,9 +752,9 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="theme">
     <h2><span class="grp">Profile</span>Theme</h2>
     <div class="card">
-      <div class="dim">A theme sets this profile's clock face, album art frame and backgrounds in one go, on both screens (Idle Mode and Now Playing). Apply one, or make your own from the parts you like. You can still change any part on its own page.</div>
+      <div class="dim">A theme sets this profile's clock face, album art frame and backgrounds in one go, on both screens (Idle Mode and Now Playing). Apply one, or save a custom theme with the parts you like from any of them. You can still change any part on its own page.</div>
       <div class="dim thCur" style="margin-top:10px"></div>
-      <button class="btn primary thMake" type="button" style="margin-top:14px">Make your own theme</button>
+      <button class="btn primary thMake" type="button" style="margin-top:14px">New custom theme</button>
     </div>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Panel Style</div>
@@ -1840,7 +1840,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     im.src='/themes/previews/'+t.id+'-'+t.ch.face+'.webp?v=__BUILD__'; el.appendChild(im);
   }
   window.NPThemeShot=themeShot; window.NPThemeGroups=themeGroups;
-  // ---- The theme builder (Profile > Theme > Make your own): one pick of each part, from pictures, beside a live preview.
+  // ---- The theme builder (Profile > Theme > Custom Themes): one pick of each part, from pictures, beside a live preview.
   // Nothing is saved until Save. o = {u, start: {background, face, frame, panel, style}, name, isNew, taken: [names],
   // done(result {name, background, ...}, apply)}.
   var TB_PARTS=[['background','Background'],['face','Clock'],['frame','Album Art Frame'],['panel','Panel'],['style','Album Art Style']];
@@ -1867,8 +1867,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     TB_PARTS.forEach(function(p){ var L=lists[p[0]]=partList(p[0]); if(!L.some(function(x){ return x.id===pick[p[0]]; })) pick[p[0]]=TH_DEF[p[0]]; });
     function find(kind){ return lists[kind].find(function(x){ return x.id===pick[kind]; })||lists[kind][0]; }
     clk=find('face').time;
-    var m=document.createElement('div'); m.id='themeBuilder'; m.className='tb'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label',o.isNew?'Make your own theme':'Edit theme');
-    m.innerHTML='<div class="tbin"><div class="tbh"><b>'+(o.isNew?'Make your own theme':'Edit theme')+'</b><button class="btn ghost" type="button" data-x="cancel">Cancel</button></div>'+
+    var m=document.createElement('div'); m.id='themeBuilder'; m.className='tb'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label',o.isNew?'New custom theme':'Edit custom theme');
+    m.innerHTML='<div class="tbin"><div class="tbh"><b>'+(o.isNew?'New custom theme':'Edit custom theme')+'</b><button class="btn ghost" type="button" data-x="cancel">Cancel</button></div>'+
       '<div class="tbl"><div class="tbpv"></div><div class="tbparts"></div></div>'+
       '<div class="tbr"><div class="tbrh"><b class="tbt"></b><span class="tbclk"></span><button class="btn ghost tbchime" type="button">Hear its chime</button></div><div class="tbgrid"></div></div>'+
       '<div class="tbf"><label class="lbl" for="tbName">Name</label><input id="tbName" type="text" maxlength="40" autocomplete="off"><button class="btn" type="button" data-x="save">Save</button><button class="btn primary" type="button" data-x="apply">Save and apply</button></div></div>';
@@ -2936,8 +2936,8 @@ adb install -r NowPlayingTV.apk</code></pre>
       var SETS=window.NP_THEME_SETS||[], box=$('.thPick',node), curEl=$('.thCur',node);
       // The profile's own themes (d.myThemes: {id, name, background, face, frame, panel, style}).
       function buildTheme(id){
-        var old=(d.myThemes||[]).find(function(x){ return x.id===id; }), names=(d.myThemes||[]).map(function(x){ return x.name; }), n=1, name='My theme';
-        while(names.indexOf(name)>=0) name='My theme '+(++n);
+        var old=(d.myThemes||[]).find(function(x){ return x.id===id; }), names=(d.myThemes||[]).map(function(x){ return x.name; }), n=1, name='Custom theme';
+        while(names.indexOf(name)>=0) name='Custom theme '+(++n);
         // A new one starts from what the profile shows now, so any part left alone stays as it is.
         var start={}; ['background','face','frame','panel','style'].forEach(function(k){ start[k]=old?old[k]:thRes(d,k,k==='background'?d.npBackground:k==='face'?d.clockFace:k==='frame'?d.npArtFrame:k==='panel'?d.panelStyle||'glass':d.npStyle||'standard'); });
         openThemeBuilder({u:u,start:start,name:old?old.name:name,isNew:!old,done:function(r,apply){
@@ -2945,7 +2945,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           d.myThemes=old?d.myThemes.map(function(x){ return x===old?t:x; }):(d.myThemes||[]).concat(t);
           if(apply||d.theme===t.id) d.themeItems=picks(t);
           if(apply) follow(t.id,picks(t));
-          save(apply?t.name+' saved and applied.':t.name+' saved. It is under My Themes.'); }}); }
+          save(apply?t.name+' saved and applied.':t.name+' saved. It is under Custom Themes.'); }}); }
       function picks(t){ return {background:t.background,face:t.face,frame:t.frame,panel:t.panel,style:t.style}; }
       // The profile follows theme id from now on: whatever is set to "Theme" (on every screen) takes its items (ch), and
       // the screens being edited switch to "Theme" for the parts the theme has.
@@ -2993,10 +2993,10 @@ adb install -r NowPlayingTV.apk</code></pre>
           a.addEventListener('click',function(ev){ ev.preventDefault(); followAll(); save('Everything now follows '+cur.label+'. Saved.'); });
           curEl.appendChild(a);
         }
-        // My Themes: the ones made here, then the card that starts a new one.
-        var mh=document.createElement('h3'), mg=document.createElement('div'), nw=document.createElement('button'); mh.className='thgh'; mh.textContent='My Themes'; mg.className='thgrid'; box.appendChild(mh); box.appendChild(mg);
+        // Custom Themes: the profile's saved ones, then the card that starts a new one.
+        var mh=document.createElement('h3'), mg=document.createElement('div'), nw=document.createElement('button'); mh.className='thgh'; mh.textContent='Custom Themes'; mg.className='thgrid'; box.appendChild(mh); box.appendChild(mg);
         NPThemeSets(d).forEach(function(t){ if(t.mine) mg.appendChild(card(t)); });
-        nw.type='button'; nw.className='thnew'; nw.innerHTML='<span class="plus" aria-hidden="true">+</span><b>Make your own</b><span class="dim">Pick a background, clock, frame, panel and album art style</span>';
+        nw.type='button'; nw.className='thnew'; nw.innerHTML='<span class="plus" aria-hidden="true">+</span><b>New custom theme</b><span class="dim">Pick a background, clock, frame, panel and album art style</span>';
         if(full){ nw.disabled=true; nw.lastChild.textContent='You have 40 themes. Delete one to make another.'; }
         nw.addEventListener('click',function(){ buildTheme(''); }); mg.appendChild(nw);
         if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }

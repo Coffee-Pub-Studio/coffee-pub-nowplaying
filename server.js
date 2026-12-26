@@ -132,7 +132,7 @@ function rebuildThemes() {
     ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') +
     ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\nwindow.NPThemeSets=' + themeSetsWithMine + ';\n';
 }
-// Every theme a profile can use: its own (display.myThemes, made in Settings > Theme) first, then NP_THEME_SETS. Runs in
+// Every theme a profile can use: its own (display.myThemes, the Custom Themes in Settings > Theme) first, then NP_THEME_SETS. Runs in
 // the pages (window.NPThemeSets, Settings and the display), so it is written for old browsers and uses only its argument
 // and the registry. A part that was removed or switched off is left out, like in the other themes.
 function themeSetsWithMine(d) {
@@ -479,7 +479,7 @@ function panelVal(v, legacyDef, legacy) {
   if (legacy) { if (v == null) v = legacyDef; if (v === 'frosted' || v === 'glass') return ''; }
   return panelOk(v) ? v : '';
 }
-// A profile's own themes (Settings > Theme > Make your own): one part of each kind, by registry id.
+// A profile's custom themes (Settings > Theme > Custom Themes): one part of each kind, by registry id.
 const MY_THEMES_MAX = 40, PART_ID_RE = /^[a-z0-9][a-z0-9_/-]{0,80}$/;
 const PART_DEF = { background: 'album', face: 'classic', frame: 'clean', panel: 'glass' };
 function normMyThemes(list) {
@@ -487,7 +487,7 @@ function normMyThemes(list) {
   (Array.isArray(list) ? list : []).slice(0, MY_THEMES_MAX).forEach((m) => {
     if (!m || typeof m !== 'object' || !/^mine:[a-z0-9-]{1,60}$/.test(String(m.id)) || seen.has(m.id)) return;
     seen.add(m.id);
-    const t = { id: m.id, name: String(m.name || '').trim().slice(0, 40) || 'My theme' };
+    const t = { id: m.id, name: String(m.name || '').trim().slice(0, 40) || 'Custom theme' };
     Object.keys(PART_DEF).forEach((k) => { t[k] = typeof m[k] === 'string' && PART_ID_RE.test(m[k]) ? still(k, m[k]) : PART_DEF[k]; });
     t.style = PACK_TOOLS.ART_STYLES.includes(m.style) ? m.style : 'standard';
     out.push(t);
