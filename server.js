@@ -130,7 +130,18 @@ function rebuildThemes() {
   const scenes = THEMES.filter((x) => x.kind === 'background' && !x.core).map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
   THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') +
     ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') +
-    ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\n';
+    ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\nwindow.NPThemeSets=' + themeSetsWithMine + ';\n';
+}
+// Every theme a profile can use: its own (display.myThemes, made in Settings > Theme) first, then NP_THEME_SETS. Runs in
+// the pages (window.NPThemeSets, Settings and the display), so it is written for old browsers and uses only its argument
+// and the registry. A part that was removed or switched off is left out, like in the other themes.
+function themeSetsWithMine(d) {
+  var live = window.NP_THEMES || [];
+  return ((d && d.myThemes) || []).map(function (m) {
+    var items = ['background', 'face', 'frame', 'panel'].map(function (k) { return k + ':' + m[k]; }).filter(function (key) {
+      return key === 'panel:none' || live.some(function (x) { return x.kind + ':' + x.id === key; }); });
+    return { id: m.id, label: m.name, mine: true, items: items.concat('style:' + (m.style || 'standard')) };
+  }).concat(window.NP_THEME_SETS || []);
 }
 // Whole themes a profile can pick in Settings > Theme: built-in bundles and switched-on packs, each with the items that
 // are switched on now (a theme with none left is not offered). A theme that suggests a Now Playing Style (artStyle)
@@ -455,7 +466,7 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1, soundVol: 100, quietOn: false, quietFrom: '22:00', quietTo: '07:00', quietVol: 0 };
+  return { myThemes: [], pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1, soundVol: 100, quietOn: false, quietFrom: '22:00', quietTo: '07:00', quietVol: 0 };
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
@@ -467,6 +478,21 @@ function panelVal(v, legacyDef, legacy) {
   v = still('panel', v);
   if (legacy) { if (v == null) v = legacyDef; if (v === 'frosted' || v === 'glass') return ''; }
   return panelOk(v) ? v : '';
+}
+// A profile's own themes (Settings > Theme > Make your own): one part of each kind, by registry id.
+const MY_THEMES_MAX = 40, PART_ID_RE = /^[a-z0-9][a-z0-9_/-]{0,80}$/;
+const PART_DEF = { background: 'album', face: 'classic', frame: 'clean', panel: 'glass' };
+function normMyThemes(list) {
+  const seen = new Set(), out = [];
+  (Array.isArray(list) ? list : []).slice(0, MY_THEMES_MAX).forEach((m) => {
+    if (!m || typeof m !== 'object' || !/^mine:[a-z0-9-]{1,60}$/.test(String(m.id)) || seen.has(m.id)) return;
+    seen.add(m.id);
+    const t = { id: m.id, name: String(m.name || '').trim().slice(0, 40) || 'My theme' };
+    Object.keys(PART_DEF).forEach((k) => { t[k] = typeof m[k] === 'string' && PART_ID_RE.test(m[k]) ? still(k, m[k]) : PART_DEF[k]; });
+    t.style = PACK_TOOLS.ART_STYLES.includes(m.style) ? m.style : 'standard';
+    out.push(t);
+  });
+  return out;
 }
 // The Four Panels clock moved from Sunday Funnies to the Christmas Comics theme. A profile that follows Sunday Funnies with
 // that clock keeps it: its clocks that say 'theme' name the face instead. Returns a changed copy, or d itself.
@@ -489,10 +515,11 @@ function normalizeDisplay(d) {
     // Follow the theme: background, clock face, album art frame and Panel Style can be 'theme' = whatever the profile's
     // theme (display.theme, a theme set id from themeSets(); themeItems = the item picked where a theme has several of a
     // kind) or the remote's Theme pick gives. Anything picked on its own overrides it.
-    out.theme = /^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(String(d.theme || '')) ? d.theme : '';
+    out.myThemes = normMyThemes(d.myThemes);
+    out.theme = /^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(String(d.theme || '')) || out.myThemes.some((m) => m.id === d.theme) ? d.theme : '';
     out.themeItems = {};
     const ti = (d.themeItems && typeof d.themeItems === 'object') ? d.themeItems : {};
-    ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && /^[a-z0-9][a-z0-9_/-]{0,80}$/.test(ti[k])) out.themeItems[k] = still(k, ti[k]); });
+    ['background', 'face', 'frame', 'panel'].forEach(function (k) { if (typeof ti[k] === 'string' && PART_ID_RE.test(ti[k])) out.themeItems[k] = still(k, ti[k]); });
     if (PACK_TOOLS.ART_STYLES.includes(ti.style)) out.themeItems.style = ti.style;
     out.themeV = 1;
     const g = parseInt(d.pauseGraceMs, 10);
@@ -3162,8 +3189,8 @@ const server = http.createServer(async (req, res) => {
     return res.end('Not found');
   }
   // Pictures the built-in themes use (public/themes/art/*.webp) and the little screen pictures of them in Settings
-  // (public/themes/previews/*.webp), versioned like the scenes.
-  const picDir = ['art', 'previews'].find((x) => p.startsWith('/themes/' + x + '/'));
+  // (public/themes/previews/*.webp) and of each part (public/themes/parts/*.webp), versioned like the scenes.
+  const picDir = ['art', 'previews', 'parts'].find((x) => p.startsWith('/themes/' + x + '/'));
   if (picDir) {
     const name = p.slice(('/themes/' + picDir + '/').length);
     if (/^[a-z0-9-]+\.webp$/.test(name)) {
