@@ -470,8 +470,8 @@ function defaultDisplayBase() {
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
-// = the Christmas Village panel). The profile picks one Panel Style (display.panelStyle); each widget's own setting is
-// '' (same as the profile) or an override. Profiles saved before panels existed (no panelStyle) keep their look: their
+// = the Christmas Village panel). The profile's theme brings one (display.panelStyle 'theme'); each widget's own setting is
+// '' (the theme's panel) or an override. Profiles saved before panels existed (no panelStyle) keep their look: their
 // Frosted Glass widgets follow the profile's new Frosted Glass style, anything else stays as an override.
 function panelOk(v) { return v === 'none' || PANEL_IDS.includes(v); }
 function panelVal(v, legacyDef, legacy) {
@@ -732,6 +732,9 @@ function normalizeDisplay(d) {
     const migrate = !d.__scr && !d.__npw && d.themeV !== 1 && themeFollowFrom(out);
     if (!d.__scr && !d.__npw) normScreens(d, out);
     if (migrate) themeFollowScreens(out, migrate);
+    // The panel comes from the theme, like everything else: display.panelStyle is always 'theme' (it was once a pick of its
+    // own). A profile with no theme keeps the panel it had.
+    if (out.panelStyle !== 'theme') { if (!out.theme) out.themeItems.panel = out.panelStyle; out.panelStyle = 'theme'; }
   }
   if (!out.screens && !(d && (d.__scr || d.__npw))) normScreens({}, out);
   return out;

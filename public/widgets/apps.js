@@ -3,7 +3,7 @@
  * Only the Android TV app can open other apps, so index.html mounts this only there (and in Settings' preview, with
  * made-up apps). Like every widget it fills the box it is mounted in and centres itself there; its look is its own:
  *   style: 'tiles' (icon with the name under it) | 'list' (icon with the name beside it) | 'icons' (icons only)
- *   bg: panel id ('' = the profile's Panel Style)
+ *   bg: panel id ('' = the panel of the profile's theme)
  *
  *   var w = NPApps.mount(hostEl, { look, apps: [{id, name, icon}] or null while loading, open: fn(app) });
  *   w.update({ look, apps }); w.unmount();
