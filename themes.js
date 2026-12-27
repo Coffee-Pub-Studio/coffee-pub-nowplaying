@@ -183,7 +183,17 @@ function zip(files, folder) {
   return Buffer.concat(parts.concat([cd, e]));
 }
 
-module.exports = { unzip, zip, checkPack, readDir, LIMITS, ID_RE, ART_STYLES };
+// ---- performance ratings ------------------------------------------------------------------------------------------
+// How powerful a player a theme or a part needs: 'low', 'medium' or 'high', or '' when it was never measured (theme
+// packs). The scores in public/themes/perf.json come from tools/theme-perf.js.
+// medium, high = the score at which each begins. seen = what a real player showed, over what was measured.
+// glass = how much of a frame's or panel's own score counts in a whole theme, and moving = the score at which a background
+// counts as moving: clear glass is drawn again with everything that moves behind it, and costs next to nothing over a
+// still one. With 0.36 a sum of parts lands on the same level as the measured theme for about 5 in 6 built-in themes.
+const LEVELS = { medium: 65, high: 300, glass: 0.36, moving: 40, seen: { 'space-opera': 'high', 'background:spaceopera': 'high' } };
+function powerLevel(score, key) { return LEVELS.seen[key] || (typeof score !== 'number' ? '' : score >= LEVELS.high ? 'high' : score >= LEVELS.medium ? 'medium' : 'low'); }
+
+module.exports = { unzip, zip, checkPack, readDir, LIMITS, ID_RE, ART_STYLES, LEVELS, powerLevel };
 
 if (require.main === module) {
   const target = process.argv[2];

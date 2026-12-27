@@ -95,6 +95,24 @@ and for theme packs, Settings shows a small live preview.
 Run it with `--parts <theme id>` as well: it takes the picture of each part for the theme builder (Profile > Theme >
 Custom Themes), `public/themes/parts/<kind>-<id>.webp`.
 
+## Performance ratings
+
+Every built-in theme and part is rated Low, Medium or High: how powerful a player it needs at Full performance.
+
+- `tools/theme-perf.js` measures the processor time each one takes and writes the scores to `public/themes/perf.json`
+  (`parts`, `themes` at Full, `balanced` = the same themes at Balanced). Run it with the theme's id when you add a theme or
+  change its looks; how it measures is at the top of the file. The scores only compare themes with each other.
+- `LEVELS` in `themes.js` says at which score Medium and High begin. Change those two numbers to move the ratings. When a
+  real player shows a rating to be wrong, put the theme's id (and the part to blame) under `seen` there.
+- Settings gets them as `power` on `NP_THEMES` and `NP_THEME_SETS` entries (`powerBalanced` too, for the tip on High themes).
+- A built-in theme is rated as a whole, with its first clock. A custom theme is rated from its parts' scores added up, and
+  never under its most demanding part.
+- What costs the most: anything that moves over the whole screen, shaders, and clear glass (a frame or panel with
+  `backdrop-filter`) over a background that moves. Glass over a still background costs next to nothing, and Balanced has
+  no glass blur.
+- Theme packs aren't measured, so they show "Not rated", and so does a custom theme with a pack's part in it (unless
+  another part is High already). The filter leaves out themes with no rating.
+
 ## The rules
 
 The checker (a text check: a guard rail, not a sandbox; only the admin can install packs) rejects a pack that:

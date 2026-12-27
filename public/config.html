@@ -55,6 +55,24 @@
   .thp .tht{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .thp .tht b{font-size:16px}
   .thp .badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:#000;border-radius:999px;padding:2px 9px}
+  /* How powerful a player a theme or part needs: three bars, one, two or all of them lit, and the word. */
+  .pw{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .pw i{display:inline-flex;align-items:flex-end;gap:2px;height:11px}
+  .pw i::before,.pw i::after,.pw i span{content:"";display:block;width:3px;border-radius:1px;background:currentColor;opacity:.25}
+  .pw i::before{height:5px;opacity:1} .pw i span{height:8px} .pw i::after{height:11px}
+  .pw.medium i span,.pw.high i span,.pw.high i::after{opacity:1}
+  .pw.low{color:#7fcf9a} .pw.medium{color:#f0b429} .pw.high{color:#ff8a70}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .thp .tht .pw{margin-left:auto}
+  .pwtip{margin-top:8px;font-size:13px}
+  .pwbar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:22px}
+  .pwbar .dim{flex:1 1 100%;font-size:13px}
+  .pwbar button{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .pwbar button.on{background:var(--accent);border-color:var(--accent);color:#1a1300}
+  .pwbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .pwbar .pwset{display:flex;gap:6px;flex-wrap:wrap}
+  .tbo .pw{font-size:11px;font-weight:500;padding-bottom:3px}
+  .tbpow{margin-right:auto} .tbh .pw{font-size:13px}
   .thp .thi{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
   .thp .thi select{max-width:260px}
   /* Themes by group: a heading, then a card per theme with a little picture of its screen. */
@@ -1831,6 +1849,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     im.addEventListener('error',function(){ if(im.parentNode===el) live(); });
     im.src='/themes/previews/'+t.id+'-'+t.ch.face+'.webp?v=__BUILD__'; el.appendChild(im);
   }
+  // Performance ratings (tools/theme-perf.js): how powerful a player a theme or part needs. '' = never measured.
+  var POWERS=['low','medium','high'], POWER_NAME={low:'Low',medium:'Medium',high:'High'};
+  function powerTag(v,what){ var s=document.createElement('span'); s.className='pw '+(v||'none');
+    s.title=v?'Needs a '+(v==='low'?'low-power player or better':v==='medium'?'medium player or better':'powerful player'):'This '+(what||'theme')+' has not been measured';
+    if(v){ var i=document.createElement('i'); i.setAttribute('aria-hidden','true'); i.appendChild(document.createElement('span')); s.appendChild(i); }
+    var h=document.createElement('span'); h.className='vh'; h.textContent='Performance needed: '; s.appendChild(h);
+    s.appendChild(document.createTextNode(v?POWER_NAME[v]:'Not rated')); return s; }
+  window.NPPowerTag=powerTag;
   window.NPThemeShot=themeShot; window.NPThemeGroups=themeGroups;
   // ---- The theme builder (Profile > Theme > Custom Themes): one pick of each part, from pictures, beside a live preview.
   // Nothing is saved until Save. o = {u, start: {background, face, frame, panel, style}, name, isNew, taken: [names],
@@ -1840,10 +1866,10 @@ adb install -r NowPlayingTV.apk</code></pre>
   function clockType(x){ return x.time||(x.id==='flip'||x.id==='digital'?x.id:''); }
   // Everything there is of a kind: [{id, label, group, time}], in the Theme page's groups.
   function partList(kind){
-    if(kind==='style') return NP_CYCLE_LIST.map(function(x){ return {id:x[0],label:x[1],group:''}; });
+    if(kind==='style') return NP_CYCLE_LIST.map(function(x){ return {id:x[0],label:x[1],group:'',power:(window.NP_POWER.style[x[0]]||{}).power||''}; });
     var by={}; (window.NP_THEME_SETS||[]).forEach(function(t){ t.items.forEach(function(k){ by[k]=t.builtin?(t.group||'Classic'):PACK_GROUP; }); });
-    var L=THEMES.filter(function(x){ return x.kind===kind; }).map(function(x){ return {id:x.id,label:x.label,group:by[kind+':'+x.id]||(x.pack?PACK_GROUP:'Classic'),time:kind==='face'?clockType(x):''}; });
-    if(kind==='panel') L.unshift({id:'none',label:'None',group:'Classic'});
+    var L=THEMES.filter(function(x){ return x.kind===kind; }).map(function(x){ return {id:x.id,power:x.power||'',label:x.label,group:by[kind+':'+x.id]||(x.pack?PACK_GROUP:'Classic'),time:kind==='face'?clockType(x):''}; });
+    if(kind==='panel') L.unshift({id:'none',label:'None',group:'Classic',power:'low'});
     return L; }
   // A part's picture (tools/theme-previews.js --parts); one without (theme packs) gets a small live one, or with
   // still = true (the row of parts) nothing but its name.
@@ -1860,7 +1886,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function find(kind){ return lists[kind].find(function(x){ return x.id===pick[kind]; })||lists[kind][0]; }
     clk=find('face').time;
     var m=document.createElement('div'); m.id='themeBuilder'; m.className='tb'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label',o.isNew?'New custom theme':'Edit custom theme');
-    m.innerHTML='<div class="tbin"><div class="tbh"><b>'+(o.isNew?'New custom theme':'Edit custom theme')+'</b><button class="btn ghost" type="button" data-x="cancel">Cancel</button></div>'+
+    m.innerHTML='<div class="tbin"><div class="tbh"><b>'+(o.isNew?'New custom theme':'Edit custom theme')+'</b><span class="tbpow"></span><button class="btn ghost" type="button" data-x="cancel">Cancel</button></div>'+
       '<div class="tbl"><div class="tbpv"></div><div class="tbparts"></div></div>'+
       '<div class="tbr"><div class="tbrh"><b class="tbt"></b><span class="tbclk"></span><button class="btn ghost tbchime" type="button">Hear its chime</button></div><div class="tbgrid"></div></div>'+
       '<div class="tbf"><label class="lbl" for="tbName">Name</label><input id="tbName" type="text" maxlength="40" autocomplete="off"><button class="btn" type="button" data-x="save">Save</button><button class="btn primary" type="button" data-x="apply">Save and apply</button></div></div>';
@@ -1877,7 +1903,9 @@ adb install -r NowPlayingTV.apk</code></pre>
       d.clockFace=pick.face; d.npW=Object.assign({},d.npW,{clockFace:pick.face,clockFill:''});
       try{ fr.contentWindow.postMessage({np:'preview',display:d,screen:'np'},location.origin); }catch(e){} }
     function onMsg(e){ if(e.origin===location.origin&&e.source===fr.contentWindow&&e.data&&e.data.np==='preview-ready'){ ready=true; send(); } }
-    function drawParts(){ pr.innerHTML='';
+    // The whole theme's rating: worked out from the parts, the same way as for a saved one (NPThemeSets).
+    function drawPower(){ var h=m.querySelector('.tbpow'), t=NPThemeSets({myThemes:[Object.assign({id:'',name:''},pick)]})[0]; h.innerHTML=''; h.appendChild(powerTag(t.power)); }
+    function drawParts(){ pr.innerHTML=''; drawPower();
       TB_PARTS.forEach(function(p){ var x=find(p[0]), b=document.createElement('button'), s=document.createElement('span'), t=document.createElement('span'), k=document.createElement('span'), n=document.createElement('b');
         b.type='button'; b.className='tbp'+(part===p[0]?' on':''); b.setAttribute('aria-pressed',String(part===p[0])); b.setAttribute('data-k',p[0]);
         s.className='tbs'; partShot(s,p[0],x,true); t.className='tbpt'; k.className='dim'; k.textContent=p[1]; n.textContent=x.label; t.appendChild(k); t.appendChild(n); b.appendChild(s); b.appendChild(t);
@@ -1895,7 +1923,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         if(g[0]){ var h=document.createElement('h3'); h.className='thgh'; h.textContent=g[0]; grid.appendChild(h); }
         var w=document.createElement('div'); w.className='tbopts'+(part==='background'?' wide':''); grid.appendChild(w);
         g[1].forEach(function(x){ var b=document.createElement('button'), s=document.createElement('span'), n=document.createElement('span'); b.type='button'; b.className='tbo'; b.setAttribute('data-id',x.id);
-          s.className='tbs'; n.className='tbn'; n.textContent=x.label; b.appendChild(s); b.appendChild(n); w.appendChild(b); partShot(s,part,x);
+          s.className='tbs'; n.className='tbn'; n.textContent=x.label; b.appendChild(s); b.appendChild(n); b.appendChild(powerTag(x.power,'part')); w.appendChild(b); partShot(s,part,x);
           b.addEventListener('click',function(){ pick[part]=x.id; mark(); drawParts(); send(); }); }); });
       mark();
       if(jump){ grid.scrollTop=0; var on=grid.querySelector('.tbo.on'); if(on) grid.scrollTop=Math.max(0,on.getBoundingClientRect().top-grid.getBoundingClientRect().top-60); } }
@@ -2977,6 +3005,17 @@ adb install -r NowPlayingTV.apk</code></pre>
         d.npBackground='theme'; d.ambientBackground='theme'; d.clockFace='theme'; d.npW.clockFace='theme'; d.npArtFrame='theme'; d.panelStyle='theme';
         if(thSet(d)&&thKind(thSet(d),'style').length) d.npStyle='theme';
         photoTheme(d,'np'); photoTheme(d,'am'); }
+      // "Runs well on": all themes, or those a medium or low-power player can handle. Remembered in this browser.
+      var pow=''; try{ pow=localStorage.getItem('np-theme-power')||''; }catch(e){} if(pow!=='low'&&pow!=='medium') pow='';
+      function fits(t){ return !pow||(!!t.power&&POWERS.indexOf(t.power)<=POWERS.indexOf(pow)); }
+      function powerBar(total,shown){
+        var w=document.createElement('div'), b=document.createElement('b'), g=document.createElement('div'), n=document.createElement('div'); w.className='pwbar';
+        b.textContent='Runs well on'; w.appendChild(b); g.className='pwset'; g.setAttribute('role','group'); g.setAttribute('aria-label','Runs well on'); w.appendChild(g);
+        [['','All players'],['medium','Medium-power players'],['low','Low-power players']].forEach(function(x){ var o=document.createElement('button'); o.type='button'; o.textContent=x[1]; o.className=pow===x[0]?'on':''; o.setAttribute('aria-pressed',String(pow===x[0])); o.setAttribute('data-p',x[0]);
+          o.addEventListener('click',function(){ pow=x[0]; try{ localStorage.setItem('np-theme-power',pow); }catch(e){} draw(); var f=box.querySelector('.pwset [data-p="'+pow+'"]'); if(f) f.focus({preventScroll:true}); }); g.appendChild(o); });
+        n.className='dim'; n.setAttribute('aria-live','polite');
+        n.textContent=pow?'Showing '+shown+' of '+total+' themes: '+(pow==='low'?'those rated Low.':'those rated Low or Medium.')+(NPThemeSets(d).some(function(t){ return !t.power; })?' Themes that are not rated are left out.':''):'Each theme is rated by how powerful a player it needs at Full performance: Low, Medium or High. A display\u2019s own Performance setting is under My Displays.';
+        w.appendChild(n); return w; }
       function draw(){
         box.innerHTML='';
         var cur=thSet(d), L=own();
@@ -2991,12 +3030,13 @@ adb install -r NowPlayingTV.apk</code></pre>
         }
         // Custom Themes: the profile's saved ones, then the card that starts a new one.
         var mh=document.createElement('h3'), mg=document.createElement('div'), nw=document.createElement('button'); mh.className='thgh'; mh.textContent='Custom Themes'; mg.className='thgrid'; box.appendChild(mh); box.appendChild(mg);
-        NPThemeSets(d).forEach(function(t){ if(t.mine) mg.appendChild(card(t)); });
+        var all=NPThemeSets(d); box.insertBefore(powerBar(all.length,all.filter(fits).length),mh);
+        all.forEach(function(t){ if(t.mine&&fits(t)) mg.appendChild(card(t)); });
         nw.type='button'; nw.className='thnew'; nw.innerHTML='<span class="plus" aria-hidden="true">+</span><b>New custom theme</b><span class="dim">Pick a background, clock, frame, panel and album art style</span>';
         if(full){ nw.disabled=true; nw.lastChild.textContent='You have 40 themes. Delete one to make another.'; }
         nw.addEventListener('click',function(){ buildTheme(''); }); mg.appendChild(nw);
         if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }
-        themeGroups(SETS).forEach(function(g){
+        themeGroups(SETS.filter(fits)).forEach(function(g){
           var gh=document.createElement('h3'), grid=document.createElement('div'); gh.className='thgh'; gh.textContent=g[0]; grid.className='thgrid'; box.appendChild(gh); box.appendChild(grid);
           g[1].forEach(function(t){ grid.appendChild(card(t)); });
         });
@@ -3011,7 +3051,10 @@ adb install -r NowPlayingTV.apk</code></pre>
           var b=document.createElement('b'); b.textContent=t.label; hd.appendChild(b);
           var by=document.createElement('span'); by.className='dim'; by.textContent=t.builtin?'':t.author?'by '+t.author:''; if(by.textContent) hd.appendChild(by);
           if(inUse(t)){ var bd=document.createElement('span'); bd.className='badge'; bd.textContent='In use'; hd.appendChild(bd); }
-          c.appendChild(hd);
+          hd.appendChild(powerTag(t.power)); c.appendChild(hd);
+          // A High theme: does the display's Balanced setting bring it down to what a medium or low-power player can do?
+          if(t.power==='high'){ var tip=document.createElement('div'); tip.className='dim pwtip';
+            tip.textContent=t.powerBalanced&&t.powerBalanced!=='high'?'Needs a powerful player. On a smaller one, set Performance to Balanced under My Displays.':t.powerBalanced?'Needs a powerful player, even at Balanced. On a smaller one, try Light under My Displays.':'Needs a powerful player. On a smaller one, try Balanced or Light under My Displays.'; c.appendChild(tip); }
           // Description and the other parts fold away under "What's in it"; the clock pick stays on the card.
           var de=document.createElement('details'), sm=document.createElement('summary'); sm.textContent='What\u2019s in it'; de.appendChild(sm);
           if(t.description){ var ds=document.createElement('div'); ds.className='dim'; ds.style.marginTop='6px'; ds.textContent=t.description; de.appendChild(ds); }
@@ -3967,7 +4010,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var c=document.createElement('div'); c.className='card';
       var top=document.createElement('div'); top.className='row'; top.style.cssText='align-items:center;justify-content:space-between;gap:10px';
       var t=document.createElement('div'); var nm=document.createElement('b'); nm.textContent=bd.label; t.appendChild(nm);
-      var by=document.createElement('div'); by.className='dim'; by.textContent='Built-in theme'; t.appendChild(by);
+      var by=document.createElement('div'); by.className='dim'; by.textContent='Built-in theme'; t.appendChild(by); var ps=(window.NP_THEME_SETS||[]).find(function(x){ return x.id==='bundle:'+bd.id; }); if(ps) t.appendChild(NPPowerTag(ps.power));
       top.appendChild(t);
       function first(k){ var x=items.find(function(y){ return y.kind===k; }); return x?x.id:''; }
       var bw=document.createElement('div'), shot=document.createElement('div'), body=document.createElement('div'); bw.className='thbd'; shot.className='thshot'; bw.appendChild(shot); bw.appendChild(body);
