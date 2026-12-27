@@ -1073,7 +1073,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim npTilesNote" style="margin-top:6px;display:none">Tiles show this profile's photos from Connections &gt; Photos. Until there are some, they show album art.</div>
+      <div class="dim npTilesNote" style="margin-top:6px;display:none">Tiles show the photos picked in this screen's Photos section. Until there are some, they show album art.</div>
       <div class="row npAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -1361,7 +1361,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           </select>
         </div>
       </div>
-      <div class="dim amTilesNote" style="margin-top:6px;display:none">Tiles show this profile's photos from Connections &gt; Photos. Until there are some, they show album art.</div>
+      <div class="dim amTilesNote" style="margin-top:6px;display:none">Tiles show the photos picked in this screen's Photos section. Until there are some, they show album art.</div>
       <div class="row amAmbOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Flow Speed</label>
@@ -1442,14 +1442,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     <div class="card">
       <div class="row">
         <div class="f"><label class="lbl">Photos</label><select class="amPhotoSet"></select></div>
-        <div class="f"><label class="lbl">Photo Size</label><select class="amPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
+        <div class="f amPhotoWall"><label class="lbl">Photo Size</label><select class="amPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
         <div class="f amPhotoArrBox"><label class="lbl">Photo Layout</label><select class="amPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row amPhotoWall" style="margin-top:12px">
         <div class="f"><label class="lbl">Animation</label><select class="amPhotoAnim"><option value="fade">Fade</option><option value="zoom">Fade, then slow pan and zoom</option><option value="slide">Slide in</option><option value="flip">Flip over</option><option value="drop">Drop in</option><option value="none">Instant</option></select></div>
         <div class="f"><label class="lbl amPhotoSecsLbl">Change a Photo Every</label><select class="amPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row amPhotoWall" style="margin-top:12px">
         <div class="f amPhotoFitBox"><label class="lbl">Fit</label><select class="amPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
         <div class="f"><label class="lbl">Frame</label><select class="amPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
@@ -1463,14 +1463,14 @@ adb install -r NowPlayingTV.apk</code></pre>
     <div class="card">
       <div class="row">
         <div class="f"><label class="lbl">Photos</label><select class="npPhotoSet"></select></div>
-        <div class="f"><label class="lbl">Photo Size</label><select class="npPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
+        <div class="f npPhotoWall"><label class="lbl">Photo Size</label><select class="npPhotoSize"><option value="single">Single photo</option><option value="large">Large</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option><option value="wall">Wall (lots)</option></select></div>
         <div class="f npPhotoArrBox"><label class="lbl">Photo Layout</label><select class="npPhotoArr"><option value="grid">Tiles</option><option value="mosaic">Mosaic (one big)</option><option value="askew">Askew (prints on a table)</option><option value="strip">Side by side</option></select></div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row npPhotoWall" style="margin-top:12px">
         <div class="f"><label class="lbl">Animation</label><select class="npPhotoAnim"><option value="fade">Fade</option><option value="zoom">Fade, then slow pan and zoom</option><option value="slide">Slide in</option><option value="flip">Flip over</option><option value="drop">Drop in</option><option value="none">Instant</option></select></div>
         <div class="f"><label class="lbl npPhotoSecsLbl">Change a Photo Every</label><select class="npPhotoSecs"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row npPhotoWall" style="margin-top:12px">
         <div class="f npPhotoFitBox"><label class="lbl">Fit</label><select class="npPhotoFit"><option value="fill">Fill its space (crops the edges)</option><option value="fit">Whole photo</option></select></div>
         <div class="f"><label class="lbl">Frame</label><select class="npPhotoFrame"><option value="">Automatic</option><option value="none">None (edge to edge)</option><option value="polaroid">Polaroid</option><option value="glass">Frosted glass</option><option value="mat">Gallery mat</option></select></div>
       </div>
@@ -2138,6 +2138,20 @@ adb install -r NowPlayingTV.apk</code></pre>
       list.forEach(function(x){ if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
     });
     return out; }
+  // What shows the profile's photos on a screen, as [name, wall]. wall = it follows all the Photos settings (size, layout,
+  // animation...); the others only follow which photos are picked.
+  function photoUses(d,k){
+    var out=[], np=k==='np', b=thRes(d,'background',d[np?'npBackground':'ambientBackground']), mix=b==='random'||b==='cycle', w=np?npAll(d):amAll(d), o=np?(d.npW||d):d;
+    function bg(id){ return b===id||(mix&&(d[k+'BgPool']||[]).indexOf(id)>=0); }
+    if(bg('photos')) out.push(['Photos background',true]);
+    if(w.some(function(x){ return /^photo[23]?$/.test(x); })) out.push(['Photo widget',true]);
+    if(bg('polaroid')) out.push(['Polaroid background',false]);
+    if((bg('tiles')||bg('mosaic'))&&d[k+'TilesArt']==='photos') out.push(['background tiles',false]);
+    if(w.indexOf('clock')>=0&&(!np||AM_N[d.npLayout])){
+      var id=thRes(d,'face',o.clockFace), f=THEMES.filter(function(x){ return x.kind==='face'&&x.id===id; })[0];
+      if(f&&(f.photos||(f.covers&&o.clockArt==='photos'))) out.push(['clock',false]);
+    }
+    return out; }
   // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
   // Widget pages show only when that screen's layout uses the widget (Idle Mode and Now Playing each have their own).
   function npAll(d){ d=d||{}; var np=npUsed(d); if(AM_N[d.npLayout]) withAlt(d,'np',np,d.npSlots,d.npRotate,AM_N[d.npLayout]);
@@ -2152,11 +2166,9 @@ adb install -r NowPlayingTV.apk</code></pre>
     // Events also holds which calendars the screen shows: shown for the Week and Month calendars too.
     if(p==='idle-events') return am.indexOf('events')>=0||cv(am);
     if(p==='np-events') return lay&&(np.indexOf('events')>=0||cv(np));
-    // Photos: for the Photo widget or the Photos background on that screen.
-    function bgPh(k){ var b=thRes(d,'background',d[k==='np'?'npBackground':'ambientBackground']); return b==='photos'||((b==='random'||b==='cycle')&&(d[k+'BgPool']||[]).indexOf('photos')>=0); }
-    function anyPh(l){ return l.some(function(w){ return /^photo[23]?$/.test(w); }); }
-    if(p==='idle-photo') return anyPh(am)||bgPh('am');
-    if(p==='np-photo') return anyPh(np)||bgPh('np');
+    // Photos: for anything on that screen that shows the profile's photos.
+    if(p==='idle-photo') return photoUses(d,'am').length>0;
+    if(p==='np-photo') return photoUses(d,'np').length>0;
     if((m=/^idle-(clock|facts|weather|events|news|sports|stocks|apps)$/.exec(p))) return am.indexOf(m[1])>=0;
     if((m=/^np-(clock|facts|weather|events|news|sports|stocks|apps)$/.exec(p))) return lay&&np.indexOf(m[1])>=0;
     if(p==='np-art') return np.indexOf('art')>=0;
@@ -2572,10 +2584,11 @@ adb install -r NowPlayingTV.apk</code></pre>
       var ab=$('.'+k+'PhotoArrBox',node); if(!ab) return; ab.style.display=n>1?'':'none';
       $('.'+k+'PhotoFitBox',node).style.display=(ask&&n>1)?'none':'';
       $('.'+k+'PhotoSecsLbl',node).textContent=n>1?'Change a Photo Every':'Each Photo For';
-      var bgOn=inBg(k,function(b){ return b==='photos'; }), uw=(k==='np'?npAll(d):amAll(d)), wOn=uw.some(function(w){ return /^photo[23]?$/.test(w); });
+      var uw=(k==='np'?npAll(d):amAll(d)), uses=photoUses(d,k), wall=uses.some(function(x){ return x[1]; }), nm=uses.map(function(x){ return x[0]; }), last=nm.pop();
+      node.querySelectorAll('.'+k+'PhotoWall').forEach(function(e){ e.style.display=wall?'':'none'; }); if(!wall) ab.style.display='none';
       photoExtra(k,uw);
-      $('.'+k+'PhotoNote',node).innerHTML=(bgOn&&wOn?'Used by this screen\u2019s Photos background and its Photo widget.':bgOn?'Used by this screen\u2019s Photos background.':'Used by this screen\u2019s Photo widget.')+
-        ' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = rounded corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme). Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
+      $('.'+k+'PhotoNote',node).innerHTML='Used by this screen\u2019s '+(nm.length?nm.join(', ')+' and ':'')+(last||'Photo widget')+'.'+
+        (!wall?'':' Photo Size fills the space with photos that size, from one photo up to a wall of them. Automatic frame = rounded corners for the widget, Polaroid for Askew, none behind everything else; Theme = your theme\u2019s frame (Profile &gt; Theme).')+' Where the photos come from is set on <a href="#photos" style="color:var(--accent)">Connections &gt; Photos</a>.'; }); }
     // Photo 2 / Photo 3 slots: a card each, picking only what differs from the settings above ('' = same as Photo).
     function photoExtra(k,uw){
       var host=$('.'+k+'PhotoExtra',node); if(!host) return;
@@ -2903,13 +2916,13 @@ adb install -r NowPlayingTV.apk</code></pre>
       function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
       function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
       function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.filter(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })[0]; q('clock','.framedOpts').style.display=cv&&cv.covers!=='one'?'':'none'; q('clock','.artOpts').style.display=cv?'':'none'; }
-      pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); }); showClk();
+      pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); updateIdleNav(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
       chk('.clockEventSound','clockEventSound',false); chk('.clockEventAnim','clockEventAnim',true); chk('.clockHourCount','clockHourCount',true); chk('.showDigital','showDigital',true); chk('.showWeather','showWeather',true);
       q('clock','.chimePreview').addEventListener('click',function(){ openChimePreview(u,o); });
       pick('clock','.clockFill',panelPick(o.clockFill),function(v){ o.clockFill=v; });
-      pick('clock','.clockArt',['recent','library','photos'].indexOf(o.clockArt)>=0?o.clockArt:'top',function(v){ o.clockArt=['recent','library','photos'].indexOf(v)>=0?v:'top'; });
+      pick('clock','.clockArt',['recent','library','photos'].indexOf(o.clockArt)>=0?o.clockArt:'top',function(v){ o.clockArt=['recent','library','photos'].indexOf(v)>=0?v:'top'; updateIdleNav(); });
       pick('clock','.clockArtMins',[0,1,5,10,15,30,45,60].indexOf(+o.clockArtMins)>=0?+o.clockArtMins:0,function(v){ o.clockArtMins=+v||0; });
       pick('clock','.tiles',[1,9,25].indexOf(+o.tiles)>=0?+o.tiles:9,function(v){ o.tiles=[1,9,25].indexOf(+v)>=0?+v:9; });   // the old "None" (0) is Frosted Glass now
       var oc=q('clock','.overlayColor'); oc.value=o.overlayColor||'#000000'; oc.addEventListener('input',function(e){ o.overlayColor=e.target.value||'#000000'; });
