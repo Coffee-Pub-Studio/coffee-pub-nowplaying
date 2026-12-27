@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Themes have a performance rating: Low, Medium or High, for how powerful a player they need. Every built-in theme and part was measured the same way (`tools/theme-perf.js`). Profile > Theme shows the rating on each theme and has a "Runs well on" filter at the top: all players, medium-power players (Low and Medium themes) or low-power players (Low themes). A High theme says whether the display's Balanced setting brings it within reach of a smaller player. A custom theme is rated from its parts added up, and the theme builder shows a rating on every part and on the whole theme as you pick. Theme packs are not rated.
+
 ### Changed
 
 - The panel behind the widgets comes from the theme now, like the clock and the background: the separate Panel Style box on Profile > Theme is gone. Each widget still has its own Panel setting, whose first choice is Theme. Profile > Theme lists the widgets that have a panel of their own, and one link makes everything follow the theme. A profile that had picked a different panel than its theme's shows the theme's; one with no theme keeps the panel it had.

@@ -83,6 +83,14 @@ const BUILTIN_BUNDLES = BUILTIN_ALL.filter((x) => x.kind === 'bundle');
 const BUILTIN_THEMES = BUILTIN_ALL.filter((x) => x.kind !== 'bundle').concat(SCENES.map((x) => ({ kind: 'background', id: x.id, label: x.label, group: x.group || '', file: x.file || x.id, src: '/scenes/' + (x.file || x.id) + '.js' })));
 // Every item in a built-in theme takes the theme's name (Thomas), unless the bundle names it otherwise.
 BUILTIN_BUNDLES.forEach((bd) => bd.items.forEach((k) => { const it = BUILTIN_THEMES.find((x) => x.kind + ':' + x.id === k); if (it) { it.group = bd.label; it.bundle = bd.id; it.label = (bd.labels && bd.labels[k]) || bd.label; } }));
+// How powerful a player each part and theme needs (power: 'low' | 'medium' | 'high'), from tools/theme-perf.js. Parts and
+// themes that were never measured (theme packs) have none.
+const PERF_SCORES = (() => { try { return require('./public/themes/perf.json'); } catch (e) { return {}; } })();
+const powerOf = (set, key) => PACK_TOOLS.powerLevel((PERF_SCORES[set] || {})[key], set === 'themes' || set === 'parts' ? key : '');
+// A part's share of a whole theme's load, and its own level.
+const partPower = (kind, id) => { const key = kind + ':' + id, v = (PERF_SCORES.parts || {})[key]; if (typeof v !== 'number') return {};
+  const load = Math.round(kind === 'frame' || kind === 'panel' ? v * PACK_TOOLS.LEVELS.glass : v); return { load, power: PACK_TOOLS.powerLevel(load, key) }; };
+BUILTIN_THEMES.forEach((x) => Object.assign(x, partPower(x.kind, x.id)));
 const PACKS_DIR = DATA_DIR ? path.join(DATA_DIR, 'themes') : '';
 let PACKS = [], EXAMPLE_ZIP = null;            // installed packs: {id, name, author, version, license, description, items, enabled, error?}
 let THEMES = [], SCENE_IDS = [], FACE_IDS = [], FRAME_IDS = [], PANEL_IDS = ['glass', 'holiday'], THEMES_JS = '';
@@ -130,6 +138,8 @@ function rebuildThemes() {
   const scenes = THEMES.filter((x) => x.kind === 'background' && !x.core).map((x) => ({ id: x.id, label: x.label, group: x.group || '', src: x.src }));
   THEMES_JS = 'window.NP_THEMES=' + JSON.stringify(THEMES).replace(/</g, '\\u003c') + ';\nwindow.NP_SCENE_LIST=' + JSON.stringify(scenes).replace(/</g, '\\u003c') +
     ';\nwindow.NP_THEMES_OFF=' + JSON.stringify(offList).replace(/</g, '\\u003c') +
+    ';\nwindow.NP_POWER=' + JSON.stringify({ medium: PACK_TOOLS.LEVELS.medium, high: PACK_TOOLS.LEVELS.high, moving: PACK_TOOLS.LEVELS.moving,
+      style: Object.fromEntries(PACK_TOOLS.ART_STYLES.map((s) => [s, partPower('style', s)])) }) +
     ';\nwindow.NP_THEME_SETS=' + JSON.stringify(themeSets()).replace(/</g, '\\u003c') + ';\nwindow.NPThemeSets=' + themeSetsWithMine + ';\n';
 }
 // Every theme a profile can use: its own (display.myThemes, the Custom Themes in Settings > Theme) first, then NP_THEME_SETS. Runs in
@@ -140,7 +150,19 @@ function themeSetsWithMine(d) {
   return ((d && d.myThemes) || []).map(function (m) {
     var items = ['background', 'face', 'frame', 'panel'].map(function (k) { return k + ':' + m[k]; }).filter(function (key) {
       return key === 'panel:none' || live.some(function (x) { return x.kind + ':' + x.id === key; }); });
-    return { id: m.id, label: m.name, mine: true, items: items.concat('style:' + (m.style || 'standard')) };
+    // Its rating: the loads of its parts added up, and never under its most demanding part. A part nobody measured leaves it
+    // unrated, unless the others make it High already. A frame only shows on Album Cover ('standard'), and frames and
+    // panels only weigh over a moving background.
+    var L = window.NP_POWER, sum = 0, high = false, unknown = false, still = false;
+    ['background', 'face', 'frame', 'panel', 'style'].forEach(function (k) {
+      if (k === 'panel' && m[k] === 'none' || k === 'frame' && m.style && m.style !== 'standard') return;
+      var v = k === 'style' ? L.style[m.style || 'standard'] : live.filter(function (x) { return x.kind === k && x.id === m[k]; })[0];
+      if (!v || !v.power) { unknown = true; return; }
+      if (k === 'background') still = v.load < L.moving;
+      if (v.power === 'high') high = true;
+      if (!(still && (k === 'frame' || k === 'panel'))) sum += v.load; });
+    var power = high || sum >= L.high ? 'high' : unknown ? '' : sum >= L.medium ? 'medium' : 'low';
+    return { id: m.id, label: m.name, mine: true, power: power, items: items.concat('style:' + (m.style || 'standard')) };
   }).concat(window.NP_THEME_SETS || []);
 }
 // Whole themes a profile can pick in Settings > Theme: built-in bundles and switched-on packs, each with the items that
@@ -148,7 +170,7 @@ function themeSetsWithMine(d) {
 // also lists it as "style:<npStyle>", so display.npStyle = 'theme' follows it like the other kinds.
 function themeSets() {
   const live = (k) => THEMES.some((x) => themeKey(x) === k);
-  const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, group: b.group || '', description: b.description || '', builtin: true, items: b.items.filter(live) }));
+  const bundles = BUILTIN_BUNDLES.map((b) => ({ id: 'bundle:' + b.id, label: b.label, group: b.group || '', description: b.description || '', builtin: true, power: powerOf('themes', b.id), powerBalanced: powerOf('balanced', b.id), items: b.items.filter(live) }));
   const packs = PACKS.filter((x) => x.enabled).map((x) => ({ id: 'pack:' + x.id, label: x.name, description: x.description, author: x.author, items: x.items.map(themeKey) }));
   const sug = {};
   BUILTIN_BUNDLES.forEach((b) => { sug['bundle:' + b.id] = b.artStyle; }); PACKS.forEach((x) => { sug['pack:' + x.id] = x.artStyle; });
