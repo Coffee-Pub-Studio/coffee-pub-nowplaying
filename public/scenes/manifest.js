@@ -19,6 +19,7 @@
     { id: 'sunburst', label: 'Sunburst', group: 'Retro' },
     { id: 'ball', label: 'Ball', group: 'Retro' },
     { id: 'spaceopera', label: 'Space Opera', group: 'Pop Culture' },
+    { id: 'tabletop', label: 'Tabletop Quest', group: 'Pop Culture' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
     // 'mountains-lake' belongs to the Mountains theme; 'mountains' is the first, cut-paper scene, now the Paper Peaks theme's.
     { id: 'mountains-lake', label: 'Mountains at Last Light', group: 'Landscapes' },
