@@ -6,6 +6,7 @@
  *
  *   NPPhotos.env = { api: function(path){ return url; }, token: function(){ return deviceToken; } }   (index.html)
  *   var f = NPPhotos.feed('all');  f.next(width).then(function(p){ p.url, p.w, p.h; ... p.done(); })
+ *   f.some(12, 320, function(p){ ... }, skip)  up to 12 different photos, one after another;  f.get(p.id, 1280)  one of them again, larger
  *   var w = NPPhotos.mountWidget(el, { set, secs, size, arr, anim, fit, frame, lite, bg });  w.update(opts);  w.unmount();
  */
 (function () {
@@ -59,12 +60,28 @@
           var u = URL.createObjectURL(b);
           return new Promise(function (res, rej) {
             var im = new Image();
-            im.onload = function () { res({ id: id, url: u, w: im.naturalWidth, h: im.naturalHeight, date: (meta && meta.date) || '', done: function () { URL.revokeObjectURL(u); } }); };
+            im.onload = function () { res({ id: id, url: u, img: im, w: im.naturalWidth, h: im.naturalHeight, date: (meta && meta.date) || '', done: function () { URL.revokeObjectURL(u); } }); };
             im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('this display could not open the picture')); };
             im.src = u;
           });
         });
     }
+    // One known photo, at the size asked for.
+    F.get = function (id, w) { return fetchOne(id, null, w); };
+    // Up to n different photos in a random order, for something that shows a set of them (it leaves the turn-by-turn order
+    // of next() alone). each(p) gets every one as it arrives; return false to stop. skip = { id: true } to leave out.
+    // Resolves to how many were handed over. Pictures that fail to load are passed over, up to eight of them.
+    F.some = function (n, w, each, skip) {
+      var ready = (!F.at || Date.now() - F.at > ttl()) ? load() : Promise.resolve();
+      return ready.then(function () {
+        var ids = shuffle(F.list.map(function (p) { return p.id; }).filter(function (id) { return !(skip && skip[id]); })), got = 0, bad = 0;
+        function one() {
+          if (got >= n || bad >= 8 || !ids.length) return got;
+          return fetchOne(ids.shift(), null, w).then(function (p) { got++; return each(p) === false ? got : one(); }, function () { bad++; return one(); });
+        }
+        return one();
+      });
+    };
     // The next photo, or null. One picture that fails to load doesn't leave a gap: up to four are tried.
     F.next = function (w) {
       var ready = (!F.at || Date.now() - F.at > ttl()) ? load() : Promise.resolve();
