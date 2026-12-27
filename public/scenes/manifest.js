@@ -19,6 +19,7 @@
     { id: 'sunburst', label: 'Sunburst', group: 'Retro' },
     { id: 'ball', label: 'Ball', group: 'Retro' },
     { id: 'spaceopera', label: 'Space Opera', group: 'Pop Culture' },
+    { id: 'spellbook', label: 'Spell Book', group: 'Pop Culture' },
     { id: 'tabletop', label: 'Tabletop Quest', group: 'Pop Culture' },
     { id: 'ravenpost', label: 'Raven Post', group: 'Pop Culture' },
     { id: 'forest', label: 'Forest', group: 'Landscapes' },
