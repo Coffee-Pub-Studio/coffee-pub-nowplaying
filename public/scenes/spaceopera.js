@@ -89,14 +89,14 @@
   ].join('\n');
 
   // One hidden WebGL canvas paints the worlds; the finished picture is copied to a plain canvas.
-  var GLX = null;
+  var GLX = null, noGL = false;   // noGL: this screen can't draw the worlds with WebGL, so don't ask again
   function painter() {
-    if (GLX) return GLX;
+    if (GLX && GLX.gl.isContextLost()) GLX = null; if (GLX || noGL) return GLX; noGL = true;
     var cv = document.createElement('canvas'), gl = cv.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, alpha: false }); if (!gl) return null;
     function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn('[spaceopera]', gl.getShaderInfoLog(o)); return o; }
     var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    return (GLX = { cv: cv, gl: gl, u: function (n) { return gl.getUniformLocation(p, n); }, busy: false });
+    noGL = false; return (GLX = { cv: cv, gl: gl, u: function (n) { return gl.getUniformLocation(p, n); }, busy: false });
   }
   function fallback(c, w, W, H) {   // no WebGL: a plain planet and stars
     var x = c.getContext('2d'), s = Math.min(W, H), g, i, r = w.r * s, cx = w.at[0] * W, cy = w.at[1] * H; x.fillStyle = '#04060c'; x.fillRect(0, 0, W, H);
@@ -106,7 +106,8 @@
   // Paints world i on canvas c, a strip at a time; cb when it is done. Returns a function that calls it off.
   function paint(i, c, W, H, cb) {
     var w = WORLDS[i], P = painter(), off = false, t = 0; c.width = W; c.height = H;
-    if (!P) { fallback(c, w, W, H); cb(); return function () {}; }
+    function plain() { fallback(c, w, W, H); t = setTimeout(cb, 0); }   // always answers later, so the caller has stored its cancel first
+    if (!P) { plain(); return function () { clearTimeout(t); }; }
     function go() {
       if (off) return; if (P.busy) { t = setTimeout(go, 60); return; } P.busy = true;
       var gl = P.gl, n = 10, k = 0; P.cv.width = W; P.cv.height = H; gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST);
@@ -115,7 +116,7 @@
       ['cA', 'cB', 'cC', 'cD'].forEach(function (u, j) { v3(u, rgb(w.c[j])); }); v3('AIR', rgb(w.air)); v3('RC', rgb(w.ringc || '#ffffff')); v3('N1', rgb(w.n1)); v3('N2', rgb(w.n2));
       var g = w.ring || [2, 3, .3, 0]; gl.uniform4f(P.u('G'), g[0], g[1], g[2], g[3]); gl.uniform4f(P.u('NB'), w.neb[0], w.neb[1], w.neb[2], w.neb[3]);
       (function strip() {
-        if (off) { P.busy = false; return; }
+        if (off) { P.busy = false; return; } if (gl.isContextLost()) { P.busy = false; plain(); return; }
         var y = Math.floor(H * k / n), y2 = Math.floor(H * (k + 1) / n); gl.scissor(0, y, W, y2 - y); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush();
         if (++k < n) t = setTimeout(strip, 24); else { c.getContext('2d').drawImage(P.cv, 0, 0); P.busy = false; cb(); }
       })();
@@ -163,11 +164,15 @@
   function frame(ts) {
     var s = Z; if (!s) return; s.raf = requestAnimationFrame(frame); if (document.hidden) { s.last = 0; return; } if (ts - s.last < 1000 / (s.o.lite ? 18 : s.ev ? 60 : 30) - 3) return; s.last = ts;
     var t = ts / 1000 - s.t0, c = s.c, q = s.fx.width / s.o.VW, cl = root.classList, kind = cl.contains('ev-hour') ? 'hour' : cl.contains('ev-half') ? 'half' : cl.contains('ev-quarter') ? 'quarter' : '';
-    if (kind && (!s.ev || s.ev.k !== kind)) { s.ev = { k: kind, t: t, half: rndPath() }; if (kind === 'hour') { s.to = now().getHours() % 12; if (s.to === s.at) s.to = (s.at + 1) % 12; if (s.ready !== s.to && !(s.cancel && s.to === (s.at + 1) % 12)) { if (s.cancel) s.cancel(); s.cancel = paint(s.to, s.pic[1], s.pw, s.ph, function () { s.cancel = null; s.ready = s.to; }); } } }
+    if (kind && s.was !== kind) { s.ev = { k: kind, t: t, half: rndPath() }; if (kind === 'hour') { s.to = now().getHours() % 12; if (s.to === s.at) s.to = (s.at + 1) % 12; if (s.ready !== s.to && !(s.cancel && s.to === (s.at + 1) % 12)) { if (s.cancel) s.cancel(); s.cancel = paint(s.to, s.pic[1], s.pw, s.ph, function () { s.cancel = null; s.ready = s.to; }); } } }
+    s.was = kind;   // once per chime: the hour's music plays on a little after the landing
     if (!kind && s.ev && s.ev.k !== 'hour') s.ev = null;
     var e = s.ev ? t - s.ev.t : 0, hour = s.ev && s.ev.k === 'hour'; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.fx.width, s.fx.height); c.setTransform(q, 0, 0, q, 0, 0); c.globalCompositeOperation = 'lighter';
     if (hour) {
-      if (e > LAND && !s.ev.sw && s.ready !== s.to) { s.ev.t += e - LAND; e = LAND; }   // a slow screen stays under way until the next world is painted
+      if (e > LAND && !s.ev.sw && s.ready !== s.to) {   // a slow screen stays under way until the next world is painted, for six seconds at most: then it gets a plain one
+        s.ev.wait = (s.ev.wait || 0) + e - LAND; s.ev.t += e - LAND; e = LAND;
+        if (s.ev.wait > 6) { if (s.cancel) s.cancel(); s.cancel = null; fallback(s.pic[1], WORLDS[s.to], s.pw, s.ph); s.ready = s.to; }
+      }
       jump(s, c, e); if (e > LAND + 3) { s.ev = null; css(s.pic[0], { opacity: 1, transform: '', maskImage: '', webkitMaskImage: '' }); s.tm = setTimeout(ahead, 3000); }
     } else {
       var x = Math.sin(t * .012) * .7, y = Math.cos(t * .009) * .6; s.pic[0].style.transform = 'translate(' + x.toFixed(3) + '%,' + y.toFixed(3) + '%)';
