@@ -667,6 +667,10 @@ NPPanel.register('spooky-season/candle', {
   `html:not(.shape-rect) .np-panel#clockface { background-image: none; }`.
 - `.np-panel::before` / `::after` are free for a small decoration. Position them with `position: absolute` (they are placed
   against the panel) and `z-index: -1` (behind the text). `.lite .np-panel` rules for Balanced and Light (no blur).
+- A light panel (paper, parchment, linen) needs dark ink in every widget, whose own colours are made for dark panels. Set
+  `color`, `text-shadow: none`, `--fg`, `--muted`, `--dim`, `--accent` (a colour dark enough to read), `--bar-rest`, `--up` and
+  `--down` on `.np-panel:not(#clockface)`, then darken what is left: `.np-panel #album`, `.fk`, `.fctx`, `.fsub`, `.flab`, `.wtx`, `.whl`
+  and `#wave .bar:not(.played)`. Leave `#clockface` dark: another theme's clock may have light figures.
 - Shared colours: `--glass-bg`, `--glass-blur`, `--glass-sheen`, `--glass-shadow` (frosted glass). A dark tinted glass is a
   good default here too.
 
