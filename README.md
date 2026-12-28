@@ -154,6 +154,12 @@ that, manage everyone from `/config` (saved to `config.json` in your `/config` v
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | — | Google OAuth client for the Events widget. Usually pasted in Settings > Google Calendar instead (kept in `DATA_DIR/calendar.json`). `GOOGLE_REDIRECT_URI` overrides the `/calendar/callback` address. |
 | `SPOTIFY_REDIRECT_URI` | no | this server's address + `/spotify/callback` | Override the Redirect URI sent to Spotify. It must be https (Spotify allows plain http only for 127.0.0.1). |
 
+### Switching a source off
+
+Settings > Sources > Players has a switch for each source (Plex, Spotify, ListenBrainz,
+Audiobookshelf, Speakers & TVs), per profile. A source that is off isn't read or shown, but
+its connection and players are kept.
+
 ### Spotify
 
 A profile can show Spotify as well as Plex. Make an app at developer.spotify.com/dashboard
