@@ -4,6 +4,9 @@
 // windows cut in the mat hold the painter's colour wheel, one paint for each hour. 'gallery' has hands; 'gallery-flip' has
 // cards of mat board with the figures cut out of them; 'gallery-digital' has figures painted with a broad flat brush.
 // On a chime the windows are wiped clean and painted again one by one with the notes, and the finished picture is lit.
+// The picture can also be the person's own (K.pictures: photos, or a pool of album covers), a new one each hour, painted on the
+// same way until it is the photo or the cover itself. The wide clocks take a photo that is wider than tall, or two covers
+// side by side. Without any to show they fall back to the oil paintings.
 // Needs scenes/atelier.js (NPAtelier).
 (function () {
   'use strict';
@@ -21,6 +24,34 @@
   var P = null, URL0 = '', LAST = -1, MADE = 0;
   function cls(c) { return document.documentElement.classList.contains(c); }
   function share(d) { return Math.min(1, (d.getMinutes() * 60 + (Math.floor(d.getSeconds() / 15) + 1) * 15) / 3480); }
+  // The person's own picture for hour h: { id, canvas }, null while it is on its way, or undefined when the painting is an original.
+  var PIC = { key: '', h: -1, cur: null, none: false, seen: [], again: 0, busy: false };
+  function pick(K, h, wide, w, ht) {
+    var kind = K.pictures || 'paintings', key = [kind, kind === 'photos' ? K.photoSet : '', wide, Math.round(w)].join('|'); if (kind === 'paintings') return undefined;
+    if (PIC.key !== key) PIC = { key: key, h: -1, cur: null, none: false, seen: [], again: 0, busy: false };
+    if (kind === 'photos' && !K.photoSet) return null;
+    if (PIC.h !== h && !PIC.busy && Date.now() >= PIC.again) ask(PIC, N.pictures(kind, K.photoSet), kind, h, wide, Math.round(w), Math.round(ht));
+    return PIC.h === h ? PIC.cur : PIC.none ? undefined : null;
+  }
+  // A bright picture is taken down a little, so the figures of the wide clocks read against it.
+  function calm(c) {
+    var d = N.crop(c, 16, 8).getContext('2d').getImageData(0, 0, 16, 8).data, s = 0, i; for (i = 0; i < d.length; i += 4) s += (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 128;
+    if (s > 140) { var g = c.getContext('2d'); g.fillStyle = 'rgba(16,12,14,' + (1 - 140 / s).toFixed(2) + ')'; g.fillRect(0, 0, c.width, c.height); }
+  }
+  function ask(me, from, kind, h, wide, w, ht) {
+    var two = wide && kind !== 'photos', got = [], skip = {}; me.busy = true; me.seen.forEach(function (id) { skip[id] = true; });
+    setTimeout(function () { if (me.busy) me.none = true; }, 9000);   // slow: an original meanwhile
+    function each(p) { got.push(p); return two ? got.length < 2 : wide && p.w < p.h * 1.2; }
+    function look(skip) { return from.some(two ? 2 : wide ? 5 : 1, wide ? 1024 : 800, each, skip); }
+    look(skip).then(function (n) { if (!n && me.seen.length) { me.seen = []; return look(); } }).catch(function () {}).then(function () {   // all of them seen: start again
+      me.busy = false; if (!got.length) { me.none = true; me.again = Date.now() + 60000; return; }
+      var c, use = two ? got : [got.reduce(function (a, b) { return b.w / b.h > a.w / a.h ? b : a; })]; if (!wide) use = [got[0]];
+      if (use.length === 2) { c = N.canvas(w, ht); var g = c.getContext('2d'), half = Math.round(w / 2); use.forEach(function (p, i) { g.drawImage(N.crop(p.img, half, ht), i * half, 0); }); g.fillStyle = 'rgba(12,10,8,.7)'; g.fillRect(half - 1, 0, 2, ht); } else c = N.crop(use[0].img, w, ht);
+      if (wide) calm(c);
+      use.forEach(function (p) { me.seen.push(p.id); }); me.seen = me.seen.slice(-24); got.forEach(function (p) { p.done(); });
+      me.h = h; me.none = false; me.cur = { id: use.map(function (p) { return p.id; }).join('+') + '@' + h, canvas: c };
+    });
+  }
   function hangUp(box, q) {   // puts the painting's canvas in the window; the old one goes once the new one has faded in
     if (q.canvas.parentNode === box) return; var first = !box.firstChild; q.canvas.className = first ? '' : 'gain'; box.appendChild(q.canvas);
     if (!first) setTimeout(function () { while (box.children.length > 1 && box.lastChild === q.canvas) box.removeChild(box.firstChild); q.canvas.className = ''; }, 2600);
@@ -30,14 +61,17 @@
     var r = document.getElementById('timeface'), q = P; if (!r || !cls('face-gallery-flip') || !q) return;
     q.canvas.toBlob(function (b) { if (!b || q !== P) return; var u = URL.createObjectURL(b), im = new Image(); im.onload = function () { r.style.setProperty('--ga', 'url("' + u + '")'); var old = URL0; URL0 = u; if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1500); }; im.src = u; }, 'image/jpeg', .86);
   }
-  function tick(d) {
+  function tick(d, K) {
     var box = document.querySelector('#dial .gapic'); if (!box) return;
     var h = d.getHours() % 12, wide = box.classList.contains('gawd'), s = d.getSeconds(), i = Math.floor(s / 5), ev = cls('ev-hour') || cls('ev-half');
     if (wide && i !== LAST) { LAST = i; [].forEach.call(document.querySelectorAll('#dial .gamk'), function (m) { m.classList.toggle('ganow', +m.getAttribute('data-h') === i); }); }
-    var key = (wide ? 'w' : 'r') + (cls('lite') ? 'l' : ''), fresh = P && P.key === key;
+    var key = (wide ? 'w' : 'r') + (cls('lite') ? 'l' : ''), fresh = P && P.key === key, z = cls('lite') ? .68 : 1, pw = (wide ? 760 : 520) * z, ph = (wide ? 760 * 69 / 146 : 520) * z, pic = pick(K, h, wide, pw, ph);
     // the finished picture stays for the hour's chime; the new canvas is put up after it
-    var stay = fresh && (ev || (P.k === (h + 11) % 12 && d.getMinutes() === 0 && s < 4)), p = ev ? 1 : stay ? P.want : share(d);
-    if (!stay && (!fresh || P.k !== h || P.want > p + .02)) { if (P) P.stop(); var z = cls('lite') ? .68 : 1; P = N.painting(h, (wide ? 760 : 520) * z, (wide ? 760 * 69 / 146 : 520) * z); P.key = key; P.want = -1; }
+    var stay = fresh && (ev || (P.k === (h + 11) % 12 && d.getMinutes() === 0 && s < 4)), p = ev ? 1 : stay ? P.want : pic ? Math.sqrt(share(d)) : share(d);   // the person's own can be made out within minutes
+    if (!stay && (!fresh || P.k !== h || P.id !== (pic ? pic.id : '') || P.want > p + .02)) {
+      if (pic === null) { if (fresh) hangUp(box, P); return; }   // the next one is on its way: the last one stays up until then
+      if (P) P.stop(); P = N.painting(h, pw, ph, pic && pic.canvas); P.key = key; P.id = pic ? pic.id : ''; P.want = -1;
+    }
     if (P.want !== p) { P.want = p; P.work(p, toCss); if (P.at() === 0) toCss(); }
     hangUp(box, P);
     if (wide && !document.getElementById('timeface').style.getPropertyValue('--ga') && Date.now() - MADE > 3000) { MADE = Date.now(); toCss(); }

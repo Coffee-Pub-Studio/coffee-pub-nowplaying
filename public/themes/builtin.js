@@ -119,9 +119,9 @@
     { kind: 'face', id: 'polaroid', label: 'Polaroid', group: 'Analog', src: '/faces/polaroid.js', chimes: true, photos: true },
     { kind: 'face', id: 'polaroid-flip', label: 'Polaroid Flip', group: 'Digital', src: '/faces/polaroid.js', time: 'flip', chimes: true, photos: true },
     { kind: 'face', id: 'polaroid-digital', label: 'Polaroid Digital', group: 'Digital', src: '/faces/polaroid.js', time: 'digital', chimes: true, photos: true },
-    { kind: 'face', id: 'gallery', label: 'Gallery', group: 'Analog', src: '/faces/gallery.js', chimes: true },
-    { kind: 'face', id: 'gallery-flip', label: 'Gallery Flip', group: 'Digital', src: '/faces/gallery.js', time: 'flip', chimes: true },
-    { kind: 'face', id: 'gallery-digital', label: 'Gallery Digital', group: 'Digital', src: '/faces/gallery.js', time: 'digital', chimes: true },
+    { kind: 'face', id: 'gallery', label: 'Gallery', group: 'Analog', src: '/faces/gallery.js', chimes: true, pictures: true },
+    { kind: 'face', id: 'gallery-flip', label: 'Gallery Flip', group: 'Digital', src: '/faces/gallery.js', time: 'flip', chimes: true, pictures: true },
+    { kind: 'face', id: 'gallery-digital', label: 'Gallery Digital', group: 'Digital', src: '/faces/gallery.js', time: 'digital', chimes: true, pictures: true },
     { kind: 'face', id: 'pole', label: 'North Pole', group: 'Analog', src: '/faces/pole.js', chimes: true },
     { kind: 'face', id: 'pole-flip', label: 'North Pole Flip', group: 'Digital', src: '/faces/pole.js', time: 'flip', chimes: true },
     { kind: 'face', id: 'pole-digital', label: 'North Pole Digital', group: 'Digital', src: '/faces/pole.js', time: 'digital', chimes: true },
@@ -430,7 +430,7 @@
       labels: { 'face:polaroid-flip': 'Polaroid Flip', 'face:polaroid-digital': 'Polaroid Digital' } },
     // The Gallery Mat frame was here before the theme and keeps its name.
     { kind: 'bundle', id: 'gallery', label: 'Gallery', group: 'Everyday', artStyle: 'standard',
-      description: 'A museum room after hours, with oil paintings on a deep green wall and lamps that brighten one picture after another, three clocks set in a cream mat (dial, Flip and Digital) whose picture is painted stroke by stroke through each hour, twelve paints for the hours that are brushed on one by one to the Promenade from Pictures at an Exhibition, the Gallery Mat album art frame, and a smoked glass panel held by four brass pins.',
+      description: 'A museum room after hours, with oil paintings (or your own photos or album art) on a deep green wall and lamps that brighten one picture after another, three clocks set in a cream mat (dial, Flip and Digital) whose picture is painted stroke by stroke through each hour, twelve paints for the hours that are brushed on one by one to the Promenade from Pictures at an Exhibition, the Gallery Mat album art frame, and a smoked glass panel held by four brass pins.',
       items: ['background:gallery', 'face:gallery', 'face:gallery-flip', 'face:gallery-digital', 'frame:mat', 'panel:gallery'],
       labels: { 'face:gallery-flip': 'Gallery Flip', 'face:gallery-digital': 'Gallery Digital', 'frame:mat': 'Gallery Mat' } },
     // The round clock was here first and is unchanged; the rest was made to go with it.

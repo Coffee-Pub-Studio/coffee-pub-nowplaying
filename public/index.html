@@ -4048,6 +4048,8 @@
     var p=art==='photos'?(PHOTO_POOLS[set]||{}).urls:MOSAIC_POOLS[art];
     return (p&&p.length)?p:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
   }
+  // The album covers of a pool, for things that hang whole covers (the Gallery theme, scenes/atelier.js): [{ id, url }].
+  window.NPCovers=function(art){ var seen={}; return artPool(art).filter(function(t){ if(!t||seen[t]) return false; seen[t]=1; return true; }).map(function(t){ return {id:String(t),url:artUrl(t,'big')}; }); };
   function photoPoolLoad(){
     if(!window.NPPhotos) return;
     var d=WD.d||{}, want={}, now=Date.now();
@@ -4133,7 +4135,7 @@
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
     SOUND={vol:d.soundVol==null?100:+d.soundVol,quiet:d.quietOn===true,from:d.quietFrom||'22:00',to:d.quietTo||'07:00',qvol:d.quietVol==null?0:+d.quietVol};   // before the change check: it's not in the key
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.appsStyle,d.appsBg,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,onAmbientScreen()]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.appsStyle,d.appsBg,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,d.amGalleryArt,d.npGalleryArt,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
@@ -4151,7 +4153,7 @@
       }, 1000);
     }
     // The screen's own choice of photos, for Clock Art and for faces that show photos themselves (Polaroid).
-    var cs=photoSetOf(onAmbientScreen()?'am':'np'), csNew=ca==='photos'&&cs!==CLOCK_SET; CLOCK_SET=NPFace.photoSet=cs;
+    var cs=photoSetOf(onAmbientScreen()?'am':'np'), csNew=ca==='photos'&&cs!==CLOCK_SET; CLOCK_SET=NPFace.photoSet=cs; NPFace.pictures=d[(onAmbientScreen()?'am':'np')+'GalleryArt']||'paintings';
     if(ca!==CLOCK_ART||csNew){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     photoPoolLoad();
     EV_SOUND=d.clockEventSound===true; EV_COUNT=d.clockHourCount!==false;
@@ -4605,7 +4607,7 @@
     var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
     return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt','GalleryArt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;
