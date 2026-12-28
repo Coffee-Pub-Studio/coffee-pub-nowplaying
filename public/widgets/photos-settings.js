@@ -1,7 +1,7 @@
 /* public/widgets/photos-settings.js: Connections > Photos (where a profile's photos come from, and the uploaded photos).
  * config.html adds the page's empty section (#photoSec), its nav link and calls NPPhotoSettings.show(profile, me,
  * setStatus) whenever the picked profile changes. The Background pages ask NPPhotoSettings.fillSets(select, value) for
- * the "Photos" choices (All photos, Uploaded photos, each Plex library ticked here).
+ * the "Photos" choices (All photos, Uploaded photos, each Plex library ticked here, and the art from Sources > Art).
  * Everything here saves straight to /api/photos/* (photos.js on the server), not through the main Save.
  */
 (function () {
@@ -42,7 +42,7 @@
   }
   function draw() {
     var sec = $('#photoSec'); if (!sec || !V) return;
-    var h = HEAD + '<div class="card"><div class="dim" style="margin-bottom:6px">Photos for the Photos background and the Photo widget. Each screen picks which photos it shows in its own Photos section (All photos, Uploaded photos, one Plex library...). Only displays allowed to show this profile get them.</div>';
+    var h = HEAD + '<div class="card"><div class="dim" style="margin-bottom:6px">Photos for the Photos background and the Photo widget. For paintings and pictures from the web, see <a href="#src-art" style="color:var(--accent)">Sources &gt; Art</a>. Each screen picks which photos it shows in its own Photos section (All photos, Uploaded photos, one Plex library...). Only displays allowed to show this profile get them.</div>';
     h += '<div class="sh">Plex photo libraries</div>';
     if (!V.plexReady) h += '<div class="dim">This server is not connected to Plex.</div>';
     else if (!V.libraries.length) h += '<div class="dim">' + (V.plexError ? 'Could not read Plex: ' + esc(V.plexError) : 'Plex has no photo libraries.') + ' <a href="#" id="phRefresh" style="color:var(--accent)">Look again</a></div>';
@@ -90,7 +90,7 @@
     var st = V.storage;
     if (st) {
       h += '<div class="sh">Storage</div><div class="dim">This profile\'s photo copies on the server use <b style="color:var(--text)">' + size(st.used) + '</b>' +
-        ' (uploaded and from Google: ' + size(st.uploads) + ' in ' + st.uploadCount + ' photo' + (st.uploadCount === 1 ? '' : 's') + (st.appleCount ? '; Apple shared albums: ' + size(st.apple) + ' in ' + st.appleCount : '') + ').' +
+        ' (uploaded and from Google: ' + size(st.uploads) + ' in ' + st.uploadCount + ' photo' + (st.uploadCount === 1 ? '' : 's') + (st.appleCount ? '; Apple shared albums: ' + size(st.apple) + ' in ' + st.appleCount : '') + (st.artCount ? '; art you added: ' + size(st.art) + ' in ' + st.artCount : '') + ').' +
         (st.cap ? ' Limit set by the admin: <b style="color:var(--text)">' + size(st.cap) + '</b>' + (st.used >= st.cap ? ' <span style="color:#e5a54b">(full: delete some photos to add more)</span>' : ' (' + size(Math.max(0, st.cap - st.used)) + ' left)') + '.' : '') +
         (st.free != null ? ' Free space on the server\'s data disk: <b style="color:var(--text)">' + size(st.free) + '</b> of ' + size(st.total) + '.' : '') +
         ' Plex libraries and server folders are not copied and use no extra space.</div>';
@@ -276,17 +276,24 @@
     if (V) V.libraries.forEach(function (l) { if (l.on) out.push(['plex-' + l.key, 'Plex: ' + l.title]); });
     if (V) (V.folders || []).forEach(function (f) { if (f.on) out.push(['folder-' + f.id, 'Folder: ' + f.name]); });
     if (V) (V.apple || []).forEach(function (a) { out.push(['apple-' + a.id, 'Apple: ' + a.name]); });
+    if (window.NPArtSettings) out = out.concat(NPArtSettings.sets());
     return out;
   }
+  var LIVE = [];   // the selects filled so far, so a source turned on later shows up in them without a reload
   function fillSets(sel, value) {
     function fill() {
-      var list = sets(); if (value && !list.some(function (x) { return x[0] === value; })) list.push([value, 'A Plex library no longer ticked']);
+      if (sel.options.length) value = sel.value || value;
+      var list = sets(), art = /^art-/.test(value || ''), known = art ? !window.NPArtSettings || NPArtSettings.ready() : !!V;
+      if (value && !list.some(function (x) { return x[0] === value; })) list.push([value, !known ? 'Loading…' : art ? 'Art no longer turned on' : 'A source no longer turned on']);
       sel.innerHTML = list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('');
       sel.value = value || 'all';
+      sel.dispatchEvent(new Event('npsets'));
     }
     fill(); if (!V) WAIT.push(fill);
+    LIVE = LIVE.filter(function (x) { return x.fresh > Date.now() - 5000 || x.sel.isConnected; }); LIVE.push({ sel: sel, fill: fill, fresh: Date.now() });
   }
-  function flush() { var w = WAIT; WAIT = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
+  function flush() { var w = WAIT; WAIT = []; w.forEach(function (f) { try { f(); } catch (e) {} }); refresh(); }
+  function refresh() { LIVE = LIVE.filter(function (x) { return x.fresh > Date.now() - 5000 || x.sel.isConnected; }); LIVE.forEach(function (x) { try { x.fill(); } catch (e) {} }); }
 
-  window.NPPhotoSettings = { show: show, fillSets: fillSets };
+  window.NPPhotoSettings = { show: show, fillSets: fillSets, refresh: refresh };
 })();

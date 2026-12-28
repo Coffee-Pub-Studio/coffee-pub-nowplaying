@@ -102,11 +102,12 @@
     };
     // Why nothing shows, in words for the screen ('' when photos are showing or about to).
     F.why = function () {
-      var where = ' on Settings > Connections > Photos.';
+      var isArt = /^art-/.test(F.set), where = isArt ? ' on Settings > Sources > Art.' : ' on Settings > Connections > Photos.';
       if (F.list.length) return F.photoErr ? 'Photos are set up, but they didn\'t load: ' + F.photoErr + '. Trying again\u2026' : '';
       if (F.status === 'loading') return 'Loading photos\u2026';
       if (F.status === 'locked') return 'This display isn\'t linked to a profile, so it can\'t show photos.';
       if (F.status === 'error') return 'Photos couldn\'t be loaded: ' + (F.error || 'unknown error') + '. Trying again\u2026';
+      if (isArt && (F.status === 'none' || F.status === 'empty')) return 'This screen\'s art isn\'t turned on any more, or has no pictures left. Pick some' + where;
       if (F.status === 'none') return F.set === 'all' ? 'No photo sources are turned on for this profile. Pick some' + where
         : 'This screen\'s photo album isn\'t set up any more. Pick another in its Photos settings, or turn it back on' + where;
       return 'The photo sources for this screen have no photos yet' + (F.error ? ' (' + F.error + ')' : '') + '. Add some' + where;

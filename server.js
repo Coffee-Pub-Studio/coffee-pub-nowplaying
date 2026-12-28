@@ -657,7 +657,7 @@ function normalizeDisplay(d) {
       out[k + 'BgDim'] = isFinite(bd) && d[k + 'BgDim'] !== null && d[k + 'BgDim'] !== '' ? Math.max(0, Math.min(1, bd)) : 0.5;
       // Photos background and Photo widget (photos.js): which photos ('all', 'uploads', 'plex-<library key>'),
       // seconds per photo, slow pan-and-zoom or still, fill the screen or fit the whole photo.
-      out[k + 'PhotoSet'] = /^(all|uploads|(plex|folder|apple)-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
+      out[k + 'PhotoSet'] = /^(all|uploads|(plex|folder|apple|art)-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
       out[k + 'PhotoSecs'] = [10, 20, 30, 60, 120, 300, 600].includes(Number(d[k + 'PhotoSecs'])) ? Number(d[k + 'PhotoSecs']) : 30;
       out[k + 'PhotoMotion'] = d[k + 'PhotoMotion'] === 'still' ? 'still' : 'pan';
       out[k + 'PhotoFit'] = d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill';
@@ -675,7 +675,7 @@ function normalizeDisplay(d) {
       // Photo 2 / Photo 3 slots: only what differs from this screen's Photos settings.
       ['Photo2', 'Photo3'].forEach(function (pk) {
         const v = (d[k + pk] && typeof d[k + pk] === 'object') ? d[k + pk] : {}, o = {};
-        if (/^(all|uploads|(plex|folder|apple)-[A-Za-z0-9_-]{1,40})$/.test(String(v.set || ''))) o.set = v.set;
+        if (/^(all|uploads|(plex|folder|apple|art)-[A-Za-z0-9_-]{1,40})$/.test(String(v.set || ''))) o.set = v.set;
         if ([10, 20, 30, 60, 120, 300, 600].includes(Number(v.secs))) o.secs = Number(v.secs);
         if (PHOTO_SIZES.includes(v.size)) o.size = v.size;
         if (PHOTO_ARRS.includes(v.arr)) o.arr = v.arr;
@@ -2721,7 +2721,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
   if ((p.startsWith('/api/calendar') || p.startsWith('/calendar/')) && await calendar.handle(req, res, u, p)) return;
-  if ((p.startsWith('/api/photos') || p === '/api/photo') && await photos.handle(req, res, u, p)) return;
+  if ((p.startsWith('/api/photos') || p === '/api/photo' || p.startsWith('/api/art/')) && await photos.handle(req, res, u, p)) return;
   if ((p === '/api/news' || p === '/api/sports' || p === '/api/stocks' || p.startsWith('/api/feeds/')) && await feeds.handle(req, res, u, p)) return;
   if (p.startsWith('/api/abs/') && await abs.handle(req, res, u, p)) return;
   if (p.startsWith('/api/speakers/') && await speakers.handle(req, res, u, p)) return;

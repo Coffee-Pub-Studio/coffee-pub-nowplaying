@@ -7,8 +7,10 @@
 // Settings and the upload list live in DATA_DIR/photos.json. Photos are as private as the rest of a profile: the list
 // and the pictures are only served to the same people and displays that may see that profile (viewableIds).
 //
+// Art (museum collections and pictures kept from links) is served here too, as sets art-*; see art.js.
+//
 // Endpoints:
-//   GET  /api/photos?user=&set=all|uploads|plex-<key>  -> { status, photos: [{ id }] }      (display)
+//   GET  /api/photos?user=&set=all|uploads|plex-<key>|art-all|art-finds|art-<collection>  -> { status, photos: [{ id }] }      (display)
 //   GET  /api/photo?user=&id=&w=                         -> the picture, scaled to about w   (display)
 //   GET  /api/photos/settings?user=                      -> sources and uploads               (Settings)
 //   POST /api/photos/settings { user, plex: [keys], uploads: bool }
@@ -27,6 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { createArt } = require('./art');
 
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_UPLOADS = 1000;
@@ -386,6 +389,7 @@ function createPhotos(h) {
       (Array.isArray(items) ? items : []).forEach((x) => out.push({ id: x.id, w: x.w, h: x.h, date: x.date }));
       const c = plexCache.get(ck(cu.id, k)); if (c && c.error && !(c.items || []).length) info.errors.push('Plex: ' + c.error);
     }
+    art.list(cu.id, want, info).forEach((x) => out.push(x));
     info.photos = out;
     return info;
   }
@@ -399,7 +403,8 @@ function createPhotos(h) {
     }
     let free = null, total = null;
     try { if (h.DATA_DIR && fs.statfsSync) { const s2 = fs.statfsSync(h.DATA_DIR); free = s2.bavail * s2.bsize; total = s2.blocks * s2.bsize; } } catch (e) { /* unknown */ }
-    return { used: uploads + apple, uploads, uploadCount: r.files.length, apple, appleCount, free, total, cap: capBytes() };
+    const kept = art.findSizes(id);
+    return { used: uploads + apple + kept.art, art: kept.art, artCount: kept.artCount, uploads, uploadCount: r.files.length, apple, appleCount, free, total, cap: capBytes() };
   }
   function settingsView(cu) {
     const r = rec(cu.id);
@@ -434,7 +439,10 @@ function createPhotos(h) {
   }
   const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
+  const art = createArt({ DATA_DIR: h.DATA_DIR, rec, save, dirFor, full, fullMsg: FULL_MSG, storageOf, sniff, canEdit, readRaw, cfgUser: h.cfgUser, getSession: h.getSession, sameOrigin: h.sameOrigin, json: h.json, readJson: h.readJson });
+
   async function handle(req, res, u, p) {
+    if (p.startsWith('/api/art/')) return art.handle(req, res, u, p);
     if (p === '/api/photos') {
       const cu = viewUser(req, u); if (!cu) return h.json(res, { status: 'locked', photos: [] }, 403), true;
       if (h.hasPlex(cu.id) && rec(cu.id).plex.length && !libsOf(cu.id).at) libraries(cu.id).catch(() => {});
@@ -477,6 +485,13 @@ function createPhotos(h) {
           res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'private, max-age=86400' });
           res.end(buf);
         } catch (e) { res.writeHead(502); res.end('photo error'); }
+        return true;
+      }
+      if (/^[mk]-/.test(id)) {
+        let pic = null; try { pic = await art.picture(cu.id, id, w); } catch (e) { res.writeHead(502); res.end('the museum did not send the picture'); return true; }
+        if (!pic) { res.writeHead(404); res.end('no photo'); return true; }
+        res.writeHead(200, { 'Content-Type': TYPES[pic.ext] || 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+        res.end(pic.buf);
         return true;
       }
       let m = /^f-([a-z0-9]{1,12})-[0-9a-f]{14}$/.exec(id);
