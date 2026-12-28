@@ -825,6 +825,23 @@
   #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
   #remote button[disabled] { opacity: 0.32; cursor: default; }
   #remote .rnote { font-size: 1.6vmin; color: var(--muted); min-height: 1em; text-align: center; }
+  /* The way into the Mantel menu: a small button above the remote's corner, so the remote itself stays as it is. */
+  #remote .mmb { position: absolute; right: 0; bottom: 100%; margin-bottom: 1.4vmin; width: 6.4vmin; height: 6.4vmin; min-width: 44px; min-height: 44px; padding: 0;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(12,10,10,0.78); box-shadow: 0 1vmin 3vmin rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08) inset; }
+  #remote .mmb.f { background: rgba(60,54,54,0.94); box-shadow: 0 0 0 0.35vmin var(--accent); }
+  #remote .mmb svg { width: 55%; height: 55%; fill: currentColor; }
+  /* The Mantel menu (Config, Save as app, Reload): the web page's version of the TV app's Back menu. */
+  #mmenu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 22; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
+  #mmenu.show { display: flex; }
+  #mmenu .mmbox { box-sizing: border-box; width: 62vmin; min-width: 280px; max-width: 92vw; max-height: 92vh; overflow: auto; background: rgba(18,15,15,0.97); color: var(--fg);
+    border-radius: 3vmin; padding: 3vmin 2vmin 2vmin; box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset; }
+  #mmenu h2 { margin: 0 2.4vmin 1.6vmin; font-size: max(3.4vmin, 20px); font-weight: 600; }
+  #mmenu button { display: block; box-sizing: border-box; width: 100%; min-height: 44px; font: inherit; font-size: max(2.7vmin, 16px); text-align: left; color: var(--fg); background: none; border: 0; border-radius: 1.6vmin;
+    padding: 1.7vmin 2.4vmin; cursor: pointer; outline: none; }
+  #mmenu button .s { display: block; font-size: max(1.9vmin, 12.5px); color: var(--muted); margin-top: 0.3vmin; }
+  #mmenu button:active { background: rgba(255,255,255,0.18); }
+  #mmenu button:focus-visible { background: rgba(255,255,255,0.18); }
+  @media (hover: hover) { #mmenu button:hover { background: rgba(255,255,255,0.1); } }
   /* Save as app: the steps for this browser, in the middle of the screen (clear of a picture frame's edges). */
   #appguide { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 22; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
   #appguide.show { display: flex; }
@@ -865,6 +882,7 @@
   <div id="spwait"></div>
   <div id="remote" role="toolbar" aria-label="Remote control"></div>
   <div id="notice" role="status"></div>
+  <div id="mmenu" role="dialog" aria-modal="true" aria-label="Mantel menu"></div>
   <div id="appguide" role="dialog" aria-modal="true" aria-label="Save Mantel as an app"></div>
 
   <!-- PLAYING -->
@@ -4430,7 +4448,8 @@
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
-  // Player, Theme, Screen, Config and Save as app (not on TVs or Pi frames); then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
+  // Player, Theme and Screen; then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
+  // Config and Save as app are not on it: they are in the Mantel menu (menuShow), as Thomas asked.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4738,20 +4757,6 @@
       cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
-    // Config: opens Settings in a new tab, on a phone, tablet or computer. Signing in still applies.
-    if(rmHandsOn()){
-      var cfb=document.createElement('button'); cfb.className='sb';
-      cfb.innerHTML='<span class="k">Config</span><span class="v">Settings \u2197</span>';
-      cfb._act=function(){ rmHide(); var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; };
-      cfb._key='Config'; sr.appendChild(cfb); srow.push(cfb);
-    }
-    // Save as app: puts Mantel on the Home Screen, where it opens full screen. Not when it already runs as an app.
-    if(appCanSave()){
-      var apb=document.createElement('button'); apb.className='sb';
-      apb.innerHTML='<span class="k">Full screen</span><span class="v">Save as app</span>';
-      apb._act=function(){ rmHide(); appSave(); };
-      apb._key='App'; sr.appendChild(apb); srow.push(apb);
-    }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Apps on this TV (My Displays > Apps): only inside the Android TV app, which can open them.
     if(TVA.show.length){
@@ -4776,8 +4781,34 @@
     var note=document.createElement('div'); note.className='rnote';
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
+    // The Mantel menu's button, above the corner. First in the rows, so Up from the playback buttons reaches it.
+    if(rmHandsOn()){
+      var mb=document.createElement('button'); mb.className='mmb'; mb.setAttribute('aria-label','Mantel menu');
+      mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+      mb._act=function(){ rmHide(); menuShow(); }; mb._key='Menu';
+      host.appendChild(mb); rows.unshift([mb]);
+    }
     RM.rows=rows;
   }
+  // The Mantel menu: the web page's version of the TV app's Back menu, for phones, tablets and computers. Opened with
+  // the button above the remote, or Esc on a keyboard. A TV or a Pi frame never has it.
+  function menuShown(){ return $('mmenu').classList.contains('show'); }
+  function menuHide(){ clearTimeout(menuShow.t); $('mmenu').classList.remove('show'); }
+  function menuShow(){
+    var m=$('mmenu'), box=document.createElement('div'), h=document.createElement('h2'), first=null; box.className='mmbox'; h.textContent='Mantel'; box.appendChild(h);
+    // Config opens Settings in a new tab. Signing in still applies.
+    var items=[['Config','Open Settings',function(){ var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; }]];
+    // Not when it already runs as an app, or in a browser that can't save one.
+    if(appCanSave()) items.push(['Save as app','Full screen, no browser bars',appSave]);
+    items.push(['Reload','',function(){ location.reload(); }],['Close','',null]);
+    items.forEach(function(x){ var b=document.createElement('button'); b.type='button'; b.textContent=x[0];
+      if(x[1]){ var n=document.createElement('span'); n.className='s'; n.textContent=x[1]; b.appendChild(n); }
+      b.addEventListener('click',function(){ menuHide(); if(x[2]) x[2](); }); box.appendChild(b); first=first||b; });
+    m.innerHTML=''; m.appendChild(box); m.classList.add('show'); first.focus();
+    clearTimeout(menuShow.t); menuShow.t=setTimeout(menuHide,60000);
+  }
+  function menuMove(d){ var l=Array.prototype.slice.call($('mmenu').querySelectorAll('button')), i=l.indexOf(document.activeElement);
+    l[i<0?0:Math.max(0,Math.min(l.length-1,i+d))].focus(); }
   // Can someone use Settings on this device? A phone, tablet or computer: yes. A TV (the TV app or a TV's own browser)
   // or a Raspberry Pi frame: no. Phones and TV boxes both say Android, so there only a touch screen counts: a TV's
   // remote can pass for a mouse.
@@ -4792,8 +4823,8 @@
   // Save as app. Chrome on Android and computers can ask to install (beforeinstallprompt). No browser on an iPad or
   // iPhone lets a page do that, so there it shows the steps: Safari on any version, Chrome and others from iOS 16.4.
   var APP_ASK=null;
-  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); APP_ASK=e; rmRender(); });
-  window.addEventListener('appinstalled',function(){ APP_ASK=null; rmRender(); });
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); APP_ASK=e; if(menuShown()) menuShow(); });
+  window.addEventListener('appinstalled',function(){ APP_ASK=null; if(menuShown()) menuShow(); });
   function appOS(){ var ua=navigator.userAgent||'';
     // An iPad can say it is a Mac; a real Mac has no touch screen.
     if(/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&(navigator.maxTouchPoints||0)>1)) return 'ios';
@@ -4854,7 +4885,8 @@
     RM.rows.forEach(function(row,ri){ row.forEach(function(b,ci){ if(RM.focus&&b._key===RM.focus){ RM.r=ri; RM.c=ci; } }); });
     RM.r=Math.min(RM.r,RM.rows.length-1);
     var c=rmNearest(RM.r,RM.c);
-    for(var i=0;c<0&&i<RM.rows.length;i++){ c=rmNearest(i,RM.c); if(c>=0) RM.r=i; }
+    // Nothing to press in this row: the next one down that has something, and round to the top (the menu button) last.
+    for(var i=1,r0=RM.r;c<0&&i<RM.rows.length;i++){ var ri=(r0+i)%RM.rows.length; c=rmNearest(ri,RM.c); if(c>=0) RM.r=ri; }
     RM.c=Math.max(0,c); rmMark();
   }
   function rmMark(){
@@ -4893,13 +4925,18 @@
   document.addEventListener('keydown',function(e){
     var k=e.key;
     if(appGuideShown()&&/^(Escape|GoBack|BrowserBack|Enter| )$/.test(k)){ e.preventDefault(); appGuideHide(); return; }
+    if(menuShown()&&!/^Media/.test(k)){
+      if(/^(Escape|GoBack|BrowserBack)$/.test(k)){ e.preventDefault(); menuHide(); }
+      else if(k==='ArrowUp'||k==='ArrowDown'){ e.preventDefault(); menuMove(k==='ArrowUp'?-1:1); }
+      return;   // Enter and Tab work as on any page
+    }
     // Media keys act straight away (the Shield remote's play/pause, a keyboard's media keys).
     if(k==='MediaPlayPause'){ e.preventDefault(); sendCmd('toggle'); return; }
     if(k==='MediaPlay'){ e.preventDefault(); sendCmd('play'); return; }
     if(k==='MediaPause'){ e.preventDefault(); sendCmd('pause'); return; }
     if(k==='MediaTrackNext'||k==='MediaFastForward'){ e.preventDefault(); sendCmd('skipNext'); return; }
     if(k==='MediaTrackPrevious'||k==='MediaRewind'){ e.preventDefault(); sendCmd('skipPrevious'); return; }
-    if(k==='Escape'||k==='GoBack'||k==='BrowserBack'){ if(rmShown()){ e.preventDefault(); rmHide(); } return; }
+    if(k==='Escape'||k==='GoBack'||k==='BrowserBack'){ if(rmShown()){ e.preventDefault(); rmHide(); } else if(k==='Escape'&&!PREVIEW&&rmHandsOn()){ e.preventDefault(); menuShow(); } return; }
     var ar={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
     if(!rmShown()&&APW&&APW.focused()&&appsUp()){
       e.preventDefault(); appsStay();
@@ -4919,6 +4956,7 @@
   document.addEventListener('click',function(e){
     if(PREVIEW) return;
     if(appGuideShown()){ if(e.target.id==='appguide'||e.target.closest('#appguide button')) appGuideHide(); return; }
+    if(e.target.closest&&e.target.closest('#mmenu')){ if(e.target.id==='mmenu') menuHide(); return; }
     var b=e.target.closest&&e.target.closest('#remote button');
     if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); rmMark(); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
     if(rmShown()) rmHide(); else rmShow();
