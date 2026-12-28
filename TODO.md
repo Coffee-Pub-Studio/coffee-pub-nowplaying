@@ -20,6 +20,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 2. (PR 124) Settings (Screens group, Widgets group, Schedule page) and a Screen row on the remote
 - [x] 3. Time blocks with rotation and "Don't interrupt for music", remote hold, per-display schedules
 - [x] One Screen button on the remote (Auto + every screen); a pick stays until changed (replaces Screen Set and the remote hold)
+- [x] Config button on the remote again: phones, tablets and computers only, never a TV or a Pi frame
 - [x] Now Playing Screens and Idle Screens: Now Playing has sets of screens too, with a default or turns every X minutes / tracks / albums
 - [x] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
 - [ ] Photos: check against a real Plex photo library (section listing type=13 and /photo/:/transcode are unverified) and on the Shield/Pi (pan-and-zoom smoothness)
