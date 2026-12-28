@@ -168,6 +168,16 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] Brand mark added (`public/brand/`): favicon (light/dark), iPad home-screen icon, mark on the settings page
 - [ ] Pick a better name for the app
 
+## Self-contained app (idea, nothing started)
+
+Mantel for people who don't run Docker, and easier to hand out (Thomas, 2026-12-28). One app that works alone on a single screen and can also be the "home base" the other screens connect to.
+
+- [ ] 1. Windows and Mac app: an installer that runs the server quietly in the background; TVs and tablets connect to it
+- [ ] 2. The same home base on the Shield / Fire TV, building on the Android TV app, so no computer has to stay on
+- [ ] 3. iPad, only if people ask for it (the server's work would need rewriting, plus App Store approval)
+- [ ] Sign-ins for other people: Plex should be easy; Spotify's limit on small apps likely means each person makes their own key; Google Calendar needs Google's review to go past 100 people, or a private calendar link instead
+- [ ] Simple updates, and a way for screens to find the home base on the network
+
 ## Future ideas
 - [x] Support Spotify as a source
 
