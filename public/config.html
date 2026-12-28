@@ -443,6 +443,7 @@
       <a class="navlink" href="#src-lb" data-page="src-lb">ListenBrainz</a>
       <a class="navlink" href="#src-abs" data-page="src-abs">Audiobookshelf</a>
       <a class="navlink" href="#src-spk" data-page="src-spk">Speakers &amp; TVs</a>
+      <a class="navlink" href="#src-art" data-page="src-art">Art</a>
       <div class="navsub">Connections</div>
       <a class="navlink" href="#timezone" data-page="timezone">Time Zone</a>
       <a class="navlink" href="#weather" data-page="weather">Weather</a>
@@ -489,6 +490,7 @@
   <section class="sec page" id="eventsSec" data-page="idle-events"></section><!-- filled by widgets/events-settings.js -->
   <section class="sec page" id="cvSec" data-page="cal-views"></section><!-- Week and Month calendars' look, filled by widgets/events-settings.js -->
   <section class="sec page" id="evCalsSec" data-page="idle-events"><div class="card amEvCalsBox evcals" style="display:none"></div></section><!-- the screen's calendars (render) -->
+  <section class="sec page" id="artSec" data-page="src-art"></section><!-- filled by widgets/art-settings.js -->
   <section class="sec page" id="photoSec" data-page="photos"></section><!-- filled by widgets/photos-settings.js -->
   <section class="sec page" id="newsSec" data-page="news"></section><!-- News, Sports, Stocks sources: widgets/feeds-settings.js -->
   <section class="sec page" id="sportsSec" data-page="sports"></section>
@@ -1792,6 +1794,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 <script src="/widgets/events.js?v=__BUILD__"></script>
 <script src="/widgets/calview.js?v=__BUILD__"></script>
 <script src="/widgets/events-settings.js?v=__BUILD__"></script>
+<script src="/widgets/art-settings.js?v=__BUILD__"></script>
 <script src="/widgets/photos-settings.js?v=__BUILD__"></script>
 <script src="/widgets/feeds-settings.js?v=__BUILD__"></script>
 <script>
@@ -2122,7 +2125,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
 
   // ---- left nav: one page at a time (#hash), admin pages only for the admin ----
-  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','remote','timezone','weather','calendar','news','sports','stocks','screens-playing','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','np-apps','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','idle-apps','photos','idle-photo','np-photo','cal-views'];
+  var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','src-art','remote','timezone','weather','calendar','news','sports','stocks','screens-playing','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','np-apps','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','idle-apps','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
   var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5,crawls:3,quad:4};
@@ -2307,6 +2310,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     spGuide();
     var u=cur(); secEl.parentNode.insertBefore($('#profHead'),secEl); renderTopBar(); secEl.innerHTML='';
     if(window.NPCalSettings) NPCalSettings.show(u,ME,setStatus); // Idle Mode > Events + Admin > Google Calendar (widgets/events-settings.js)
+    if(window.NPArtSettings) NPArtSettings.show(u,ME,setStatus); // Sources > Art (widgets/art-settings.js)
     if(window.NPPhotoSettings) NPPhotoSettings.show(u,ME,setStatus); // Connections > Photos (widgets/photos-settings.js)
     if(window.NPFeedSettings) NPFeedSettings.show(u,ME,setStatus); // Connections > News / Sports / Stocks (widgets/feeds-settings.js)
     if(!u) return;
@@ -2681,7 +2685,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         var ps=document.createElement('select');
         function sameFirst(){ if(!ps.querySelector('option[value=""]')){ var e=document.createElement('option'); e.value=''; e.textContent='Same as Photo'; ps.insertBefore(e,ps.firstChild); } ps.value=o.set||''; }
         if(window.NPPhotoSettings) NPPhotoSettings.fillSets(ps,o.set||'all'); else ps.innerHTML='<option value="all">All photos</option>';
-        sameFirst(); setTimeout(sameFirst,800); setTimeout(sameFirst,3000);
+        sameFirst(); setTimeout(sameFirst,800); setTimeout(sameFirst,3000); ps.addEventListener('npsets',sameFirst);
         ps.addEventListener('change',function(){ if(ps.value) o.set=ps.value; else delete o.set; pvKickSafe(); });
         field('Photos',ps);
         F.forEach(function(fd){ var se=document.createElement('select');

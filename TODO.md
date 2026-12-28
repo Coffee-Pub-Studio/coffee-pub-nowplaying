@@ -25,6 +25,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] 4. Photos: Plex + uploads, Photos background + Photo widget, Corner layout, Events calendar choice
 - [ ] Photos: check against a real Plex photo library (section listing type=13 and /photo/:/transcode are unverified) and on the Shield/Pi (pan-and-zoom smoothness)
 - [x] 5. More photo sources: mapped folders, Google Photos picks, Apple shared albums
+- [x] Art as a source (Sources > Art): museum collections (Chicago, the Met, Cleveland) and pictures kept from pasted links
+- [ ] Art: check on the QNAP (museum downloads, a real pasted link) and how fast large museum pictures show on the Pi
 - [ ] Photos: try a real Google Photos pick (enable the Photos Picker API in the Cloud project) and a real iCloud shared album link (unofficial endpoints, unverified)
 
 ## News, Sports and Stocks widgets
