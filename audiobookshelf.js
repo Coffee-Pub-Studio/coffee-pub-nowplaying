@@ -147,7 +147,7 @@ function createAbs(h) {
       l.nextAt = Date.now() + (anyLive ? POLL_MS : quiet < DROP_MS ? OPEN_MS : IDLE_MS);
     }
   }
-  function poll() { for (const u of h.users()) if (conn(u.id)) pollFor(u).catch(() => {}); }
+  function poll() { for (const u of h.users()) if (!h.on(u)) live.delete(u.id); else if (conn(u.id)) pollFor(u).catch(() => {}); }
 
   function devName(d) {
     d = d || {};
@@ -195,6 +195,7 @@ function createAbs(h) {
     };
   }
   function itemsFor(u) {
+    if (!h.on(u)) return []; // switched off in Settings > Sources
     const l = live.get(u.id); if (!conn(u.id) || !l || Date.now() - l.at > 120000) return [];
     const out = [], byDev = new Set();
     for (const s of l.sessions) { const it = itemFor(u, l, s); if (it && !byDev.has(it.Player.machineIdentifier)) { byDev.add(it.Player.machineIdentifier); out.push(it); } }

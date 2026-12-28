@@ -31,6 +31,7 @@
  *   GET /api/spotify/debug?user= what Spotify reports for a profile right now (admin; for devices that don't show up)
  *   POST /api/spotify/test       check the app keys (admin) or one profile's connection (Settings setup guide)
  *   POST /api/listenbrainz/check check a ListenBrainz username (Settings > Players)
+ *   POST /api/sources             switch one source of a profile's Now Playing on or off: { user, source, on }
  *   POST /api/abs/connect|disconnect|test  a profile's own Audiobookshelf server (see audiobookshelf.js)
  *   POST /api/speakers/report|art          the Android TV app reports Cast / Sonos speakers on its network (see speakers.js)
  *   POST /api/plex/pin|pin/check|servers|server|test|disconnect  a profile's own Plex sign-in and server (see plexauth.js)
@@ -186,7 +187,7 @@ let CONFIG_REV = Date.now().toString(36); // bumps when settings are saved, so o
 
 // ---- Config (persisted to DATA_DIR/config.json) ----------------------------
 // Shape:
-// { users: [ { id, login (app sign-in name, not a music-service name), label, plexUsername, playerName, accountId,
+// { users: [ { id, login (app sign-in name, not a music-service name), label, plexUsername, playerName, accountId, sourcesOff,
 //              weather: { enabled, lat, lon, label, unit } } ],
 //   defaultUserId, display: { pauseGraceMs, perf } }
 // Stat pages on the Clock & Stats screen, in default order. display.statPages = [{id,on}] (order = rotation order).
@@ -834,6 +835,20 @@ function uniqueId(base, taken) {
   return id;
 }
 
+// Where a profile's Now Playing can come from (Settings > Sources). users[].sourcesOff lists the ones switched off:
+// their connection stays set up, but they are not read and never shown.
+const SOURCES = ['plex', 'spotify', 'listenbrainz', 'audiobookshelf', 'speakers'];
+function normalizeSourcesOff(list) { return Array.isArray(list) ? SOURCES.filter((x) => list.includes(x)) : []; }
+function sourceOn(u, src) { return !(u && u.sourcesOff && u.sourcesOff.includes(src)); }
+// The source a player id belongs to (Plex ids have no prefix).
+function sourceOfPlayer(id) {
+  const m = /^(spotify|lb|abs|cast|sonos):/.exec(String(id || ''));
+  return !m ? 'plex' : { spotify: 'spotify', lb: 'listenbrainz', abs: 'audiobookshelf', cast: 'speakers', sonos: 'speakers' }[m[1]];
+}
+// The player a display is pinned to ('' = none). A pin to a player whose source is off doesn't count, so the display
+// follows whatever else is playing instead of staying empty.
+function pinnedPlayer(u, want) { want = String(want || ''); return want && want !== ANY_PLAYER && sourceOn(u, sourceOfPlayer(want)) ? want : ''; }
+
 // Plex players (apps/devices) a person plays from. Discovered automatically from their sessions; the person ticks which
 // to follow and orders them by priority. The '*' row ("Any other player") stands for every player not ticked, and
 // sits in the order like a real one. Nothing ticked at all = follow any player.
@@ -888,6 +903,7 @@ function normalizeConfig(raw) {
       listenbrainz: validLbName(u.listenbrainz), // public ListenBrainz username this profile follows ('' = none)
       playerName: String(u.playerName || '').trim(), // legacy text filter; only used until a player is ticked to follow
       players: normalizePlayers(u.players, u.playerName),
+      sourcesOff: normalizeSourcesOff(u.sourcesOff),
       accountId: (u.accountId != null && /^\d+$/.test(String(u.accountId).trim())) ? String(u.accountId).trim() : null, // Plex account ids are numbers; drop anything else (e.g. a browser-autofilled username)
       passHash: typeof u.passHash === 'string' ? u.passHash : '',
       devices: normalizeDevices(u.devices),
@@ -1050,7 +1066,7 @@ function pickSession(items, u, r) {
   // A speaker playing what another source already shows (Spotify or Plexamp cast to a Nest, say) would be the same song twice.
   const same = (x) => (String(x.title || '') + '\n' + String(x.grandparentTitle || '')).toLowerCase();
   const known = new Set(own.map(same));
-  const mine = own.concat(speakers.itemsFor(u).filter((x) => !known.has(same(x))));
+  const mine = own.concat(speakerItemsFor(u).filter((x) => !known.has(same(x))));
   const now = Date.now(); let added = false;
   u.players = normalizePlayers(u.players, u.playerName);
   const active = {};
@@ -1171,7 +1187,7 @@ async function poll() {
 }
 async function pollOnce() {
   const groups = new Map(); // context key -> { ctx, items, err }
-  for (const u of config.users) { const c = plexCtx(u.id); if (c && !groups.has(c.key)) groups.set(c.key, { ctx: c, items: null, err: null }); }
+  for (const u of config.users) { const c = sourceOn(u, 'plex') ? plexCtx(u.id) : null; if (c && !groups.has(c.key)) groups.set(c.key, { ctx: c, items: null, err: null }); }
   await Promise.all([...groups.values()].map(async (g) => {
     try { g.items = await plexSessions(g.ctx); if (g.ctx.own) plexAcct.report(g.ctx.pid, null); }
     catch (e) {
@@ -1184,9 +1200,9 @@ async function pollOnce() {
   for (const u of config.users) {
     const r = runtime.get(u.id);
     if (!r) continue;
-    const ctx = plexCtx(u.id), g = ctx ? groups.get(ctx.key) : null;
+    const ctx = sourceOn(u, 'plex') ? plexCtx(u.id) : null, g = ctx ? groups.get(ctx.key) : null;
     const items = g ? g.items : [], err = g ? g.err : null;
-    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length && !speakers.itemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
+    if (err && !spotifyItemsFor(u).length && !lbItemsFor(u).length && !abs.itemsFor(u).length && !speakerItemsFor(u).length) { r.latest = { state: 'error', message: String(err.message || err), last: r.lastTrack, updatedAt: Date.now() }; r.byPlayer = {}; continue; }
     const m = pickSession(items || [], u, r);
     if (m) {
       if (m._px) { if (m.User && m.User.id != null && ctx && !ctx.accountId) { plexAcct.setAccountId(u.id, m.User.id); refreshStatsFor(u.id).catch(() => {}); } }
@@ -1479,9 +1495,10 @@ async function spotifyTestOne(key) {
 }
 function pollSpotify() {
   if (!spotifyReady()) return;
-  for (const u of config.users) for (const k of spotifyAccounts(u.id)) pollSpotifyFor(k).catch(() => {});
+  for (const u of config.users) if (sourceOn(u, 'spotify')) for (const k of spotifyAccounts(u.id)) pollSpotifyFor(k).catch(() => {});
 }
 function spotifyItemsFor(u) {
+  if (!sourceOn(u, 'spotify')) return [];
   const out = [];
   for (const k of spotifyAccounts(u.id)) {
     const l = spotifyLive.get(k); if (!l || !l.state || Date.now() - (l.at || 0) > 120000) continue;
@@ -1523,9 +1540,10 @@ const APP_UA = 'CoffeePubNowPlaying/' + BUILD_ID + ' ( https://github.com/Coffee
 // A profile's own Plex sign-in and server (plexauth.js). On a change: read that profile's music and stats again.
 const plexAcct = createPlexAuth({ DATA_DIR, APP_UA, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp,
   changed: (id) => { const r = runtime.get(id); if (r) r.accountId = (cfgUser(id) || {}).accountId || null; setTimeout(() => { poll().catch(() => {}); refreshStatsFor(id).catch(() => {}); }, 200); } });
-const abs = createAbs({ DATA_DIR, APP_UA, users: () => config.users, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp });
+const abs = createAbs({ on: (u) => sourceOn(u, 'audiobookshelf'), DATA_DIR, APP_UA, users: () => config.users, cfgUser: (id) => cfgUser(id), getSession, json, readJson, audit, clientIp });
 // Cast devices and Sonos speakers, heard by the Android TV app on each home's network (see speakers.js). Read-only.
 const speakers = createSpeakers({ get displays() { return displays; }, deviceToken, sha256, json, readBody, audit, clientIp });
+function speakerItemsFor(u) { return sourceOn(u, 'speakers') ? speakers.itemsFor(u) : []; }
 const LB_PREFIX = 'lb:';
 const LB_POLL_MS = 8000, LB_IDLE_MS = 20000;
 const lbLive = new Map(); // userId -> { name, listen, at, nextAt, busy, error, first: { key, at } }
@@ -1566,7 +1584,7 @@ async function pollLbFor(u) {
     l.nextAt = Date.now() + LB_IDLE_MS;
   } finally { l.busy = false; }
 }
-function pollLb() { for (const u of config.users) if (u.listenbrainz) pollLbFor(u).catch(() => {}); }
+function pollLb() { for (const u of config.users) if (u.listenbrainz && sourceOn(u, 'listenbrainz')) pollLbFor(u).catch(() => {}); }
 const LB_SERVICES = { 'spotify.com': 'Spotify', 'music.apple.com': 'Apple Music', 'music.youtube.com': 'YouTube Music', 'youtube.com': 'YouTube', 'bandcamp.com': 'Bandcamp', 'deezer.com': 'Deezer', 'tidal.com': 'Tidal', 'soundcloud.com': 'SoundCloud', 'archive.org': 'Internet Archive' };
 function lbService(ai) {
   const svc = String(ai.music_service || '').toLowerCase().replace(/^www\./, '');
@@ -1574,7 +1592,7 @@ function lbService(ai) {
 }
 // One profile's ListenBrainz playing-now -> a Plex-session-shaped item (or nothing).
 function lbItemsFor(u) {
-  if (!u.listenbrainz) return [];
+  if (!u.listenbrainz || !sourceOn(u, 'listenbrainz')) return [];
   const l = lbLive.get(u.id); if (!l || !l.listen || Date.now() - (l.at || 0) > 120000) return [];
   const md = l.listen.track_metadata, ai = md.additional_info || {};
   const key = [md.artist_name, md.track_name, md.release_name].join('|');
@@ -2529,6 +2547,7 @@ function publicConfig(sess) {
       weather: { enabled: !!(u.weather && u.weather.enabled), lat: u.weather && u.weather.lat, lon: u.weather && u.weather.lon, label: (u.weather && u.weather.label) || '', unit: (u.weather && u.weather.unit) || 'fahrenheit' },
       tz: u.tz || '', autoTz: ((runtime.get(u.id) || {}).weather || {}).tz || '',
       display: u.display || defaultDisplay(),
+      sourcesOff: u.sourcesOff || [],
       spotify: spotifyInfo(u.id),
       listenbrainz: lbInfo(u),
       audiobookshelf: abs.info(u),
@@ -2704,7 +2723,7 @@ function applyConfigEdit(sess, incoming) {
   const byId = new Map(config.users.map((u) => [u.id, u]));
   if (sess.role === 'admin') {
     const users = Array.isArray(incoming.users) ? incoming.users : [];
-    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; u.players = mergePlayers(byId.get(u.id).players, u.players); } // never accept hashes or paired displays from the client
+    for (const u of users) if (u && u.id && byId.has(u.id)) { u.passHash = byId.get(u.id).passHash; u.devices = byId.get(u.id).devices; u.players = mergePlayers(byId.get(u.id).players, u.players); u.sourcesOff = byId.get(u.id).sourcesOff; } // never accept hashes or paired displays from the client; source switches save on their own (/api/sources)
     for (const u of users) if (u && !u.id) { u.passHash = ''; u.devices = []; u.players = []; }
     const seen = new Set([ADMIN_USER]);
     for (const u of users) {
@@ -2989,14 +3008,29 @@ const server = http.createServer(async (req, res) => {
     if (!allowed) { audit(`control refused user=${cu.id} ip=${clientIp(req)}`); return json(res, { ok: false, error: 'Remote control is not set up for this display' }, 403); }
     const cmd = String(b.cmd || '');
     if (!CONTROL_CMDS.includes(cmd)) return json(res, { ok: false, error: 'Unknown command' }, 400);
-    const want = String(b.player || ''), pinned = want && want !== ANY_PLAYER ? (r.byPlayer || {})[want] : null;
-    const target = want && want !== ANY_PLAYER ? (pinned && pinned.player) : r.player, cur = want && want !== ANY_PLAYER ? (pinned && pinned.track) : r.latest;
+    const want = pinnedPlayer(cu, b.player), pinned = want ? (r.byPlayer || {})[want] : null;
+    const target = want ? (pinned && pinned.player) : r.player, cur = want ? (pinned && pinned.track) : r.latest;
     if (!target || !target.id || !cur || !cur.title) return json(res, { ok: false, error: 'Nothing is playing' }, 409);
     if (target.listenbrainz) return json(res, { ok: false, error: 'ListenBrainz only shows what plays; control it from the app you are playing in' }, 409);
     if (target.audiobookshelf) return json(res, { ok: false, error: 'Audiobookshelf can\'t be paused from here; use the app you are listening in' }, 409);
     const out = target.spotifyUser ? await sendSpotifyCommand(target, cmd) : await sendPlayerCommand(target, cmd);
     if (!out.ok) audit(`control ${cmd} failed user=${cu.id}: ${out.error}`);
     return json(res, out, out.ok ? 200 : 502);
+  }
+  // ---- Settings > Sources: switch one source of a profile's Now Playing on or off (applies right away)
+  if (p === '/api/sources' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const cu = cfgUser(String(b.user || '')), src = String(b.source || '');
+    if (!cu || !(s.role === 'admin' || s.user === cu.id)) return json(res, { ok: false, error: 'Not allowed' }, 403);
+    if (!SOURCES.includes(src) || typeof b.on !== 'boolean') return json(res, { ok: false, error: 'bad request' }, 400);
+    cu.sourcesOff = normalizeSourcesOff((cu.sourcesOff || []).filter((x) => x !== src).concat(b.on ? [] : [src])); saveConfig();
+    // Forget what was playing there, so switching it back on later starts from a fresh read.
+    if (!b.on && src === 'spotify') for (const k of spotifyAccounts(cu.id)) spotifyLive.delete(k);
+    if (!b.on && src === 'listenbrainz') lbLive.delete(cu.id);
+    audit(`source ${src} switched ${b.on ? 'on' : 'off'} for ${cu.id} by ${s.user} ip=${clientIp(req)}`);
+    poll().catch(() => {});
+    return json(res, { ok: true, sourcesOff: cu.sourcesOff });
   }
   // ---- Settings > Players: forget a player (it comes back if this profile plays on it again)
   // Live state of a profile's players for Settings > Players: which one the displays show and what each is playing.
@@ -3247,8 +3281,8 @@ const server = http.createServer(async (req, res) => {
     if (!cu || !r) return json(res, { status: 'locked' }, 403);
     if (lyricsCfg().provider === 'off') return json(res, { status: 'off' });
     if (!lyricsAllowed(req, cu)) return json(res, { status: 'locked' }, 403);
-    const want = String(u.searchParams.get('player') || '');
-    const t = want && want !== ANY_PLAYER ? (((r.byPlayer || {})[want] || {}).track) : r.latest;
+    const want = pinnedPlayer(cu, u.searchParams.get('player'));
+    const t = want ? (((r.byPlayer || {})[want] || {}).track) : r.latest;
     if (!t || !t.title) return json(res, { status: 'none' });
     const st = lyricsStatus(t), e = st === 'synced' ? lyricsCached(lyricsKey(t)) : null;
     return json(res, { status: st, title: t.title, artist: t.artist, album: t.album, source: e ? e.source : '', lines: e ? e.lines : [] });
@@ -3258,15 +3292,15 @@ const server = http.createServer(async (req, res) => {
     const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id);
     if (!r) { const disp = seeDisplay(req, ''), claim = claimCodeFor(req); return json(res, Object.assign({ state: 'locked', build: BUILD_ID + '.' + CONFIG_REV }, disp ? { display: disp } : {}, claim ? { claim } : {})); }
     // ?player=<id>: a display pinned to one player (picked on the remote) shows only that player.
-    const want = String(u.searchParams.get('player') || '');
+    const want = pinnedPlayer(cfgUser(id), u.searchParams.get('player'));
     let out = r.latest;
-    if (want && want !== ANY_PLAYER && r.latest && r.latest.state !== 'error') {
+    if (want && r.latest && r.latest.state !== 'error') {
       const hit = (r.byPlayer || {})[want];
       out = hit ? hit.track : { state: 'idle', last: (r.lastBy || {})[want] || null, updatedAt: Date.now() };
     }
     const disp = seeDisplay(req, id);
     // Spotify asked us to wait (rate limit): the display shows a small note until then, unless something is playing.
-    const spWait = Date.now() < spotifyBackoffUntil && out && out.state !== 'playing' && spotifyAccounts(id).length ? { spotifyWait: spotifyBackoffUntil } : {};
+    const spWait = Date.now() < spotifyBackoffUntil && out && out.state !== 'playing' && sourceOn(cfgUser(id), 'spotify') && spotifyAccounts(id).length ? { spotifyWait: spotifyBackoffUntil } : {};
     // Seconds, not a start time: a display's own clock can be off.
     const turn = out && out.turn ? { turn: { sec: Math.round((Date.now() - out.turn.start) / 1000), tracks: out.turn.tracks, albums: out.turn.albums } } : {};
     return json(res, Object.assign({}, out, turn, { build: BUILD_ID + '.' + CONFIG_REV }, spWait, disp ? { display: disp } : {}));

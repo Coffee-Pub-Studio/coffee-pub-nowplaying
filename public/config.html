@@ -34,6 +34,10 @@
   .navgroup .navlink{padding:6px 10px 6px 18px;font-size:13.5px;}
   .navgroup#navAdmin .navlink{padding:8px 10px;font-size:14px;}
   .navlink.hide{display:none;}
+  .navlink.srcoff::after{content:'Off';float:right;font-size:11px;font-weight:700;color:var(--dim);}
+  .srcrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);}
+  .srcrow:first-child{border-top:0;padding-top:0;} .srcrow:last-child{padding-bottom:0;}
+  .srcrow a{color:var(--accent);} .srcrow .sw span{min-width:24px;}
   .scrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);}
   .scrow:first-child{border-top:0;padding-top:0;}
   .scrow .scname{flex:1 1 200px;min-width:160px;}
@@ -831,6 +835,11 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="players">
     <h2><span class="grp">Sources</span>Players</h2>
     <div class="card">
+      <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Sources</div>
+      <div class="dim" style="margin-bottom:12px">Switch a source off when you don't want it on your displays. It stays connected, and your players and their order are kept.</div>
+      <div class="srcList"></div>
+    </div>
+    <div class="card">
       <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz, Audiobookshelf apps and speakers &amp; TVs (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
@@ -846,6 +855,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-plex">
     <h2><span class="grp">Sources</span>Plex</h2>
+    <div class="card srcCard" data-src="plex"></div>
     <div class="card pxCard">
       <div class="lbl" style="font-size:15px;margin-bottom:6px">This profile's own Plex</div>
       <div class="dim">Sign in with this person's Plex account and pick their server. Then what's playing, listening stats, album tiles, the cover mosaic, Plex lyrics and Plex photos all come from that server. Without it, this profile uses the shared Plex server below.</div>
@@ -871,6 +881,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-spotify">
     <h2><span class="grp">Sources</span>Spotify</h2>
+    <div class="card srcCard" data-src="spotify"></div>
     <div class="card spCard">
       <div class="dim spState" style="margin-top:6px"></div>
       <div class="spAccts"></div>
@@ -881,6 +892,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-lb">
     <h2><span class="grp">Sources</span>ListenBrainz</h2>
+    <div class="card srcCard" data-src="listenbrainz"></div>
     <div class="card lbCard">
       <div class="dim">Free and open, and works for Spotify, Apple Music, YouTube Music and more. Make a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>, then either link Spotify there (<a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">Settings &gt; Connect services</a>) or use a scrobbler app that sends to ListenBrainz. For <b>YouTube Music</b>: <a href="https://web-scrobbler.com" target="_blank" rel="noopener">Web Scrobbler</a> in a desktop browser (Chrome, Edge, Firefox, Safari), or <a href="https://kawaiidango.github.io/pano-scrobbler/" target="_blank" rel="noopener">Pano Scrobbler</a> on an Android phone or tablet. Turn on ListenBrainz in the scrobbler's settings and paste your ListenBrainz user token (listenbrainz.org, Settings). The YouTube Music app on an iPhone can't be followed this way, because iPhones don't let other apps see what's playing; cast it to a speaker instead (<a href="#src-spk" style="color:var(--accent)">Speakers &amp; TVs</a>). Then type the username below and save. ListenBrainz only says what's playing, so there's no pause or skip from here, and the progress bar is an estimate. Songs can show up a little late.</div>
       <div class="row" style="align-items:flex-end;margin-top:10px">
@@ -893,6 +905,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-spk">
     <h2><span class="grp">Sources</span>Speakers &amp; TVs</h2>
+    <div class="card srcCard" data-src="speakers"></div>
     <div class="card spkCard">
       <div class="dim">Show what's playing on the Google Cast and Sonos speakers in this profile's home: Chromecasts, Google TVs, Nest speakers and speaker groups, and Sonos. This is the way to show <b>YouTube Music</b>, which has no connection of its own: cast it from the YouTube Music app on any phone (iPhone too), ask a Nest speaker to play it, or play it on Sonos. Anything else cast or played there shows too, but not films or TV shows.</div>
       <ol class="gsteps dim" style="margin-top:10px">
@@ -908,6 +921,7 @@ adb install -r NowPlayingTV.apk</code></pre>
 
   <section class="sec page" data-page="src-abs">
     <h2><span class="grp">Sources</span>Audiobookshelf</h2>
+    <div class="card srcCard" data-src="audiobookshelf"></div>
     <div class="card absCard">
       <div class="dim">Show the audiobook or podcast this profile is listening to in Audiobookshelf, chapter by chapter, with the cover and how much of the book is left. Use this profile's own Audiobookshelf server and its own Audiobookshelf user (needs Audiobookshelf 2.26 or newer). Audiobookshelf only says what's playing, so there's no pause or skip from here. Books played offline from a download on a phone only show up once the phone syncs.</div>
       <ol class="gsteps dim" style="margin-top:10px">
@@ -2133,7 +2147,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   function frameUrl(u){ return location.origin+'/?user='+encodeURIComponent(u.id||slug(u.login||u.label)); }
   function cur(){ return state.users[state.sel]||null; }
   function personName(u){ return u.label||u.plexUsername||'New person'; }
-  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},spk:u.speakers||{},plex:u.plex||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
+  function mapUsers(list){ return (list||[]).map(function(u){return {id:u.id,login:u.login||'',hasPassword:!!u.hasPassword,label:u.label,plexUsername:u.plexUsername,playerName:u.playerName,players:(u.players||[]).map(function(p){ return Object.assign({},p); }),accountId:u.accountId||'',weather:u.weather||{enabled:false,unit:'fahrenheit'},tz:u.tz||'',autoTz:u.autoTz||'',spotify:u.spotify||{},listenbrainz:(u.listenbrainz&&u.listenbrainz.name)||'',lb:u.listenbrainz||{},abs:u.audiobookshelf||{},sourcesOff:u.sourcesOff||[],spk:u.speakers||{},plex:u.plex||{},display:Object.assign({},DEF_DISPLAY,u.display||{})};}); }
   function postJson(url,body){
     return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){ if(r.status===401){ location.href='/login?next=/config'; return {ok:false,error:'Signed out'}; } return r.json(); })
@@ -2408,12 +2422,59 @@ adb install -r NowPlayingTV.apk</code></pre>
     var SRC_NAME={plex:'Plex',spotify:'Spotify',listenbrainz:'ListenBrainz',audiobookshelf:'Audiobookshelf',cast:'Google Cast',sonos:'Sonos',any:'Any source'};
     // Live: every few seconds while this page is open, ask which player the displays show and what each one plays.
     var PL_ROWS={}, PL_LIVE=null;
+    // On/off switch for each source: all of them on Players, and each on its own page. Saves right away.
+    var SOURCES=[['plex','Plex','src-plex'],['spotify','Spotify','src-spotify'],['listenbrainz','ListenBrainz','src-lb'],['audiobookshelf','Audiobookshelf','src-abs'],['speakers','Speakers & TVs','src-spk']];
+    function srcOff(id){ return (u.sourcesOff||[]).indexOf(id)>=0; }
+    function srcReady(id){
+      if(id==='plex') return !!(u.plex&&(u.plex.connected||u.plex.shared));
+      if(id==='spotify') return !!(u.spotify&&u.spotify.connected);
+      if(id==='listenbrainz') return !!(u.lb&&u.lb.name);
+      if(id==='audiobookshelf') return !!(u.abs&&u.abs.connected);
+      return !!(u.spk&&u.spk.listeners&&u.spk.listeners.length);
+    }
+    function playerOff(p){ if(p.id==='*') return false; var s=playerSource(p); return srcOff(s==='cast'||s==='sonos'?'speakers':s); }
+    function srcSwitch(s,text){
+      var l=document.createElement('label'); l.className='sw'; l.innerHTML='<input type="checkbox"><i></i><span></span>';
+      var cb=l.firstChild; cb.checked=!srcOff(s[0]); l.lastChild.textContent=text||(cb.checked?'On':'Off'); cb.setAttribute('data-src',s[0]); cb.setAttribute('aria-label','Show '+s[1]+' on Now Playing');
+      cb.onchange=function(){
+        var on=cb.checked; cb.disabled=true;
+        postJson('/api/sources',{user:u.id,source:s[0],on:on}).then(function(r){
+          var ok=!!(r&&r.ok); if(ok) u.sourcesOff=r.sourcesOff;
+          var foc=document.activeElement===cb&&cb.closest('.srcList,.srcCard'); paintSources();
+          if(foc){ var n=foc.querySelector('input[data-src="'+s[0]+'"]'); if(n) n.focus(); }
+          setStatus(ok?s[1]+' is '+(on?'on':'off'):(r&&r.error)||'Could not save',ok?'ok':'err');
+        });
+      };
+      return l;
+    }
+    function paintSources(){
+      var list=$('.srcList',node); list.innerHTML='';
+      SOURCES.forEach(function(s){
+        var off=srcOff(s[0]), show=!!u.id&&(srcReady(s[0])||off);
+        var row=document.createElement('div'); row.className='srcrow';
+        var nm=document.createElement('b'); nm.textContent=s[1]; row.appendChild(nm);
+        if(show) row.appendChild(srcSwitch(s));
+        else { var a=document.createElement('a'); a.href='#'+s[2]; a.textContent='Set up'; row.appendChild(a); }
+        list.appendChild(row);
+        var card=node.querySelector('.srcCard[data-src="'+s[0]+'"]'); card.style.display=show?'':'none'; card.innerHTML='';
+        if(show){
+          card.appendChild(srcSwitch(s,'Show '+s[1]+' on Now Playing'));
+          var d=document.createElement('div'); d.className='dim'; d.style.marginTop='8px';
+          d.textContent=(off?'Off. Nothing playing here shows on your displays. The setup below is kept.':'Switch this off when you don\u2019t want what\u2019s playing here on your displays. The setup is kept.')+(s[0]==='plex'?' Plex stats, photos, album covers and lyrics keep working either way.':'');
+          card.appendChild(d);
+        }
+        var nl=document.querySelector('.navlink[data-page="'+s[2]+'"]'); if(nl) nl.classList.toggle('srcoff',off);
+      });
+      paintPlayers();
+    }
     function paintPlayers(){
       var L=PL_LIVE||{players:{},showing:'',anyShowing:false};
       if(!PL_LIVE) (u.players||[]).forEach(function(p){ if(p.active) L.players[p.id]={state:'playing'}; if(p.showing&&p.id!=='*') L.showing=p.id; else if(p.showing) L.anyShowing=true; });
       Object.keys(PL_ROWS).forEach(function(id){
         var R=PL_ROWS[id], x=L.players[id], on=id==='*'?false:L.showing===id, paused=!!(x&&x.state==='paused');
         R.row.classList.toggle('pl-on',on); R.row.classList.toggle('pl-paused',on&&paused); R.row.classList.toggle('pl-live',!!(x&&x.title));
+        var gone=playerOff(R.p); R.row.style.opacity=gone?.55:'';
+        if(gone){ R.row.classList.remove('pl-on','pl-paused','pl-live'); R.bd.className='plbadge pause'; R.bd.textContent='Source off'; R.tr.textContent=''; return; }
         if(id==='*'){ R.bd.className='plbadge'+(L.anyShowing?' pause':''); R.bd.textContent=L.anyShowing?'Showing through this row':''; return; }
         R.bd.className='plbadge'+(on?' on':x?(paused?' pause':' play'):'');
         R.bd.innerHTML=''; if(!on&&!x) return;
@@ -2468,7 +2529,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       lg.style.display=on?'':'none';
       if(on){ lg.innerHTML=''; lg.appendChild(document.createTextNode('Using the old player filter "'+u.playerName+'" until you tick a player. ')); var a=document.createElement('a'); a.href='#'; a.textContent='Clear it'; a.onclick=function(e){ e.preventDefault(); u.playerName=''; showLegacy(); }; lg.appendChild(a); }
     }
-    renderPlayers();
+    renderPlayers(); paintSources();
 
     // Spotify: connect this person's own account (the admin sets up the app under Admin > Spotify)
     (function(){
@@ -2548,7 +2609,7 @@ adb install -r NowPlayingTV.apk</code></pre>
           list.appendChild(b);
         });
       }
-      function done(r){ if(r&&r.info){ var sh=px.shared; u.plex=px=r.info; px.shared=sh; } msg.textContent=(r&&(r.message||r.error))||''; render(); }
+      function done(r){ if(r&&r.info){ var sh=px.shared; u.plex=px=r.info; px.shared=sh; paintSources(); } msg.textContent=(r&&(r.message||r.error))||''; render(); }
       sIn.onclick=function(){
         if(!u.id){ render(); return; }
         var win=window.open('about:blank','plexauth','width=800,height=730');
@@ -2609,10 +2670,10 @@ adb install -r NowPlayingTV.apk</code></pre>
         if(!ab.connected){ msg.textContent='Not connected.'; return; }
         msg.textContent=ab.error?('Problem: '+ab.error):('Connected'+(ab.name?' as '+ab.name:'')+(ab.version?' (Audiobookshelf '+ab.version+')':'')+'. '+(ab.playing?('Listening now: \u201c'+ab.playing.title+'\u201d'+(ab.playing.artist?' by '+ab.playing.artist:'')+(ab.playing.state==='paused'?' (paused)':'')+'.'):'It shows up in the player list once a book plays.'));
       }
-      function done(r){ if(r&&r.info){ u.abs=ab=r.info; url.value=ab.url||url.value; key.value=''; key.placeholder=ab.connected?'Saved (paste a new one to replace it)':''; off.style.display=ab.connected?'':'none'; tb.style.display=ab.connected?'':'none'; } msg.textContent=(r&&(r.message||r.error))||'Could not reach this server'; }
+      function done(r){ if(r&&r.info){ u.abs=ab=r.info; paintSources(); url.value=ab.url||url.value; key.value=''; key.placeholder=ab.connected?'Saved (paste a new one to replace it)':''; off.style.display=ab.connected?'':'none'; tb.style.display=ab.connected?'':'none'; } msg.textContent=(r&&(r.message||r.error))||'Could not reach this server'; }
       $('.absSave',node).onclick=function(){ if(!u.id){ state(); return; } msg.textContent='Connecting…'; postJson('/api/abs/connect',{user:u.id,url:url.value.trim(),apiKey:key.value.trim()}).then(done,function(){ done(null); }); };
       tb.onclick=function(){ msg.textContent='Testing…'; postJson('/api/abs/test',{user:u.id}).then(done,function(){ done(null); }); };
-      off.onclick=function(){ if(!confirm('Disconnect Audiobookshelf from '+personName(u)+'?')) return; postJson('/api/abs/disconnect',{user:u.id}).then(function(r){ if(r&&r.ok){ u.abs=ab=r.info||{}; url.value=''; key.placeholder=''; off.style.display='none'; tb.style.display='none'; msg.textContent='Disconnected.'; } else msg.textContent=(r&&r.error)||'Could not disconnect'; }); };
+      off.onclick=function(){ if(!confirm('Disconnect Audiobookshelf from '+personName(u)+'?')) return; postJson('/api/abs/disconnect',{user:u.id}).then(function(r){ if(r&&r.ok){ u.abs=ab=r.info||{}; paintSources(); url.value=''; key.placeholder=''; off.style.display='none'; tb.style.display='none'; msg.textContent='Disconnected.'; } else msg.textContent=(r&&r.error)||'Could not disconnect'; }); };
       state();
     })();
 
