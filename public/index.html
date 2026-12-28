@@ -4279,7 +4279,7 @@
       if(d.state==='locked'){ showLocked(d.display,d.claim); return; }
       if(LOCKED){ location.reload(); return; } // this display was just given a profile (or signed in): start fresh
       // Rebuild the open remote only when what it shows changed: rebuilding on every poll made the buttons flicker.
-      var rmk=[d.state,d.title,d.canControl,d.player].join('|'); NP_LAST=d; if(rmShown()&&rmk!==RM.key){ RM.key=rmk; rmRender(); }
+      var rmk=[d.state,d.title,d.canControl,d.player].join('|'); NP_LAST=d; if(d.turn){ turnSet(d.turn); scrTick(false,true); } if(rmShown()&&rmk!==RM.key){ RM.key=rmk; rmRender(); }
       if(d.state==='error'){ pauseStart=0; if(connFail()) setBackdrop((d.last&&d.last.thumb)||null,true,d.last&&d.last.artist,d.last&&d.last.album); return; }
       connOk(); spWaitNote(d.spotifyWait);
       if(scrHold()&&(d.state==='playing'||d.state==='buffering'||d.state==='paused')){ pauseStart=0; showPauseTag(false); showAmbient(); return; }
@@ -4509,8 +4509,8 @@
   // rest of the page never needs to know which screen it is. SCREEN.pick = a screen id chosen here (the remote, or ?screen=).
   // A pick made on this display's remote is kept here (per profile), through reloads, until another screen or "Auto".
   // What this display shows, top layer first: a screen picked on its remote (stays until changed), music
-  // (the music screen, unless the current time block says not to interrupt), the time block's Screen Set, then the
-  // default Screen Set. A set shows its screens in turn, each for its own time (setAt). The display's own schedule (Settings > Displays) replaces the profile's when set.
+  // (a Now Playing Screen Set, unless the current time block says not to interrupt), the time block's Screen Set, then the
+  // default Screen Set. A set shows its screens in turn, each for its own time, or only its first one (setAt, npSetAt). The display's own schedule (Settings > Displays) replaces the profile's when set.
   var SCREEN={pick:(_qp.get('screen')||'').toLowerCase(), dsched:null, key:''};
   if(!SCREEN.pick&&!_qp.get('preview')){ try{ var _sp=JSON.parse(localStorage.getItem('np-screen:'+USER)||'null');
     if(typeof _sp==='string') _sp={id:_sp};
@@ -4518,14 +4518,16 @@
     if(_sp&&_sp.id&&!_sp.until&&!_sp.base) SCREEN.pick=_sp.id; }catch(e){ try{ SCREEN.pick=localStorage.getItem('np-screen:'+USER)||''; }catch(e2){} } }
   function scrFind(id){ var d=LAST_D, sc=null; if(id&&d&&Array.isArray(d.screens)) d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; }); return sc; }
   // Screen Sets: the screens of a set (in order) and whether a set exists.
-  function setList(id){ var d=LAST_D; return (d&&Array.isArray(d.screens)?d.screens:[]).filter(function(x){ return x&&!x.music&&x.set===id; }); }
-  function setFind(id){ var d=LAST_D, r=null; if(id&&d&&Array.isArray(d.sets)) d.sets.forEach(function(x){ if(x&&x.id===id) r=x; }); return r&&setList(id).length?r:null; }
+  function setList(id){ var d=LAST_D; return (d&&Array.isArray(d.screens)?d.screens:[]).filter(function(x){ return x&&id&&x.set===id; }); }
+  function setFind(id,music){ var d=LAST_D, r=null; if(id&&d&&Array.isArray(d.sets)) d.sets.forEach(function(x){ if(x&&x.id===id&&!!x.music===!!music) r=x; }); return r&&setList(id).length?r:null; }
   function schedOf(){ var d=LAST_D||{}, p=d.schedule||{}, o=SCREEN.dsched;
     if(!o) return p;
-    return {music:scrFind(o.music)&&scrFind(o.music).music?o.music:p.music, set:setFind(o.set)?o.set:p.set, default:p.default, blocks:o.blocks||[], hold:o.hold||p.hold}; }
+    // music: a display schedule saved before Now Playing had sets names one screen.
+    var om=scrFind(o.music); om=om&&om.music?om.id:'';
+    return {music:om||p.music, npSet:setFind(o.npSet,true)?o.npSet:om?'':p.npSet, set:setFind(o.set)?o.set:p.set, default:p.default, blocks:o.blocks||[], hold:o.hold||p.hold}; }
   // Which screen of a set is up: each stays for its own time (secs), in order, counted from sec (seconds into the
   // block, or into the day for the default set) so every display on the same set agrees.
-  function setAt(id,sec){ var l=setList(id); if(!l.length) return null; if(l.length===1) return l[0].id;
+  function setAt(id,sec){ var l=setList(id), st=setFind(id); if(!l.length||!st) return null; if(l.length===1||st.turns===false) return l[0].id;
     var tot=0; l.forEach(function(x){ tot+=Math.max(10,x.secs||300); }); var t=((sec%tot)+tot)%tot, r=l[0].id;
     for(var i=0;i<l.length;i++){ var w=Math.max(10,l[i].secs||300); if(t<w){ r=l[i].id; break; } t-=w; }
     return r; }
@@ -4543,26 +4545,38 @@
     if(bl){ var sec=bl.since*60+n.getSeconds(); return {id:setAt(bl.b.set,sec)||sch.default, set:bl.b.set, why:'time block', noMusic:!!bl.b.noMusic}; }
     var st=setFind(sch.set)?sch.set:'';
     return {id:(st&&setAt(st,daySec()))||sch.default, set:st, why:'default', noMusic:false}; }
+  // The Now Playing screen while music plays: the time block's Now Playing set if it names one, else the default one.
+  function schedMusic(){ var sch=schedOf(), bl=schedBlock();
+    return npSetAt(bl&&setFind(bl.b.npSet,true)?bl.b.npSet:sch.npSet)||sch.music; }
+  // Which screen of a Now Playing set is up: the first one, or the next every so many minutes, tracks or albums of this
+  // listening session (counted by the server, so every display agrees; a new session opens on the first screen).
+  var TURN={at:0,sec:0,tracks:0,albums:0};
+  function npSetAt(id){ var l=setList(id), st=setFind(id,true); if(!l.length||!st) return null; if(l.length===1||!st.turns) return l[0].id;
+    var n=st.unit==='track'?TURN.tracks:st.unit==='album'?TURN.albums:(TURN.sec+(TURN.at?(Date.now()-TURN.at)/1000:0))/60;
+    return l[Math.max(0,Math.floor(n/Math.max(1,st.every||1)))%l.length].id; }
+  function turnSet(t){ if(!t) return; var was=TURN.sec+(Date.now()-TURN.at)/1000;
+    TURN.tracks=t.tracks; TURN.albums=t.albums;
+    if(Math.abs(was-t.sec)>5){ TURN.at=Date.now(); TURN.sec=t.sec; } }   // small differences are only network delay
   // The screen picked on the remote, or null (Auto, or the picked screen was deleted).
   function pickLive(){ return scrFind(SCREEN.pick); }
   var SCR_PV=!!_qp.get('preview');   // Settings' preview: always the screens being edited (kept in the np*/am* keys)
   function scrNow(){ if(SCR_PV){ var ps0=schedOf(); return {idle:ps0.default, music:ps0.music, hold:false, why:'default'}; }
-    var si=schedIdle(), sch=schedOf(), pk=pickLive();
-    // Now Playing picked: it shows whenever something plays, also in a "Don't interrupt for music" block. With nothing
+    var si=schedIdle(), pk=pickLive();
+    // A Now Playing screen picked: it shows whenever something plays, also in a "Don't interrupt for music" block. With nothing
     // playing it has nothing to show, so the scheduled screen does.
     if(pk&&pk.music) return {idle:si.id, music:pk.id, hold:false, why:'remote'};
-    return {idle:pk?pk.id:si.id, music:sch.music, hold:!!pk||si.noMusic, why:pk?'remote':si.why}; }
+    return {idle:pk?pk.id:si.id, music:schedMusic(), hold:!!pk||si.noMusic, why:pk?'remote':si.why}; }
   // A non-music screen picked on the remote, or a time block that says so, stays up even while music plays.
   function scrHold(){ return scrNow().hold; }
   function scrPick(id){
-    SCREEN.pick=id||'';
+    SCREEN.pick=id||''; OVR={};   // a screen comes as it was set up, not with the last one's Style or Lyrics change
     try{ if(SCREEN.pick) localStorage.setItem('np-screen:'+USER,JSON.stringify({id:SCREEN.pick})); else localStorage.removeItem('np-screen:'+USER); }catch(e){}
     scrTick(true);
   }
-  // Every 20 s (and on any change): if the screen to show changed, apply it.
-  function scrTick(force){ if(!LAST_D) return; var n=scrNow(), k=n.idle+'|'+n.music+'|'+n.hold;
+  // Every 5 s (and on any change, or a new track): if the screen to show changed, apply it.
+  function scrTick(force,polling){ if(!LAST_D) return; var n=scrNow(), k=n.idle+'|'+n.music+'|'+n.hold;
     if(SCREEN.pick&&!pickLive()){ SCREEN.pick=''; try{ localStorage.removeItem('np-screen:'+USER); }catch(e){} }
-    if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(NP_LAST&&NP_LAST.state) poll(); }
+    if(k===SCREEN.key&&!force) return; SCREEN.key=k; applyDisplay(effD()); if(!polling&&NP_LAST&&NP_LAST.state) poll(); }
   setInterval(function(){ scrTick(false); },5000);
   // For Settings > Displays: "<screen>|<why>|<hold>|<pinned player>". hold 1 = music won't take over (a remote pick or a
   // "Don't interrupt for music" time block); the pinned player is the remote's Player choice (only that player shows).
@@ -4576,6 +4590,7 @@
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;
     if(!SCREEN_F.some(function(f){ return sc[f[0]]!==undefined; })) return o;
     SCREEN_F.forEach(function(f){ if(sc[f[0]]!==undefined) o[m?f[1]:f[2]]=sc[f[0]]; });
+    if(m&&sc.look&&typeof sc.look==='object') Object.keys(sc.look).forEach(function(k){ o[k]=sc.look[k]; });   // art style, frame, lyrics...
     if(sc.w&&typeof sc.w==='object'){ if(m) o.npW=sc.w; else Object.keys(sc.w).forEach(function(k){ if(k!=='ev') o[k]=sc.w[k]; }); }
     return o; }
   function screenOver(d){
@@ -4679,10 +4694,11 @@
       tb._act=function(){ var nx=to[(ti+1)%to.length][0]; THEME_PICK=(own&&nx===own.id)?'':nx; applyDisplay(effD()); rmRender(); };
       tb._key='Theme'; sr.appendChild(tb); srow.push(tb);
     }
-    // Screen: Auto (what's set up in Settings: the schedule, its Screen Sets and music) or any one screen, in the order
+    // Screen: Auto (what's set up in Settings: the schedule, its Screen Sets and music) or any one screen, Now Playing's
+    // first, in the order
     // of Settings > Screens. A picked screen stays until another one or Auto is picked.
-    var LD=LAST_D||{}, LSC=(Array.isArray(LD.screens)?LD.screens:[]).filter(function(x){ return x&&x.music; });
-    (Array.isArray(LD.sets)?LD.sets:[]).forEach(function(t){ LSC=LSC.concat(setList(t.id)); });
+    var LD=LAST_D||{}, LSC=[];
+    [true,false].forEach(function(m){ (Array.isArray(LD.sets)?LD.sets:[]).forEach(function(t){ if(!!t.music===m) LSC=LSC.concat(setList(t.id)); }); });
     if(LSC.length>=2){
       var setName=function(id){ var r=''; LD.sets.forEach(function(t){ if(t.id===id) r=t.name; }); return r; };
       var co=[['','Auto']].concat(LSC.map(function(x){ var nm=x.name||'Screen';
