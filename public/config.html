@@ -840,9 +840,10 @@ adb install -r NowPlayingTV.apk</code></pre>
       <div class="srcList"></div>
     </div>
     <div class="card">
-      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz, Audiobookshelf apps and speakers &amp; TVs (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to follow and put them in order: if two are playing at once, playing beats paused, then the higher one wins. “Any other player” covers everything not ticked, so tick it to fall back to whatever's playing, or untick it to follow only your ticked players. The one the displays are showing now is highlighted. A display can also be pinned to one player from its remote.</div>
+      <div class="dim" style="margin-bottom:8px">The Plex apps, Spotify devices, ListenBrainz, Audiobookshelf apps and speakers &amp; TVs (once set up on their own pages) this person plays music and books from. They appear here on their own once they've played something. Tick the ones to show and put them in order: if two are playing at once, playing beats paused, then the higher one wins. An unticked player never shows on this person's displays. “Any other player” is for players that aren't in this list yet: ticked, a new one shows right away and joins the list ticked; unticked, it joins unticked and stays hidden until you tick it. The one the displays are showing now is highlighted. A display can also be pinned to one of the ticked players from its remote.</div>
       <div class="playerList"></div>
       <div class="dim playerLegacy" style="margin-top:6px;display:none"></div>
+      <div class="dim playerNone" style="margin-top:6px;display:none">Nothing is ticked, so this person's displays won't show anything playing.</div>
     </div>
     <div class="card">
       <div class="sh" style="margin-top:0;padding-top:0;border-top:0">Pause Grace</div>
@@ -2479,7 +2480,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         R.bd.className='plbadge'+(on?' on':x?(paused?' pause':' play'):'');
         R.bd.innerHTML=''; if(!on&&!x) return;
         if(x&&!paused){ var eq=document.createElement('span'); eq.className='eq'; eq.innerHTML='<i></i><i></i><i></i>'; R.bd.appendChild(eq); }
-        R.bd.appendChild(document.createTextNode(on?(paused?'On screen · Paused':'On screen · Playing'):(paused?'Paused':'Playing · not shown')));
+        R.bd.appendChild(document.createTextNode(on?(paused?'On screen · Paused':'On screen · Playing'):(paused?'Paused':(R.p.follow?'Playing · not shown':'Playing · hidden'))));
         R.tr.textContent=x&&x.title?'♪ '+x.title+(x.artist?' — '+x.artist:''):'';
       });
     }
@@ -2503,7 +2504,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         var nw=document.createElement('span'); nw.style.cssText='display:flex;flex-direction:column;min-width:0';
         var bd=document.createElement('span'); bd.className='plbadge';
         var tr=document.createElement('span'); tr.className='pltrack';
-        if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— every player not ticked above or below'; row.style.borderStyle='dashed'; }
+        if(p.id==='*'){ nm.firstChild.textContent='Any other player'; nm.lastChild.textContent='— new ones that aren\u2019t in this list yet'; row.style.borderStyle='dashed'; }
         else { nm.firstChild.textContent=p.label||p.name; nm.lastChild.textContent=[p.label?p.name:'',p.product,p.platform].filter(function(x,k,all){ return x&&all.indexOf(x)===k; }).join(' · ')+(p.active||p.showing?'':' — '+ago(p.lastSeen)); }
         nm.insertBefore(bd,nm.childNodes[1]); nw.appendChild(nm); nw.appendChild(tr);
         PL_ROWS[p.id]={row:row,bd:bd,tr:tr,p:p};
@@ -2516,7 +2517,7 @@ adb install -r NowPlayingTV.apk</code></pre>
         rn.onclick=function(){ var v=prompt('Name for this player. Leave it empty to use its own name ('+p.name+').',p.label||p.name); if(v==null) return; v=v.trim(); p.label=(v===p.name)?'':v.slice(0,60); renderPlayers(); setStatus('Renamed. Press Save settings to keep it.','ok'); };
         if(p.id==='*') rn.style.visibility='hidden';
         var rm=document.createElement('button'); rm.type='button'; rm.className='btn'; rm.textContent='\u2715'; rm.title='Remove this player (it comes back if this profile plays on it again)';
-        rm.onclick=function(){ if(!u.id) return; if(!confirm('Remove '+(p.label||p.name)+' from this profile?\n\nIt comes back on its own if this profile plays on it again.')) return;
+        rm.onclick=function(){ if(!u.id) return; if(!confirm('Remove '+(p.label||p.name)+' from this profile?\n\nIt comes back on its own if this profile plays on it again. To keep it off the displays, untick it instead.')) return;
           postJson('/api/players/remove',{user:u.id,id:p.id}).then(function(res){ if(res&&res.ok){ u.players=u.players.filter(function(q){ return q.id!==p.id; }); renderPlayers(); setStatus('Player removed','ok'); } else setStatus((res&&res.error)||'Could not remove that player','err'); }); };
         if(p.id==='*') rm.style.visibility='hidden';
         [rn,up,dn,rm].forEach(function(b){ b.style.cssText+=';flex:0 0 auto;padding:6px 12px'; });
@@ -2527,7 +2528,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     function showLegacy(){
       var lg=$('.playerLegacy',node), on=u.playerName&&!(u.players||[]).some(function(p){ return p.follow&&p.id!=='*'; });
       lg.style.display=on?'':'none';
-      if(on){ lg.innerHTML=''; lg.appendChild(document.createTextNode('Using the old player filter "'+u.playerName+'" until you tick a player. ')); var a=document.createElement('a'); a.href='#'; a.textContent='Clear it'; a.onclick=function(e){ e.preventDefault(); u.playerName=''; showLegacy(); }; lg.appendChild(a); }
+      $('.playerNone',node).style.display=!on&&!(u.players||[]).some(function(p){ return p.follow; })?'':'none';
+      if(on){ lg.innerHTML=''; lg.appendChild(document.createTextNode('Using the old player filter "'+u.playerName+'" until you tick a player: only new players whose name has it are shown. ')); var a=document.createElement('a'); a.href='#'; a.textContent='Clear it'; a.onclick=function(e){ e.preventDefault(); u.playerName=''; (u.players||[]).forEach(function(p){ if(p.id==='*') p.follow=true; }); renderPlayers(); }; lg.appendChild(a); }
     }
     renderPlayers(); paintSources();
 

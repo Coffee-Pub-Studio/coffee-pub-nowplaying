@@ -845,23 +845,34 @@ function sourceOfPlayer(id) {
   const m = /^(spotify|lb|abs|cast|sonos):/.exec(String(id || ''));
   return !m ? 'plex' : { spotify: 'spotify', lb: 'listenbrainz', abs: 'audiobookshelf', cast: 'speakers', sonos: 'speakers' }[m[1]];
 }
-// The player a display is pinned to ('' = none). A pin to a player whose source is off doesn't count, so the display
-// follows whatever else is playing instead of staying empty.
-function pinnedPlayer(u, want) { want = String(want || ''); return want && want !== ANY_PLAYER && sourceOn(u, sourceOfPlayer(want)) ? want : ''; }
+// The player a display is pinned to ('' = none). A pin to a player that is unticked or whose source is off doesn't count,
+// so the display follows whatever else is playing instead of staying empty.
+function pinnedPlayer(u, want) {
+  want = String(want || '');
+  if (!want || want === ANY_PLAYER || !sourceOn(u, sourceOfPlayer(want))) return '';
+  const row = ((u && u.players) || []).find((p) => p.id === want);
+  return row && !row.follow ? '' : want;
+}
 
-// Plex players (apps/devices) a person plays from. Discovered automatically from their sessions; the person ticks which
-// to follow and orders them by priority. The '*' row ("Any other player") stands for every player not ticked, and
-// sits in the order like a real one. Nothing ticked at all = follow any player.
-const ANY_PLAYER = '*';
+// Players (apps/devices) a person plays from. Discovered automatically from their sessions; the person ticks which to
+// show and orders them by priority. An unticked player is never shown. The '*' row ("Any other player") stands for
+// players not in the list yet: while it is ticked, a new one joins the list ticked, just above it; otherwise unticked.
+const ANY_PLAYER = '*', MAX_PLAYERS = 100;
 function normalizePlayers(list, legacyName) {
   const seen = new Set();
-  const out = (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 41).map((p) => ({
+  const out = (Array.isArray(list) ? list : []).filter((p) => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).map((p) => ({
     id: String(p.id).slice(0, 120), name: p.id === ANY_PLAYER ? 'Any other player' : String(p.name || 'Player').slice(0, 80), product: p.id === ANY_PLAYER ? '' : String(p.product || '').slice(0, 60),
     platform: p.id === ANY_PLAYER ? '' : String(p.platform || '').slice(0, 60), follow: !!p.follow, lastSeen: Number(p.lastSeen) || 0,
     label: p.id === ANY_PLAYER ? '' : String(p.label || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 60), // the person's own name for it ('' = the device's)
   }));
-  // Older configs have no "Any other player" row: add it at the bottom, ticked only if that keeps today's behaviour
-  // (no players ticked and no old player-name filter = any player).
+  // A very long list drops the players not seen for longest, never the "Any other player" row.
+  const real = out.filter((p) => p.id !== ANY_PLAYER);
+  if (real.length > MAX_PLAYERS) {
+    const drop = new Set(real.sort((a, b) => a.lastSeen - b.lastSeen).slice(0, real.length - MAX_PLAYERS));
+    for (let i = out.length - 1; i >= 0; i--) if (drop.has(out[i])) out.splice(i, 1);
+  }
+  // A new profile (or a very old config) has no "Any other player" row: add it at the bottom, ticked unless players are
+  // already picked, by tick or by the old player-name filter.
   if (!seen.has(ANY_PLAYER)) out.push({ id: ANY_PLAYER, name: 'Any other player', product: '', platform: '', follow: !out.some((p) => p.follow) && !legacyName, lastSeen: 0 });
   return out;
 }
@@ -876,6 +887,31 @@ function mergePlayers(serverList, clientList) {
   }
   for (const k of known.values()) out.push(k);
   return normalizePlayers(out);
+}
+// Does the old player-name filter still decide what a profile shows? It does until a player is ticked.
+function legacyFilter(u) { return !!u.playerName && !u.players.some((p) => p.follow && p.id !== ANY_PLAYER); }
+function matchesLegacy(p, u) { return (p.name + ' ' + p.product).toLowerCase().includes(u.playerName.toLowerCase()); }
+// Unticked players used to show through a ticked "Any other player" row, and a list with nothing ticked showed everything.
+// Now unticked means never shown, so, once, every player a profile was showing that way is ticked, at the place in the order it had.
+// Without this, profiles that never touched the list (players joined it unticked) would stop showing music.
+function migratePlayerTicks() {
+  const f = DATA_DIR ? path.join(DATA_DIR, 'player-ticks.v1') : '';
+  if (!f || fs.existsSync(f)) return;
+  let n = 0;
+  for (const u of config.users) {
+    const any = u.players.find((p) => p.id === ANY_PLAYER);
+    const noneTicked = !u.players.some((p) => p.follow);
+    if (legacyFilter(u)) { for (const p of u.players) if (p !== any && matchesLegacy(p, u)) { p.follow = true; n++; } continue; }
+    if (noneTicked) any.follow = true;
+    if (!any.follow) continue; // only the ticked players were showing: nothing changes
+    const shown = u.players.filter((p) => !p.follow);
+    for (const p of shown) { p.follow = true; n++; }
+    u.players = u.players.filter((p) => !shown.includes(p));
+    u.players.splice(u.players.indexOf(any), 0, ...shown);
+  }
+  saveConfig();
+  console.log(`[nowplaying] players: ${n} ticked, to keep showing what was showing`);
+  try { fs.writeFileSync(f, new Date().toISOString() + '\n'); } catch (e) { /* runs again next start */ }
 }
 // Displays paired for remote control. Only a hash of each display's secret token is stored.
 function normalizeDevices(list) {
@@ -1058,71 +1094,62 @@ async function plexFetch(plexPath, ctx) {
   return res;
 }
 
-// Which of this person's sessions to show. Records every player seen, then keeps the ticked players (the "Any other
-// player" row lets in every player not ticked; nothing ticked = any, or the old text filter if one is set).
-// Playing beats paused, then the higher row in the person's list wins.
+// Which of this person's sessions to show. Records every player seen, then keeps the ticked ones: an unticked player is
+// never shown. Playing beats paused, then the higher row in the person's list wins.
 function pickSession(items, u, r) {
-  const own = items.filter((x) => !x._spotify && !x._lb && !x._abs && !x._spk && sessionMatchesUser(x, u, true)).concat(spotifyItemsFor(u), lbItemsFor(u), abs.itemsFor(u));
-  // A speaker playing what another source already shows (Spotify or Plexamp cast to a Nest, say) would be the same song twice.
-  const same = (x) => (String(x.title || '') + '\n' + String(x.grandparentTitle || '')).toLowerCase();
-  const known = new Set(own.map(same));
-  const mine = own.concat(speakerItemsFor(u).filter((x) => !known.has(same(x))));
-  const now = Date.now(); let added = false;
+  const now = Date.now(), active = {}; let changed = false;
+  const pid = (x) => (x.Player || {}).machineIdentifier;
+  const rowOf = (x) => u.players.find((p) => p.id === pid(x) && p.id !== ANY_PLAYER);
   u.players = normalizePlayers(u.players, u.playerName);
-  const active = {};
-  for (const x of mine) {
-    const pl = x.Player || {}, id = pl.machineIdentifier; if (!id || id === ANY_PLAYER) continue;
+  const anyOn = () => u.players.some((p) => p.id === ANY_PLAYER && p.follow);
+  const record = (x) => {
+    const pl = x.Player || {}, id = pid(x); if (!id || id === ANY_PLAYER) return;
     active[id] = (pl.state || 'playing');
-    let p = u.players.find((q) => q.id === id);
+    let p = rowOf(x);
     if (!p) {
-      const legacy = (u.playerName || '').toLowerCase();
       p = { id, name: pl.title || pl.product || 'Player', product: pl.product || '', platform: pl.platform || '', follow: false, lastSeen: now };
-      // Carry the old text filter over: a new player whose name it matches starts out followed.
-      if (legacy && !u.players.some((q) => q.follow && q.id !== ANY_PLAYER) && String(p.name + ' ' + p.product).toLowerCase().includes(legacy)) p.follow = true;
-      // New players go just above the "Any other player" row, so ticking one puts it ahead of the fallback.
+      // Ticked if "Any other player" is, or, while the old player-name filter still applies, if its name matches.
+      p.follow = legacyFilter(u) ? matchesLegacy(p, u) : anyOn();
+      // It takes the place of the "Any other player" row in the order: just above it.
       const ai = u.players.findIndex((q) => q.id === ANY_PLAYER);
       if (ai >= 0) u.players.splice(ai, 0, p); else u.players.push(p);
-      added = true;
+      changed = true;
     } else {
-      if (pl.title && p.name !== pl.title) { p.name = pl.title; added = true; }
+      if (pl.title && p.name !== pl.title) { p.name = pl.title; changed = true; }
       p.lastSeen = now;
     }
-  }
+  };
+  // A session without a player id can't have a row, so "Any other player" decides.
+  const shown = (x) => { const p = rowOf(x); return p ? p.follow : anyOn() && !legacyFilter(u); };
+  const own = items.filter((x) => !x._spotify && !x._lb && !x._abs && !x._spk && sessionMatchesUser(x, u)).concat(spotifyItemsFor(u), lbItemsFor(u), abs.itemsFor(u));
+  own.forEach(record);
+  // A speaker playing what another source already shows (Spotify or Plexamp cast to a Nest, say) would be the same song
+  // twice. If that other player is unticked it isn't showing, so the speaker counts.
+  const same = (x) => (String(x.title || '') + '\n' + String(x.grandparentTitle || '')).toLowerCase();
+  const known = new Set(own.filter(shown).map(same));
+  const spk = speakerItemsFor(u).filter((x) => !known.has(same(x)));
+  spk.forEach(record);
+  const mine = own.concat(spk);
   if (r) { r.activePlayers = active; r.mine = mine; }
-  if (added) { u.players = normalizePlayers(u.players, u.playerName); saveConfig(); }
-  const ticked = u.players.filter((p) => p.follow && p.id !== ANY_PLAYER).map((p) => p.id);
-  const anyRow = u.players.find((p) => p.id === ANY_PLAYER), anyOn = !!(anyRow && anyRow.follow);
-  const pid = (x) => (x.Player || {}).machineIdentifier;
-  let cands;
-  if (!ticked.length && !anyOn) cands = u.playerName ? mine.filter((x) => sessionMatchesUser(x, u)) : mine;
-  else cands = mine.filter((x) => ticked.includes(pid(x)) || (anyOn && (ticked.length || !u.playerName || sessionMatchesUser(x, u))));
-  const anyIdx = anyRow ? u.players.indexOf(anyRow) : 999;
-  const order = (x) => ticked.includes(pid(x)) ? u.players.findIndex((p) => p.id === pid(x)) : anyIdx;
+  if (changed) { u.players = normalizePlayers(u.players, u.playerName); saveConfig(); }
+  const order = (x) => { const p = rowOf(x) || u.players.find((q) => q.id === ANY_PLAYER); return u.players.indexOf(p); };
   const live = (x) => { const s = (x.Player || {}).state; return (s === 'playing' || s === 'buffering') ? 0 : 1; };
-  cands.sort((a, b) => (live(a) - live(b)) || (order(a) - order(b)));
+  const cands = mine.filter(shown).sort((a, b) => (live(a) - live(b)) || (order(a) - order(b)));
   return cands[0] || null;
 }
-function sessionMatchesUser(m, u, ignorePlayer) {
+// Is this the person's own playback? (Which player it is on doesn't matter here: see pickSession.)
+function sessionMatchesUser(m, u) {
   if (m.type !== 'track') return false;
-  if (m._spotify || m._lb || m._abs || m._spk) { // a Spotify / ListenBrainz / Audiobookshelf / speaker item already belongs to this profile; only the old player-name filter applies
-    const pn = (u.playerName || '').toLowerCase();
-    return (m._spotify || m._lb || m._abs || m._spk) === u.id && (ignorePlayer || !pn || String(m.Player.title + ' ' + (m._lb ? 'listenbrainz' : m._abs ? 'audiobookshelf' : m._spk ? m._spkKind : 'spotify')).toLowerCase().includes(pn));
-  }
   const user = ((m.User && m.User.title) || '').toLowerCase();
-  const player = ((m.Player && (m.Player.title || m.Player.product)) || '').toLowerCase();
-  const wantPlayer = (u.playerName || '').toLowerCase();
   if (m._px) { // the profile's own server: only its own Plex account's plays (family members on the same server are someone else)
     const ctx = plexCtxByKey(m._px); if (!ctx || ctx.pid !== u.id) return false;
-    const idOk2 = !!(ctx.accountId && m.User && m.User.id != null && String(m.User.id) === ctx.accountId);
-    return (ctx.names.includes(user) || idOk2) && ((wantPlayer && !ignorePlayer) ? player.includes(wantPlayer) : true);
+    return ctx.names.includes(user) || !!(ctx.accountId && m.User && m.User.id != null && String(m.User.id) === ctx.accountId);
   }
   const wantUser = (u.plexUsername || '').toLowerCase();
   const idOk = !!(u.accountId && m.User && m.User.id != null && String(m.User.id) === String(u.accountId));
   // No Plex username: only the account id set by hand counts, or, on a server with just one profile, every Plex
   // session (profiles are private, so a profile with no username must never pick up someone else's playback).
-  const userOk = wantUser ? (user === wantUser || idOk) : u.accountId ? idOk : config.users.length === 1;
-  const playerOk = (wantPlayer && !ignorePlayer) ? player.includes(wantPlayer) : true;
-  return userOk && playerOk;
+  return wantUser ? (user === wantUser || idOk) : u.accountId ? idOk : config.users.length === 1;
 }
 
 function trackFromSession(m) {
@@ -2523,7 +2550,7 @@ function servePage(res, file) {
 function displayConfig(ids) {
   return {
     users: config.users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, label: u.label, tz: u.tz || '', display: u.display || defaultDisplay(),
-      players: (u.players || []).filter((x) => x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.label || x.name })) })),
+      players: (u.players || []).filter((x) => x.follow && x.id !== ANY_PLAYER).map((x) => ({ id: x.id, name: x.label || x.name })) })),
     defaultUserId: ids.includes(config.defaultUserId) ? config.defaultUserId : (ids[0] || null),
     display: config.display,
     locked: !ids.length,
@@ -2540,7 +2567,7 @@ function publicConfig(sess) {
       id: u.id, login: u.login, hasPassword: !!u.passHash, label: u.label, plexUsername: u.plexUsername, playerName: u.playerName,
       players: (u.players || []).map((p, _i, all) => {
         const rt = runtime.get(u.id) || {}, onId = (rt.player || {}).id || '';
-        const showing = p.id === ANY_PLAYER ? !!onId && !all.some((q) => q.id === onId && q.follow && q.id !== ANY_PLAYER) : onId === p.id;
+        const showing = p.id === ANY_PLAYER ? !!onId && !all.some((q) => q.id === onId) : onId === p.id;
         return Object.assign({}, p, { active: !!(rt.activePlayers || {})[p.id], showing });
       }),
       hasAccount: !!u.accountId, accountId: u.accountId || '',
@@ -3044,7 +3071,7 @@ const server = http.createServer(async (req, res) => {
       out[id] = { state: act[id] || 'playing', title: String(x.title || '').slice(0, 120), artist: String(x.grandparentTitle || x.originalTitle || '').slice(0, 120) };
     }
     const onId = (rt.player || {}).id || '';
-    const anyShowing = !!onId && !(cu.players || []).some((q) => q.id === onId && q.follow && q.id !== ANY_PLAYER);
+    const anyShowing = !!onId && !(cu.players || []).some((q) => q.id === onId);
     return json(res, { ok: true, players: out, showing: onId, anyShowing });
   }
   if (p === '/api/players/remove' && req.method === 'POST') {
@@ -3445,6 +3472,7 @@ const server = http.createServer(async (req, res) => {
 // ---- Boot ------------------------------------------------------------------
 loadSessionKey();
 loadConfig();
+migratePlayerTicks();
 loadStatsCache();
 loadDisplays();
 pruneDisplays();
