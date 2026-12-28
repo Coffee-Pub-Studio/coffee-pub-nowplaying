@@ -4403,7 +4403,7 @@
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
-  // Player, Theme, Screen; then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
+  // Player, Theme, Screen, Config (not on TVs or Pi frames); then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4711,6 +4711,13 @@
       cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }
+    // Config: opens Settings in a new tab, on a phone, tablet or computer. Signing in still applies.
+    if(rmHandsOn()){
+      var cfb=document.createElement('button'); cfb.className='sb';
+      cfb.innerHTML='<span class="k">Config</span><span class="v">Settings \u2197</span>';
+      cfb._act=function(){ rmHide(); var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; };
+      cfb._key='Config'; sr.appendChild(cfb); srow.push(cfb);
+    }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Apps on this TV (My Displays > Apps): only inside the Android TV app, which can open them.
     if(TVA.show.length){
@@ -4736,6 +4743,17 @@
     note.textContent=PAIR.code?('Waiting for approval · code '+PAIR.code+' · Settings → Remote Control'):(!hasTrack()?'Nothing playing':(canControl()?'':'This player can’t be controlled from here'));
     host.appendChild(note);
     RM.rows=rows;
+  }
+  // Can someone use Settings on this device? A phone, tablet or computer: yes. A TV (the TV app or a TV's own browser)
+  // or a Raspberry Pi frame: no. Phones and TV boxes both say Android, so there only a touch screen counts: a TV's
+  // remote can pass for a mouse.
+  function rmHandsOn(){
+    var ua=navigator.userAgent||'', touch=(navigator.maxTouchPoints||0)>0;
+    if(window.MantelTV||_qp.get('pi')) return false;
+    if(/\bAFT[A-Z0-9]|SHIELD Android TV|Android TV|Google ?TV|CrKey|BRAVIA|Smart-?TV|Tizen|Web0S|HbbTV|NetCast|Roku|AppleTV/i.test(ua)) return false;
+    if(touch) return true;
+    if(/Android/i.test(ua)) return false;
+    try{ return matchMedia('(any-pointer: fine)').matches||matchMedia('(any-hover: hover)').matches; }catch(e){ return false; }
   }
   // A row too wide for the screen is split into even rows, so the remote's up/down still match what's on screen.
   function rmFitRow(host,row,btns,rows){
