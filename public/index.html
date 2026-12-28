@@ -4742,7 +4742,7 @@
     }
     // Screen: Auto (what's set up in Settings: the schedule, its Screen Sets and music) or any one screen, Now Playing's
     // first, in the order
-    // of Settings > Screens. A picked screen stays until another one or Auto is picked.
+    // of Settings > Screens. A picked screen stays until another one or Auto is picked. The label says which kind it is.
     var LD=LAST_D||{}, LSC=[];
     [true,false].forEach(function(m){ (Array.isArray(LD.sets)?LD.sets:[]).forEach(function(t){ if(!!t.music===m) LSC=LSC.concat(setList(t.id)); }); });
     if(LSC.length>=2){
@@ -4753,7 +4753,8 @@
         return [x.id,twin&&x.set?nm+' \u00b7 '+setName(x.set):nm]; })), ci=0;
       co.forEach(function(o,i){ if(o[0]===SCREEN.pick) ci=i; });
       var cb2=document.createElement('button'); cb2.className='sb';
-      cb2.innerHTML='<span class="k">Screen</span><span class="v"></span>'; cb2.querySelector('.v').textContent=co[ci][1];
+      cb2.innerHTML='<span class="k"></span><span class="v"></span>'; var cs=scrFind(co[ci][0]);
+      cb2.querySelector('.k').textContent=cs?(cs.music?'Now Playing Screen':'Idle Screen'):'Screen'; cb2.querySelector('.v').textContent=co[ci][1];
       cb2._act=function(){ scrPick(co[(ci+1)%co.length][0]); rmRender(); };
       cb2._key='Screen'; sr.appendChild(cb2); srow.push(cb2);
     }

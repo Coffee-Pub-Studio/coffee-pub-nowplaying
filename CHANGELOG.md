@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Screen button on the remote says which kind of screen is picked: Now Playing Screen or Idle Screen, with the screen's name below. On Auto it still says Screen.
 - An unticked player (Settings > Sources > Players) never shows now. “Any other player” used to bring unticked players back; it covers only players that aren't in the list yet. While it is ticked, a new player shows right away and joins the list ticked. A display's remote offers only the ticked players. When this version first starts, players that were unticked but still showing are ticked once, so no display goes blank; untick the ones you don't want.
 - The three Polaroid clocks show your own photos: twelve small prints, one for each hour, with this hour's photo large in the middle (or across the Flip cards and the Digital figures). An hour that has passed gets a new photo. Without photos they show the drawn pictures they had before.
 - Everything on a screen that shows your photos follows that screen's Photos choice now. Sliding Tiles, Cover Mosaic and the Album Covers clock used to take from all your photos. The Photos section also appears for screens where only the Polaroid theme, the tiles or the clock use photos; before, those had no place to pick which photos.
