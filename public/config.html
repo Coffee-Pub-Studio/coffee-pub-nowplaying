@@ -1061,6 +1061,19 @@ adb install -r NowPlayingTV.apk</code></pre>
           <input type="range" class="npBgDim" min="0" max="100" step="1" style="width:100%">
         </div>
       </div>
+      <div class="row npGalOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Gallery Shows</label>
+          <select class="npGalleryArt">
+            <option value="paintings">Oil Paintings</option>
+            <option value="photos">Photos</option>
+            <option value="top">Album Art: Most Played</option>
+            <option value="recent">Album Art: Recently Played</option>
+            <option value="library">Album Art: Random from Library</option>
+          </select>
+        </div>
+      </div>
+      <div class="dim npGalOpts" style="margin-top:6px;display:none">For the pictures on the wall and in the Gallery clocks on this screen. Photos are the ones picked in this screen's Photos section; until there are some, the oil paintings hang here.</div>
       <div class="row npTileOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Tiles Show</label>
@@ -1349,6 +1362,19 @@ adb install -r NowPlayingTV.apk</code></pre>
           <input type="range" class="amBgDim" min="0" max="100" step="1" style="width:100%">
         </div>
       </div>
+      <div class="row amGalOpts" style="margin-top:12px;display:none">
+        <div class="f">
+          <label class="lbl">Gallery Shows</label>
+          <select class="amGalleryArt">
+            <option value="paintings">Oil Paintings</option>
+            <option value="photos">Photos</option>
+            <option value="top">Album Art: Most Played</option>
+            <option value="recent">Album Art: Recently Played</option>
+            <option value="library">Album Art: Random from Library</option>
+          </select>
+        </div>
+      </div>
+      <div class="dim amGalOpts" style="margin-top:6px;display:none">For the pictures on the wall and in the Gallery clocks on this screen. Photos are the ones picked in this screen's Photos section; until there are some, the oil paintings hang here.</div>
       <div class="row amTileOpts" style="margin-top:12px;display:none">
         <div class="f">
           <label class="lbl">Tiles Show</label>
@@ -1537,6 +1563,19 @@ adb install -r NowPlayingTV.apk</code></pre>
         <div class="f clockFillBox" style="flex:0 0 240px">
           <label class="lbl">Panel</label>
           <select class="clockFill panelSel"></select>
+        </div>
+      </div>
+      <div class="row galOpts" style="margin-top:12px">
+        <div class="f">
+          <label class="lbl">Gallery Shows</label>
+          <select class="galleryArt">
+            <option value="paintings">Oil Paintings</option>
+            <option value="photos">Photos</option>
+            <option value="top">Album Art: Most Played</option>
+            <option value="recent">Album Art: Recently Played</option>
+            <option value="library">Album Art: Random from Library</option>
+          </select>
+          <div class="dim" style="margin-top:6px">A new picture each hour, painted on as the hour goes by. The Gallery background on this screen shows the same kind.</div>
         </div>
       </div>
       <div class="row artOpts" style="margin-top:12px">
@@ -1987,7 +2026,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['theme','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={myThemes:[],hiddenThemes:[],pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
+  var DEF_DISPLAY={myThemes:[],hiddenThemes:[],pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npGalleryArt:'paintings',amGalleryArt:'paintings',npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -2174,9 +2213,10 @@ adb install -r NowPlayingTV.apk</code></pre>
     if(w.some(function(x){ return /^photo[23]?$/.test(x); })) out.push(['Photo widget',true]);
     if(bg('polaroid')) out.push(['Polaroid background',false]);
     if((bg('tiles')||bg('mosaic'))&&d[k+'TilesArt']==='photos') out.push(['background tiles',false]);
+    if(bg('gallery')&&d[k+'GalleryArt']==='photos') out.push(['Gallery background',false]);
     if(w.indexOf('clock')>=0&&(!np||AM_N[d.npLayout])){
       var id=thRes(d,'face',o.clockFace), f=THEMES.filter(function(x){ return x.kind==='face'&&x.id===id; })[0];
-      if(f&&(f.photos||(f.covers&&o.clockArt==='photos'))) out.push(['clock',false]);
+      if(f&&(f.photos||(f.covers&&o.clockArt==='photos')||(f.pictures&&d[k+'GalleryArt']==='photos'))) out.push(['clock',false]);
     }
     return out; }
   // Idle Mode's Clock / Fact Cards / Events pages show when either screen's layout uses them.
@@ -2548,6 +2588,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       $('.npTileOpts',node).style.display=inBg('np',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       $('.amTileOpts',node).style.display=inBg('am',function(b){ return b==='tiles'||b==='mosaic'; })?'':'none';
       ['np','am'].forEach(function(k){ var ph=d[k+'TilesArt']==='photos', on=$('.'+k+'TileOpts',node).style.display!=='none'; $('.'+k+'TilesArtBox',node).style.display=ph?'none':''; $('.'+k+'TilesNote',node).style.display=ph&&on?'':'none'; });
+      ['np','am'].forEach(function(k){ var on=inBg(k,function(b){ return b==='gallery'; }); node.querySelectorAll('.'+k+'GalOpts').forEach(function(e){ e.style.display=on?'':'none'; }); });
       photoShow(); scrSecRefresh();
       $('.npAmbOpts',node).style.display=inBg('np',function(b){ return /^amb-/.test(b); })?'':'none';
       $('.amAmbOpts',node).style.display=inBg('am',function(b){ return /^amb-/.test(b); })?'':'none';
@@ -2582,6 +2623,10 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
     ['.bgColor1','.bgColor2'].forEach(function(c){ var e=$(c,node); e.value=d.bgColor; e.addEventListener('input',function(ev){ d.bgColor=ev.target.value; $('.bgColor1',node).value=d.bgColor; $('.bgColor2',node).value=d.bgColor; }); });
     ['np','am'].forEach(function(k){
+      // One value for the screen, picked on its Background or its Clock page.
+      (function(){ var L=[$('.'+k+'GalleryArt',node),$('.galleryArt',node.querySelector('[data-page="'+(k==='np'?'np-':'idle-')+'clock"]'))], key=k+'GalleryArt';
+        function show(){ L.forEach(function(e){ e.value=['photos','top','recent','library'].indexOf(d[key])>=0?d[key]:'paintings'; }); } show();
+        L.forEach(function(e){ e.addEventListener('change',function(){ d[key]=e.value; show(); updateIdleNav(); }); }); })();
       // One saved value (TilesArt): which albums, or 'photos'. Going back to Album Art brings back the albums picked before (Most Played after a save).
       var artSel=sel('.'+k+'TilesArt',['recent','library'].indexOf(d[k+'TilesArt'])>=0?d[k+'TilesArt']:'top',function(v){ d[k+'TilesArt']=v; });
       sel('.'+k+'TilesSrc',d[k+'TilesArt']==='photos'?'photos':'album',function(v){ d[k+'TilesArt']=v==='photos'?'photos':artSel.value; showBg(); });
@@ -2946,7 +2991,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       function q(k,c){ return $(c,sec(k)); }
       function pick(k,c,val,cb){ var e=q(k,c); e.value=String(val); e.addEventListener('change',function(ev){ cb(ev.target.value); }); return e; }
       function chk(c,key,def){ var e=q('clock',c); e.checked=def?o[key]!==false:o[key]===true; e.addEventListener('change',function(ev){ o[key]=ev.target.checked; }); }
-      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.filter(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })[0]; q('clock','.framedOpts').style.display=cv&&cv.covers!=='one'?'':'none'; q('clock','.artOpts').style.display=cv?'':'none'; }
+      function showClk(){ var cf=thRes(d,'face',o.clockFace); q('clock','.clockEventBox').style.display=EVF.indexOf(cf)>=0?'':'none'; q('clock','.evWithSound').style.display=cf==='flip'||cf==='digital'?'':'none'; var cv=THEMES.filter(function(x){ return x.kind==='face'&&x.id===cf&&x.covers; })[0]; q('clock','.framedOpts').style.display=cv&&cv.covers!=='one'?'':'none'; q('clock','.artOpts').style.display=cv?'':'none'; q('clock','.galOpts').style.display=THEMES.some(function(x){ return x.kind==='face'&&x.id===cf&&x.pictures; })?'':'none'; }
       pick('clock','.clockFace',o.clockFace==='theme'||CF.indexOf(o.clockFace)>=0?o.clockFace:'classic',function(v){ o.clockFace=v; showClk(); updateIdleNav(); }); showClk();
       if(o.clockEvent==='off'){ o.clockEvent='60'; o.clockEventSound=false; o.clockEventAnim=false; }
       pick('clock','.clockEvent',['15','30','60'].indexOf(String(o.clockEvent))>=0?String(o.clockEvent):'60',function(v){ o.clockEvent=v; });
@@ -3143,13 +3188,14 @@ adb install -r NowPlayingTV.apk</code></pre>
             else r.appendChild(document.createTextNode(its[0].label));
             if(kind==='face'&&its.length>1&&!t.mine){ r.className='thclk'; lb.textContent='Clock'; c.appendChild(r); } else li.appendChild(r);
           });
-          // Sliding Tiles and Cover Mosaic: what the pictures are, for the background on both screens and the clocks that show some.
-          var pics=null;
-          if(t.items.some(function(k){ return k==='background:tiles'||k==='background:mosaic'; })){
-            var pr=document.createElement('div'), pl=document.createElement('span'); pr.className='thclk'; pl.className='dim'; pl.textContent='Tiles show'; pr.appendChild(pl);
-            pics=document.createElement('select'); pics.className='thPics'; pics.setAttribute('aria-label',t.label+' tiles show');
-            [['album','Album Art'],['photos','Photos']].forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; pics.appendChild(o); });
-            pics.value=d.amTilesArt==='photos'||d.npTilesArt==='photos'?'photos':'album'; pr.appendChild(pics); c.appendChild(pr);
+          // Gallery, Sliding Tiles and Cover Mosaic: what the pictures are, for the background on both screens and the clocks that show some.
+          var pics=null, gal=t.items.some(function(k){ return k==='background:gallery'; });
+          if(t.items.some(function(k){ return k==='background:tiles'||k==='background:mosaic'; })||gal){
+            var pr=document.createElement('div'), pl=document.createElement('span'); pr.className='thclk'; pl.className='dim'; pl.textContent=gal?'Shows':'Tiles show'; pr.appendChild(pl);
+            pics=document.createElement('select'); pics.className='thPics'; pics.setAttribute('aria-label',t.label+(gal?' shows':' tiles show'));
+            (gal?[['paintings','Oil Paintings']]:[]).concat([['album','Album Art'],['photos','Photos']]).forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; pics.appendChild(o); });
+            var ga=[d.amGalleryArt,d.npGalleryArt].filter(function(v){ return v&&v!=='paintings'; })[0];
+            pics.value=gal?(ga==='photos'?'photos':ga?'album':'paintings'):d.amTilesArt==='photos'||d.npTilesArt==='photos'?'photos':'album'; pr.appendChild(pics); c.appendChild(pr);
           }
           // The album art style the theme suggests: taken unless "Keep" is picked.
           var sug=thKind(t,'style')[0], mine=thRes(d,'style',d.npStyle||'standard');
@@ -3168,7 +3214,10 @@ adb install -r NowPlayingTV.apk</code></pre>
           ap.addEventListener('click',function(){
             if(sug&&!ch.style) d.npStyle=mine;
             follow(t.id,ch);
-            if(pics) [[d,'npTilesArt'],[d,'amTilesArt'],[d,'clockArt'],[d.npW,'clockArt']].forEach(function(x){ if(pics.value==='photos') x[0][x[1]]='photos'; else if(x[0][x[1]]==='photos') x[0][x[1]]='top'; });
+            if(gal){ var pv=pics.value, gv=function(old){ return pv!=='album'?pv:['top','recent','library'].indexOf(old)>=0?old:'top'; };
+              d.npGalleryArt=gv(d.npGalleryArt); d.amGalleryArt=gv(d.amGalleryArt);
+              (Array.isArray(d.screens)?d.screens:[]).forEach(function(x){ x.galleryArt=gv(x.galleryArt); }); }
+            else if(pics) [[d,'npTilesArt'],[d,'amTilesArt'],[d,'clockArt'],[d.npW,'clockArt']].forEach(function(x){ if(pics.value==='photos') x[0][x[1]]='photos'; else if(x[0][x[1]]==='photos') x[0][x[1]]='top'; });
             save(t.label+' applied and saved. Anything set to "Theme" follows it; pick something else on a screen to override it there.');
           });
           ac.appendChild(ap);
@@ -3355,7 +3404,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   // left and loads the new one (scrSwap). Saving puts the schedule's own screens back in those keys first, because the
   // server reads the schedule's music and default screens from them.
   var SCR_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt','GalleryArt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Now Playing's own looks: a copy in each Now Playing screen (screen.look). NP_LOOK_KEYS in server.js.
   var NP_LOOK=['npStyle','npLpBase','npCyclePool','npCycleSecs','npEras','npArtFrame','npInfoPanel','npProgress','npLyrics','npInfoLyr','npInfoLyrCycle','npLyrPanel','npLyrAlign','npLyrFail'];
   var SCR_MAX=24;
