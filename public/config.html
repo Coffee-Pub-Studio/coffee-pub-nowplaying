@@ -89,6 +89,15 @@
   .thp .thclk select{flex:1 1 0;min-width:0}
   .thp details{margin-top:12px;font-size:13px}
   .thp summary{cursor:pointer;color:var(--muted)}
+  /* The eye on a theme's picture hides or shows the theme for this profile. */
+  .thp{position:relative}
+  .theye{position:absolute;top:20px;right:22px;z-index:2;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(0,0,0,.62);color:#fff;cursor:pointer}
+  .theye:hover{background:rgba(0,0,0,.85)}
+  .theye:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .theye svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .theye .off{display:none} .thp.thhid .theye .off{display:inline} .thp.thhid .theye{color:var(--accent)}
+  .thp.thhid .thshot{opacity:.35}
+  .thp.thhid .tht b{color:var(--muted)}
   .thnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:210px;padding:20px;border:2px dashed var(--line);border-radius:14px;background:transparent;color:var(--fg);font:inherit;text-align:center;cursor:pointer}
   .thnew:hover:not(:disabled),.thnew:focus-visible{border-color:var(--accent);outline:none}
   .thnew:disabled{opacity:.6;cursor:default}
@@ -770,7 +779,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   <section class="sec page" data-page="theme">
     <h2><span class="grp">Profile</span>Theme</h2>
     <div class="card">
-      <div class="dim">A theme sets this profile's background, clock face, album art frame and panel (the surface behind the clock, Song Info, Weather and the other widgets) in one go, on both screens (Idle Mode and Now Playing). Apply one, or save a custom theme with the parts you like from any of them. You can still change any part on its own page.</div>
+      <div class="dim">A theme sets this profile's background, clock face, album art frame and panel (the surface behind the clock, Song Info, Weather and the other widgets) in one go, on both screens (Idle Mode and Now Playing). Apply one, or save a custom theme with the parts you like from any of them. You can still change any part on its own page. The eye on a theme’s picture hides it from this list and from the remote’s Theme button, for this profile only.</div>
       <div class="dim thCur" style="margin-top:10px"></div>
       <button class="btn primary thMake" type="button" style="margin-top:14px">New custom theme</button>
     </div>
@@ -1960,7 +1969,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   var NP_CYCLE_LIST=[['standard','Album Cover'],['lp','LP Record'],['picture','Picture Vinyl'],['cassette','Cassette'],['cassette-art','Picture Cassette'],['8track','8-Track Tape'],['cd','CD'],['cd-art','Picture CD'],['zune','Digital Player'],['phone','Phone']];
   var NP_ERA_DEFAULTS=[{style:'lp',enabled:true,from:null,to:1969},{style:'picture',enabled:false,from:null,to:null},{style:'8track',enabled:true,from:1970,to:1979},{style:'cassette',enabled:true,from:1980,to:1989},{style:'cassette-art',enabled:false,from:null,to:null},{style:'cd',enabled:true,from:1990,to:1999},{style:'cd-art',enabled:false,from:null,to:null},{style:'zune',enabled:true,from:2000,to:2009},{style:'phone',enabled:true,from:2010,to:null}];
   var NP_STYLE_OK=['theme','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone','random','cycle','decade'];
-  var DEF_DISPLAY={myThemes:[],pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
+  var DEF_DISPLAY={myThemes:[],hiddenThemes:[],pauseGraceMs:20000,perf:'full',tiles:9,overlayColor:'#000000',overlayOpacity:0.5,clockFace:'classic',clockEvent:'60',clockEventSound:false,clockEventAnim:true,clockHourCount:true,clockArt:'top',clockArtMins:0,npTilesArt:'top',npTilesMins:0,npTilesSpeed:'normal',amTilesArt:'top',amTilesMins:0,amTilesSpeed:'normal',npBgDim:0.5,amBgDim:0.5,npXmasSnow:'normal',npXmasExtras:true,amXmasSnow:'normal',amXmasExtras:true,npXmasSanta:'off',amXmasSanta:'off',npPatSpeed:'normal',npPatDir:'diag',amPatSpeed:'normal',amPatDir:'diag',npAmbSpeed:'normal',amAmbSpeed:'normal',npView:'both',ambientView:'both',amLayout:'dual',amSlots:['clock','facts','weather'],amRotate:[[],[],[]],amRotateSec:30,npLayout:'',npSlots:['art','info','none'],npRotate:[[],[],[]],npRotateSec:30,npInfoLyr:false,npInfoLyrCycle:0,factStyle:'mix',factBg:'',factRotateSec:12,factGroups:['tops','plays','streaks','when','discover'],wxShow:[],newsStyle:'list',newsBg:'',newsSecs:12,newsImg:true,sportsStyle:'list',sportsBg:'',sportsSecs:12,stocksStyle:'list',stocksBg:'',stocksSecs:12,appsStyle:'tiles',appsBg:'',npBackground:'album',ambientBackground:'album',clockFill:'',panelStyle:'glass',bgColor:'#14243b',artStyle:'monogram',npStyle:'standard',npLpBase:'classic',npArtFrame:'clean',npInfoPanel:'',npProgress:'wave',npLyrics:'off',npCycleSecs:60,npEras:NP_ERA_DEFAULTS,npCyclePool:['standard','lp','picture','cassette','cassette-art','8track','cd','cd-art','zune','phone'],layout:'auto',statsRotateSec:12,statsTop:10,statPages:null,showWeather:true,showDigital:true,soundVol:100,quietOn:false,quietFrom:'22:00',quietTo:'07:00',quietVol:0};
   var state={ users:[], sel:0, defaultRef:null, canPersist:true };
   var ME={role:'admin',user:'admin'};
 
@@ -3021,11 +3030,36 @@ adb install -r NowPlayingTV.apk</code></pre>
       // "Runs well on": all themes, or those a medium or low-power player can handle. Remembered in this browser.
       var pow=''; try{ pow=localStorage.getItem('np-theme-power')||''; }catch(e){} if(pow!=='low'&&pow!=='medium') pow='';
       function fits(t){ return !pow||(!!t.power&&POWERS.indexOf(t.power)<=POWERS.indexOf(pow)); }
-      function powerBar(total,shown){
+      // Themes this profile has hidden (the eye on a card). They leave this list and the remote's Theme button; one that is
+      // in use stays on screen. state.showHid: the hidden ones are listed too, faded, to bring some back.
+      function isHid(t){ return (d.hiddenThemes||[]).indexOf(t.id)>=0; }
+      function hidden(){ return NPThemeSets(d).filter(isHid); }
+      function listed(t){ return fits(t)&&(state.showHid||!isHid(t)); }
+      function setHid(t,on){ d.hiddenThemes=(d.hiddenThemes||[]).filter(function(x){ return x!==t.id; }).concat(on?t.id:[]); }
+      function eyeLabel(b,t){ var s=(isHid(t)?'Show ':'Hide ')+t.label; b.setAttribute('aria-label',s); b.title=isHid(t)?'Show this theme':'Hide this theme'; }
+      function toggleHid(t,c,b){
+        var on=!isHid(t), msg=t.label+(on?' is hidden.'+(inUse(t)?' It stays on screen until you apply another theme.':''):' is back in the list.');
+        setHid(t,on); if(!hidden().length) state.showHid=false;
+        if(on&&!state.showHid){
+          // The card goes; the focus moves to the next eye, so several can be hidden in a row from the keyboard.
+          var eyes=[].slice.call(box.querySelectorAll('.theye')), i=eyes.indexOf(b), nx=eyes[i+1]||eyes[i-1], g=c.parentNode;
+          g.removeChild(c); if(!g.children.length&&g.previousSibling){ box.removeChild(g.previousSibling); box.removeChild(g); }
+          if(nx) nx.focus({preventScroll:true});
+        } else { c.classList.toggle('thhid',on); eyeLabel(b,t); }
+        redrawBar();
+        if(!u.id){ setStatus(msg+' Press Save settings to keep it.',''); return; }
+        postJson('/api/themes/hide',{user:u.id,theme:t.id,hidden:on}).then(function(r){
+          if(r.ok) setStatus(msg,'ok');
+          else { setHid(t,!on); draw(); setStatus('Could not '+(on?'hide ':'show ')+t.label+': '+(r.error||'?'),'err'); } }); }
+      function redrawBar(){ var old=box.querySelector('.pwbar'); if(old) box.replaceChild(powerBar(),old); }
+      function powerBar(){
+        var A=NPThemeSets(d), nHid=A.filter(isHid).length, V=A.filter(function(t){ return state.showHid||!isHid(t); }), total=V.length, shown=V.filter(fits).length;
         var w=document.createElement('div'), b=document.createElement('b'), g=document.createElement('div'), n=document.createElement('div'); w.className='pwbar';
         b.textContent='Runs well on'; w.appendChild(b); g.className='pwset'; g.setAttribute('role','group'); g.setAttribute('aria-label','Runs well on'); w.appendChild(g);
         [['','All players'],['medium','Medium-power players'],['low','Low-power players']].forEach(function(x){ var o=document.createElement('button'); o.type='button'; o.textContent=x[1]; o.className=pow===x[0]?'on':''; o.setAttribute('aria-pressed',String(pow===x[0])); o.setAttribute('data-p',x[0]);
           o.addEventListener('click',function(){ pow=x[0]; try{ localStorage.setItem('np-theme-power',pow); }catch(e){} draw(); var f=box.querySelector('.pwset [data-p="'+pow+'"]'); if(f) f.focus({preventScroll:true}); }); g.appendChild(o); });
+        if(nHid){ var hb=document.createElement('button'); hb.type='button'; hb.className='thhidbtn'+(state.showHid?' on':''); hb.setAttribute('aria-pressed',String(!!state.showHid)); hb.textContent='Show hidden themes ('+nHid+')';
+          hb.addEventListener('click',function(){ state.showHid=!state.showHid; draw(); var f=box.querySelector('.thhidbtn'); if(f) f.focus({preventScroll:true}); }); w.appendChild(hb); }
         n.className='dim'; n.setAttribute('aria-live','polite');
         n.textContent=pow?'Showing '+shown+' of '+total+' themes: '+(pow==='low'?'those rated Low.':'those rated Low or Medium.')+(NPThemeSets(d).some(function(t){ return !t.power; })?' Themes that are not rated are left out.':''):'Each theme is rated by how powerful a player it needs at Full performance: Low, Medium or High. A display\u2019s own Performance setting is under My Displays.';
         w.appendChild(n); return w; }
@@ -3043,21 +3077,24 @@ adb install -r NowPlayingTV.apk</code></pre>
         }
         // Custom Themes: the profile's saved ones, then the card that starts a new one.
         var mh=document.createElement('h3'), mg=document.createElement('div'), nw=document.createElement('button'); mh.className='thgh'; mh.textContent='Custom Themes'; mg.className='thgrid'; box.appendChild(mh); box.appendChild(mg);
-        var all=NPThemeSets(d); box.insertBefore(powerBar(all.length,all.filter(fits).length),mh);
-        all.forEach(function(t){ if(t.mine&&fits(t)) mg.appendChild(card(t)); });
+        var all=NPThemeSets(d); box.insertBefore(powerBar(),mh);
+        all.forEach(function(t){ if(t.mine&&listed(t)) mg.appendChild(card(t)); });
         nw.type='button'; nw.className='thnew'; nw.innerHTML='<span class="plus" aria-hidden="true">+</span><b>New custom theme</b><span class="dim">Pick a background, clock, frame, panel and album art style</span>';
         if(full){ nw.disabled=true; nw.lastChild.textContent='You have 40 themes. Delete one to make another.'; }
         nw.addEventListener('click',function(){ buildTheme(''); }); mg.appendChild(nw);
         if(!SETS.length){ var e=document.createElement('div'); e.className='card dim'; e.textContent='No themes are switched on. The admin manages them under Admin > Themes.'; box.appendChild(e); return; }
-        themeGroups(SETS.filter(fits)).forEach(function(g){
+        themeGroups(SETS.filter(listed)).forEach(function(g){
           var gh=document.createElement('h3'), grid=document.createElement('div'); gh.className='thgh'; gh.textContent=g[0]; grid.className='thgrid'; box.appendChild(gh); box.appendChild(grid);
           g[1].forEach(function(t){ grid.appendChild(card(t)); });
         });
       }
       function card(t){
-          var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'');
+          var c=document.createElement('div'); c.className='card thp'+(inUse(t)?' inuse':'')+(isHid(t)?' thhid':'');
           // The picture shows the clock picked below; clicking it opens the full preview.
           var shot=document.createElement('button'); shot.type='button'; shot.className='thshot'; shot.setAttribute('aria-label','Preview '+t.label); c.appendChild(shot);
+          var eye=document.createElement('button'); eye.type='button'; eye.className='theye'; eyeLabel(eye,t);
+          eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 3.5l16 17"/></svg>';
+          eye.addEventListener('click',function(){ toggleHid(t,c,eye); }); c.appendChild(eye);
           // The stored pictures show the theme's first background; another one gets a live picture.
           function shoot(){ var bg=t.items.find(function(k){ return k.indexOf('background:')===0; }), other=bg&&ch.background&&bg!=='background:'+ch.background; themeShot(shot,{id:!other&&t.id.indexOf('bundle:')===0?t.id.slice(7):'',label:t.label,ch:ch}); }
           var hd=document.createElement('div'); hd.className='tht';

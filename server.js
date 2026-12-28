@@ -488,7 +488,7 @@ function defaultDisplay() {
   const o = defaultDisplayBase(); o.npW = pickNpW(o, null); return o;
 }
 function defaultDisplayBase() {
-  return { myThemes: [], pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1, soundVol: 100, quietOn: false, quietFrom: '22:00', quietTo: '07:00', quietVol: 0 };
+  return { myThemes: [], hiddenThemes: [], pauseGraceMs: 20000, perf: 'full', tiles: 9, overlayColor: '#000000', overlayOpacity: 0.5, clockStyle: 'default', clockEvent: '60', clockEventSound: false, clockEventAnim: true, clockHourCount: true, artStyle: 'monogram', npStyle: 'standard', npLpBase: 'classic', npArtFrame: 'clean', npInfoPanel: '', npProgress: 'wave', npLyrics: 'off', clockArt: 'top', clockArtMins: 0, npTilesArt: 'top', npTilesMins: 0, npTilesSpeed: 'normal', amTilesArt: 'top', amTilesMins: 0, amTilesSpeed: 'normal', npBgDim: 0.5, amBgDim: 0.5, npXmasSnow: 'normal', npXmasExtras: true, amXmasSnow: 'normal', amXmasExtras: true, npXmasSanta: 'off', amXmasSanta: 'off', npPatSpeed: 'normal', npPatDir: 'diag', amPatSpeed: 'normal', amPatDir: 'diag', npAmbSpeed: 'normal', amAmbSpeed: 'normal', clockFace: 'classic', npView: 'both', ambientView: 'both', npBackground: 'album', ambientBackground: 'album', clockFill: '', panelStyle: 'glass', bgColor: '#14243b', npCycleSecs: 60, npCyclePool: NP_CYCLE_STYLES.slice(), npEras: normalizeEras(null), layout: 'auto', statsRotateSec: 12, statsTop: 10, statPages: normalizeStatPages(null), showWeather: true, showDigital: true, amLayout: 'dual', amSlots: ['clock', 'facts', 'weather'], amRotate: [[], [], []], amRotateSec: 30, npLayout: '', npSlots: ['art', 'info', 'none'], npRotate: [[], [], []], npRotateSec: 30, npLyrFail: '', npLyrAlign: 'auto', npLyrPanel: '', npInfoLyr: false, npInfoLyrCycle: 0, factStyle: 'mix', factBg: '', factRotateSec: 12, factGroups: FACT_GROUPS.slice(), wxShow: [], theme: '', themeItems: {}, themeV: 1, soundVol: 100, quietOn: false, quietFrom: '22:00', quietTo: '07:00', quietVol: 0 };
 }
 // Panels: the surface behind a widget (the clock's round backing, Song Info, Lyrics, Weather, Events, each Fact Card).
 // One list for all of them: 'none', 'glass' (Frosted Glass) and the theme panels (registry kind 'panel', e.g. 'holiday'
@@ -516,6 +516,11 @@ function normMyThemes(list) {
   });
   return out;
 }
+// The themes a profile has hidden (the eye on Settings > Theme): theme set ids. A pack that is switched off keeps its place.
+function normHiddenThemes(list, mine) {
+  return Array.from(new Set((Array.isArray(list) ? list : []).filter((id) => typeof id === 'string' &&
+    (/^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(id) || mine.some((m) => m.id === id))))).slice(0, 500);
+}
 // The Four Panels clock moved from Sunday Funnies to the Christmas Comics theme. A profile that follows Sunday Funnies with
 // that clock keeps it: its clocks that say 'theme' name the face instead. Returns a changed copy, or d itself.
 function keepPanelsFace(d) {
@@ -538,6 +543,7 @@ function normalizeDisplay(d) {
     // theme (display.theme, a theme set id from themeSets(); themeItems = the item picked where a theme has several of a
     // kind) or the remote's Theme pick gives. Anything picked on its own overrides it.
     out.myThemes = normMyThemes(d.myThemes);
+    out.hiddenThemes = normHiddenThemes(d.hiddenThemes, out.myThemes);
     out.theme = /^(bundle|pack):[a-z0-9][a-z0-9_-]{0,59}$/.test(String(d.theme || '')) || out.myThemes.some((m) => m.id === d.theme) ? d.theme : '';
     out.themeItems = {};
     const ti = (d.themeItems && typeof d.themeItems === 'object') ? d.themeItems : {};
@@ -2743,6 +2749,20 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return json(res, { ok: false, error: String(e.message || e) }, 400); }
     }
     return json(res, publicConfig(s));
+  }
+
+  // Hide or show one theme for a profile (the eye on Settings > Theme). Saved on its own, without a new CONFIG_REV: nothing
+  // on screen changes, so open displays don't reload. The remote asks for the list again when it opens.
+  if (p === '/api/themes/hide' && req.method === 'POST') {
+    const s = getSession(req); if (!s) return json(res, { ok: false, error: 'Sign in first' }, 401);
+    const b = await readJson(req, res); if (!b) return;
+    const cu = cfgUser(s.role === 'admin' ? String(b.user || '') : s.user);
+    if (!cu) return json(res, { ok: false, error: 'Unknown profile (save it first).' }, 400);
+    const id = String(b.theme || ''), d = cu.display || (cu.display = defaultDisplay());
+    if (!themeSets().some((t) => t.id === id) && !(d.myThemes || []).some((m) => m.id === id)) return json(res, { ok: false, error: 'That theme is gone. Reload the page.' }, 404);
+    d.hiddenThemes = normHiddenThemes((d.hiddenThemes || []).filter((x) => x !== id).concat(b.hidden ? id : []), d.myThemes || []);
+    saveConfig();
+    return json(res, { ok: true, hiddenThemes: d.hiddenThemes });
   }
 
   // ---- Spotify: app keys (admin), connect / disconnect a profile's Spotify account
