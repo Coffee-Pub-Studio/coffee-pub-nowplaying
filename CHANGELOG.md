@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Each profile can hide the themes it doesn't want: the eye on a theme's picture (Profile > Theme) takes it out of the list and off the remote's Theme button, for that profile only. "Show hidden themes" at the top lists them again, faded, to bring them back. It saves right away and doesn't reload the displays. A hidden theme that is in use stays on screen, and its parts can still be picked on their own and in custom themes.
 - Settings has two groups of screens now, Now Playing Screens and Idle Screens. Now Playing can have as many views as you like, grouped in Screen Sets like the idle ones. A set shows its default screen, with the others a press of the Screen button away, or its screens take turns every so many minutes, tracks or albums. Turns start on the first screen when the music starts, and all displays change together. Time blocks can play a different Now Playing set.
 - Each Now Playing screen has its own album art style, frame, progress bar, Song Info and Lyrics settings. These used to be shared.
 - Idle Screen Sets can show just their default screen instead of taking turns, and any screen can be copied within its own set.

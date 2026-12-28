@@ -4680,10 +4680,13 @@
       qb._key='Player'; sr.appendChild(qb); srow.push(qb);
     }
     // Theme: cycles through the themes; the first press starts from the one in use. "Saved" = back to the settings.
+    // Themes the profile has hidden (Settings > Theme) are skipped, except the one in use or picked now.
     var TS=themeSetsLive();
     if(TS.length){
       var base=Object.assign({},screenOver(LAST_D)||{},OVR), fol=themeFollows(base), own=null;
       if(fol) TS.forEach(function(t){ if(t.id===base.theme) own=t; }); else own=themeInUse(base);
+      var hid=(LAST_D&&LAST_D.hiddenThemes)||[];
+      TS=TS.filter(function(t){ return hid.indexOf(t.id)<0||t===own||t.id===THEME_PICK; });
       var to=TS.map(function(t){ return [t.id,t.label]; }); if(!own) to.push(['','Saved']);
       var cur=THEME_PICK||(own?own.id:''), ti=0; to.forEach(function(o,i){ if(o[0]===cur) ti=i; });
       var tb=document.createElement('button'); tb.className='sb';
@@ -4772,9 +4775,19 @@
     RM.rows.forEach(function(row){ row.forEach(function(b){ b.classList.toggle('f',b===f); }); });
   }
   function rmRender(){ if(!RM.el||!RM.el.classList.contains('show')) return; rmBuild(); rmFix(); }
+  // Hiding a theme in Settings doesn't reload the displays, so the remote asks for the list each time it opens.
+  function hiddenThemesLoad(){
+    if(PREVIEW||!LAST_D) return;
+    fetch('/api/config',{cache:'no-store',headers:{'X-Device-Token':deviceToken()}}).then(function(r){ return r.json(); }).then(function(c){
+      var uid=USER||c.defaultUserId, l=c.users||[], me=l.filter(function(x){ return x.id===uid; })[0]||l.filter(function(x){ return x.id===c.defaultUserId; })[0]||l[0];
+      var h=(me&&me.display&&me.display.hiddenThemes)||[];
+      if(LAST_D&&JSON.stringify(h)!==JSON.stringify(LAST_D.hiddenThemes||[])){ LAST_D.hiddenThemes=h; rmRender(); }
+    }).catch(function(){});
+  }
   function rmShow(){
     if(!RM.el||!RM.el.classList.contains('show')){
       rmBuild(); RM.focus='toggle'; RM.r=0; RM.c=0; rmFix(); RM.el.classList.add('show'); // starts on play/pause
+      hiddenThemesLoad();
     }
     clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000);
   }

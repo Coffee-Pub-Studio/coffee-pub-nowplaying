@@ -10,6 +10,7 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 - [x] PR 4: THEMES.md, paste-in AI prompt (Settings > Themes > Copy the AI prompt), example pack
 - [x] Custom themes: save a combination of parts from any theme (Profile > Theme > Custom Themes)
 - [x] Performance ratings (Low / Medium / High) and a filter on Profile > Theme; custom themes and their parts too
+- [x] Hide and show themes per profile (the eye on Profile > Theme; the remote's Theme button skips hidden ones)
 - [ ] Performance ratings: try a few Low, Medium and High themes on the Shield and the Pi, then set where Medium and High begin (`LEVELS` in themes.js)
 - [ ] Later: image-only themes (Thomas: interesting for the future)
 
