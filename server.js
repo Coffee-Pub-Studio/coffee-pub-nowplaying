@@ -335,9 +335,12 @@ function pickNpW(o, ev) {
 // (shown otherwise) are "linked": their settings live in the old Now Playing (np*) and Idle (am*) keys, which Settings
 // edits and the display reads, so those keys always win for them. Every other screen keeps its own copy here.
 const SCREEN_MAX = 24, SET_MAX = 8;
-// Screen Sets: the screens that aren't Now Playing belong to a set (screen.set) and show in turn, each for its own
-// time (screen.secs). display.sets = [{ id, name }]; schedule.set = the default set (plays when no time block runs);
-// a time block plays a set. schedule.default only says which screen's design is kept in the Idle (am*) keys.
+// Screen Sets: every screen belongs to a set (screen.set). display.sets = [{ id, name, music, turns }]: music = a set of
+// Now Playing screens, otherwise of Idle ones (at most SET_MAX of each, at least one). turns = its screens show in turn,
+// each for its own time (screen.secs) or, in a Now Playing set, every set.every minutes, tracks or albums (set.unit,
+// counted from when the music started, see countTurn); without it the first one shows and the others wait to be picked on the remote.
+// schedule.set / schedule.npSet = the default Idle / Now Playing set (play when no time block names another).
+// schedule.default / schedule.music only say which screen's design is kept in the Idle (am*) / Now Playing (np*) keys.
 const SCREEN_SECS = [30, 60, 120, 300, 600, 900, 1800, 3600];
 const PHOTO_COUNTS = [1, 2, 3, 4, 6, 9, 12], PHOTO_SIZES = ['single', 'large', 'medium', 'small', 'tiny', 'wall'], PHOTO_FRAMES = ['none', 'polaroid', 'glass', 'mat'], PHOTO_ARRS = ['grid', 'mosaic', 'askew', 'strip'], PHOTO_ANIMS = ['fade', 'slide', 'zoom', 'flip', 'drop', 'none'];
 // Built-in parts that were removed, and what a saved setting with one gets instead. The backgrounds became the newer one of
@@ -363,6 +366,8 @@ const SCREEN_FIELDS = [
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
 ].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals', 'AppsAlt']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
+// Now Playing's own looks: each Now Playing screen keeps a copy (screen.look).
+const NP_LOOK_KEYS = ['npStyle', 'npLpBase', 'npCyclePool', 'npCycleSecs', 'npEras', 'npArtFrame', 'npInfoPanel', 'npProgress', 'npLyrics', 'npInfoLyr', 'npInfoLyrCycle', 'npLyrPanel', 'npLyrAlign', 'npLyrFail'];
 const copyVal = (v) => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
 // A screen's design read out of a (normalized) display's Now Playing or Idle keys.
 function screenFields(disp, music) {
@@ -370,7 +375,7 @@ function screenFields(disp, music) {
   SCREEN_FIELDS.forEach(function (f) { o[f[0]] = copyVal(disp[music ? f[1] : f[2]]); });
   // The widgets' look (clock face, fact cards, weather): music screens keep it in npW, other screens in the profile's
   // own keys, so each screen carries its own copy.
-  if (music) o.w = copyVal(disp.npW);
+  if (music) { o.w = copyVal(disp.npW); o.look = {}; NP_LOOK_KEYS.forEach(function (k) { o.look[k] = copyVal(disp[k]); }); }
   else { o.w = {}; NPW_KEYS.forEach(function (k) { o.w[k] = copyVal(disp[k]); }); }
   return o;
 }
@@ -380,7 +385,11 @@ function screenName(v, def) { const n = String(v == null ? '' : v).replace(/[\u0
 function normScreen(sc, d) {
   const music = !!sc.music, tmp = Object.assign({}, d, { __scr: true });
   SCREEN_FIELDS.forEach(function (f) { if (sc[f[0]] !== undefined) tmp[music ? f[1] : f[2]] = sc[f[0]]; else delete tmp[music ? f[1] : f[2]]; });
-  if (music) tmp.npW = (sc.w && typeof sc.w === 'object') ? sc.w : undefined;
+  if (music) {
+    tmp.npW = (sc.w && typeof sc.w === 'object') ? sc.w : undefined;
+    // Saved before screens had their own look: the profile's (already in tmp).
+    if (sc.look && typeof sc.look === 'object') NP_LOOK_KEYS.forEach(function (k) { if (sc.look[k] !== undefined) tmp[k] = sc.look[k]; });
+  }
   else if (sc.w && typeof sc.w === 'object') NPW_KEYS.forEach(function (k) { if (sc.w[k] !== undefined) tmp[k] = sc.w[k]; });
   return screenFields(normalizeDisplay(tmp), music);
 }
@@ -388,11 +397,12 @@ function normScreen(sc, d) {
 // made from those keys and today's rule (music shows Now Playing, otherwise Idle), so nothing on screen changes.
 // The schedule's time blocks (also used for a display's own schedule, where okId only checks the
 // shape of an id because the display's profile can change). Days: 0 = Sunday. A block whose end is before its start
-// runs past midnight. A block plays a Screen Set and can keep music from taking over (noMusic). Blocks saved before
+// runs past midnight. A block plays a Screen Set, can keep music from taking over (noMusic)
+// and can name the Now Playing set for its time (npSet, '' = the default one). Blocks saved before
 // sets existed named screens: setOf maps the first of them to its set.
 const SCHED_BLOCKS = 12;
 function hhmm(v) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); if (!m || +m[1] > 23 || +m[2] > 59) return ''; return String(+m[1]).padStart(2, '0') + ':' + m[2]; }
-function normSchedule(sch, okId, setOf) {
+function normSchedule(sch, okId, setOf, okNp) {
   sch = (sch && typeof sch === 'object') ? sch : {};
   const blocks = (Array.isArray(sch.blocks) ? sch.blocks : []).slice(0, SCHED_BLOCKS).map(function (b) {
     if (!b || typeof b !== 'object') return null;
@@ -401,9 +411,15 @@ function normSchedule(sch, okId, setOf) {
     let set = screenId(b.set);
     if (!set && Array.isArray(b.screens) && setOf) set = b.screens.map(screenId).map(setOf).filter(Boolean)[0] || '';
     if (!days.length || !start || !end || start === end || !set || !okId(set)) return null;
-    return { days: days, start: start, end: end, set: set, noMusic: b.noMusic === true };
+    const np = screenId(b.npSet);
+    return { days: days, start: start, end: end, set: set, npSet: np && (okNp || okId)(np) ? np : '', noMusic: b.noMusic === true };
   }).filter(Boolean);
   return { blocks: blocks };
+}
+const TURN_UNITS = ['min', 'track', 'album'];
+function npSet(id, name, x) {
+  const n = Math.round(Number(x.every));
+  return { id: id, name: name, music: true, turns: x.turns === true, every: n >= 1 ? Math.min(60, n) : 5, unit: TURN_UNITS.includes(x.unit) ? x.unit : 'min' };
 }
 function normScreens(d, out) {
   const raw = Array.isArray(d.screens) ? d.screens.filter((x) => x && typeof x === 'object') : [];
@@ -423,33 +439,42 @@ function normScreens(d, out) {
   // Sets. Profiles from before sets get one, "Everyday", holding their screens with the default screen first.
   const sets = [], sids = new Set();
   (Array.isArray(d.sets) ? d.sets : []).forEach(function (x) {
-    if (!x || typeof x !== 'object' || sets.length >= SET_MAX) return;
+    if (!x || typeof x !== 'object' || sets.filter((t) => t.music === (x.music === true)).length >= SET_MAX) return;
     let id = screenId(x.id) || screenId(x.name) || 'set'; const base = id; let n = 2; while (sids.has(id)) id = base + '-' + (n++);
-    sids.add(id); sets.push({ id: id, name: screenName(x.name, 'Screen Set') });
+    sids.add(id); sets.push(x.music === true ? npSet(id, screenName(x.name, 'Screen Set'), x) : { id: id, name: screenName(x.name, 'Screen Set'), music: false, turns: x.turns !== false });
   });
-  if (!sets.length) {
-    sets.push({ id: 'everyday', name: 'Everyday' });
+  const newSetId = (id) => { const base = id; let n = 2; while (sids.has(id)) id = base + '-' + (n++); sids.add(id); return id; };
+  if (!sets.some((t) => !t.music)) {
+    sets.push({ id: newSetId('everyday'), name: 'Everyday', music: false, turns: true });
     const di = list.findIndex((x) => !x.music && x.id === sch.default), fi = list.findIndex((x) => !x.music);
     if (di > fi && fi >= 0) list.splice(fi, 0, list.splice(di, 1)[0]);
   }
+  // The same for Now Playing: the screen that showed with music stays first, so it keeps showing.
+  if (!sets.some((t) => t.music)) {
+    sets.unshift(npSet(newSetId('now-playing'), 'Everyday', {}));
+    const mi = list.findIndex((x) => x.music && x.id === sch.music), fi = list.findIndex((x) => x.music);
+    if (mi > fi && fi >= 0) list.splice(fi, 0, list.splice(mi, 1)[0]);
+  }
+  const setsFor = (music) => sets.filter((t) => t.music === music);
   list.forEach(function (x) {
-    if (x.music) return;
-    const want = x.src && screenId(x.src.set);
-    x.set = sets.some((t) => t.id === want) ? want : sets[0].id;
-    x.secs = SCREEN_SECS.includes(Number(x.src && x.src.secs)) ? Number(x.src.secs) : 300;
+    const want = x.src && screenId(x.src.set), own = setsFor(x.music);
+    x.set = own.some((t) => t.id === want) ? want : own[0].id;
+    if (!x.music) x.secs = SCREEN_SECS.includes(Number(x.src && x.src.secs)) ? Number(x.src.secs) : 300;
   });
   // A set with no screens is dropped (Settings always gives a new set a screen).
-  for (let i = sets.length - 1; i >= 0 && sets.length > 1; i--) if (!list.some((x) => !x.music && x.set === sets[i].id)) sets.splice(i, 1);
+  for (let i = sets.length - 1; i >= 0; i--) if (setsFor(sets[i].music).length > 1 && !list.some((x) => x.set === sets[i].id)) sets.splice(i, 1);
   const setOf = (id) => { const x = list.find((y) => y.id === id && !y.music); return x ? x.set : ''; };
-  const schedule = normSchedule(sch, function (id) { return sets.some((t) => t.id === id); }, setOf);
+  const isSet = (music) => (id) => setsFor(music).some((t) => t.id === id);
+  const schedule = normSchedule(sch, isSet(false), setOf, isSet(true));
   schedule.music = has(sch.music, true) ? sch.music : list.find((x) => x.music).id;
   schedule.default = has(sch.default, false) ? sch.default : list.find((x) => !x.music).id;
-  schedule.set = sets.some((t) => t.id === sch.set) ? sch.set : (setOf(schedule.default) || sets[0].id);
+  schedule.set = isSet(false)(sch.set) ? sch.set : (setOf(schedule.default) || setsFor(false)[0].id);
+  schedule.npSet = isSet(true)(sch.npSet) ? sch.npSet : list.find((x) => x.id === schedule.music).set;
   out.screens = list.map(function (x) {
     const linked = x.id === schedule.music || x.id === schedule.default;
     const f = linked ? screenFields(out, x.music) : (x.src ? normScreen(x.src, d) : screenFields(out, x.music));
     const o = Object.assign({ id: x.id, name: x.name, music: x.music }, f);
-    if (!x.music) { o.set = x.set; o.secs = x.secs; }
+    o.set = x.set; if (!x.music) o.secs = x.secs;
     return o;
   });
   out.sets = sets;
@@ -1155,6 +1180,20 @@ async function pollOnce() {
   }
 }
 
+// How far into a listening session a player is, so Now Playing screens can take turns every few minutes, tracks or albums
+// (display.sets) and every display agrees. A session starts over after five minutes without music, so it always opens on
+// a set's first screen. tracks / albums = how many times the track / album changed since it started.
+const TURN_RESET_MS = 5 * 60000;
+function countTurn(r, id, track) {
+  r.turns = r.turns || {};
+  const now = Date.now(), tk = track.title + '|' + track.artist + '|' + track.album, ak = track.album || tk;
+  let t = r.turns[id];
+  if (!t || now - t.heard > TURN_RESET_MS) t = r.turns[id] = { start: now, heard: now, tk: tk, ak: ak, tracks: 0, albums: 0 };
+  if (t.tk !== tk) { t.tk = tk; t.tracks++; }
+  if (t.ak !== ak) { t.ak = ak; t.albums++; }
+  if (track.state !== 'paused') t.heard = now;
+  return { start: t.start, tracks: t.tracks, albums: t.albums };
+}
 // One session as a display track, plus the player details for remote control.
 async function buildTrack(m, r, slot) {
   const track = trackFromSession(m);
@@ -1171,6 +1210,7 @@ async function buildTrack(m, r, slot) {
     const adv = Math.min(nowMs - pos.seenAt, 30000);
     track.viewOffset = Math.min(track.duration || Infinity, pos.reported + adv);
   }
+  track.turn = countTurn(r, (m.Player || {}).machineIdentifier || slot, track);
   const ls = m._abs ? '' : lyricsStatus(track); if (ls) track.lyrics = ls; // no lyrics for books
   const pl = m.Player || {};
   if (m._abs) { track.canControl = false; return { track, player: { id: pl.machineIdentifier || '', audiobookshelf: true } }; } // read-only source
@@ -1792,7 +1832,8 @@ function loadDisplays() {
 function dispSched(v) {
   if (!v || typeof v !== 'object') return null;
   const o = normSchedule(v, (id) => !!id);
-  o.set = screenId(v.set); o.music = screenId(v.music);
+  o.set = screenId(v.set); o.npSet = screenId(v.npSet);
+  o.music = screenId(v.music);   // one Now Playing screen, from before Now Playing had sets; npSet wins
   return o;
 }
 // ---- Apps on a TV (the Android TV app only) ----
@@ -2600,7 +2641,8 @@ function themeUsers(kind, id) {
   const keys = { face: ['clockFace'], frame: ['npArtFrame', 'npPhotoFrame', 'amPhotoFrame'], background: ['npBackground', 'ambientBackground'], panel: ['panelStyle', 'clockFill', 'npInfoPanel', 'npLyrPanel', 'wxBg', 'factBg', 'newsBg', 'sportsBg', 'stocksBg', 'appsBg'] }[kind] || [];
   return config.users.filter((u) => { const d = u.display || {};
     const it = (d.themeItems || {})[kind] === id;
-    return keys.some((k) => d[k] === id || (d.npW && d.npW[k] === id) || (it && (d[k] === 'theme' || (d.npW && d.npW[k] === 'theme')))); }).map((u) => u.label);
+    const looks = [d, d.npW].concat((d.screens || []).map((sc) => sc.look)).filter(Boolean);
+    return keys.some((k) => looks.some((o) => o[k] === id || (it && o[k] === 'theme'))); }).map((u) => u.label);
 }
 function builtinView() {
   const off = readPackState().builtinOff;
@@ -3176,7 +3218,9 @@ const server = http.createServer(async (req, res) => {
     const disp = seeDisplay(req, id);
     // Spotify asked us to wait (rate limit): the display shows a small note until then, unless something is playing.
     const spWait = Date.now() < spotifyBackoffUntil && out && out.state !== 'playing' && spotifyAccounts(id).length ? { spotifyWait: spotifyBackoffUntil } : {};
-    return json(res, Object.assign({}, out, { build: BUILD_ID + '.' + CONFIG_REV }, spWait, disp ? { display: disp } : {}));
+    // Seconds, not a start time: a display's own clock can be off.
+    const turn = out && out.turn ? { turn: { sec: Math.round((Date.now() - out.turn.start) / 1000), tracks: out.turn.tracks, albums: out.turn.albums } } : {};
+    return json(res, Object.assign({}, out, turn, { build: BUILD_ID + '.' + CONFIG_REV }, spWait, disp ? { display: disp } : {}));
   }
   if (p === '/api/stats') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? r.stats : { ready: false, reason: 'locked' }, r ? 200 : 403); }
   if (p === '/api/weather') { const id = pickViewId(req, u.searchParams.get('user')); const r = id && runtime.get(id); return json(res, r ? (r.weather || { enabled: false }) : { enabled: false }, r ? 200 : 403); }
