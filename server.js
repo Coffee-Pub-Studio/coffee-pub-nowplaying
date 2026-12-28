@@ -3357,6 +3357,14 @@ const server = http.createServer(async (req, res) => {
     return res.end('Not found');
   }
   if (p === '/offline.html') return servePage(res, path.join(PUBLIC_DIR, 'offline.html'));
+  // Saved to a Home Screen or installed, Mantel opens as an app. ?user= keeps it on the profile it was saved from.
+  if (p === '/app.webmanifest') {
+    const who = String(u.searchParams.get('user') || '').slice(0, 64);
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ id: '/', name: 'Coffee Pub Mantel', short_name: 'Mantel', start_url: who ? '/?user=' + encodeURIComponent(who) : '/', scope: '/',
+      display: 'standalone', display_override: ['fullscreen', 'standalone'], background_color: '#0a0a0c', theme_color: '#0a0a0c',
+      icons: [192, 512].map((n) => ({ src: `/brand/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) }));
+  }
   if (p === '/sw.js') {
     try {
       const buf = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'));

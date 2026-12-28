@@ -6,6 +6,14 @@
 <link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
 <link rel="icon" type="image/svg+xml" href="/brand/mark-dark.svg" media="(prefers-color-scheme: dark)" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+<!-- Saved to the Home Screen, the page opens as a full-screen app. Older iPads read only the apple- tags. The manifest
+     carries this page's ?user= so the app opens on the same profile. -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Mantel" />
+<script>(function(){ var m=/[?&]user=([^&#]*)/.exec(location.search), l=document.createElement('link'); l.rel='manifest';
+  l.href='/app.webmanifest'+(m?'?user='+m[1]:''); document.head.appendChild(l); })();</script>
 <title>Coffee Pub Mantel · __BUILD__</title>
 <style>
   :root {
@@ -817,6 +825,18 @@
   #remote button.f { background: rgba(255,255,255,0.18); box-shadow: 0 0 0 0.35vmin var(--accent); transform: scale(1.04); }
   #remote button[disabled] { opacity: 0.32; cursor: default; }
   #remote .rnote { font-size: 1.6vmin; color: var(--muted); min-height: 1em; text-align: center; }
+  /* Save as app: the steps for this browser, in the middle of the screen (clear of a picture frame's edges). */
+  #appguide { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 22; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
+  #appguide.show { display: flex; }
+  #appguide .agbox { box-sizing: border-box; width: 84vmin; max-height: 88vh; overflow: auto; background: rgba(18,15,15,0.97); color: var(--fg);
+    border-radius: 3vmin; padding: 4vmin 4.6vmin; box-shadow: 0 2vmin 6vmin rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08) inset; }
+  #appguide h2 { margin: 0 0 1.4vmin; font-size: 3.6vmin; font-weight: 600; }
+  #appguide p { margin: 0 0 1.4vmin; font-size: 2.4vmin; line-height: 1.45; color: var(--muted); }
+  #appguide ol { margin: 0 0 2vmin; padding-left: 4vmin; font-size: 2.7vmin; line-height: 1.45; }
+  #appguide li { margin: 0 0 1.2vmin; padding-left: 0.8vmin; }
+  #appguide svg { width: 3.2vmin; height: 3.2vmin; vertical-align: -0.6vmin; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #appguide .agurl { color: var(--accent); word-break: break-all; }
+  #appguide button { font: inherit; font-size: 2.4vmin; font-weight: 600; color: var(--fg); background: rgba(255,255,255,0.16); border: 0; border-radius: 1.6vmin; padding: 1.4vmin 3.4vmin; cursor: pointer; }
   /* Notifications: short messages that slide in at the top and fade (command results now; room for more later). */
   #notice { position: fixed; top: 10vmin; left: 50%; transform: translate(-50%, -2vmin); z-index: 21; opacity: 0; pointer-events: none;
     transition: opacity 0.3s ease, transform 0.3s ease; background: rgba(12,10,10,0.82); color: var(--fg); font-size: 2.3vmin; font-weight: 600;
@@ -845,6 +865,7 @@
   <div id="spwait"></div>
   <div id="remote" role="toolbar" aria-label="Remote control"></div>
   <div id="notice" role="status"></div>
+  <div id="appguide" role="dialog" aria-modal="true" aria-label="Save Mantel as an app"></div>
 
   <!-- PLAYING -->
   <main id="stage" class="hidden-hard" aria-live="polite">
@@ -4403,7 +4424,7 @@
 
   // ---- Remote control: an overlay that appears on a remote/keyboard press (or a tap) ----
   // Rows (Thomas's order): Lyrics, previous, play/pause, next, Style; then lyrics timing while lyrics are on; then
-  // Player, Theme, Screen, Config (not on TVs or Pi frames); then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
+  // Player, Theme, Screen, Config and Save as app (not on TVs or Pi frames); then, in the TV app, the apps picked for this TV. The playback buttons go to the person's player.
   // Look changes only apply to this display until it reloads; they never touch the saved settings.
   var OVR={}, LAST_D=null, NP_LAST={}, PV_DRAFT=null;
   // Pairing: this display keeps its own random token. The first playback press asks the server for access and shows
@@ -4718,6 +4739,13 @@
       cfb._act=function(){ rmHide(); var w=null; try{ w=window.open('/config','_blank'); }catch(e){} if(!w) location.href='/config'; };
       cfb._key='Config'; sr.appendChild(cfb); srow.push(cfb);
     }
+    // Save as app: puts Mantel on the Home Screen, where it opens full screen. Not when it already runs as an app.
+    if(appCanSave()){
+      var apb=document.createElement('button'); apb.className='sb';
+      apb.innerHTML='<span class="k">Full screen</span><span class="v">Save as app</span>';
+      apb._act=function(){ rmHide(); appSave(); };
+      apb._key='App'; sr.appendChild(apb); srow.push(apb);
+    }
     host.appendChild(sr); rmFitRow(host,sr,srow,rows);
     // Apps on this TV (My Displays > Apps): only inside the Android TV app, which can open them.
     if(TVA.show.length){
@@ -4755,6 +4783,41 @@
     if(/Android/i.test(ua)) return false;
     try{ return matchMedia('(any-pointer: fine)').matches||matchMedia('(any-hover: hover)').matches; }catch(e){ return false; }
   }
+  // Save as app. Chrome on Android and computers can ask to install (beforeinstallprompt). No browser on an iPad or
+  // iPhone lets a page do that, so there it shows the steps: Safari on any version, Chrome and others from iOS 16.4.
+  var APP_ASK=null;
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); APP_ASK=e; rmRender(); });
+  window.addEventListener('appinstalled',function(){ APP_ASK=null; rmRender(); });
+  function appOS(){ var ua=navigator.userAgent||'';
+    // An iPad can say it is a Mac; a real Mac has no touch screen.
+    if(/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&(navigator.maxTouchPoints||0)>1)) return 'ios';
+    return /Android/i.test(ua)?'android':''; }
+  function appCanSave(){ return displayMode()==='browser'&&rmHandsOn()&&!!(APP_ASK||appOS()); }
+  function appSave(){
+    if(APP_ASK){ var ask=APP_ASK; APP_ASK=null; try{ ask.prompt(); return; }catch(e){} }
+    appGuide();
+  }
+  function appGuide(){
+    var g=$('appguide'), ua=navigator.userAgent||'', os=appOS();
+    var share='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+    var other=/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|Brave/.test(ua), v=/OS (\d+)_(\d+)/.exec(ua);
+    var old=other&&v&&(+v[1]<16||(+v[1]===16&&+v[2]<4));   // no version when the browser asks for desktop sites
+    var add='<li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If it offers <b>Open as Web App</b>, leave that on.</li>';
+    var open='<li>Open Mantel from its new icon.</li>', steps, foot='';
+    var url='<span class="agurl"></span>';
+    if(os==='ios'&&old) steps='<li>Open <b>Safari</b>. On this version of iOS only Safari can save an app.</li><li>Go to '+url+'</li><li>Tap Share '+share+' at the top of Safari.</li>'+add+open;
+    else if(os==='ios'){
+      steps='<li>Tap Share '+share+(other?' in the address bar.':' in Safari\u2019s toolbar.')+'</li>'+add+open;
+      if(other&&!v) foot='<p>No Add to Home Screen in the list? Do the same in Safari, at '+url+'</p>';
+    }else steps='<li>Open the browser\u2019s menu.</li><li>Choose <b>Add to Home screen</b> or <b>Install app</b>.</li>'+open;
+    g.innerHTML='<div class="agbox"><h2>Save Mantel as an app</h2><p>It opens full screen, without the browser\u2019s bars.</p><ol>'+steps+'</ol>'+foot+
+      '<p>The app counts as a new display, so you may have to connect it to your profile again. If you saved an older icon, delete that one first.</p><button type="button">Close</button></div>';
+    var a=g.querySelector('.agurl'); if(a) a.textContent=location.host+(USER?'/?user='+encodeURIComponent(USER):'');
+    g.classList.add('show');
+    clearTimeout(appGuide.t); appGuide.t=setTimeout(appGuideHide,5*60000);
+  }
+  function appGuideShown(){ return $('appguide').classList.contains('show'); }
+  function appGuideHide(){ clearTimeout(appGuide.t); $('appguide').classList.remove('show'); }
   // A row too wide for the screen is split into even rows, so the remote's up/down still match what's on screen.
   function rmFitRow(host,row,btns,rows){
     var cs=getComputedStyle(host), avail=window.innerWidth*0.94-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
@@ -4823,6 +4886,7 @@
   }
   document.addEventListener('keydown',function(e){
     var k=e.key;
+    if(appGuideShown()&&/^(Escape|GoBack|BrowserBack|Enter| )$/.test(k)){ e.preventDefault(); appGuideHide(); return; }
     // Media keys act straight away (the Shield remote's play/pause, a keyboard's media keys).
     if(k==='MediaPlayPause'){ e.preventDefault(); sendCmd('toggle'); return; }
     if(k==='MediaPlay'){ e.preventDefault(); sendCmd('play'); return; }
@@ -4848,6 +4912,7 @@
   // Touch screens: a tap anywhere brings the controls up; taps on the buttons use them.
   document.addEventListener('click',function(e){
     if(PREVIEW) return;
+    if(appGuideShown()){ if(e.target.id==='appguide'||e.target.closest('#appguide button')) appGuideHide(); return; }
     var b=e.target.closest&&e.target.closest('#remote button');
     if(b){ if(!b.disabled&&b._act){ RM.rows.forEach(function(row,ri){ var ci=row.indexOf(b); if(ci>=0){ RM.r=ri; RM.c=ci; } }); rmMark(); b._act(); clearTimeout(RM.timer); RM.timer=setTimeout(rmHide,6000); } return; }
     if(rmShown()) rmHide(); else rmShow();
