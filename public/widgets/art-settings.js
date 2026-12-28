@@ -1,7 +1,8 @@
 /* public/widgets/art-settings.js: Sources > Art (museum collections and pictures kept from links).
  * config.html has the page's empty section (#artSec), its nav link and calls NPArtSettings.show(profile, me, setStatus)
- * whenever the picked profile changes. NPArtSettings.sets() lists the art choices for the "Photos" selects, which
- * photos-settings.js fills. Everything here saves straight to /api/art/* (art.js on the server), not through Save.
+ * whenever the picked profile changes. NPArtSettings.fill(select, value) fills a "Which art" select on a
+ * screen or a theme's card; picking art that isn't turned on yet turns it on. Everything here saves straight to
+ * /api/art/* (art.js on the server), not through Save.
  */
 (function () {
   'use strict';
@@ -26,9 +27,9 @@
     ST = setStatus || ST;
     var sec = $('#artSec'); if (!sec) return;
     if (!$('#artCss')) { var st = document.createElement('style'); st.id = 'artCss'; st.textContent = CSS; document.head.appendChild(st); }
-    if (!u || !u.id) { PROF = null; V = null; sec.innerHTML = HEAD + '<div class="card dim">Save this profile first.</div>'; return; }
+    if (!u || !u.id) { PROF = null; V = null; refresh(); sec.innerHTML = HEAD + '<div class="card dim">Save this profile first.</div>'; return; }
     if (PROF && PROF.id === u.id && V) { PROF = u; draw(); return; }
-    PROF = u; V = null; OPEN = ''; PICS = null; MSG = null; ADDING = ''; TYPED = {};
+    PROF = u; V = null; OPEN = ''; PICS = null; MSG = null; ADDING = ''; TYPED = {}; refresh();
     sec.innerHTML = HEAD + '<div class="card dim">Loading…</div>';
     load();
   }
@@ -40,10 +41,10 @@
       if (v && v.ok) got(v); else fail((v && v.error) || 'Could not load');
     }).catch(function () { fail('Could not load'); });
   }
-  // A new answer from the server: draw it, let the screens' Photos choices know, and look again while a list is being read.
+  // A new answer from the server: draw it, bring the screens' Which Art choices up to date, and look again while a list is being read.
   function got(v) {
     V = v; draw();
-    if (window.NPPhotoSettings && NPPhotoSettings.refresh) NPPhotoSettings.refresh();
+    refresh();
     clearTimeout(POLL); if (V.collections.some(function (c) { return c.on && c.busy; })) POLL = setTimeout(load, 2500);
   }
   // Saves something. The answer is dropped if another profile was picked meanwhile.
@@ -66,7 +67,7 @@
     var act = document.activeElement, had = act && sec.contains(act) ? act.id || (act.getAttribute('data-art') ? '[data-art="' + act.getAttribute('data-art') + '"]' : '') : '';
     var box = $('.artpics', sec), top = box ? box.scrollTop : 0;
     var on = V.collections.filter(function (c) { return c.on; }), own = V.collections.some(function (c) { return c.group === 'own'; });
-    var h = HEAD + '<div class="card"><div class="dim">Art can go anywhere photos can: the Photos background, the Photo widget, tiles, and clocks that show photos. Turn some on here, then pick it on a screen, in its Photos section under <b>Photos</b>. Everything on this page saves as soon as you change it.</div>' +
+    var h = HEAD + '<div class="card"><div class="dim">Turn on the art you like here. To show it, pick <b>Art</b> under Shows on a theme such as Gallery, Polaroid or Sliding Tiles (<a href="#theme" style="color:var(--accent)">Profile &gt; Theme</a>), or as a screen\u2019s background or widget. Everything on this page saves as soon as you change it.</div>' +
       '<div class="sh">Museum collections</div><div class="dim">Free pictures from the Art Institute of Chicago, the Met and the Cleveland Museum of Art. They share only art that is out of copyright, so most artists of the last hundred years are missing.</div>' +
       '<div class="artsub">Artists</div>' + chips('artist') + '<div class="artsub">Styles and subjects</div>' + chips('style') + (own ? '<div class="artsub">Your searches</div>' + chips('own') : '') +
       '<div class="row" style="align-items:flex-end;margin-top:14px"><div class="f" style="flex:0 1 170px"><label class="lbl" for="artKind">Search for</label><select id="artKind"><option value="artist">An artist</option><option value="subject"' + (TYPED.kind === 'subject' ? ' selected' : '') + '>A style or subject</option></select></div><div class="f"><label class="lbl" for="artQ">' + (TYPED.kind === 'subject' ? 'Style or subject' : 'Artist') + '</label><input type="text" id="artQ" maxlength="60" placeholder="' + (TYPED.kind === 'subject' ? 'Cats, winter, posters' : 'Johannes Vermeer') + '" autocomplete="off" value="' + esc(TYPED.artQ) + '"></div><div class="f" style="flex:0 0 auto"><button class="btn" type="button" id="artAdd"' + (ADDING ? ' disabled' : '') + '>' + (ADDING === 'q' ? 'Searching…' : 'Search and add') + '</button></div></div>' + note('q');
@@ -77,8 +78,7 @@
           (c.group === 'own' ? '<button class="btn danger" type="button" data-rm="' + esc(c.id) + '">Remove</button>' : '') + '</div>' + (OPEN === c.id ? pictures() : '');
       }).join('');
     }
-    h += '<div style="margin-top:14px"><label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" id="artInAll"' + (V.inAll ? ' checked' : '') + '> Mix art into “All photos”</label>' +
-      '<label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" id="artNudes"' + (V.nudes ? ' checked' : '') + '> Include nudes</label><div class="dim">Off leaves out works whose title or museum label says so. One may still slip through; hide it under See pictures.</div></div></div>';
+    h += '<div style="margin-top:14px"><label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" id="artNudes"' + (V.nudes ? ' checked' : '') + '> Include nudes</label><div class="dim">Off leaves out works whose title or museum label says so. One may still slip through; hide it under See pictures.</div></div></div>';
 
     h += '<div class="card"><div class="sh" style="margin-top:0;padding-top:0;border-top:0">Your own finds</div>';
     if (!V.canKeep) h += '<div class="dim">Keeping pictures needs a data folder (DATA_DIR) on the server.</div>';
@@ -128,7 +128,6 @@
       });
     });
     $('#artKind', sec).addEventListener('change', function (e) { TYPED.kind = e.target.value; draw(); });
-    $('#artInAll', sec).addEventListener('change', function (e) { send('/api/art/settings', { inAll: e.target.checked }, 'Saved'); });
     $('#artNudes', sec).addEventListener('change', function (e) { var o = OPEN; send('/api/art/settings', { nudes: e.target.checked }, 'Saved').then(function (v) { if (v && o && OPEN === o) see(o); }); });
     all('[data-del]', sec).forEach(function (b) { b.addEventListener('click', function () { if (confirm('Delete this picture? The copy on the server is removed.')) send('/api/art/find/delete', { id: b.getAttribute('data-del') }, 'Deleted'); }); });
     [['artQ', 'artAdd', add], ['artUrl', 'artGet', get]].forEach(function (x) {
@@ -167,13 +166,37 @@
     };
     im.src = findSrc(f);
   }
-  // Choices for the screens' Photos selects.
-  function sets() {
-    if (!V) return [];
-    var on = V.collections.filter(function (c) { return c.on; }), out = on.map(function (c) { return ['art-' + c.id, 'Art: ' + c.name]; });
-    if (V.finds.length) out.push(['art-finds', 'Art: your own finds']);
-    if (out.length > 1) out.unshift(['art-all', 'Art: everything turned on']);
-    return out;
+  // ---- The "Which art" selects ----
+  function groupOf(label, list) { return list.length ? '<optgroup label="' + label + '">' + list.map(opt).join('') + '</optgroup>' : ''; }
+  function opt(x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }
+  // Turned-on art first, then the rest of the museums' collections.
+  function options(value) {
+    if (!V) return opt([value, PROF ? 'Loading…' : 'Save this profile first']);
+    var row = function (c) { return ['art-' + c.id, c.name]; }, off = V.collections.filter(function (c) { return !c.on; });
+    var on = V.collections.filter(function (c) { return c.on; }).map(row).concat(V.finds.length ? [['art-finds', 'Your own finds']] : []);
+    var top = on.length ? [['art-all', 'All the art turned on']] : [['art-all', 'Pick some art…']];
+    if (value !== 'art-all' && !on.some(function (x) { return x[0] === value; })) {
+      var was = V.collections.filter(function (c) { return 'art-' + c.id === value; })[0];
+      top.unshift([value, (was ? was.name : value === 'art-finds' ? 'Your own finds' : 'Removed art') + (value === 'art-finds' ? ' (none yet)' : ' (turned off)')]);
+    }
+    return top.map(opt).join('') + groupOf('Turned on', on) + groupOf('More artists', off.filter(function (c) { return c.group === 'artist'; }).map(row)) +
+      groupOf('More styles and subjects', off.filter(function (c) { return c.group === 'style'; }).map(row)) + groupOf('Your searches', off.filter(function (c) { return c.group === 'own'; }).map(row));
   }
-  window.NPArtSettings = { show: show, sets: sets, ready: function () { return !!V; } };
+  var LIVE = [];   // the selects filled so far, so art turned on later shows up in them without a reload
+  function live() { LIVE = LIVE.filter(function (x) { return x.fresh > Date.now() - 5000 || x.sel.isConnected; }); return LIVE; }
+  function paint(sel, value) { sel.innerHTML = options(value); sel.value = value; }
+  function fill(sel, value) {
+    if (!sel.npArt) {
+      sel.npArt = true; LIVE.push({ sel: sel, fresh: Date.now() });
+      sel.addEventListener('change', function () {
+        var c = V && V.collections.filter(function (x) { return 'art-' + x.id === sel.value; })[0]; if (!c || c.on) return;
+        c.on = true; send('/api/art/settings', { on: V.collections.filter(function (x) { return x.on; }).map(function (x) { return x.id; }) }, c.name + ' turned on');
+      });
+    }
+    paint(sel, value || 'art-all');
+  }
+  function refresh() { live().forEach(function (x) { paint(x.sel, x.sel.value || 'art-all'); }); }
+  // Is there any art to show (yes while that isn't known yet)?
+  function any() { return !V || !!V.finds.length || V.collections.some(function (c) { return c.on; }); }
+  window.NPArtSettings = { show: show, fill: fill, any: any };
 })();

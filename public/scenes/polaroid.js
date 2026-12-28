@@ -1,6 +1,6 @@
 // Background: Polaroid. Instant prints scattered on a walnut table in window light, with the shadow of leaves moving slowly
 // over them. Every so often a new print is laid down, still milky, and the picture comes up. The prints show the profile's own
-// photos (the same ones as the Photos background, per-screen PhotoSet); with none connected they show the theme's twelve
+// photos (the same ones as the Photos background, per-screen PhotoSet), art or album covers (per-screen PolaroidArt); with none connected they show the theme's twelve
 // photographs (scenes/snapshots.js). Paper prints only: the camera belongs to the Photos theme.
 // Lite: no leaf shadow, prints fade in. Light (still): prints appear and stay.
 (function () {
@@ -48,7 +48,7 @@
     for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++) { if ((i * 3 + j * 5) % 7 === 3) continue; L.push({ x: (i + (j % 2 ? .1 : -.1) + (R() - .5) * .34) * cw * s, y: (j + (R() - .5) * .34) * ch * s, r: (R() * 2 - 1) * 17, w: (232 + R() * 26) * s, k: -1 }); }
     for (i = L.length - 1; i > 0; i--) { j = (R() * (i + 1)) | 0; var t = L[i]; L[i] = L[j]; L[j] = t; } return L;
   }
-  function opts(E) { var d = E.d || {}, k = E.key || 'am'; return { set: d[k + 'PhotoSet'] || 'all', dim: d[k + 'BgDim'] != null ? Number(d[k + 'BgDim']) : .5, lite: !!E.lite, still: !!E.still }; }
+  function opts(E) { var d = E.d || {}, k = E.key || 'am'; var a = d[k + 'PolaroidArt'] || 'photos'; return { set: a === 'photos' ? d[k + 'PhotoSet'] || 'all' : a === 'art' ? d[k + 'ArtSet'] || 'art-all' : 'covers-' + a, dim: d[k + 'BgDim'] != null ? Number(d[k + 'BgDim']) : .5, lite: !!E.lite, still: !!E.still }; }
   function dim() { S.dim.style.opacity = Math.max(0, Math.min(.9, S.o.dim * .62)).toFixed(3); S.box.className = 'snbg' + (S.o.lite ? ' lite' : '') + (S.o.still ? ' still' : ''); }
 
   function own(p) { return { url: p.url, done: p.done }; }

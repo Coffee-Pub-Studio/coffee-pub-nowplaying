@@ -130,7 +130,7 @@
       return Promise.resolve().then(start);
     } };
   }
-  function pictures(kind, set) { return kind === 'photos' ? (window.NPPhotos ? NPPhotos.feed(set) : { some: function () { return Promise.resolve(0); } }) : covers(kind); }
+  function pictures(kind, set) { return kind === 'photos' || kind === 'art' ? (window.NPPhotos ? NPPhotos.feed(set) : { some: function () { return Promise.resolve(0); } }) : covers(kind); }
 
   // ---- paints ----
   var WHEEL = ['#eebf2c', '#eb9a26', '#df6f27', '#cf4a2a', '#b4262e', '#8c2650', '#5f2f72', '#3a3f8c', '#22609c', '#1f8087', '#3d8a4e', '#93a838'];

@@ -2,7 +2,7 @@
 // (the theme's Gallery Mat), an oak floor that catches their light, and a bench. The lamp over one picture after another
 // comes up, as if somebody were walking along the wall; now and then a lamp goes out and another painting hangs there when it
 // comes back. The paintings are original, made by scenes/atelier.js.
-// The Gallery pictures setting (np/amGalleryArt) can hang the person's own photos or album covers instead, just as they are:
+// The Gallery pictures setting (np/amGalleryArt) can hang the person's own photos, album covers or art instead, just as they are:
 // each frame takes the shape of its picture. Frames there is no picture for hold an original painting.
 // Balanced (lite): smaller paintings, no reflections. Light (still): one picture lit, nothing moves.
 (function () {
@@ -126,13 +126,14 @@
     light((S.at + 1 + (S.n % 3 === 0 ? 1 : 0)) % n);
     if (S.n % 4 === 0 && n > 2) { var p = S.pics[(was + n - 1) % n]; if (p.busy || p === S.pics[S.at] || p.k == null) return; swap(p); }
   }
-  function opts(E) { var d = E.d || {}, k = E.key || 'am', v = Number(d[k + 'BgDim']); return { art: d[k + 'GalleryArt'] || 'paintings', set: d[k + 'PhotoSet'] || 'all', dim: d[k + 'BgDim'] != null && isFinite(v) ? v : .5 }; }
+  function opts(E) { var d = E.d || {}, k = E.key || 'am', v = Number(d[k + 'BgDim']); return { art: d[k + 'GalleryArt'] || 'paintings', set: d[k + 'GalleryArt'] === 'art' ? d[k + 'ArtSet'] || 'art-all' : d[k + 'PhotoSet'] || 'all', dim: d[k + 'BgDim'] != null && isFinite(v) ? v : .5 }; }
   function dim(E) { S.box.children[3].style.opacity = Math.max(0, Math.min(.88, opts(E).dim * .26)).toFixed(3); }
-  function wants(E) { var o = opts(E); return o.art === 'photos' ? 'photos|' + o.set : o.art; }
+  function own1(a) { return a === 'photos' || a === 'art'; }   // whole pictures of any shape; album covers are square
+  function wants(E) { var o = opts(E); return own1(o.art) ? o.art + '|' + o.set : o.art; }
   function mount(host, E) {
     css(); if (S) unmount(); var box = document.createElement('div'), FY = Math.round(E.VH - Math.max(150, Math.min(250, E.VH * .17))); box.className = 'gabg' + (E.lite ? ' lite' : '') + (E.still ? ' still' : ''); box.innerHTML = '<div class="gaw0"></div><div></div><div></div><div class="gad"></div>'; host.appendChild(box);
     var o = opts(E), src = o.art === 'paintings' ? null : N.pictures(o.art, o.set);
-    S = { box: box, host: host, E: E, src: src, wants: wants(E), none: false, pxw: E.lite ? 480 : 800, iv2: 0, fy: FY, pics: hang(E, FY, src && o.art !== 'photos' ? SQ : G).filter(function (p) { return p.x < E.VW - 12 && p.x + p.w > 12; }), jobs: [], n: 0, at: 0, turn: 0, order: [5, 8, 10, 0, 6, 9, 1, 7, 11, 3, 2, 4], iv: 0, t: 0 }; dim(E); box.children[0].appendChild(room(E, FY)); box.children[2].appendChild(bench(E, FY));
+    S = { box: box, host: host, E: E, src: src, wants: wants(E), none: false, pxw: E.lite ? 480 : 800, iv2: 0, fy: FY, pics: hang(E, FY, src && !own1(o.art) ? SQ : G).filter(function (p) { return p.x < E.VW - 12 && p.x + p.w > 12; }), jobs: [], n: 0, at: 0, turn: 0, order: [5, 8, 10, 0, 6, 9, 1, 7, 11, 3, 2, 4], iv: 0, t: 0 }; dim(E); box.children[0].appendChild(room(E, FY)); box.children[2].appendChild(bench(E, FY));
     // the one nearest the middle is lit first; they are painted one after another, from the middle out
     var mid = S.pics.slice().sort(function (a, b) { function r(p) { return Math.hypot(p.x + p.w / 2 - E.VW / 2, p.y + p.h / 2 - E.VH * .4); } return r(a) - r(b); }); S.pics.forEach(function (p) { build(p, E); }); S.at = S.pics.indexOf(mid[0]);
     if (src) { fill(mid); S.iv2 = setInterval(retry, 60000); } else originals(mid);

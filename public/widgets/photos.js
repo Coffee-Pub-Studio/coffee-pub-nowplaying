@@ -6,6 +6,7 @@
  *
  *   NPPhotos.env = { api: function(path){ return url; }, token: function(){ return deviceToken; } }   (index.html)
  *   var f = NPPhotos.feed('all');  f.next(width).then(function(p){ p.url, p.w, p.h; ... p.done(); })
+ *   feed('art-monet') = art (art.js on the server), feed('covers-top' | 'covers-recent' | 'covers-library') = album covers (window.NPCovers)
  *   f.some(12, 320, function(p){ ... }, skip)  up to 12 different photos, one after another;  f.get(p.id, 1280)  one of them again, larger
  *   var w = NPPhotos.mountWidget(el, { set, secs, size, arr, anim, fit, frame, lite, bg });  w.update(opts);  w.unmount();
  */
@@ -26,8 +27,16 @@
     set = set || 'all';
     if (FEEDS[set]) return FEEDS[set];
     var F = { set: set, list: [], order: [], at: 0, busy: null, status: 'loading', error: '', photoErr: '', srvLoading: 0 };
+    var isArt = /^art-/.test(set), albums = /^covers-/.test(set) ? set.slice(7) : '', what = isArt ? 'art' : albums ? 'album covers' : 'photos';
+    // Album covers come from the page itself, a little after it opens.
+    function loadCovers(tries) {
+      var L = (window.NPCovers && window.NPCovers(albums)) || [];
+      if (!L.length && tries < 12) return new Promise(function (r) { setTimeout(r, 600); }).then(function () { return loadCovers(tries + 1); });
+      F.list = L; F.status = L.length ? 'ok' : 'empty'; F.at = Date.now(); F.order = [];
+    }
     function load() {
       if (F.busy) return F.busy;
+      if (albums) return F.busy = Promise.resolve(loadCovers(0)).then(function () { F.busy = null; });
       F.busy = fetch(url('/api/photos?set=' + encodeURIComponent(set)), { cache: 'no-store', credentials: 'same-origin', headers: hdr() })
         .then(function (r) {
           return r.json().catch(function () { throw new Error('the server answered ' + r.status); });
@@ -52,7 +61,15 @@
       if (F.status === 'ok') return 20 * 60 * 1000;
       return F.status === 'error' ? 30000 : 60000;
     }
+    function coverOne(id) {
+      var c = F.list.filter(function (x) { return x.id === id; })[0]; if (!c) return Promise.reject(new Error('no such cover'));
+      return new Promise(function (res, rej) {
+        var im = new Image(); im.onload = function () { res({ id: id, url: c.url, img: im, w: im.naturalWidth, h: im.naturalHeight, date: '', done: function () {} }); };
+        im.onerror = function () { rej(new Error('this display could not open the cover')); }; im.src = c.url;
+      });
+    }
     function fetchOne(id, meta, w) {
+      if (albums) return coverOne(id);
       var q = '/api/photo?id=' + encodeURIComponent(id) + '&w=' + Math.round(Math.min(3840, Math.max(320, w || 1920)));
       return fetch(url(q), { credentials: 'same-origin', headers: hdr() })
         .then(function (r) { if (!r.ok) throw new Error('the server answered ' + r.status); return r.blob(); })
@@ -102,11 +119,12 @@
     };
     // Why nothing shows, in words for the screen ('' when photos are showing or about to).
     F.why = function () {
-      var isArt = /^art-/.test(F.set), where = isArt ? ' on Settings > Sources > Art.' : ' on Settings > Connections > Photos.';
-      if (F.list.length) return F.photoErr ? 'Photos are set up, but they didn\'t load: ' + F.photoErr + '. Trying again\u2026' : '';
-      if (F.status === 'loading') return 'Loading photos\u2026';
-      if (F.status === 'locked') return 'This display isn\'t linked to a profile, so it can\'t show photos.';
-      if (F.status === 'error') return 'Photos couldn\'t be loaded: ' + (F.error || 'unknown error') + '. Trying again\u2026';
+      var where = isArt ? ' on Settings > Sources > Art.' : ' on Settings > Connections > Photos.';
+      if (F.list.length) return F.photoErr ? (isArt ? 'Art is' : 'Photos are') + ' set up, but the pictures didn\'t load: ' + F.photoErr + '. Trying again\u2026' : '';
+      if (F.status === 'loading') return 'Loading ' + what + '\u2026';
+      if (F.status === 'locked') return 'This display isn\'t linked to a profile, so it can\'t show ' + what + '.';
+      if (F.status === 'error') return 'The ' + what + ' couldn\'t be loaded: ' + (F.error || 'unknown error') + '. Trying again\u2026';
+      if (F.set === 'art-all' && F.status === 'none') return 'No art is turned on for this profile yet. Pick some' + where;
       if (isArt && (F.status === 'none' || F.status === 'empty')) return 'This screen\'s art isn\'t turned on any more, or has no pictures left. Pick some' + where;
       if (F.status === 'none') return F.set === 'all' ? 'No photo sources are turned on for this profile. Pick some' + where
         : 'This screen\'s photo album isn\'t set up any more. Pick another in its Photos settings, or turn it back on' + where;
@@ -328,11 +346,11 @@
     function fill(t, g) {
       var F = feed(O().set);
       // Asking takes a moment (a big Plex library): say so instead of showing an empty space.
-      var slow = setTimeout(function () { if (!W.dead && g === W.gen && msg.style.display === 'none') say('Loading photos\u2026'); }, 2500);
+      var slow = setTimeout(function () { if (!W.dead && g === W.gen && msg.style.display === 'none') say('Loading ' + (/^art-/.test(O().set) ? 'art' : 'photos') + '\u2026'); }, 2500);
       F.next(want(t)).then(function (p) {
         clearTimeout(slow);
         if (W.dead || g !== W.gen) { if (p) p.done(); return; }
-        if (!p) { say(F.why() || 'Loading photos\u2026'); retry(F); return; }
+        if (!p) { say(F.why() || 'Loading\u2026'); retry(F); return; }
         msg.style.display = 'none'; put(t, p);
       });
     }

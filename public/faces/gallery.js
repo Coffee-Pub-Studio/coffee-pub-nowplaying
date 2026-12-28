@@ -27,10 +27,10 @@
   // The person's own picture for hour h: { id, canvas }, null while it is on its way, or undefined when the painting is an original.
   var PIC = { key: '', h: -1, cur: null, none: false, seen: [], again: 0, busy: false };
   function pick(K, h, wide, w, ht) {
-    var kind = K.pictures || 'paintings', key = [kind, kind === 'photos' ? K.photoSet : '', wide, Math.round(w)].join('|'); if (kind === 'paintings') return undefined;
+    var kind = K.pictures || 'paintings', mine = kind === 'photos' ? K.photoSet : kind === 'art' ? K.artSet : 'covers', key = [kind, mine, wide, Math.round(w)].join('|'); if (kind === 'paintings') return undefined;
     if (PIC.key !== key) PIC = { key: key, h: -1, cur: null, none: false, seen: [], again: 0, busy: false };
-    if (kind === 'photos' && !K.photoSet) return null;
-    if (PIC.h !== h && !PIC.busy && Date.now() >= PIC.again) ask(PIC, N.pictures(kind, K.photoSet), kind, h, wide, Math.round(w), Math.round(ht));
+    if (!mine) return null;
+    if (PIC.h !== h && !PIC.busy && Date.now() >= PIC.again) ask(PIC, N.pictures(kind, mine), kind, h, wide, Math.round(w), Math.round(ht));
     return PIC.h === h ? PIC.cur : PIC.none ? undefined : null;
   }
   // A bright picture is taken down a little, so the figures of the wide clocks read against it.
@@ -39,7 +39,7 @@
     if (s > 140) { var g = c.getContext('2d'); g.fillStyle = 'rgba(16,12,14,' + (1 - 140 / s).toFixed(2) + ')'; g.fillRect(0, 0, c.width, c.height); }
   }
   function ask(me, from, kind, h, wide, w, ht) {
-    var two = wide && kind !== 'photos', got = [], skip = {}; me.busy = true; me.seen.forEach(function (id) { skip[id] = true; });
+    var two = wide && kind !== 'photos' && kind !== 'art', got = [], skip = {}; me.busy = true; me.seen.forEach(function (id) { skip[id] = true; });
     setTimeout(function () { if (me.busy) me.none = true; }, 9000);   // slow: an original meanwhile
     function each(p) { got.push(p); return two ? got.length < 2 : wide && p.w < p.h * 1.2; }
     function look(skip) { return from.some(two ? 2 : wide ? 5 : 1, wide ? 1024 : 800, each, skip); }

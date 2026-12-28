@@ -276,15 +276,14 @@
     if (V) V.libraries.forEach(function (l) { if (l.on) out.push(['plex-' + l.key, 'Plex: ' + l.title]); });
     if (V) (V.folders || []).forEach(function (f) { if (f.on) out.push(['folder-' + f.id, 'Folder: ' + f.name]); });
     if (V) (V.apple || []).forEach(function (a) { out.push(['apple-' + a.id, 'Apple: ' + a.name]); });
-    if (window.NPArtSettings) out = out.concat(NPArtSettings.sets());
     return out;
   }
   var LIVE = [];   // the selects filled so far, so a source turned on later shows up in them without a reload
   function fillSets(sel, value) {
     function fill() {
       if (sel.options.length) value = sel.value || value;
-      var list = sets(), art = /^art-/.test(value || ''), known = art ? !window.NPArtSettings || NPArtSettings.ready() : !!V;
-      if (value && !list.some(function (x) { return x[0] === value; })) list.push([value, !known ? 'Loading…' : art ? 'Art no longer turned on' : 'A source no longer turned on']);
+      var list = sets();
+      if (value && !list.some(function (x) { return x[0] === value; })) list.push([value, !V ? 'Loading…' : /^art-/.test(value) ? 'Art (picked earlier)' : 'A source no longer turned on']);
       sel.innerHTML = list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('');
       sel.value = value || 'all';
       sel.dispatchEvent(new Event('npsets'));

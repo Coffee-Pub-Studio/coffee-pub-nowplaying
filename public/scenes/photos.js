@@ -4,6 +4,7 @@
 // Per screen (np/am keys): PhotoSet, PhotoSecs (time between changes), PhotoSize (PhotoCount before it), PhotoArr,
 // PhotoAnim, PhotoFit, PhotoFrame ('' = automatic: none here, Polaroid for Askew), BgDim (darkening). Lite: changes fade, no pan-and-zoom, no blurred copy.
 // Light (still): no motion either; photos still change.
+// 'artwall' is the same wall showing the screen's art (ArtSet; art.js on the server) instead: the Art background.
 // Until the first photo is up, and whenever there is none to show (nothing connected yet), the background is a view far
 // out of focus: evening light through trees, drawn here, drifting slowly. The first photo fades in over it.
 (function () {
@@ -22,7 +23,7 @@
     var d = (E && E.d) || {}, k = (E && E.key) || 'am', lite = !!(E && E.lite), still = !!(E && E.still);
     var anim = d[k + 'PhotoAnim'] || (d[k + 'PhotoMotion'] === 'still' ? 'fade' : 'zoom');
     if (still && anim === 'zoom') anim = 'fade';
-    return { set: d[k + 'PhotoSet'] || 'all', secs: Number(d[k + 'PhotoSecs']) || 30, size: d[k + 'PhotoSize'] || '', count: Number(d[k + 'PhotoCount']) || 1, arr: d[k + 'PhotoArr'] || 'grid',
+    return { set: E && E.id === 'artwall' ? d[k + 'ArtSet'] || 'art-all' : d[k + 'PhotoSet'] || 'all', secs: Number(d[k + 'PhotoSecs']) || 30, size: d[k + 'PhotoSize'] || '', count: Number(d[k + 'PhotoCount']) || 1, arr: d[k + 'PhotoArr'] || 'grid',
       anim: anim, fit: d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill', frame: d[k + 'PhotoFrame'] || '', lite: lite, bg: true,
       dim: d[k + 'BgDim'] != null ? Number(d[k + 'BgDim']) : 0.5 };
   }
@@ -85,5 +86,5 @@
     if (S.box.parentNode) S.box.parentNode.removeChild(S.box);
     S = null;
   }
-  if (window.NPScene && window.NPScene.register) window.NPScene.register('photos', { mount: mount, update: update, unmount: unmount });
+  if (window.NPScene && window.NPScene.register) ['photos', 'artwall'].forEach(function (id) { window.NPScene.register(id, { mount: mount, update: update, unmount: unmount }); });
 })();
