@@ -1,7 +1,7 @@
 // Clock faces: Polaroid. A page of a photo album: black paper in a cream card edge, with twelve small instant prints for the
 // hours, their numbers written by hand on the white border. 'polaroid' has hands over a round photograph that changes with the
 // hour; 'polaroid-flip' has four prints that make up one wide picture; 'polaroid-digital' has figures cut out of a photograph.
-// The pictures are the person's own photos, from the set picked for the screen (K.photoSet): twelve of them, one for each hour,
+// The pictures are the person's own photos, or the art or album covers picked for the screen (K.prints): twelve of them, one for each hour,
 // with this hour's shown large. An hour that has passed gets a new photo. Without photos they are NPSnap's twelve drawn ones.
 // On a chime the prints go milky, then come up again one by one with the notes. Needs scenes/snapshots.js (NPSnap).
 (function () {
@@ -38,7 +38,7 @@
   function keep(p) { var o = { id: p.id, wide: p.w >= p.h, uri: crop(p.img, 220, 186) }; p.done(); return o; }
   // Ask for photos when the set is new, and again each minute while there are none.
   function photos(K) {
-    var set = K.photoSet, me; if (!window.NPPhotos) { PIX.st = 'drawn'; return; } if (!set) { PIX.st = PIX.st || 'wait'; return; }
+    var set = K.prints, me; if (!window.NPPhotos) { PIX.st = 'drawn'; return; } if (!set) { PIX.st = PIX.st || 'wait'; return; }
     if (PIX.set === set && !(PIX.st === 'drawn' && Date.now() > PIX.again)) return;
     if (PIX.set !== set) { PIX = { set: set, st: 'wait', pics: [] }; putAll(); }
     me = PIX; me.again = Infinity; var h0 = new Date().getHours() % 12, n = 0;   // this hour's comes first

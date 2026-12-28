@@ -42,6 +42,8 @@
     { id: 'pond', label: 'Skating Pond', group: 'Seasons' },
     // The profile's own photos (Plex photo libraries and uploads; Settings > Connections > Photos).
     { id: 'photos', label: 'Photos', group: 'Everyday' },
+    // The same wall with the screen's art (museum collections and own finds; Settings > Sources > Art).
+    { id: 'artwall', label: 'Art', group: 'Everyday', file: 'photos' },
     // Prints on a table: the same photos when there are any, else the theme's own pictures.
     { id: 'polaroid', label: 'Polaroid', group: 'Everyday' },
     { id: 'gallery', label: 'Gallery', group: 'Everyday' },

@@ -598,7 +598,7 @@
   /* Events widget (public/widgets/events.js): fills its slot and sizes itself to it */
   #aevents, #aweek, #amonth, #anews, #asports, #astocks, #aapps { position: relative; width: 100%; height: 100%; }
   /* Photo widget (public/widgets/photos.js): fills its slot, the photo centred in it */
-  #aphoto, #aphoto2, #aphoto3 { position: relative; width: 100%; height: 100%; }
+  #aphoto, #aphoto2, #aphoto3, #aartpic { position: relative; width: 100%; height: 100%; }
   html.am-slots #ambient { align-items: stretch; justify-items: stretch; }
   html.vert.am-slots #ambient { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--amrows, auto auto); align-content: stretch; }
   /* The clock and the top lists keep their usual size and proportions and are scaled as a whole to fit their slot
@@ -916,7 +916,7 @@
         </div>
       </div>
     </div>
-    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div><div id="aphoto2"></div><div id="aphoto3"></div><div id="anews"></div><div id="asports"></div><div id="astocks"></div><div id="aapps"></div></div>
+    <div id="apark"><div id="afacts" aria-live="polite"><div class="fcard"></div></div><div id="awx"></div><div id="aevents"></div><div id="aweek"></div><div id="amonth"></div><div id="aphoto"></div><div id="aphoto2"></div><div id="aphoto3"></div><div id="aartpic"></div><div id="anews"></div><div id="asports"></div><div id="astocks"></div><div id="aapps"></div></div>
   </section>
 
 <script>window.NP_BUILD='__BUILD__';</script>
@@ -2230,7 +2230,7 @@
     if(off){ ss[0].style.gridColumn='1 / -1'; ss[0].style.gridRow='1 / -1'; }
     for(var i=off;i<ss.length;i++){ var c=CORNER_CELLS[i-off]; if(!c) break; ss[i].style.gridColumn=c[0]; ss[i].style.gridRow=c[1]; ss[i].style.zIndex='1'; } }
   // The old Stats widget (top lists) became Fact Cards: a saved 'stats' slot shows Fact Cards.
-  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
+  var AM_WIDGET={clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',artpic:'aartpic',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
   var AMLAYOUT_FROM_URL=(function(){ var s=_qp.get('amlayout'); return AM_FR[s]?s:''; })();
   var AMSLOTS_FROM_URL=(function(){ var s=_qp.get('amslots'); return s?s.split(','):null; })();
   // ?amrot=facts+weather|| : what rotates in each slot set to "rotate" (slots split by |).
@@ -2238,7 +2238,7 @@
   var AM={key:'',layout:'dual',slots:['clock','facts'],rot:[[],[],[]],used:['clock','facts'],rotSec:30,rotTimer:0};
   // An Apps slot on a screen that can't open apps shows another widget: the one picked in Settings (display.amAppsAlt /
   // npAppsAlt), or the first of these that isn't on this screen already. Same lists as in server.js and config.html.
-  var APPS_ALT=['clock','facts','weather','photo','month','week','events','news','sports','stocks'], APPS_ALT_NP=['art','info'].concat(APPS_ALT);
+  var APPS_ALT=['clock','facts','weather','photo','artpic','month','week','events','news','sports','stocks'], APPS_ALT_NP=['art','info'].concat(APPS_ALT);
   function appsAlt(pick,order,used){
     // Lyrics on its own may turn into Song Info (no lyrics for a track), so the two are not paired here.
     var free=order.filter(function(w){ return used.indexOf(w)<0&&!(w==='info'&&used.indexOf('lyrics')>=0); });
@@ -2278,7 +2278,7 @@
     var legacy=(layout!=='corner'&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
     h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
-    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks','aapps'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
+    ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','aartpic','anews','asports','astocks','aapps'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     [].slice.call(amb.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
     if(legacy){
       amb.insertBefore($('aleft'),park);
@@ -2309,11 +2309,11 @@
   // the two share one slot: with no lyrics for the track it simply shows Song Info. Lyrics never rotates.
   // No npLayout (older profiles) = the classic view (npView), exactly as before.
   // ?nplayout=hero&npslots=info,art,clock and ?nprot=art+facts|| override for testing.
-  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
+  var NP_WIDGET={art:'art-wrap',info:'info',lyrics:'lyrw',clock:'aleft',facts:'afacts',weather:'awx',events:'aevents',week:'aweek',month:'amonth',photo:'aphoto',photo2:'aphoto2',photo3:'aphoto3',artpic:'aartpic',news:'anews',sports:'asports',stocks:'astocks',apps:'aapps'};
   // Lyrics with Song Info on screen too = its own slot (#lyrw, lines only); alone it is Song Info with the lyrics on.
   function npEl(w){ return (w==='lyrics'&&!NP.split)?'info':NP_WIDGET[w]; }
-  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo','photo2','photo3','news','sports','stocks','apps'];
-  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','anews','asports','astocks','aapps'];
+  var NP_ROTW=['art','info','clock','facts','weather','events','week','month','photo','photo2','photo3','artpic','news','sports','stocks','apps'];
+  var SHARED_W=['aleft','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','aartpic','anews','asports','astocks','aapps'];
   var SHARE={owner:'am'};
   var NPLAYOUT_FROM_URL=(function(){ var s=_qp.get('nplayout'); return (AM_FR[s]||s==='classic')?s:''; })();
   var NPSLOTS_FROM_URL=(function(){ var s=_qp.get('npslots'); return s?s.split(','):null; })();
@@ -2496,12 +2496,13 @@
   // (its Photos settings, shared with the Photos background); the frame is the widget's own setting.
   // Photo can be in up to three slots (photo, photo2, photo3); Photo 2 and 3 take the screen's Photos settings with
   // their own differences (d.amPhoto2 / npPhoto3 = {set, secs, size, arr, anim, frame}).
-  var PHWS={}, PHOTO_W=['photo','photo2','photo3'];
+  // Art (artpic) is the same wall with the screen's art (d.amArtSet) instead of its photos.
+  var PHWS={}, PHOTO_W=['photo','photo2','photo3','artpic'];
   if(window.NPPhotos) NPPhotos.setEnv({api:api,token:deviceToken});
   function photoOpts(w){
-    var d=effD(), k=onAmbientScreen()?'am':'np', x=(w&&w!=='photo'&&d[k+'Photo'+w.slice(5)]&&typeof d[k+'Photo'+w.slice(5)]==='object')?d[k+'Photo'+w.slice(5)]:{};
+    var d=effD(), k=onAmbientScreen()?'am':'np', x=(/^photo[23]$/.test(w)&&d[k+'Photo'+w.slice(5)]&&typeof d[k+'Photo'+w.slice(5)]==='object')?d[k+'Photo'+w.slice(5)]:{};
     var fr=d[k+'PhotoFrame']||(d.photoFrame==='none'?'none':'');   // '' = automatic (the old shared 'none' still counts)
-    var o={set:d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,size:d[k+'PhotoSize']||'',count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
+    var o={set:w==='artpic'?d[k+'ArtSet']||'art-all':d[k+'PhotoSet']||'all',secs:+d[k+'PhotoSecs']||30,size:d[k+'PhotoSize']||'',count:+d[k+'PhotoCount']||1,arr:d[k+'PhotoArr']||'grid',
       anim:d[k+'PhotoAnim']||(d[k+'PhotoMotion']==='still'?'fade':'zoom'),fit:d[k+'PhotoFit']==='fit'?'fit':'fill',frame:fr,lite:LITE};
     ['set','secs','size','arr','anim','frame'].forEach(function(f){ if(x[f]!=null&&x[f]!=='') o[f]=x[f]; });
     return o;
@@ -4038,14 +4039,15 @@
   };
   // Clock art: pick the pool (most played / recent / library) and shuffle it, so each appearance of the clock looks different.
   var CLOCK_ART_TIMER=0, CLOCK_ART='top', MOSAIC_POOLS={}, MOSAIC_BASE=[];
-  // "Your photos" for the album-art tiles (Sliding Tiles, Cover Mosaic, the Album Covers clock): up to 48 photos from the
-  // set picked for that screen (np/amPhotoSet), loaded small as blob URLs, one pool for each set in use, refreshed every
+  // Photos and art for the album-art tiles (Sliding Tiles, Cover Mosaic, the Album Covers clock): up to 48 pictures from the
+  // set picked for that screen (np/amPhotoSet, np/amArtSet), loaded small as blob URLs, one pool for each set in use, refreshed every
   // 30 minutes. Until they arrive the tiles show Most Played. A set nothing has used for 15 minutes is let go.
   var PHOTO_POOLS={}, CLOCK_SET='all';
-  function photoSetOf(k){ return ((WD.d||{})[k+'PhotoSet'])||'all'; }
-  // The pictures to pick from for an art choice (top, recent, library, photos); Most Played while it has none.
+  function ownPics(art){ return art==='photos'||art==='art'; }
+  function picSetOf(k,art){ var d=WD.d||{}; return art==='art'?d[k+'ArtSet']||'art-all':d[k+'PhotoSet']||'all'; }
+  // The pictures to pick from for an art choice (top, recent, library, photos, art); Most Played while it has none.
   function artPool(art,set){
-    var p=art==='photos'?(PHOTO_POOLS[set]||{}).urls:MOSAIC_POOLS[art];
+    var p=ownPics(art)?(PHOTO_POOLS[set]||{}).urls:MOSAIC_POOLS[art];
     return (p&&p.length)?p:((MOSAIC_POOLS.top&&MOSAIC_POOLS.top.length)?MOSAIC_POOLS.top:MOSAIC_BASE);
   }
   // The album covers of a pool, for things that hang whole covers (the Gallery theme, scenes/atelier.js): [{ id, url }].
@@ -4053,10 +4055,10 @@
   function photoPoolLoad(){
     if(!window.NPPhotos) return;
     var d=WD.d||{}, want={}, now=Date.now();
-    if(CLOCK_ART==='photos') want[CLOCK_SET]=1;
-    if(d.clockArt==='photos') want[photoSetOf('am')]=1;
-    if(d.npW&&d.npW.clockArt==='photos') want[photoSetOf('np')]=1;
-    ['np','am'].forEach(function(k){ if(TILE_CFG[k].art==='photos') want[TILE_CFG[k].set]=1; });
+    if(ownPics(CLOCK_ART)) want[CLOCK_SET]=1;
+    if(ownPics(d.clockArt)) want[picSetOf('am',d.clockArt)]=1;
+    if(d.npW&&ownPics(d.npW.clockArt)) want[picSetOf('np',d.npW.clockArt)]=1;
+    ['np','am'].forEach(function(k){ if(ownPics(TILE_CFG[k].art)) want[TILE_CFG[k].set]=1; });
     Object.keys(want).forEach(function(set){ var p=PHOTO_POOLS[set]=PHOTO_POOLS[set]||{urls:[],held:[],busy:false,at:0}; p.used=now; photoPoolFill(set,p); });
     Object.keys(PHOTO_POOLS).forEach(function(set){ var p=PHOTO_POOLS[set]; if(!p.busy&&now-p.used>15*60000){ delete PHOTO_POOLS[set]; p.held.forEach(function(x){ x.done(); }); } });
   }
@@ -4066,8 +4068,8 @@
     NPPhotos.feed(set).some(48,LITE?320:480,function(p){ got.push(p); }).catch(function(){}).then(function(){
       pool.busy=false; pool.at=Date.now(); if(!got.length) return;
       var old=pool.held; pool.held=got; pool.urls=got.map(function(p){ return p.url; });
-      ['np','am'].forEach(function(k){ if(TILE_CFG[k].art==='photos'&&TILE_CFG[k].set===set) tileRefresh(k,!!old.length); });
-      if(CLOCK_ART==='photos'&&CLOCK_SET===set) reshuffleMosaic(!!old.length);
+      ['np','am'].forEach(function(k){ if(ownPics(TILE_CFG[k].art)&&TILE_CFG[k].set===set) tileRefresh(k,!!old.length); });
+      if(ownPics(CLOCK_ART)&&CLOCK_SET===set) reshuffleMosaic(!!old.length);
       setTimeout(function(){ old.forEach(function(p){ p.done(); }); },60000);   // the old ones may still be fading out
     });
   }
@@ -4100,7 +4102,7 @@
     })(cells[i],tileArt(list,i),i); }
   }
   // What tile i shows. A small photo album goes round again instead of leaving tiles empty.
-  function tileArt(list,i){ return list&&(list[i]||(CLOCK_ART==='photos'&&list.length?list[(i+Math.floor(i/GRID))%list.length]:null)); }
+  function tileArt(list,i){ return list&&(list[i]||(ownPics(CLOCK_ART)&&list.length?list[(i+Math.floor(i/GRID))%list.length]:null)); }
   function renderMosaic(list){
     if(!el.mosaic)return;
     el.mosaic.style.gridTemplateColumns='repeat('+GRID+',1fr)';
@@ -4135,11 +4137,11 @@
   function applyWidgets(force){
     var d=widgetsFor(WD.d||{});
     SOUND={vol:d.soundVol==null?100:+d.soundVol,quiet:d.quietOn===true,from:d.quietFrom||'22:00',to:d.quietTo||'07:00',qvol:d.quietVol==null?0:+d.quietVol};   // before the change check: it's not in the key
-    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.appsStyle,d.appsBg,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,d.amGalleryArt,d.npGalleryArt,onAmbientScreen()]);
+    var key=JSON.stringify([d.tiles,d.overlayColor,d.overlayOpacity,d.clockArt,d.clockArtMins,d.clockEvent,d.clockEventSound,d.clockEventAnim,d.clockHourCount,d.clockFace,d.clockFill,PANEL_STYLE,d.showDigital,d.showWeather,d.factStyle,d.factBg,d.factRotateSec,d.factGroups,d.wxStyle,d.wxBg,d.wxShow,d.newsStyle,d.newsBg,d.newsSecs,d.newsImg,d.sportsStyle,d.sportsBg,d.sportsSecs,d.stocksStyle,d.stocksBg,d.stocksSecs,d.appsStyle,d.appsBg,d.ev||null,d.amEvCals,d.npEvCals,d.photoFrame,d.amPhotoSet,d.amPhotoSecs,d.npPhotoSet,d.npPhotoSecs,d.amPhotoCount,d.amPhotoSize,d.amPhotoArr,d.amPhotoAnim,d.amPhotoFit,d.amPhotoFrame,d.npPhotoCount,d.npPhotoSize,d.npPhotoArr,d.npPhotoAnim,d.npPhotoFit,d.npPhotoFrame,d.amPhoto2||null,d.amPhoto3||null,d.npPhoto2||null,d.npPhoto3||null,d.amGalleryArt,d.npGalleryArt,d.amPolaroidArt,d.npPolaroidArt,d.amArtSet,d.npArtSet,onAmbientScreen()]);
     if(!force&&key===WD.key) return; WD.key=key;
     if(!TILES_FROM_URL && (d.tiles===0||d.tiles===1||d.tiles===9||d.tiles===25)){ TILES=d.tiles; GRID=Math.max(1,Math.round(Math.sqrt(TILES))); }
     applyOverlay(d.overlayColor||'#000000', d.overlayOpacity!=null?d.overlayOpacity:0.5);
-    var ca=(d.clockArt==='recent'||d.clockArt==='library'||d.clockArt==='photos')?d.clockArt:'top';
+    var ca=(d.clockArt==='recent'||d.clockArt==='library'||ownPics(d.clockArt))?d.clockArt:'top';
     var cm=[1,5,10,15,30,45,60].indexOf(+d.clockArtMins)>=0?+d.clockArtMins:0;
     if(CLOCK_ART_TIMER){ clearInterval(CLOCK_ART_TIMER); CLOCK_ART_TIMER=0; }
     // Change on the real clock: every N minutes counted from local midnight (1 min = as the minute hand ticks over,
@@ -4152,8 +4154,10 @@
         if($('aleft').offsetParent!==null) reshuffleMosaic(true);
       }, 1000);
     }
-    // The screen's own choice of photos, for Clock Art and for faces that show photos themselves (Polaroid).
-    var cs=photoSetOf(onAmbientScreen()?'am':'np'), csNew=ca==='photos'&&cs!==CLOCK_SET; CLOCK_SET=NPFace.photoSet=cs; NPFace.pictures=d[(onAmbientScreen()?'am':'np')+'GalleryArt']||'paintings';
+    // The screen's own choice of photos and art, for Clock Art and for faces that show pictures themselves (Polaroid, Gallery).
+    var ck=onAmbientScreen()?'am':'np', cs=picSetOf(ck,ca), csNew=ownPics(ca)&&cs!==CLOCK_SET, pa=d[ck+'PolaroidArt']; CLOCK_SET=cs;
+    NPFace.photoSet=picSetOf(ck,'photos'); NPFace.artSet=picSetOf(ck,'art'); NPFace.pictures=d[ck+'GalleryArt']||'paintings';
+    NPFace.prints=ownPics(pa)||!pa?picSetOf(ck,pa):'covers-'+pa;
     if(ca!==CLOCK_ART||csNew){ CLOCK_ART=ca; reshuffleMosaic(); } else renderMosaic(lastMosaic);
     photoPoolLoad();
     EV_SOUND=d.clockEventSound===true; EV_COUNT=d.clockHourCount!==false;
@@ -4218,8 +4222,8 @@
     BG_COLOR=/^#[0-9a-fA-F]{6}$/.test(d.bgColor||'')?d.bgColor:'#14243b';
     ['np','am'].forEach(function(k){
       var art=d[k+'TilesArt'], mins=+d[k+'TilesMins'], sp=d[k+'TilesSpeed'];
-      var nc={art:(art==='recent'||art==='library'||art==='photos')?art:'top', set:photoSetOf(k), mins:[1,5,10,15,30,45,60].indexOf(mins)>=0?mins:0, speed:TILE_SPEED_MS[sp]?sp:'normal'};
-      var artChanged=nc.art!==TILE_CFG[k].art||(nc.art==='photos'&&nc.set!==TILE_CFG[k].set); TILE_CFG[k]=nc; TILE_SLOTS[k]=tileSlot(k);
+      var nc={art:(art==='recent'||art==='library'||ownPics(art))?art:'top', set:picSetOf(k,art), mins:[1,5,10,15,30,45,60].indexOf(mins)>=0?mins:0, speed:TILE_SPEED_MS[sp]?sp:'normal'};
+      var artChanged=nc.art!==TILE_CFG[k].art||(ownPics(nc.art)&&nc.set!==TILE_CFG[k].set); TILE_CFG[k]=nc; TILE_SLOTS[k]=tileSlot(k);
       if(artChanged&&TILE_LISTS[k].length) tileRefresh(k,false);
       var bdv=+d[k+'BgDim']; BG_DIM[k]=(d[k+'BgDim']!=null&&isFinite(bdv))?Math.max(0,Math.min(1,bdv)):0.5;
       PAT_CFG[k]={speed:['still','slow','normal','fast'].indexOf(d[k+'PatSpeed'])>=0?d[k+'PatSpeed']:'normal', dir:['diag','left','right','up','down'].indexOf(d[k+'PatDir'])>=0?d[k+'PatDir']:'diag'};
@@ -4607,7 +4611,7 @@
     var pin=''; if(PLAYER){ pin='?'; PLAYERS.forEach(function(x){ if(x.id===PLAYER) pin=x.name||'?'; }); }
     return ((playing?n.music:n.idle)+'|'+(playing?'music':n.why)+'|'+(!playing&&n.hold?1:0)+'|'+String(pin).replace(/\|/g,' ')).slice(0,120); }
   var SCREEN_F=[['background','npBackground','ambientBackground'],['view','npView','ambientView'],['layout','npLayout','amLayout'],['slots','npSlots','amSlots'],['rotate','npRotate','amRotate'],['rotateSec','npRotateSec','amRotateSec'],['layouts','npLayouts','amLayouts']]
-    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt','GalleryArt'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
+    .concat(['TilesArt','TilesMins','TilesSpeed','XmasSnow','XmasExtras','XmasSanta','PatSpeed','PatDir','AmbSpeed','BgPool','BgCycleMins','BgDim','PhotoSet','PhotoSecs','PhotoMotion','PhotoFit','PhotoCount','PhotoSize','PhotoArr','PhotoAnim','PhotoFrame','Photo2','Photo3','EvCals','AppsAlt','GalleryArt','PolaroidArt','ArtSet'].map(function(k){ return [k.charAt(0).toLowerCase()+k.slice(1),'np'+k,'am'+k]; }));
   // Copy a screen's design over the Now Playing (music) or Idle keys. The schedule's own screens are already there.
   function overOne(o,d,id,m){ var sc=null; d.screens.forEach(function(x){ if(x&&x.id===id) sc=x; });
     if(!sc||!!sc.music!==m||id===(m?d.schedule.music:d.schedule.default)) return o;

@@ -1,6 +1,6 @@
 'use strict';
 // Art as a picture source (Settings > Sources > Art). photos.js serves it beside the profile's photos, so anything that
-// shows photos can show art: a screen's photo set can be art-all, art-finds or art-<collection id>.
+// shows photos can show art: a screen's art set (np/amArtSet) is art-all, art-finds or art-<collection id>.
 //
 //   - Museum collections: public domain works from the open collections of the Art Institute of Chicago, the
 //     Metropolitan Museum of Art and the Cleveland Museum of Art (no keys). A profile ticks artists and styles from
@@ -14,9 +14,9 @@
 // on the normal web ports, and checks the address it is really connecting to, on every redirect.
 //
 // Kept per profile in photos.json: users[id].art = { on: [collection id], custom: [{ id, q, artist }], hide: [picture id],
-// inAll, nudes, finds: [{ id, ext, name, from, at, w, h }] }
+// nudes, finds: [{ id, ext, name, from, at, w, h }] }
 //
-//   GET  /api/art/settings?user=                 POST /api/art/settings { user, on, inAll, nudes }
+//   GET  /api/art/settings?user=                 POST /api/art/settings { user, on, nudes }
 //   GET  /api/art/pictures?user=&id=<collection> the works in one collection, for Settings
 //   POST /api/art/add { user, text, kind: artist|subject } search the museums and add it as a collection
 //   POST /api/art/remove { user, id }            POST /api/art/hide { user, id, hide }
@@ -276,8 +276,8 @@ function createArt(h) {
   // For photos.js listFor: adds the set's pictures to info ({ sources, loading, errors }) and returns them.
   function list(uid, set, info) {
     const a = of(uid), out = [];
-    if (set === 'all' ? !a.inAll : !/^art-/.test(set)) return out;
-    const one = set === 'all' || set === 'art-all' ? '' : set.slice(4), seen = new Set();
+    if (!/^art-/.test(set)) return out;
+    const one = set === 'art-all' ? '' : set.slice(4), seen = new Set();
     if ((!one && a.finds.length) || one === 'finds') { info.sources++; a.finds.forEach((f) => out.push({ id: f.id, w: f.w || 0, h: f.h || 0, date: '' })); }
     for (const c of collections(a)) {
       if (one && c.id !== one) continue;
@@ -343,7 +343,7 @@ function createArt(h) {
   function countOf(a, c) { const L = lists[c.id]; return L ? works(a, c).length : null; }
   function view(cu) {
     const a = of(cu.id), row = (c) => ({ id: c.id, name: c.name, group: c.group, on: a.on.includes(c.id), count: a.on.includes(c.id) ? countOf(a, c) : null, busy: busy.has(c.id), error: (lists[c.id] || {}).error || '' });
-    return { ok: true, canKeep: !!h.DATA_DIR, inAll: !!a.inAll, nudes: !!a.nudes, collections: CATALOG.map(row).concat(a.custom.map((c) => Object.assign(row(defOf(a, c.id)), { group: 'own' }))),
+    return { ok: true, canKeep: !!h.DATA_DIR, nudes: !!a.nudes, collections: CATALOG.map(row).concat(a.custom.map((c) => Object.assign(row(defOf(a, c.id)), { group: 'own' }))),
       finds: a.finds.map((f) => ({ id: f.id, name: f.name || '', from: f.from || '', w: f.w || 0, size: f.size || 0 })), storage: h.storageOf(cu.id) };
   }
   // Adds a link's picture to a profile. Mantel's own public address is off limits too: at home it is the router.
@@ -394,7 +394,6 @@ function createArt(h) {
     }
     if (p === '/api/art/settings') {
       if (Array.isArray(b.on)) a.on = b.on.map(String).filter((x, i, l) => l.indexOf(x) === i && defOf(a, x));
-      if (typeof b.inAll === 'boolean') a.inAll = b.inAll;
       if (typeof b.nudes === 'boolean') a.nudes = b.nudes;
       collections(a).forEach(listOf);
       return done();

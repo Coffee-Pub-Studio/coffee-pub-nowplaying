@@ -43,8 +43,8 @@
 // C.bars(); each fn(info) gets {hour 1-12, pos 3|9, count} and returns seq.done(). Cue p on a note pulses a dial element:
 // 0-11 (data-h), 'all', 'hour', 'pos', '#elementId' or 'shake'. strike = one hour-count stroke appended after the
 // hour tune (skipped when ownCount: the tune counts the hour itself).
-// K = the kit below (shared drawing helpers) + { lite, photoSet, pictures }. pictures = the screen's Gallery pictures setting
-// (paintings | top | recent | library | photos), for faces with pictures: true in the registry. photoSet = the photos picked for the screen that is up
+// K = the kit below (shared drawing helpers) + { lite, photoSet, artSet, prints, pictures }. pictures = the screen's Gallery pictures setting
+// (paintings | top | recent | library | photos | art), for faces with pictures: true in the registry. photoSet = the photos picked for the screen that is up
 // ('' until the display's settings have loaded). A face that shows the person's own photos passes it to NPPhotos.feed()
 // (public/widgets/photos.js) and has photos: true in the registry, so Settings offers the choice of photos. Always draw something of your own for people without photos.
 (function () {
@@ -95,7 +95,7 @@
     for (var i = 0; i < L.length; i++) if (L[i].kind === 'face' && L[i].id === id) return L[i];
     return null;
   }
-  function kit() { var k = {}; for (var x in KIT) k[x] = KIT[x]; k.lite = document.documentElement.classList.contains('lite'); k.photoSet = window.NPFace.photoSet || ''; k.pictures = window.NPFace.pictures || 'paintings'; return k; }
+  function kit() { var k = {}; for (var x in KIT) k[x] = KIT[x]; k.lite = document.documentElement.classList.contains('lite'); k.photoSet = window.NPFace.photoSet || ''; k.artSet = window.NPFace.artSet || ''; k.prints = window.NPFace.prints || ''; k.pictures = window.NPFace.pictures || 'paintings'; return k; }
   function load(id) {
     var e = entry(id); if (!e || !e.src || LOADING[e.src]) return;
     LOADING[e.src] = true;

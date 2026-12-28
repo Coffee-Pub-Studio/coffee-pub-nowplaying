@@ -239,13 +239,14 @@ const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', '
 // the widgets ticked for that slot (amRotate[i]).
 // Photo can be in up to three slots (photo, photo2, photo3), each with its own photos and timing (screen keys
 // Photo2 / Photo3 hold what differs from the Photos section); every other widget appears once per screen.
-const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
-const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps'];
+// artpic = Art (museum pictures and the person's own finds, art.js); 'art' was already Now Playing's Album Art.
+const AM_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'artpic', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
+const ROT_WIDGETS = ['clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'artpic', 'news', 'sports', 'stocks', 'apps'];
 // Now Playing layouts: the same shapes. '' = the classic view (npView), which older profiles keep until a layout is
 // picked. Album Art, Song Info and Lyrics only go here. Lyrics never rotates; alone it is Song Info with the lyrics
 // on (no lyrics = Song Info), next to a Song Info slot it is just the lines (no lyrics = an empty slot).
-const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
-const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'news', 'sports', 'stocks', 'apps'];
+const NP_WIDGETS = ['art', 'info', 'lyrics', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'artpic', 'news', 'sports', 'stocks', 'apps', 'none', 'rotate'];
+const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'week', 'month', 'photo', 'photo2', 'photo3', 'artpic', 'news', 'sports', 'stocks', 'apps'];
 // Every layout shape remembers its own slots (display.npLayouts / amLayouts: { shape: { slots, rotate } }), so
 // switching shapes in Settings or from the remote brings back what that shape last had.
 // corner = one small slot in the bottom-right corner (a clock over a photo, say); still only a position.
@@ -260,7 +261,7 @@ const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple:
 // What an Apps slot shows on a screen that can't open apps (display.amAppsAlt / npAppsAlt; '' = the first of these that
 // isn't on that screen already). The order is the default order: the ones that always have something to show come first.
 // Same lists as APPS_ALT in index.html and config.html.
-const AM_APPS_ALT = ['clock', 'facts', 'weather', 'photo', 'month', 'week', 'events', 'news', 'sports', 'stocks'];
+const AM_APPS_ALT = ['clock', 'facts', 'weather', 'photo', 'artpic', 'month', 'week', 'events', 'news', 'sports', 'stocks'];
 const NP_APPS_ALT = ['art', 'info'].concat(AM_APPS_ALT);
 const CRAWL_WIDGETS = ['news', 'sports', 'stocks'];
 const slotTakes = (shape, i, w) => shape !== 'crawls' || i === 0 || w === 'none' || w === 'rotate' || CRAWL_WIDGETS.includes(w);
@@ -364,7 +365,7 @@ const SCREEN_FIELDS = [
   ['background', 'npBackground', 'ambientBackground'], ['view', 'npView', 'ambientView'],
   ['layout', 'npLayout', 'amLayout'], ['slots', 'npSlots', 'amSlots'], ['rotate', 'npRotate', 'amRotate'],
   ['rotateSec', 'npRotateSec', 'amRotateSec'], ['layouts', 'npLayouts', 'amLayouts'],
-].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals', 'AppsAlt', 'GalleryArt']
+].concat(['TilesArt', 'TilesMins', 'TilesSpeed', 'XmasSnow', 'XmasExtras', 'XmasSanta', 'PatSpeed', 'PatDir', 'AmbSpeed', 'BgPool', 'BgCycleMins', 'BgDim', 'PhotoSet', 'PhotoSecs', 'PhotoMotion', 'PhotoFit', 'PhotoCount', 'PhotoSize', 'PhotoArr', 'PhotoAnim', 'PhotoFrame', 'Photo2', 'Photo3', 'EvCals', 'AppsAlt', 'GalleryArt', 'PolaroidArt', 'ArtSet']
   .map(function (k) { return [k.charAt(0).toLowerCase() + k.slice(1), 'np' + k, 'am' + k]; }));
 // Now Playing's own looks: each Now Playing screen keeps a copy (screen.look).
 const NP_LOOK_KEYS = ['npStyle', 'npLpBase', 'npCyclePool', 'npCycleSecs', 'npEras', 'npArtFrame', 'npInfoPanel', 'npProgress', 'npLyrics', 'npInfoLyr', 'npInfoLyrCycle', 'npLyrPanel', 'npLyrAlign', 'npLyrFail'];
@@ -557,8 +558,30 @@ function keepPanelsFace(d) {
   if (Array.isArray(d.screens)) out.screens = d.screens.map((sc) => (sc && sc.w ? Object.assign({}, sc, { w: fix(sc.w) }) : sc));
   return out;
 }
+// Art was first saved as one of the photo sets (PhotoSet 'art-monet'); it is a choice of its own now. What showed photos
+// on a screen with such a set shows that art from its new place. Returns a changed copy, or d itself.
+const ART_SET = /^art-[A-Za-z0-9_-]{1,40}$/;
+function artOwnChoice(d) {
+  const moved = ['np', 'am'].filter((k) => d && typeof d === 'object' && ART_SET.test(String(d[k + 'PhotoSet'] || '')));
+  if (!moved.length) return d;
+  const out = Object.assign({}, d), w = (x) => (x === 'photo' ? 'artpic' : x), list = (l) => (Array.isArray(l) ? l.map(w) : l), rot = (r) => (Array.isArray(r) ? r.map(list) : r);
+  moved.forEach((k) => {
+    const set = d[k + 'PhotoSet'], bg = k === 'np' ? 'npBackground' : 'ambientBackground', art = (o, key) => { if (o[key] === 'photos') o[key] = 'art'; };
+    out[k + 'ArtSet'] = set; out[k + 'PhotoSet'] = 'all'; out[k + 'PolaroidArt'] = 'art';
+    art(out, k + 'TilesArt'); art(out, k + 'GalleryArt');
+    if (k === 'am') art(out, 'clockArt');
+    else if (d.npW && typeof d.npW === 'object') { out.npW = Object.assign({}, d.npW); art(out.npW, 'clockArt'); }
+    if (out[bg] === 'photos' || (out[bg] === 'theme' && d.theme === 'bundle:photos')) out[bg] = 'artwall';
+    if (Array.isArray(d[k + 'BgPool'])) out[k + 'BgPool'] = d[k + 'BgPool'].map((x) => (x === 'photos' ? 'artwall' : x));
+    out[k + 'Slots'] = list(d[k + 'Slots']); out[k + 'Rotate'] = rot(d[k + 'Rotate']); out[k + 'AppsAlt'] = w(d[k + 'AppsAlt']);
+    const ls = d[k + 'Layouts'];
+    if (ls && typeof ls === 'object') { out[k + 'Layouts'] = {}; Object.keys(ls).forEach((L) => { const x = ls[L]; out[k + 'Layouts'][L] = x && typeof x === 'object' ? Object.assign({}, x, { slots: list(x.slots), rotate: rot(x.rotate) }) : x; }); }
+    ['Photo2', 'Photo3'].forEach((p) => { const x = d[k + p]; out[k + p] = Object.assign({}, x && typeof x === 'object' ? x : {}); if (!out[k + p].set) out[k + p].set = set; });
+  });
+  return out;
+}
 function normalizeDisplay(d) {
-  d = keepPanelsFace(d);
+  d = artOwnChoice(keepPanelsFace(d));
   const out = defaultDisplay();
   if (d && typeof d === 'object') {
     const legacyPanels = d.panelStyle == null;
@@ -595,7 +618,7 @@ function normalizeDisplay(d) {
     const cs = parseInt(d.npCycleSecs, 10);
     out.npCycleSecs = isFinite(cs) ? Math.max(10, Math.min(3600, cs)) : 60;
     out.npEras = normalizeEras(d.npEras);
-    out.clockArt = ['recent', 'library', 'photos'].includes(d.clockArt) ? d.clockArt : 'top';
+    out.clockArt = ['recent', 'library', 'photos', 'art'].includes(d.clockArt) ? d.clockArt : 'top';
     out.npView = (d.npView === 'art' || d.npView === 'details') ? d.npView : 'both';
     // Layers: each view has a presentation (view/style/face) over a background. The old "saver" view became tiles + clock only.
     const wasSaver = d.ambientView === 'saver';
@@ -636,9 +659,13 @@ function normalizeDisplay(d) {
     // Sliding tiles: own art source, refresh and speed for each screen (np = Now Playing, am = Clock & Stats).
     ['np', 'am'].forEach(function (k) {
       const art = d[k + 'TilesArt'], mins = Number(d[k + 'TilesMins']), sp = d[k + 'TilesSpeed'];
-      out[k + 'TilesArt'] = ['recent', 'library', 'photos'].includes(art) ? art : 'top';
-      // The Gallery theme's background and clocks: its own oil paintings, album covers (from a pool) or photos (PhotoSet).
-      out[k + 'GalleryArt'] = ['top', 'recent', 'library', 'photos'].includes(d[k + 'GalleryArt']) ? d[k + 'GalleryArt'] : 'paintings';
+      out[k + 'TilesArt'] = ['recent', 'library', 'photos', 'art'].includes(art) ? art : 'top';
+      // The Gallery theme's background and clocks: its own oil paintings, album covers (from a pool), photos (PhotoSet) or art (ArtSet).
+      out[k + 'GalleryArt'] = ['top', 'recent', 'library', 'photos', 'art'].includes(d[k + 'GalleryArt']) ? d[k + 'GalleryArt'] : 'paintings';
+      // The Polaroid theme's prints and clocks: the same choices, photos unless told otherwise.
+      out[k + 'PolaroidArt'] = ['top', 'recent', 'library', 'art'].includes(d[k + 'PolaroidArt']) ? d[k + 'PolaroidArt'] : 'photos';
+      // Which art this screen shows, for everything on it set to Art: 'art-all' (all that is turned on), 'art-finds' or one collection (art.js).
+      out[k + 'ArtSet'] = ART_SET.test(String(d[k + 'ArtSet'] || '')) ? d[k + 'ArtSet'] : 'art-all';
       out[k + 'TilesMins'] = [0, 1, 5, 10, 15, 30, 45, 60].includes(mins) ? mins : 0;
       out[k + 'TilesSpeed'] = ['slow', 'normal', 'fast'].includes(sp) ? sp : 'normal';
       // Christmas Village: snowfall amount and the extras (chimney smoke, shooting stars).
@@ -659,7 +686,7 @@ function normalizeDisplay(d) {
       out[k + 'BgDim'] = isFinite(bd) && d[k + 'BgDim'] !== null && d[k + 'BgDim'] !== '' ? Math.max(0, Math.min(1, bd)) : 0.5;
       // Photos background and Photo widget (photos.js): which photos ('all', 'uploads', 'plex-<library key>'),
       // seconds per photo, slow pan-and-zoom or still, fill the screen or fit the whole photo.
-      out[k + 'PhotoSet'] = /^(all|uploads|(plex|folder|apple|art)-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
+      out[k + 'PhotoSet'] = /^(all|uploads|(plex|folder|apple)-[A-Za-z0-9_-]{1,40})$/.test(String(d[k + 'PhotoSet'] || '')) ? d[k + 'PhotoSet'] : 'all';
       out[k + 'PhotoSecs'] = [10, 20, 30, 60, 120, 300, 600].includes(Number(d[k + 'PhotoSecs'])) ? Number(d[k + 'PhotoSecs']) : 30;
       out[k + 'PhotoMotion'] = d[k + 'PhotoMotion'] === 'still' ? 'still' : 'pan';
       out[k + 'PhotoFit'] = d[k + 'PhotoFit'] === 'fit' ? 'fit' : 'fill';
