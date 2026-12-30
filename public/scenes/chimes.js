@@ -188,6 +188,11 @@
     rustle:function(c,out,e){ var t=e.t0, L=Math.max(0.3,e.len), n=Math.round(c.sampleRate*L), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0), s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), k=0;
       for(var i=0;i<n;i++){ var u=i/n, env=Math.pow(Math.sin(Math.PI*Math.pow(u,0.7)),1.5); if(Math.random()<env*90/c.sampleRate) k=0.5+Math.random()*0.5; k*=0.997; d[i]=(Math.random()*2-1)*(env*0.16+k*0.6*env); }
       s.buffer=b; f.type='bandpass'; f.frequency.setValueAtTime(1500,t); f.frequency.linearRampToValueAtTime(3400,t+L*0.45); f.frequency.linearRampToValueAtTime(1700,t+L); f.Q.value=0.6; g.gain.value=e.vol; s.connect(f); f.connect(g); g.connect(out); s.start(t); },
+    // An egg shaker or the hiss of a closed cymbal.
+    shaker:function(c,out,e){ noise(c,out,e.t0,0.07,1.6,'bandpass',6800,1.1,e.vol); },
+    // The needle meets the record: a soft thump, then the crackle of the run-in groove for len seconds.
+    needle:function(c,out,e){ var t=e.t0,o=c.createOscillator(),g=c.createGain(); o.frequency.setValueAtTime(95,t); o.frequency.exponentialRampToValueAtTime(48,t+0.12); g.gain.setValueAtTime(e.vol*2.2,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.25); noise(c,out,t,0.05,2,'bandpass',900,0.8,e.vol*1.4);
+      for(var k=0,x=0.1;x<e.len;k++){ noise(c,out,t+x,0.006,2,'highpass',1800+2500*Math.random(),0.8,e.vol*(0.12+0.5*Math.pow(Math.random(),4))); x+=0.02+Math.random()*0.13; } var s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain(); s.buffer=noiseBuf(c,e.len,0); f.type='lowpass'; f.frequency.value=700; v.gain.setValueAtTime(0.0001,t); v.gain.linearRampToValueAtTime(e.vol*0.05,t+0.2); v.gain.linearRampToValueAtTime(0.0001,t+e.len); s.connect(f); f.connect(v); v.connect(out); s.start(t); },
     stick:function(c,out,e){ noise(c,out,e.t0,0.04,4,'bandpass',2600,3,e.vol); },
     // Jazz brushes: a soft swish of filtered noise.
     brush:function(c,out,e){ noise(c,out,e.t0,e.len||0.2,1.3,'bandpass',3800,0.6,e.vol); },
@@ -251,7 +256,7 @@ Seq.prototype.done=function(min){ return {ev:this.ev.sort(function(a,b){ return 
       for(i=0;i<info.hour;i++) st.fn(s,t0+i*st.gap);
       seq=s.done();
     }
-    return seq;
+    return (window.NPChimes.last=seq);   // so that a scene or a face can move with the music (rockkit.js)
   }
   // One note, on context c into out, sounding at t0.
   function sound(c,out,e,t0){ var x={t0:t0,v:e.v,f:e.f,len:e.len,vol:e.vol};
