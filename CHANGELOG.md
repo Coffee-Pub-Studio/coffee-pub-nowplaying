@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Text no longer runs over the picture frame of a panel. On Hi-Fi Den, Desert Highway, Laser Show, Latin Rock, Spell Book, Tabletop Quest, Raven Post and Valentine's Day the frame round a small card (News, Scores, Markets, Events, Weather, Fact Cards) now gets thinner with the card, and the card keeps its text clear of it. A single News story with a picture no longer squashes its source line or runs over the bottom: the picture gives way instead.
 - Space Opera's light speed jump on the hour happens once and always lands. It used to start a second time while the last notes were playing, and end on the wrong world; on a display that can't draw the worlds with WebGL it never came out of light speed at all.
 - Clock chimes play on an iPad again after a tap. The page asked for sound at the start of a touch, which an iPad doesn't count as a tap, and it never recovered when the iPad stopped its sound (the screen locked, or another app played something). Every full tap now starts the sound, afresh if it is stuck, and the clock test no longer asks for a tap you have just made. The Test and chime Preview buttons in Settings recover the same way. An iPad in Silent Mode still stays quiet.
 - The last row of a Sports, News or Stocks list no longer touches the bottom edge of its panel in a short slot.

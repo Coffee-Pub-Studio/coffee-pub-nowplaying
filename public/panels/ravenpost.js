@@ -7,9 +7,8 @@
   function all(list, css) { return list.split(', ').map(function (x) { return Q + ' ' + x; }).join(', ') + ' { ' + css + ' }\n'; }
   NPPanel.register('ravenpost', { css:
     '.np-panel { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }\n' +
-    Q + '::before { content: ""; position: absolute; z-index: -1; inset: -1.7vmin; border: ' + a * U + 'vmin solid transparent; border-image: url(' + window.NPRaven.art('panel') + ') ' + a / 9 * 100 + '% ' + a / 16 * 100 + '% fill / 1 stretch; filter: drop-shadow(.3vmin .8vmin 1vmin rgba(14,10,24,.6)); pointer-events: none; }\n' +
-    // Feed cards clip what sticks out, and event cards sit close together.
-    '.np-panel.npfd-card::before { inset: 0; } .np-panel.npev-card::before { inset: -.5vmin; } .np-panel:empty::before { display: none; }\n' +
+    Q + '::before { content: ""; position: absolute; z-index: -1; inset: -1.7vmin; border: calc(var(--k) * ' + a * U + ') solid transparent; border-image: url(' + window.NPRaven.art('panel') + ') ' + a / 9 * 100 + '% ' + a / 16 * 100 + '% fill / 1 stretch; filter: drop-shadow(.3vmin .8vmin 1vmin rgba(14,10,24,.6)); pointer-events: none; }\n' +
+    NPPanel.rim(1.6, 1.6) + ['.npfd-card', '.npev-card', '.npapps-card', '#awx', '.fcard'].map(function (x) { return Q + x + '::before'; }).join(', ') + ' { inset: 0; }\n' +
     '.lite ' + Q + '::before { filter: none; }\n' +
     // Ink on paper: the widgets' own colours are made for dark panels, so every light one is turned into brown ink here,
     // and the accent (the played part of the wave, the big number of a fact) into sealing wax.

@@ -7,8 +7,8 @@
   var F = 'html.face-road', BARE = [F, F + '-flip', F + '-digital'].map(function (x) { return x + ' .np-panel#clockface'; });
   NPPanel.register('road', { css:
     '.np-panel { color: #fff0dc; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; text-shadow: 0 .2vmin .8vmin rgba(20,4,30,.7); }\n' +
-    '.np-panel::before { content: ""; position: absolute; z-index: -1; inset: -1.8vmin -2vmin; padding: 1.7vmin; background: linear-gradient(162deg, rgba(255,190,170,.20), rgba(255,170,160,.04) 38%, transparent 38.3%) content-box, linear-gradient(rgba(38,14,58,.80), rgba(58,16,52,.76)) content-box; border: 1px solid transparent; border-image: url(' + window.NPRock.art('road-panel') + ') 14.6% 8.2% / 4.4vmin round; filter: drop-shadow(.4vmin .9vmin 1.1vmin rgba(24,4,20,.65)); pointer-events: none; }\n' +
-    '.np-panel.npfd-card::before { inset: 0; } .np-panel.npev-card::before { inset: -.3vmin; }\n' +
+    '.np-panel::before { content: ""; position: absolute; z-index: -1; inset: -1.8vmin -2vmin; padding: calc(var(--k) * 1.7); background: linear-gradient(162deg, rgba(255,190,170,.20), rgba(255,170,160,.04) 38%, transparent 38.3%) content-box, linear-gradient(rgba(38,14,58,.80), rgba(58,16,52,.76)) content-box; border: 1px solid transparent; border-image: url(' + window.NPRock.art('road-panel') + ') 14.6% 8.2% / calc(var(--k) * 4.4) round; filter: drop-shadow(.4vmin .9vmin 1.1vmin rgba(24,4,20,.65)); pointer-events: none; }\n' +
+    NPPanel.rim(4.4, 4.4) +
     'html.shape-rect .np-panel#clockface { overflow: visible; }\n' +
     '.lite .np-panel::before { filter: none; }\n' +
     // Another theme's round clock: a leather ring with its stitches and a chrome lip round smoked glass.

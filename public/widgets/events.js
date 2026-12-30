@@ -117,7 +117,7 @@
     return c;
   }
   function tickerCard(d, now) {
-    var c = el('div', 'npev-card'), row = el('div', 'npev-tick'), e = nextEvent(d, now) || (d.events || []).filter(function (x) { return x.end > now; })[0];
+    var c = el('div', 'npev-card tk'), row = el('div', 'npev-tick'), e = nextEvent(d, now) || (d.events || []).filter(function (x) { return x.end > now; })[0];
     if (!e) { row.appendChild(el('span', 'npev-empty', 'Nothing on the calendar')); c.appendChild(row); return c; }
     var today = dayKeyOf(now, d.tz), k = e.allDay ? e.sd : dayKeyOf(e.start, d.tz);
     row.appendChild(el('span', 'npev-tm', (k === today ? '' : dayLabel(k, today, d.tz) + ' ') + (e.allDay ? 'All day' : timeStr(e.start, d.tz, d.settings.clock24, true))));
