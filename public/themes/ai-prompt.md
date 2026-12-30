@@ -544,6 +544,7 @@ a few lines of code. `C` is the chime kit:
   `warp` (engines winding up: give it D2 and the seconds until they let go), `zap` (two blades of light meet; frequency 1, `len` = how long they stay locked), `bolt` (a far-off laser shot; frequency 1, about 0.16 seconds, `vol` 0.04),
   `horn` (an alphorn: warm brass that slides up into place; best from C4 to G5, 0.4 seconds or longer),
   `cello` (a warm bowed string; holds its note, best from C3 to B4 for a slow tune),
+  `lead` (a singing, sustained electric guitar that slides up into each note; near 0.12. `f` can be `[from, to]` in Hz for a bend, and quiet repeats 0.75 seconds apart make an echo),
   `twang` (a surf guitar: a bright string with tremolo and a spring echo; best from A2 to B4, for a lively tune),
   `hoot` (an owl; a note around G4 suits it) and `chirp` (a bird; its note is `[fromHz, toHz]`, e.g. `[3300, 4300]`,
   about 0.1 seconds long).
