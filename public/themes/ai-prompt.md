@@ -667,6 +667,9 @@ NPPanel.register('spooky-season/candle', {
   the edge. Leave the top left corner clear: song titles often start there.
 - The clock's backing is a circle for the analogue clock, so corner drawings are cut off there. Give it a plain version:
   `html:not(.shape-rect) .np-panel#clockface { background-image: none; }`.
+- A picture frame (`border-image` on `::before`) must never reach under the text, and the cards for News, Events, Weather and
+  facts can be small. Write its size as `calc(var(--k) * 3)` instead of `3vmin`, and add `NPPanel.rim(3, 3)` after your own rules
+  in `css` (how far the frame reaches in, top and sides): the frame then gets thinner with a small card and the text keeps clear.
 - `.np-panel::before` / `::after` are free for a small decoration. Position them with `position: absolute` (they are placed
   against the panel) and `z-index: -1` (behind the text). `.lite .np-panel` rules for Balanced and Light (no blur).
 - A light panel (paper, parchment, linen) needs dark ink in every widget, whose own colours are made for dark panels. Set

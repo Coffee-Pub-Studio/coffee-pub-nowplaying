@@ -7,8 +7,8 @@
   var F = 'html.face-latin', BARE = [F, F + '-flip', F + '-digital'].map(function (x) { return x + ' .np-panel#clockface'; });
   NPPanel.register('latin', { css:
     '.np-panel { color: #fff0d2; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; text-shadow: 0 .2vmin .7vmin rgba(30,2,2,.8); }\n' +
-    '.np-panel::before { content: ""; position: absolute; z-index: -1; inset: -2.2vmin -2.4vmin; padding: 1.6vmin; background: linear-gradient(160deg, rgba(255,180,120,.16), rgba(255,170,110,.03) 38%, transparent 38.3%) content-box, radial-gradient(ellipse, rgba(92,10,14,.90), rgba(44,4,8,.95)) content-box; border: 1px solid transparent; border-image: url(' + window.NPRock.art('latin-panel') + ') 11% 6.2% / 3.4vmin round; filter: drop-shadow(.4vmin .9vmin 1.1vmin rgba(30,4,2,.7)); pointer-events: none; }\n' +
-    '.np-panel.npfd-card::before { inset: 0; } .np-panel.npev-card::before { inset: -.3vmin; }\n' +
+    '.np-panel::before { content: ""; position: absolute; z-index: -1; inset: -2.2vmin -2.4vmin; padding: calc(var(--k) * 1.6); background: linear-gradient(160deg, rgba(255,180,120,.16), rgba(255,170,110,.03) 38%, transparent 38.3%) content-box, radial-gradient(ellipse, rgba(92,10,14,.90), rgba(44,4,8,.95)) content-box; border: 1px solid transparent; border-image: url(' + window.NPRock.art('latin-panel') + ') 11% 6.2% / calc(var(--k) * 3.4) round; filter: drop-shadow(.4vmin .9vmin 1.1vmin rgba(30,4,2,.7)); pointer-events: none; }\n' +
+    NPPanel.rim(3.4, 3.4) +
     'html.shape-rect .np-panel#clockface { overflow: visible; }\n' +
     '.lite .np-panel::before { filter: none; }\n' +
     // Another theme's round clock: a red lacquer ring with two gold lines round dark glass.

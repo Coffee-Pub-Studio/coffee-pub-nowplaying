@@ -33,8 +33,8 @@
     '.nw-t{font-size:calc(var(--u)*2.45);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
     '.nw-img{flex:none;width:calc(var(--u)*13);height:calc(var(--u)*8.2);border-radius:calc(var(--u)*.9);background:rgba(255,255,255,.06) center/cover no-repeat}' +
     '.nw-one{display:flex;flex-direction:column;gap:calc(var(--u)*1.4);min-height:0}' +
-    '.nw-one .nw-pic{width:100%;aspect-ratio:16/9;max-height:55%;flex:0 1 auto;border-radius:calc(var(--u)*1.4);background:rgba(255,255,255,.06) center/cover no-repeat;min-height:0}' +
-    '.nw-one .nw-meta{font-size:calc(var(--u)*1.9)}' +
+    '.nw-one .nw-pic{width:100%;aspect-ratio:16/9;max-height:55%;flex:0 1 auto;border-radius:calc(var(--u)*1.4);background:rgba(255,255,255,.06) center/cover no-repeat;min-height:calc(var(--u)*9)}' +
+    '.nw-one .nw-meta,.nw-one .nw-t{flex:none}.nw-one .nw-meta{font-size:calc(var(--u)*1.9)}' +
     '.nw-one .nw-t{font-size:calc(var(--u)*3.8);line-height:1.18;-webkit-line-clamp:4;font-weight:500}' +
     // Ticker (all three)
     '.npfd.tick .npfd-card{padding:calc(var(--u)*1.6) calc(var(--u)*2.2);flex-direction:row;align-items:center;gap:calc(var(--u)*1.6)}' +
@@ -211,7 +211,7 @@
     }
     function note(t) { card.appendChild(head('')); card.appendChild(el('div', 'npfd-note', t)); }
     function draw() {
-      card.textContent = '';
+      card.textContent = ''; card.className = 'npfd-card' + (look.style === 'ticker' ? ' tk' : '');
       var pnl = window.NPPanelOf ? window.NPPanelOf(look.bg) : (look.bg === 'none' || look.bg === 'holiday' ? look.bg : 'glass');
       root.className = 'npfd ' + kind + ' bg-' + (window.NPPanel ? window.NPPanel.layout(pnl) : pnl) + (window.NPPanel ? ' ' + window.NPPanel.cls(pnl) : '') + (look.style === 'ticker' ? ' tick' : '');
       var d = data;
@@ -250,6 +250,11 @@
         card.appendChild(box);
       }
     }
+    // The height the card wants, bottom margin included (scrollHeight alone can leave that margin out).
+    function tall() {
+      var l = card.lastElementChild; if (!l) return card.scrollHeight;
+      return Math.max(card.scrollHeight, l.offsetTop + Math.max(l.offsetHeight, l.scrollHeight) + (parseFloat(getComputedStyle(card).paddingBottom) || 0));
+    }
     // Size to the slot from its box; a list then drops what doesn't fit (a short slot shows fewer rows, not tiny text).
     function size() {
       var r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -263,9 +268,9 @@
       if (grid) grid.style.setProperty('--cols', String(Math.max(1, Math.min(3, Math.floor(r.width / (u * 46))))));
       if (look.style === 'one') {
         // Shrink until it fits both ways (a long team name or a big price in a narrow slot).
-        var over = function () { var b = card.querySelector('.sp-big, .sk-one, .nw-one'); return card.scrollHeight > r.height + 1 || (b && b.scrollWidth > b.clientWidth + 1); };
+        var over = function () { var b = card.querySelector('.sp-big, .sk-one, .nw-one'); return tall() > r.height + 1 || (b && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)); };
         for (var i = 0; i < 10 && over() && u > 3; i++) {
-          var b = card.querySelector('.sp-big, .sk-one, .nw-one'), f = Math.min(.95, r.height / card.scrollHeight, b && b.scrollWidth > b.clientWidth ? b.clientWidth / b.scrollWidth : 1);
+          var b = card.querySelector('.sp-big, .sk-one, .nw-one'), f = Math.min(.95, r.height / tall(), b && b.scrollWidth > b.clientWidth ? b.clientWidth / b.scrollWidth : 1, b && b.scrollHeight > b.clientHeight ? Math.sqrt(b.clientHeight / b.scrollHeight) : 1);
           u = Math.max(3, u * f); root.style.setProperty('--u', u.toFixed(2) + 'px');
         }
         return;
@@ -273,11 +278,11 @@
       if (tick) return;
       // A list first gets a little smaller (not below 80%, so it stays readable from the couch), then drops rows.
       var floor = u * 0.8;
-      for (var j = 0; j < 4 && card.scrollHeight > r.height + 1 && u > floor; j++) {
-        u = Math.max(floor, u * Math.min(.97, r.height / card.scrollHeight)); root.style.setProperty('--u', u.toFixed(2) + 'px');
+      for (var j = 0; j < 4 && tall() > r.height + 1 && u > floor; j++) {
+        u = Math.max(floor, u * Math.min(.97, r.height / tall())); root.style.setProperty('--u', u.toFixed(2) + 'px');
         if (grid) grid.style.setProperty('--cols', String(Math.max(1, Math.min(3, Math.floor(r.width / (u * 46))))));
       }
-      for (var n = 0; n < 80 && card.scrollHeight > r.height + 1; n++) {
+      for (var n = 0; n < 80 && tall() > r.height + 1; n++) {
         var rows = card.querySelectorAll('.nw-row, .sk-row, .sp-g'); if (rows.length < 2) break;
         rows[rows.length - 1].remove();
       }
