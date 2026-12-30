@@ -25,6 +25,8 @@
   window.NPRock = {
     art: function (n) { return '/themes/art/' + n + '.webp' + (BUILD ? '?v=' + encodeURIComponent(BUILD) : ''); },
     level: level, song: song, live: live, tier: function () { return tier; }, on: function (p, fn) { subs.push({ p: p, fn: fn }); },
+    // Laser Show's figure for an hour: a closed curve with as many loops as the hour. a = 0..2 pi; gives [x, y] within -1..1.
+    figure: function (h, a) { h = h || 12; if (h === 1) return [.5 * Math.cos(a) + .42 * Math.cos(2 * a), .5 * Math.sin(a) + .42 * Math.sin(2 * a)]; if (h === 2) return [Math.cos(a), .62 * Math.sin(2 * a)]; return [.6 * Math.cos(a) + .4 * Math.cos((h - 1) * a), .6 * Math.sin(a) - .4 * Math.sin((h - 1) * a)]; },
     font: function (name, weight, style, data) { return '@font-face { font-family: "' + name + '"; font-weight: ' + weight + '; font-style: ' + style + '; src: url(data:font/woff2;base64,' + data + ') format("woff2"); }\n'; }
   };
 })();

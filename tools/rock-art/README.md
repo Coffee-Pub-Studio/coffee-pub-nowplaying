@@ -10,6 +10,10 @@ Needs `bpy` (Blender as a Python module), numpy, scipy and Pillow. From this fol
     python3 sky.py land; python3 sky.py land tall
     python3 obj.py road_dial road_flip road_digital road_frame road_panel road_lamp road_van
     python3 pack.py land land-tall van road-dial road-flip road-digital road-frame road-panel road-lamp   # road-*.webp
+    python3 dome.py; python3 dome.py tall             # Laser Show's planetarium, then the stars painted behind it
+    python3 sky.py dome; python3 sky.py dome tall
+    python3 obj.py laser_dial laser_flip laser_digital laser_frame laser_panel
+    python3 pack.py dome dome-tall laser-dial laser-flip laser-digital laser-frame laser-panel            # laser-*.webp
 
 The renders go to `out/` (or the folder in `O`). `K=.4 SM=.3` in front makes a small, quick one. `den.py` also writes
 `den.json` and `den-tall.json`: where the meters, reels, lamps and the record are, for `WIDE` and `TALL` in

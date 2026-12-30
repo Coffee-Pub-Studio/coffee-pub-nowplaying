@@ -244,4 +244,33 @@ def stick(name,L,brass):   # hand, pointing up; image is 1.2 x L+?
 def latin_hands(): stick('latin-min',3.35,False); stick('latin-hour',2.35,True)
 def latin_panel(): latin_frame(8,4.5,'latin-panel',(1600,900),.72)
 def laser_panel(): laser_frame(8,4.5,'laser-panel',(1600,900))
+def studs(ST,z=.4):   # the hour marks on a plate: brass tension lugs
+    for x,y in [(x,y) for y in (4.9,-4.9) for x in (-6.6,-3.3,0,3.3,6.6)]+[(-8.9,0),(8.9,0)]: lathe([(.33,z-.2),(.33,z+.06),(.27,z+.12),(.2,z+.12)],ST,(x,y,0),n=6,smooth=False); lathe([(.19,z+.08),(.19,z+.2),(.14,z+.29),(0,z+.32)],ST,(x,y,0),n=40)
+def gwell(w,h,cx,cy,r,z=.55):
+    GD=mat('gd','#f0b43c',.2,1); BK=mat('bk','#120404',.3,coat=.5); p=lambda i:[(x+cx,y+cy) for x,y in rr(w,h,r)(i)]; sweep(p,[(-.14,z-.1),(-.1,z+.12),(0,z+.18),(.07,z+.12),(.1,z-.25)],GD); box(cx-w+.02,cx+w-.02,cy-h+.02,cy+h-.02,z-.3,z-.1,BK,0)
+def latin_flip():   # lacquered drum staves with gold lines
+    stage(19.6,*FIRE); R=Rel(19.6,11.6); o=R.box(9.4,5.4,.7); s=(R.x/.94+.5)%1; i=np.floor(R.x/.94+.5).astype(int)%2; e=np.clip(-o,0,1); ww=noise(R.sh,.9,.05,4,3); gap=np.minimum(s,1-s)
+    col=np.where((i==0)[...,None],C('#9c1512'),C('#c4231a')); R.col=mix(col,C('#1d0603'),step(.045,.0,gap)*.85)*(1+.12*ww[...,None]); R.z=.05+.4*np.sqrt(np.clip(1-(1-np.clip(e/.4,0,1))**2,0,1))+.035*np.sqrt(np.clip(1-(2*s-1)**2,0,1))-.03*step(.05,0,gap); R.ro[:]=.2
+    for d in (4.62,4.44): g=np.abs(R.box(d+3.98,d,.3))<(.045 if d>4.5 else .02); R.col=np.where(g[...,None],C('#f0b43c'),R.col)
+    R.on=o<0; R.build(.5); ST=mat('st','#f2dfb8',.14,1); studs(ST,.5); gwell(7.35,2.45,0,1.42,.22,.6); gwell(6.6,1.0,0,-2.75,.3,.6)
+    render('latin-flip',1568,928,90,True)
+def latin_digital():   # a hand-printed poster in the carved frame
+    stage(19.6,*FIRE); R=Rel(19.6,11.6); o=R.box(9.4,5.4,.5); i=R.box(8.4,4.4,.1); h,c=carve(R,0,2.6,1.2); e=np.minimum(-o,i); m1=noise(R.sh,1.3,1.3,5,12); m2=noise(R.sh,.05,.05,3,13); fold=np.exp(-((R.x+.02*m1)/.05)**2)+np.exp(-((R.y-.02*m1)/.05)**2)
+    pap=mix(C('#dfc48e'),C('#f7e8c6'),.62+.16*m1+.05*m2); pap=mix(pap,C('#a8763c'),step(1.1,.0,-i)*.35+.22*np.clip(fold,0,1)); k=i<0
+    R.z=np.where(k,.12+.012*m1+.002*m2-.02*fold,h+.3*np.sqrt(np.clip(1-(1-np.clip(e/.2,0,1))**2,0,1))); R.col=np.where(k[...,None],pap,c); R.ro=np.where(k,.8,.42)
+    gold(R,np.abs(R.box(9.3,5.3,.42))-.09,.24,.14,.09); gold(R,np.abs(R.box(8.42,4.42,.1))-.1,.24,.18,.1); R.on=o<0; R.build(.3); studs(mat('st','#f2dfb8',.14,1),.5)
+    render('latin-digital',1568,928,90,True)
+def latin_maraca():
+    stage(2.6,*FIRE); lib.CAM.data.sensor_fit='VERTICAL'; lib.CAM.data.ortho_scale=6; M=[mat('m'+str(i),c,.22,coat=.8) for i,c in enumerate(('#b01a16','#f0b43c','#0f6a68','#e2551c','#1d0603'))]; W=mat('hick','#8a4a1c',.35,bump=.05,scale=3,stretch=(6,.5,6),col2='#d08a44',coat=.5); G=mat('g','#f0b43c',.2,1)
+    pr=lambda t:(1.12*math.sin(math.pi*t)**.72*(1-.16*math.cos(math.pi*t)),1.55*(1-math.cos(math.pi*t))/1)   # gourd, bottom to top
+    cuts=[(.02,.25,0),(.25,.28,4),(.28,.36,1),(.36,.385,4),(.385,.60,2),(.60,.625,4),(.625,.70,1),(.70,.73,4),(.73,.98,0)]; at=(0,-.35,.0); rot=(-math.pi/2,0,0)
+    for a,b,k in cuts: lathe([pr(a+(b-a)*j/14) for j in range(15)]+([(0,3.1)] if b>.97 else []),M[k],at,rot,n=140)
+    for k in range(9):   # painted suns round the belt
+        a=TAU*(k+.25)/9; r,z=pr(.49); n=Vector((math.cos(a),math.sin(a),.02)); e=n.to_track_quat('Z','Y'); P=[(((.27 if j%2 else .19)*math.cos(TAU*j/24)),(.27 if j%2 else .19)*math.sin(TAU*j/24)) for j in range(24)]; q=Vector((r*math.cos(a),r*math.sin(a),z)); V=[]
+        for x,y in P+[(0,0)]:
+            p=q+e@Vector((x,y,0)); rr2=math.hypot(p.x,p.y); t=max(.02,min(.98,math.acos(max(-1,min(1,1-p.z/1.55)))/math.pi)); R0=pr(t)[0]+.012; V.append((p.x/rr2*R0,p.y/rr2*R0,p.z))
+        o=mesh(V,[(j,(j+1)%24,24) for j in range(24)],M[1],True,at,rot)
+    lathe([(.17,-2.45),(.23,-2.38),(.24,-2.2),(.15,-1.9),(.14,-.6),(.19,.06)],W,at,rot,n=60)
+    for z in (-.02,-2.05): lathe([(.17,z-.06),(.24,z-.04),(.24,z+.06),(.17,z+.1)],G,at,rot,n=60)
+    render('latin-maraca',260,600,80,True)
 for f in sys.argv[1:]: globals()[f]()
