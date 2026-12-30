@@ -21,6 +21,7 @@
     { id: 'hifi', label: 'Hi-Fi Den', group: 'Retro' },
     { id: 'road', label: 'Desert Highway', group: 'Retro' },
     { id: 'laser', label: 'Laser Show', group: 'Retro' },
+    { id: 'latin', label: 'Latin Rock', group: 'Retro' },
     { id: 'spaceopera', label: 'Space Opera', group: 'Pop Culture' },
     { id: 'spellbook', label: 'Spell Book', group: 'Pop Culture' },
     { id: 'tabletop', label: 'Tabletop Quest', group: 'Pop Culture' },
