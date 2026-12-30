@@ -122,6 +122,58 @@ def road_panel():
     sweep(rr(7.2,3.7,.34),[(0,.3),(.02,.44),(.08,.52),(.16,.48),(.22,.36),(.25,.1)],CH)
     render('road-panel',1600,900,80,True)
 
+def road_case(z=.36):   # stitched leather round a dashboard; the hour marks get a chrome socket, as on the walnut case
+    stage(19.6,*DUSK); CH,TH,BK,DK=sad_mats(); R=Rel(19.6,11.6); o=R.box(9.4,5.4,.95); i=R.box(8.2,4.2,.3); h,c=hide(R,*SAD,7); e=np.minimum(-o,i); R.z=h+.4*np.sqrt(np.clip(1-(1-np.clip(e/.32,0,1))**2,0,1)); R.col=c; R.ro[:]=.46; R.z-=.05*step(.05,.015,np.abs(R.box(8.42,4.42,.42))); R.on=(o<0)&(i>-.1); R.build(.15); stitches((8.42,4.42,.42),.36,TH,gap=.25,L=.16)
+    sweep(rr(8.3,4.3,.34),[(0,.3),(.02,.46),(.08,.54),(.16,.5),(.22,.38),(.25,.1)],CH)
+    for x,y in [(x,y) for y in (4.9,-4.9) for x in (-6.6,-3.3,0,3.3,6.6)]+[(-8.9,0),(8.9,0)]: lathe([(.27,.3),(.27,.48),(.22,.53),(.17,.48),(.17,.3)],CH,(x,y,0),n=48); lathe([(.18,.42),(0,.42)],DK,(x,y,0),n=24)
+    return CH,TH,BK,DK
+def road_flip():   # machine-turned aluminium
+    CH,TH,BK,DK=road_case(); R=Rel(16.3,8.3); p=.62; z=np.zeros(R.sh); jj=np.random.RandomState(3)
+    for row in range(int(8.6/p)+3):
+        for col in range(int(16.6/p)+3):
+            cx,cy=-8.4+col*p+(row%2)*p/2,4.4-row*p; r=np.hypot(R.x-cx,R.y-cy); k=r<.46; a=np.arctan2(R.y-cy,R.x-cx); z=np.where(k,.0045*np.sin(r*95)+.02*r+.003*np.cos(a*2+.4),z)
+    R.z=.2+z; n=noise(R.sh,.5,.5,3,4); R.col=mix(C('#c4c4cc'),C('#ffffff'),.5+.2*n); R.met[:]=1; R.ro[:]=.3; R.build()
+    well(7.35,2.45,0,1.42,.22,CH,BK,.42); well(4.9,1.02,0,-2.75,.3,CH,BK,.42)
+    for s in (-1,1): lathe([(.98,.3),(.98,.42),(.9,.5),(.8,.46),(.76,.3)],CH,(s*6.65,-2.75,0),n=120); lathe([(.8,.32),(0,.32)],BK,(s*6.65,-2.75,0),n=60)
+    render('road-flip',1568,928,90,True)
+def road_digital():   # black crackle paint and a row of number drums
+    CH,TH,BK,DK=road_case(); R=Rel(16.3,8.3); g=noise(R.sh,.05,.05,3,14); R.z=.2+.022*np.clip(np.abs(g),0,1.4); R.col[:]=C('#17121a'); R.ro[:]=.34; R.build(.2)
+    well(6.95,2.6,0,1.12,.3,CH,BK,.42); well(5.0,.8,0,-2.95,.26,CH,BK,.42)
+    for s in (-1,1): lathe([(.88,.3),(.88,.42),(.8,.5),(.7,.46),(.66,.3)],CH,(s*6.3,-2.95,0),n=120); lathe([(.7,.32),(0,.32)],BK,(s*6.3,-2.95,0),n=60)
+    render('road-digital',1568,928,90,True)
+def road_lamp():   # a round headlamp, lit
+    stage(2.6,*DUSK); CH,TH,BK,DK=sad_mats(); lathe([(1.22,-.4),(1.22,.1),(1.14,.26),(1.0,.3),(.93,.2),(.9,.05)],CH,n=200)
+    R=Rel(2,2); r=np.hypot(R.x,R.y); R.z=.06+.22*np.sqrt(np.clip(1-(r/1.15)**2,0,1))+.012*np.abs(np.sin(R.x*17))+.006*np.sin(R.y*12); w=np.exp(-(r/.42)**2); R.col=mix(C('#c8b89a'),C('#fffdf0'),w); R.ro[:]=.12; R.on=r<.93; o=R.build(1); m=o.data.materials[0]; N=m.node_tree.nodes; b=N['Principled BSDF']; em=[n for n in N if n.type=='VERTEX_COLOR'][0]; m.node_tree.links.new(em.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.55
+    render('road-lamp',360,360,80,True)
+def van(front):   # a long-distance van, nobody's make in particular
+    fresh(); P1=mat('paint','#8a3a1e',.25,.1,coat=.8); P2=mat('cream','#e8cfa0',.3,coat=.6); OR=mat('or','#e07a24',.3,coat=.6); GL=mat('glass','#120c18',.06,coat=1); CH=mat('chr','#f0eaea',.12,1); DK=mat('dk','#0a080a',.6); s=1 if front else -1
+    box(-1.0,1.0,-2.2,2.2,.38,1.02,P1,.13,6); box(-1.012,1.012,-2.19,2.19,.9,.99,P2,.03); box(-1.014,1.014,-2.195,2.195,.80,.88,OR,.03)
+    a=(-1.72 if front else -2.12); V=[(-.97,-2.12,.98),(.97,-2.12,.98),(.97,2.1,.98),(-.97,2.1,.98),(-.83,a,1.92),(.83,a,1.92),(.83,2.0,1.92),(-.83,2.0,1.92)]; o=mesh(V,[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7),(3,2,1,0)],P2); b=o.modifiers.new('b','BEVEL'); b.width=.12; b.segments=6
+    k=(a+2.12)/.94; f=lambda x,z,d=.02:(x*(1-.149*(z-.98)/.94*.97),-2.12+k*(z-.98)-d,z)
+    def pane(x0,x1,z0,z1,m,d,r=.08):
+        cx,cz=(x0+x1)/2,(z0+z1)/2; P=[f(cx+x,cz+z,d) for x,z in rbox((x1-x0)/2,(z1-z0)/2,r)]; mesh(P,[tuple(range(len(P)))[::1]],m)
+    if front: pane(-.86,.86,1.1,1.78,DK,.006,.12); pane(-.82,.82,1.14,1.74,GL,.012,.1); [tube([f(x,1.16,.03),f(x+.34,1.42,.03)],.009,DK) for x in (-.5,.12)]
+    else:
+        for q in (-1,1): c=sorted((q*.07,q*.8)); pane(*c,1.16,1.68,DK,.006); c=sorted((q*.1,q*.77)); pane(*c,1.19,1.65,GL,.012)
+        box(-.006,.006,-2.235,-2.1,.5,1.85,DK,0)
+    box(-.8,.8,-1.3,1.7,1.9,2.0,P1,.06)
+    for x in (-.72,-.24,.24,.72): tube([(x,-1.2,2.06),(x,1.4,2.06)],.018,CH)
+    for y in (-1.2,.1,1.4): tube([(-.76,y,2.0),(-.74,y,2.1),(.74,y,2.1),(.76,y,2.0)],.02,CH)
+    box(-.55,.2,-.9,.3,2.1,2.32,mat('bag','#5a3a22',.7),.07); tube([(-.6+.0,-.3,2.33),(.25,-.3,2.33)],.012,DK); lathe([(.13,-.5),(.15,-.45),(.15,.45),(.13,.5),(0,.5)],mat('roll','#3a5a5a',.8),(.48,-.3,2.24),(math.pi/2,0,0),n=32)
+    box(-1.06,1.06,-2.36,-2.2,.40,.56,CH,.05)
+    for q in (-1,1):
+        lathe([(.33,-.13),(.36,-.1),(.36,.1),(.33,.13),(0,.13)],DK,(q*.82,-1.5,.36),(0,math.pi/2,0),n=48)
+        tube([(q*.98,-1.75,1.2),(q*1.14,-1.8,1.24)],.014,CH); box(min(q*1.1,q*1.26),max(q*1.1,q*1.26),-1.84,-1.78,1.16,1.42,CH if not front else DK,.03)
+        if front: lathe([(.17,0),(.17,.05),(.145,.06)],CH,(q*.74,-2.2,.72),(math.pi/2,0,0),n=48); lathe([(.146,.04),(.1,.07),(0,.08)],mat('hl','#fff0c4',.2,emit=7),(q*.74,-2.2,.72),(math.pi/2,0,0),n=32); box(min(q*.68,q*.82),max(q*.68,q*.82),-2.225,-2.19,.585,.635,mat('am','#ff8a20',.3,emit=1.5),.01)
+        else: box(min(q*.80,q*.95),max(q*.80,q*.95),-2.225,-2.19,.62,1.0,mat('tl','#ff2410',.3,emit=2.6),.02); box(min(q*.82,q*.93),max(q*.82,q*.93),-2.235,-2.2,.66,.72,mat('wl','#ffe0b0',.3,emit=.8),.01)
+    if front:
+        box(-.52,.52,-2.215,-2.18,.62,.84,DK,.04)
+        for j in range(5): box(-.5,.5,-2.23,-2.2,.64+.042*j,.655+.042*j,CH,.004)
+    else: box(-.2,.2,-2.38,-2.35,.41,.55,mat('pl','#d8c8a0',.5),.01)
+    ambient('#7a5490',.55); sun((.3,.8,.35),'#ff9a5a',7,3); sun((-.5,.5,.6),'#ff7a8a',2,20); area((-3,-8,3),(0,0,1),5,'#ffc8a0',420)
+    persp((0,-26,1.5),(0,0,1.2),6.2); render('van-front' if front else 'van-back',600,600,80,True,exp=.35)
+def road_van(): van(True); van(False)
+
 # ---------- Laser Show ----------
 def las_mats(): return mat('bm','#5a6078',.3,.85,bump=.05,scale=20),mat('gl','#0c1230',.12,coat=1),mat('chr','#c8d0e4',.12,1),mat('dk','#04040a',.5)
 def laser_dial():
@@ -138,6 +190,21 @@ def laser_frame(w=5,h=5,name='laser-frame',res=(1000,1000)):
     for a in (-1,1):
         for b in (-1,1): lathe([(.13,0),(.13,.12),(.1,.16),(0,.17)],CH,(a*(w-.12-T*.45),b*(h-.12-T*.45),.5),n=6,smooth=False)
     render(name,*res,90,True)
+
+def laser_case(z=.5):   # a flight case for stage gear: black laminate, aluminium edges, ball corners and twelve small stage lamps
+    stage(19.6,*NIGHT); B,G,CH,DK=las_mats(); AL=mat('al','#aab4cc',.28,1,bump=.04,scale=20,vary=.06); LM=mat('lam','#10142a',.42,bump=.35,scale=34,vary=.25,coat=.3); LE=mat('lens','#20263c',.06,.3,coat=1)
+    box(-9.2,9.2,-5.2,5.2,0,.42,LM,.1); sweep(rr(9.4,5.4,.3),[(0,0),(0,.4),(.06,.5),(.3,.52),(.34,.46),(.36,.38)],AL); sweep(rr(8.44,4.44,.22),[(-.1,.35),(-.08,.5),(0,.56),(.08,.5),(.12,.2)],AL)
+    for a in (-1,1):
+        for b in (-1,1):
+            lathe([(.62*math.sin(math.pi/2*i/20),.62*math.cos(math.pi/2*i/20)) for i in range(21)][::-1],CH,(a*8.95,b*4.95,.3),n=64)
+    for x,y in [(x,y) for y in (4.9,-4.9) for x in (-6.6,-3.3,0,3.3,6.6)]+[(-8.9,0),(8.9,0)]:
+        lathe([(.44,.3),(.44,.72),(.38,.78),(.32,.72),(.31,.5)],B,(x,y,0),n=48); lathe([(.32,.55)]+[(.31-.05*j,.55+.03*(j%2)+.012*j) for j in range(6)]+[(0,.62)],LE,(x,y,0),n=48)
+    return B,G,CH,DK
+def laser_flip():
+    B,G,CH,DK=laser_case(); box(-8.36,8.36,-4.36,4.36,.2,.44,mat('blk','#0a0d20',.35,.5,bump=.1,scale=22,stretch=(.04,7,7)),.03); well(7.35,2.45,0,1.42,.22,CH,G,.5); well(6.6,1.0,0,-2.75,.2,CH,G,.5)
+    render('laser-flip',1568,928,90,True)
+def laser_digital():
+    B,G,CH,DK=laser_case(); box(-8.36,8.36,-4.36,4.36,.2,.44,G,.03); render('laser-digital',1568,928,90,True)
 
 # ---------- Latin Rock ----------
 def flame(x,y,seed=0,f=1.0):   # the poster's swirl, as a field
