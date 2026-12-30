@@ -18,6 +18,7 @@
     { id: 'lounge', label: 'Twelve Lamps', group: 'Retro' },
     { id: 'sunburst', label: 'Sunburst', group: 'Retro' },
     { id: 'ball', label: 'Ball', group: 'Retro' },
+    { id: 'hifi', label: 'Hi-Fi Den', group: 'Retro' },
     { id: 'spaceopera', label: 'Space Opera', group: 'Pop Culture' },
     { id: 'spellbook', label: 'Spell Book', group: 'Pop Culture' },
     { id: 'tabletop', label: 'Tabletop Quest', group: 'Pop Culture' },

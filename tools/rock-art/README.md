@@ -1,0 +1,12 @@
+# The rock themes' pictures
+
+Hi-Fi Den and the 1960s and 70s rock themes that follow it. Everything is an original design, modelled and rendered in Blender.
+Needs `bpy` (Blender as a Python module), numpy, scipy and Pillow. From this folder:
+
+    python3 den.py            # Hi-Fi Den's room; add `tall` for the portrait one
+    python3 obj.py den_dial den_flip den_digital den_frame den_panel den_reel
+    python3 pack.py den den-tall den-dial den-flip den-digital den-frame den-panel den-reel   # writes public/themes/art/hifi-*.webp
+
+The renders go to `out/` (or the folder in `O`). `K=.4 SM=.3` in front makes a small, quick one. `den.py` also writes
+`den.json` and `den-tall.json`: where the meters, reels, lamps and the record are, for `WIDE` and `TALL` in
+`public/scenes/hifi.js`. `lib.py` holds the Blender helpers. `obj.py` has the objects of all four themes.
