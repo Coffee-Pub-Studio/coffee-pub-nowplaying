@@ -235,7 +235,7 @@ const PI_RES = ['1920x1080', '1600x900', '1280x720'];
 // Screen orientation per display: '' or 'auto' = follow the screen's shape, or side by side / stacked.
 const DISP_LAYOUTS = ['auto', 'horizontal', 'vertical'];
 // Clock & Stats layouts (shape) and what can go in a slot; Fact Cards styles and fact groups.
-const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner', 'crawls', 'quad'];
+const AM_LAYOUTS = ['single', 'dual', 'bigright', 'bigleft', 'hero', 'triple', 'corner', 'fullcorner', 'crawls', 'quad', 'leftsplit', 'rightsplit'];
 // 'stats' (the old top-list pages) became Fact Cards; old configs map onto 'facts'. 'rotate' takes turns between
 // the widgets ticked for that slot (amRotate[i]).
 // Photo can be in up to three slots (photo, photo2, photo3), each with its own photos and timing (screen keys
@@ -257,8 +257,10 @@ const NP_ROT_WIDGETS = ['art', 'info', 'clock', 'facts', 'weather', 'events', 'w
 // crawls = one big slot with a thin strip above and below it, all the same width: slot 1 is the big one, then the top
 // and the bottom strip. The strips only take widgets that can crawl (CRAWL_WIDGETS), which always show as a ticker there.
 // quad = four equal quarters: top-left, top-right, bottom-left, bottom-right.
+// leftsplit / rightsplit = Big Left / Big Right with the smaller side split in two, one above the other: slot 1 is the
+// big one, then the two small ones. In portrait the big one is on top / at the bottom and the small ones sit side by side.
 // SLOT_MAX = the most slots any shape has (fullcorner); every slots / rotate array is this long.
-const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5, crawls: 3, quad: 4 };
+const LAYOUT_N = { single: 1, dual: 2, bigright: 2, bigleft: 2, hero: 3, triple: 3, corner: 4, fullcorner: 5, crawls: 3, quad: 4, leftsplit: 3, rightsplit: 3 };
 // What an Apps slot shows on a screen that can't open apps (display.amAppsAlt / npAppsAlt; '' = the first of these that
 // isn't on that screen already). The order is the default order: the ones that always have something to show come first.
 // Same lists as APPS_ALT in index.html and config.html.
@@ -269,8 +271,10 @@ const slotTakes = (shape, i, w) => shape !== 'crawls' || i === 0 || w === 'none'
 const SLOT_MAX = 5;
 const slotRange = () => Array.from({ length: SLOT_MAX }, (_, i) => i);
 const emptyRot = () => slotRange().map(() => []);
-const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'], crawls: ['info', 'news', 'sports'], quad: ['art', 'info', 'clock', 'weather'] };
-const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'], crawls: ['clock', 'news', 'sports'], quad: ['clock', 'weather', 'facts', 'photo'] };
+const NP_SHAPE_DEF = { single: ['info'], dual: ['art', 'info'], bigright: ['info', 'art'], bigleft: ['art', 'info'], hero: ['facts', 'art', 'info'], triple: ['art', 'info', 'clock'], corner: ['clock'], fullcorner: ['art', 'info'], crawls: ['info', 'news', 'sports'], quad: ['art', 'info', 'clock', 'weather'], leftsplit: ['art', 'info', 'clock'], rightsplit: ['art', 'info', 'clock'] };
+const AM_SHAPE_DEF = { single: ['clock'], dual: ['clock', 'facts'], bigright: ['facts', 'clock'], bigleft: ['clock', 'facts'], hero: ['facts', 'clock', 'weather'], triple: ['clock', 'facts', 'weather'], corner: ['clock'], fullcorner: ['photo', 'clock'], crawls: ['clock', 'news', 'sports'], quad: ['clock', 'weather', 'facts', 'photo'], leftsplit: ['clock', 'facts', 'weather'], rightsplit: ['clock', 'facts', 'weather'] };
+// Where a shape's big slot is, when it isn't the first: the split shapes (big slot first) start from that widget.
+const BIG_AT = { bigright: 1, hero: 1 };
 // One shape's slots: known widgets only, each once (in a slot or a rotation), slots past the shape's count empty.
 function shapeSlots(shape, sl, rot, widgets, rotW) {
   const n = LAYOUT_N[shape], seen = new Set(), outRot = emptyRot();
@@ -292,14 +296,18 @@ function shapeSlots(shape, sl, rot, widgets, rotW) {
 // All shapes: the active one is the profile's current slots; the others are what was saved for them, or (the first
 // time) the current picks in order, topped up from that shape's defaults.
 function shapeSet(saved, active, slots, rot, defs, widgets, rotW) {
-  const out = {}, cur = [];
-  slots.slice(0, LAYOUT_N[active] || SLOT_MAX).forEach(function (w, i) { if (w !== 'none') cur.push({ w: w, r: rot[i] || [] }); });
+  const out = {}, cur = [], big = [], small = [];
+  slots.slice(0, LAYOUT_N[active] || SLOT_MAX).forEach(function (w, i) {
+    if (w === 'none') return;
+    const x = { w: w, r: rot[i] || [] };
+    cur.push(x); (i === (BIG_AT[active] || 0) ? big : small).push(x);
+  });
   Object.keys(LAYOUT_N).forEach(function (L) {
     if (L === active) { out[L] = shapeSlots(L, slots, rot, widgets, rotW); return; }
     const sv = saved && typeof saved === 'object' && saved[L];
     if (sv && Array.isArray(sv.slots)) { out[L] = shapeSlots(L, sv.slots, sv.rotate, widgets, rotW); return; }
     // Crawls: only the big slot starts from the current picks, the strips from the shape's own defaults.
-    const n = LAYOUT_N[L], pick = cur.slice(0, L === 'crawls' ? 1 : n), used = new Set();
+    const n = LAYOUT_N[L], from = L === 'leftsplit' || L === 'rightsplit' ? big.concat(small) : cur, pick = from.slice(0, L === 'crawls' ? 1 : n), used = new Set();
     pick.forEach(function (x) { if (x.w === 'rotate') x.r.forEach(function (y) { used.add(y); }); else used.add(x.w); });
     // Lyrics with Song Info gone: Song Info (which can switch to lyrics) is the better seed for a smaller shape.
     defs[L].forEach(function (w) { if (pick.length < n && !used.has(w) && slotTakes(L, pick.length, w) && !(w === 'info' && used.has('lyrics'))) { pick.push({ w: w, r: [] }); used.add(w); } });
