@@ -612,6 +612,11 @@
   html.np-slots #stage { grid-template-columns: var(--npcols, 1fr 1fr); align-items: stretch; justify-items: stretch; }
   html.vert.np-slots #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--nprows, auto auto); align-content: stretch; }
   #npark { display: none; }
+  /* Custom layout (widgets/layout-grid.js): a 12 x 12 grid over nearly the whole screen; the space between slots is each
+     slot's margin, so the cells stay equal. One slot can fill the screen behind the others. */
+  html #stage.cgrid, html #ambient.cgrid { gap: 0 !important; padding: 2vmin !important; }
+  .cgrid > .aslot { height: auto; margin: 0.8vmin; z-index: 1; }
+  .cgrid > .aslot.cback { position: absolute; inset: 0; margin: 0; z-index: 0; }
   .aslot > #art-wrap { flex: 0 0 auto; }
   .aslot > #info { height: auto; flex: 0 0 auto; align-items: center; text-align: center; transform-origin: 50% 50%; }
   .aslot > #info #detail { justify-content: center; }
@@ -969,6 +974,7 @@
 <script src="/widgets/feeds.js?v=__BUILD__"></script>
 <script src="/widgets/photos.js?v=__BUILD__"></script>
 <script src="/widgets/apps.js?v=__BUILD__"></script>
+<script src="/widgets/layout-grid.js?v=__BUILD__"></script>
 <script src="/scenes/engine.js?v=__BUILD__"></script>
 <script src="/scenes/patterns.js"></script>
 <script src="/scenes/chimes.js?v=__BUILD__"></script>
@@ -2219,7 +2225,7 @@
   // A slot is only a place on the screen. It has no panel, border, label or background: each widget is centred in
   // its slot and keeps its own look from its own settings (Clock Face / Clock Fill, the top lists, Fact Cards).
   // ?amlayout=hero&amslots=facts,clock,weather overrides for testing.
-  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1,1,1,1],fullcorner:[1,1,1,1,1],crawls:[8,1,1],quad:[1,1,1,1],leftsplit:[2,1,1],rightsplit:[2,1,1]};
+  var AM_FR={single:[1],dual:[1,1],bigright:[1,2],bigleft:[2,1],hero:[1,2,1],triple:[1,1,1],corner:[1,1,1,1],fullcorner:[1,1,1,1,1],crawls:[8,1,1],quad:[1,1,1,1],leftsplit:[2,1,1],rightsplit:[2,1,1],custom:[1]};
   // Corner: four small slots, one in each corner (a 1:2:1 grid, the corners in its corner cells; 1:1:1 the other
   // way). Full + Corner: slot 1 fills the whole screen (like Single) and the four corners sit over it (a clock over
   // photos, say). Slot order keeps older saves in place: bottom-right first, then top-left, top-right, bottom-left.
@@ -2234,7 +2240,19 @@
   // The Apps widget needs the Android TV app (window.MantelTV). Anywhere else its slot is empty and rotations skip it.
   var APPS_OK=!!window.MantelTV||_qp.get('preview')==='chime';
   function slotTakes(layout,i,w){ if(w==='apps'&&!APPS_OK) return false; return layout!=='crawls'||i===0||w==='rotate'||CRAWL_W.indexOf(w)>=0; }
-  function shapeGrid(box,layout){ var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
+  // Custom: the person's own arrangement (display.*Layouts.custom), wide or upright as this screen is. null = none saved.
+  function customPick(c){ var G=window.NPLayoutGrid; if(!G||!c||!Array.isArray(c.at)) return null;
+    c=G.clean(c); return c?G.pick(c,document.documentElement.classList.contains('vert')):null; }
+  function shapeGrid(box,layout,at){ box.classList.toggle('cgrid',layout==='custom');
+    if(layout==='custom'){
+      box.style.gridTemplateColumns=box.style.gridTemplateRows='repeat(12,minmax(0,1fr))';
+      var up=document.documentElement.classList.contains('vert');
+      [].slice.call(box.querySelectorAll('.aslot')).forEach(function(s,i){ var r=at[i];
+        s.style.gridColumn=(r[0]+1)+' / span '+r[2]; s.style.gridRow=(r[1]+1)+' / span '+r[3];
+        if(r[4]) s.classList.add('cback'); else if(NPLayoutGrid.short(r,up)) s.classList.add('astrip'); });
+      return;
+    }
+    var v=document.documentElement.classList.contains('vert'), on=layout==='corner'||layout==='fullcorner';
     if(layout==='crawls'||layout==='quad'){
       var cr=layout==='crawls', big=v?12:8, half='repeat(2,minmax(0,1fr))';
       box.style.gridTemplateColumns=cr?'minmax(0,1fr)':half;
@@ -2281,9 +2299,10 @@
     if(AMSLOTS_FROM_URL) slots=AMSLOTS_FROM_URL;
     if(AMROT_FROM_URL) rot=AMROT_FROM_URL;
     if(!AM_FR[layout]) layout='dual';
+    var cp=null; if(layout==='custom'){ cp=customPick(AM.custom); if(cp){ slots=cp.slots; rot=cp.rotate; } else layout='dual'; }
     rot=Array.isArray(rot)?rot:[];
     // Each widget is on screen once: in one slot, or in one slot's rotation. Earlier slots win.
-    var fr=AM_FR[layout], use=[], lists=[], seen={}, alt=-1, i;
+    var fr=cp?cp.slots.map(function(){ return 1; }):AM_FR[layout], use=[], lists=[], seen={}, alt=-1, i;
     function fix(w){ return w==='stats'?'facts':w; }
     for(i=0;i<fr.length;i++){
       var w=fix((slots&&slots[i])||'none'), list=[], ap=wantsApps(layout,i,w,rot[i]);
@@ -2296,7 +2315,7 @@
       use.push(w); lists.push(list);
     }
     if(alt>=0){ var aw=appsAlt(AM.alt,APPS_ALT,Object.keys(seen)); use[alt]=aw; if(aw!=='none') seen[aw]=1; }
-    var key=layout+':'+use.join(',')+':'+lists.map(function(l){ return l.join('+'); }).join('|')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
+    var key=layout+':'+use.join(',')+':'+lists.map(function(l){ return l.join('+'); }).join('|')+':'+(cp?JSON.stringify(cp.at):'')+':'+(document.documentElement.classList.contains('vert')?'v':'h');
     AM.used=Object.keys(seen);
     // The clock, Fact Cards, Weather and Events are lent to the Now Playing layout while that screen is up: rebuild
     // this one only when it is on screen again (showAmbient).
@@ -2304,7 +2323,7 @@
     if(key===AM.key) return; AM.key=key; AM.layout=layout; AM.slots=use; AM.rot=lists;
     SHARE.owner='am'; if(npShared()) NP.key='';
     // A single clock (or nothing) keeps exactly its old full-screen look.
-    var legacy=(layout!=='corner'&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
+    var legacy=(layout!=='corner'&&!cp&&fr.length===1&&(use[0]==='clock'||use[0]==='none'))?use[0]:'';
     var h=document.documentElement.classList, amb=el.ambient, park=$('apark');
     h.toggle('am-clock',legacy==='clock'); h.toggle('am-stats',false); h.toggle('am-none',legacy==='none'); h.toggle('am-slots',!legacy);
     ['aleft','aright','afacts','awx','aevents','aweek','amonth','aphoto','aphoto2','aphoto3','aartpic','anews','asports','astocks','aapps'].forEach(function(id){ var e=$(id); park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
@@ -2324,7 +2343,7 @@
         amb.insertBefore(s,park);
       });
     }
-    shapeGrid(amb,legacy?'':layout);
+    shapeGrid(amb,legacy?'':layout,cp&&cp.at);
     factsRestart();
     eventsSync();
     rotRestart();
@@ -2356,8 +2375,9 @@
     // Each shape keeps its own slots (display.npLayouts), so a shape picked on the remote brings back its own.
     var sh=(d.npLayouts&&d.npLayouts[layout])||null;
     var slots=NPSLOTS_FROM_URL||(sh&&Array.isArray(sh.slots)?sh.slots:Array.isArray(d.npSlots)?d.npSlots:['art','info','none']);
+    NP.at=null; if(layout==='custom'){ var cp=customPick(sh); if(cp){ sh=cp; NP.at=cp.at; slots=cp.slots; } else layout='dual'; }
     var rot=NPROT_FROM_URL||(sh&&Array.isArray(sh.rotate)?sh.rotate:Array.isArray(d.npRotate)?d.npRotate:[]);
-    var fr=AM_FR[layout], use=[], lists=[], seenEl={}, used=[], alt=-1, i;
+    var fr=NP.at?NP.at.map(function(){ return 1; }):AM_FR[layout], use=[], lists=[], seenEl={}, used=[], alt=-1, i;
     function take(w){ var id=NP_WIDGET[w]; if(!id||seenEl[id]) return false; seenEl[id]=1; used.push(w); return true; }
     for(i=0;i<fr.length;i++){
       var w=(slots&&slots[i])||'none', list=[], ap=wantsApps(layout,i,w,rot[i]);
@@ -2402,6 +2422,9 @@
   // Is there another slot to the left of slot i? (Lyrics there are left-aligned on Auto.) Hero's and Triple's centre and
   // the corners stay centred.
   function slotOnLeft(layout,i,v){
+    if(layout==='custom'){ var A=NP.at, r=A[i]; if(r[4]) return false;
+      function beside(l){ return A.some(function(q,j){ return j!==i&&!q[4]&&q[1]<r[1]+r[3]&&r[1]<q[1]+q[3]&&(l?q[0]+q[2]<=r[0]:q[0]>=r[0]+r[2]); }); }
+      return beside(true)&&!beside(false); }
     if(layout==='quad') return i%2===1;
     if(layout==='leftsplit') return v?i===2:i>0;
     if(layout==='rightsplit') return v?i===2:i===0;
@@ -2425,7 +2448,7 @@
     var stageUp=!st.classList.contains('hidden-hard');
     // While Idle Mode is up its widgets stay there; build the slots when this screen comes back (showStage).
     if(!stageUp&&npShared()){ NP.key=''; return; }
-    var key=NP.layout+':'+NP.slots.join(',')+':'+NP.rot.map(function(l){ return l.join('+'); }).join('|')+':'+(h.contains('vert')?'v':'h');
+    var key=NP.layout+':'+NP.slots.join(',')+':'+NP.rot.map(function(l){ return l.join('+'); }).join('|')+':'+(NP.at?JSON.stringify(NP.at):'')+':'+(h.contains('vert')?'v':'h');
     if(npShared()&&SHARE.owner!=='np') NP.key='';
     if(key===NP.key) return;
     if(!npShared()) npRelease();
@@ -2440,7 +2463,7 @@
     [art,info,$('lyrw')].forEach(function(e){ park.appendChild(e); e.style.transform=''; e.classList.remove('aoff'); });
     npLyrPlace();
     [].slice.call(st.querySelectorAll('.aslot')).forEach(function(s){ s.parentNode.removeChild(s); });
-    var t=AM_FR[NP.layout].map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
+    var t=(AM_FR[NP.layout]||[1]).map(function(x){ return 'minmax(0,'+x+'fr)'; }).join(' ');
     st.style.setProperty('--npcols',t); st.style.setProperty('--nprows',t);
     NP.slots.forEach(function(w,i){
       var s=document.createElement('div'); s.className='aslot';
@@ -2456,7 +2479,7 @@
       if(w==='lyrics'&&NP.split&&NP.fail!=='none'){ var fe=$(NP_WIDGET[NP.fail]); fe.classList.add('aoff'); s.appendChild(fe); }
       st.insertBefore(s,park);
     });
-    shapeGrid(st,NP.layout);
+    shapeGrid(st,NP.layout,NP.at);
     factsRestart(); eventsSync(); npRotRestart(); lyrApply();
     npSize();
   }
@@ -2601,7 +2624,7 @@
       });
     });
   }
-  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); applyNpLayout(); setTimeout(function(){ amSize(); npSize(); },60); });
+  window.addEventListener('resize',function(){ applyAmLayout(AM.cfgLayout,AM.cfgSlots,AM.cfgView,AM.cfgRot); if(NP.layout==='custom') npResolve(NP.cfg); applyNpLayout(); setTimeout(function(){ amSize(); npSize(); },60); });
   // Song Info changes height with the track (and with lyrics on or off): fit it to its slot again.
   if(window.ResizeObserver){ try{ new ResizeObserver(function(){ if(NP.on&&$('info').parentNode.classList.contains('aslot')) requestAnimationFrame(npSize); }).observe($('info')); }catch(e){} }
 
@@ -4245,7 +4268,7 @@
     npResolve(d); if(!NP.on) applyViews(d.npView, d.ambientView);
     // Each shape keeps its own slots (display.amLayouts), so a shape picked on the remote brings back its own.
     var amSh=(d.amLayouts&&d.amLayouts[d.amLayout])||null, amSl=amSh?amSh.slots:d.amSlots, amRo=amSh?amSh.rotate:d.amRotate;
-    AM.cfgLayout=d.amLayout; AM.cfgSlots=amSl; AM.cfgView=d.ambientView; AM.cfgRot=amRo; AM.alt=d.amAppsAlt||'';
+    AM.cfgLayout=d.amLayout; AM.cfgSlots=amSl; AM.cfgView=d.ambientView; AM.cfgRot=amRo; AM.custom=d.amLayout==='custom'?amSh:null; AM.alt=d.amAppsAlt||'';
     var rs=[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30; if(rs!==AM.rotSec){ AM.rotSec=rs; AM.key=''; }
     applyAmLayout(d.amLayout, amSl, d.ambientView, amRo);
     applyNpLayout();

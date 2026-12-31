@@ -315,6 +315,7 @@
   html.set-vert .lpick .th.leftsplit{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr;}
   html.set-vert .lpick .th.rightsplit{grid-template-columns:1fr 1fr;grid-template-rows:1fr 2fr;}
   html.set-vert .lpick .th.leftsplit i:first-child{grid-row:1;grid-column:1 / -1;} html.set-vert .lpick .th.rightsplit i:first-child{grid-row:2;grid-column:1 / -1;}
+  .lpick .th.custom{position:relative;overflow:hidden;} .lpick button.on .th.custom i{border-color:var(--accent);}
   .sl-v{display:none;} html.set-vert .sl-v{display:inline;} html.set-vert .sl-h{display:none;}
   .rotlist{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
   .chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none;}
@@ -1875,6 +1876,8 @@ adb install -r NowPlayingTV.apk</code></pre>
 <script src="/widgets/art-settings.js?v=__BUILD__"></script>
 <script src="/widgets/photos-settings.js?v=__BUILD__"></script>
 <script src="/widgets/feeds-settings.js?v=__BUILD__"></script>
+<script src="/widgets/layout-grid.js?v=__BUILD__"></script>
+<script src="/widgets/layout-editor.js?v=__BUILD__"></script>
 <script>
 (function(){
   'use strict';
@@ -2206,10 +2209,10 @@ adb install -r NowPlayingTV.apk</code></pre>
   var ADMIN_PAGES=['profiles','displays','lyrics','spotify','gcal','photofolders','themes','tools'], PROFILE_PAGES=['account','mydisplays','tvapp','theme','sound','players','src-plex','src-spotify','src-lb','src-abs','src-spk','src-art','remote','timezone','weather','calendar','news','sports','stocks','screens-playing','screens','schedule','np-bg','np-layout','np-art','np-info','np-lyrics','np-clock','np-facts','np-weather','np-events','np-news','np-sports','np-stocks','np-apps','idle-bg','idle-layout','idle-clock','idle-facts','idle-weather','idle-events','idle-news','idle-sports','idle-stocks','idle-apps','photos','idle-photo','np-photo','cal-views'];
   var OLD_PAGES={plex:'src-plex',listenbrainz:'src-lb',person:'account',general:'mydisplays',display:'mydisplays',nowplaying:'np-bg',clock:'idle-bg','np-style':'np-layout'};
   // Idle Mode > Clock / Stats only when the idle layout shows them
-  var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5,crawls:3,quad:4,leftsplit:3,rightsplit:3};
+  var AM_N={single:1,dual:2,bigright:2,bigleft:2,hero:3,triple:3,corner:4,fullcorner:5,crawls:3,quad:4,leftsplit:3,rightsplit:3,custom:NPLayoutGrid.MAX};
   // Corner shapes keep older saves in place: slot order is bottom-right, top-left, top-right, bottom-left (Full +
   // Corner: the full screen first). Settings lists them as they sit on screen.
-  var SLOT_MAX=5, CORNER_NAMES=['bottom right','top left','top right','bottom left'];
+  var SLOT_MAX=NPLayoutGrid.MAX, CORNER_NAMES=['bottom right','top left','top right','bottom left'];
   // Crawls: slot 1 is the big area, 2 and 3 the strips above and below it, which only take widgets that can crawl.
   var SLOT_NAMES={crawls:['main area','top crawl','bottom crawl'],quad:['top left','top right','bottom left','bottom right'],leftsplit:['big left','top right','bottom right'],rightsplit:['big right','top left','bottom left']};
   // The same slots in portrait, where the small two sit side by side.
@@ -2229,6 +2232,10 @@ adb install -r NowPlayingTV.apk</code></pre>
     });
   }
   function slotOrder(lay){ if(lay==='corner') return [1,2,3,0]; if(lay==='crawls') return [1,0,2]; if(lay==='fullcorner') return [0,2,3,4,1]; var o=[]; for(var i=0;i<(AM_N[lay]||0);i++) o.push(i); return o; }
+  // A shape's saved slots. What else its entry holds (a custom layout's places) stays with it.
+  function shapeKeep(was,slots,rotate){ return Object.assign({},was&&typeof was==='object'?was:{},{slots:slots,rotate:rotate}); }
+  // A custom layout's upright arrangement can show other widgets than the wide one: their settings are needed too.
+  function tallUsed(d,k,out){ var c=d[k+'Layout']==='custom'&&d[k+'Layouts']&&d[k+'Layouts'].custom; if(c&&c.tall) NPLayoutGrid.used({slots:[],tall:c.tall}).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); }); return out; }
   // A shape's name: Big Right / Big Left read Big Bottom / Big Top when slots stack in portrait.
   function shapeName(L){
     var V={bigright:'Big Bottom',bigleft:'Big Top',leftsplit:'Big Top + Split',rightsplit:'Big Bottom + Split'}, t=document.createElement('span');
@@ -2276,7 +2283,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var list=w==='rotate'?((Array.isArray(d.amRotate)&&Array.isArray(d.amRotate[i]))?d.amRotate[i]:[]):[w];
       list.forEach(function(x){ x=x==='stats'?'facts':x; if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
     });
-    return out; }
+    return tallUsed(d,'am',out); }
   // ...plus what an Apps slot shows on screens without apps, whose look needs its settings too.
   function amAll(d){ d=d||{}; return withAlt(d,'am',amUsed(d),d.amSlots,d.amRotate,AM_N[d.amLayout]||0); }
   // Now Playing: the classic view (no npLayout) as a shape and slots.
@@ -2287,7 +2294,7 @@ adb install -r NowPlayingTV.apk</code></pre>
       var list=w==='rotate'?((Array.isArray(d.npRotate)&&Array.isArray(d.npRotate[i]))?d.npRotate[i]:[]):[w];
       list.forEach(function(x){ if(x!=='none'&&out.indexOf(x)<0) out.push(x); });
     });
-    return out; }
+    return tallUsed(d,'np',out); }
   // Fills a "Which art" select (widgets/art-settings.js).
   function artFill(sel,v){ if(window.NPArtSettings) NPArtSettings.fill(sel,v||'art-all'); else sel.innerHTML='<option value="art-all">All art turned on</option>'; }
   // What shows photos or art on a screen, as [name, wall, 'photos' | 'art']. wall = it follows all the Photos settings (size,
@@ -2950,6 +2957,36 @@ adb install -r NowPlayingTV.apk</code></pre>
     while(d.amRotate.length<SLOT_MAX) d.amRotate.push([]);
     d.amRotate=d.amRotate.map(function(l){ return (Array.isArray(l)?l:[]).map(function(x){ return x==='stats'?'facts':x; }); });
     sel('.amRotateSec',[10,20,30,60,120,300].indexOf(+d.amRotateSec)>=0?+d.amRotateSec:30,function(v){ d.amRotateSec=+v||30; });
+    // Custom: the person's own arrangement. k = 'np' | 'am'; use(custom) puts it on the screen being edited.
+    function customBtn(lp,k,on,pick){
+      var c=(d[k+'Layouts']||{}).custom, b=document.createElement('button'), th=document.createElement('span'), nm=document.createElement('span');
+      b.type='button'; b.className=on?'on':''; th.className='th custom'; nm.textContent='Custom';
+      th.innerHTML=c&&c.at?NPLayoutEditor.thumb(NPLayoutGrid.clean(c)||NPLayoutGrid.fromShape('dual',['x','x']),PV.port):'<span style="margin:auto;font-size:22px;line-height:1">+</span>';
+      b.appendChild(th); b.appendChild(nm); b.addEventListener('click',function(){ if(c&&!on) pick(); else customEdit(k); }); lp.appendChild(b); }
+    function customEdit(k){
+      var np=k==='np', ls=d[k+'Layouts']||{}, G=NPLayoutGrid, list=np?NPW:WIDGETS, lay=np?(npLay||npClassicLayout(d)):d.amLayout, sl=np?npSlots:d.amSlots, ro=np?npRot:d.amRotate;
+      var ids=list.map(function(w){ return w[0]; }).filter(function(w){ return w!=='rotate'&&w!=='none'; });
+      function shape(id){ return id===lay?G.fromShape(id,sl,ro):ls[id]?G.fromShape(id,ls[id].slots,ls[id].rotate):G.fromShape(id,np?['art','info','clock','weather','facts']:['clock','facts','weather','photo','events']); }
+      PV.hold=true; $('#pvBox').innerHTML=''; PV.frame=null; PV.ready=false;   // one live preview at a time
+      var u=cur();
+      NPLayoutEditor.open({ title:'Custom layout', custom:G.clean(ls.custom||null)||shape(lay==='custom'?'dual':lay), tall:PV.port, screen:np?'np':'idle',
+        widgets:list.filter(function(w){ return ids.indexOf(w[0])>=0; }).map(function(w){ return [w[0],w[0]==='apps'?'Apps':w[1]]; }), noRotate:['lyrics'],
+        presets:LAYOUTS.map(function(L){ return [L[1],shape(L[0])]; }).filter(function(p){ return p[1].slots.length; }), mine:d.myLayouts||[], onMine:function(m){ d.myLayouts=m; setStatus('My Layouts changed. Press Save settings to keep it.',''); },
+        src:'/?preview=chime&pvlive=1&pvscreen='+(np?'np':'idle')+(u&&u.id?'&user='+encodeURIComponent(u.id):''),
+        draft:function(c){ var p=pvDraft(); p[k+'Layout']='custom'; p[k+'Slots']=c.slots; p[k+'Rotate']=c.rotate; p[k+'Layouts']=Object.assign({},p[k+'Layouts'],{custom:c}); return p; },
+        done:function(c){ if(typeof d[k+'Layouts']!=='object'||!d[k+'Layouts']) d[k+'Layouts']={}; if(np){ if(npLay) npKeep(npLay); } else if(AM_N[d.amLayout]) d.amLayouts[d.amLayout]=shapeKeep(d.amLayouts[d.amLayout],d.amSlots.slice(),d.amRotate.map(function(l){ return (l||[]).slice(); }));
+          d[k+'Layouts'].custom=c; customUse(k); setStatus('Layout changed. Press Save settings to put it on your displays.',''); },
+        closed:function(){ PV.hold=false; pvLoad(); pvKick(); } }); }
+    function customUse(k){
+      var c=d[k+'Layouts'].custom, sl=c.slots.slice(), ro=c.rotate.map(function(l){ return (l||[]).slice(); }); while(sl.length<SLOT_MAX) sl.push('none'); while(ro.length<SLOT_MAX) ro.push([]);
+      if(k==='np'){ npSlots=sl; npRot=ro; npLay='custom'; npCommit('custom'); renderNpLayout(); } else { d.amSlots=sl; d.amRotate=ro; d.amLayout='custom'; renderLayout(); } }
+    // Custom has no list of slots to fill in: what is in it, and the way back into the editor.
+    function customCard(ss,k){
+      var c=d[k+'Layouts'].custom||{}, list=k==='np'?NPW:WIDGETS, f=document.createElement('div'), p=document.createElement('div'), b=document.createElement('button');
+      function nm(x){ var r=x; list.forEach(function(w){ if(w[0]===x) r=w[0]==='apps'?'Apps':w[1]; }); return r; }
+      f.style.flex='1 1 100%'; p.className='muted'; p.style.margin='2px 0 10px'; p.textContent=NPLayoutGrid.used({slots:c.slots,rotate:c.rotate}).map(nm).join(', ')+(c.tall?'. Tall screens have their own arrangement.':'.');
+      b.type='button'; b.className='btn'; b.textContent='Edit layout'; b.addEventListener('click',function(){ customEdit(k); }); f.appendChild(p); f.appendChild(b); ss.appendChild(f);
+      if((k==='np'?npUsed(d):amUsed(d)).indexOf('apps')>=0){ var g=document.createElement('div'); g.className='f'; g.style.flex='0 1 260px'; appsAltPick(g,d,k,k==='np'?npUsed(d):amUsed(d),list,updateIdleNav); ss.appendChild(g); } }
     // Where else is widget w on screen (another slot, or another slot's rotation)?
     function takenBy(w,i){ for(var j=0;j<AM_N[d.amLayout];j++){ if(j===i) continue; if(d.amSlots[j]===w) return j; if(d.amSlots[j]==='rotate'&&d.amRotate[j].indexOf(w)>=0) return j; } return -1; }
     function renderLayout(){
@@ -2963,14 +3000,15 @@ adb install -r NowPlayingTV.apk</code></pre>
         b.addEventListener('click',function(){
           // Each shape remembers its own slots: keep this one's, bring back the new one's.
           if(!d.amLayouts||typeof d.amLayouts!=='object') d.amLayouts={};
-          if(AM_N[d.amLayout]) d.amLayouts[d.amLayout]={slots:d.amSlots.slice(),rotate:d.amRotate.map(function(l){ return (l||[]).slice(); })};
+          if(AM_N[d.amLayout]) d.amLayouts[d.amLayout]=shapeKeep(d.amLayouts[d.amLayout],d.amSlots.slice(),d.amRotate.map(function(l){ return (l||[]).slice(); }));
           d.amLayout=L[0]; var sv=d.amLayouts[L[0]];
-          if(sv&&Array.isArray(sv.slots)){ d.amSlots=sv.slots.slice(); d.amRotate=[0,1,2,3,4].map(function(i){ return (Array.isArray(sv.rotate)&&Array.isArray(sv.rotate[i]))?sv.rotate[i].slice():[]; }); }
+          if(sv&&Array.isArray(sv.slots)){ d.amSlots=sv.slots.slice(); d.amRotate=sv.slots.map(function(_,i){ return (Array.isArray(sv.rotate)&&Array.isArray(sv.rotate[i]))?sv.rotate[i].slice():[]; }); }
           renderLayout(); });
         lp.appendChild(b);
       });
+      customBtn(lp,'am',d.amLayout==='custom',function(){ d.amLayouts[d.amLayout]=shapeKeep(d.amLayouts[d.amLayout],d.amSlots.slice(),d.amRotate.map(function(l){ return (l||[]).slice(); })); customUse('am'); });
       var ss=$('.slotSels',node); ss.innerHTML='';
-      slotOrder(d.amLayout).forEach(function(i){
+      if(d.amLayout==='custom') customCard(ss,'am'); else slotOrder(d.amLayout).forEach(function(i){
         var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
         var lb=document.createElement('label'); lb.className='lbl'; lb.appendChild(slotTag(AM_N[d.amLayout],i,d.amLayout==='hero',false,d.amLayout));
         var se=document.createElement('select');
@@ -3031,7 +3069,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     function nkey(w){ return w; }
     function npTaken(w,i,lay){ for(var j=0;j<AM_N[lay];j++){ if(j===i) continue; if(nkey(npSlots[j])===nkey(w)) return j; if(npSlots[j]==='rotate'&&npRot[j].some(function(x){ return nkey(x)===nkey(w); })) return j; } return -1; }
     // Saving a pick: from here on the profile uses its layout (and the old view/lyrics settings follow along for older displays).
-    function npKeep(lay){ if(!d.npLayouts||typeof d.npLayouts!=='object') d.npLayouts={}; d.npLayouts[lay]={slots:npSlots.slice(),rotate:npRot.map(function(l){ return l.slice(); })}; }
+    function npKeep(lay){ if(!d.npLayouts||typeof d.npLayouts!=='object') d.npLayouts={}; d.npLayouts[lay]=shapeKeep(d.npLayouts[lay],npSlots.slice(),npRot.map(function(l){ return l.slice(); })); }
     function npCommit(lay){
       d.npLayout=lay; d.npSlots=npSlots.slice(); d.npRotate=npRot.map(function(l){ return l.slice(); }); npKeep(lay);
       var u=npUsed(d), inf=u.indexOf('info')>=0||u.indexOf('lyrics')>=0;
@@ -3056,8 +3094,9 @@ adb install -r NowPlayingTV.apk</code></pre>
           npLay=L[0]; npCommit(npLay); renderNpLayout(); });
         lp.appendChild(b);
       });
+      customBtn(lp,'np',lay==='custom',function(){ if(npLay) npKeep(npLay); customUse('np'); });
       var ss=$('.nslotSels',node); ss.innerHTML='';
-      slotOrder(lay).forEach(function(i){
+      if(lay==='custom') customCard(ss,'np'); else slotOrder(lay).forEach(function(i){
         var f=document.createElement('div'); f.className='f'; f.style.flex='0 1 220px';
         var lb=document.createElement('label'); lb.className='lbl'; lb.appendChild(slotTag(AM_N[lay],i,lay==='hero',false,lay));
         var se=document.createElement('select');
@@ -3578,7 +3617,7 @@ adb install -r NowPlayingTV.apk</code></pre>
     return u._edit; }
   function scrOut(d,id,music){ var sc=scrGet(d,id); if(!sc) return;
     SCR_F.forEach(function(f){ sc[f[0]]=scrClone(d[music?f[1]:f[2]]); });
-    if(d[music?'npLayout':'amLayout']&&Array.isArray(d[music?'npSlots':'amSlots'])){ sc.layouts=sc.layouts||{}; sc.layouts[sc.layout]={slots:scrClone(sc.slots),rotate:scrClone(sc.rotate||[])}; }
+    if(d[music?'npLayout':'amLayout']&&Array.isArray(d[music?'npSlots':'amSlots'])){ sc.layouts=sc.layouts||{}; sc.layouts[sc.layout]=shapeKeep(sc.layouts[sc.layout],scrClone(sc.slots),scrClone(sc.rotate||[])); }
     if(music){ sc.w=scrClone(d.npW); sc.look={}; NP_LOOK.forEach(function(k){ sc.look[k]=scrClone(d[k]); }); } else { sc.w={}; NPW_KEYS.forEach(function(k){ sc.w[k]=scrClone(d[k]); }); } }
   function scrIn(d,id,music){ var sc=scrGet(d,id); if(!sc) return;
     SCR_F.forEach(function(f){ if(sc[f[0]]!==undefined) d[music?f[1]:f[2]]=scrClone(sc[f[0]]); });
@@ -4109,8 +4148,8 @@ adb install -r NowPlayingTV.apk</code></pre>
     d.layout='auto'; // the preview follows its own Landscape/Portrait switch
     // The display reads each shape's own slots (amLayouts/npLayouts); keep the picked shape's entry in step with the
     // slots being edited, as saving does.
-    if(d.amLayout&&Array.isArray(d.amSlots)){ d.amLayouts=d.amLayouts||{}; d.amLayouts[d.amLayout]={slots:d.amSlots,rotate:d.amRotate||[]}; }
-    if(d.npLayout&&Array.isArray(d.npSlots)){ d.npLayouts=d.npLayouts||{}; d.npLayouts[d.npLayout]={slots:d.npSlots,rotate:d.npRotate||[]}; }
+    if(d.amLayout&&Array.isArray(d.amSlots)){ d.amLayouts=d.amLayouts||{}; d.amLayouts[d.amLayout]=shapeKeep(d.amLayouts[d.amLayout],d.amSlots,d.amRotate||[]); }
+    if(d.npLayout&&Array.isArray(d.npSlots)){ d.npLayouts=d.npLayouts||{}; d.npLayouts[d.npLayout]=shapeKeep(d.npLayouts[d.npLayout],d.npSlots,d.npRotate||[]); }
     return d;
   }
   function pvPost(){ if(!PV.frame||!PV.ready) return; try{ PV.frame.contentWindow.postMessage({np:'preview',display:pvDraft(),screen:PV.screen},location.origin); }catch(e){} }
@@ -4138,6 +4177,7 @@ adb install -r NowPlayingTV.apk</code></pre>
   }
   // Called on every page change and (debounced) after any edit.
   function pvSync(){
+    if(PV.hold) return;
     var sc=scrOfPage(PAGE), m=sc?[0,sc.music?'np':'idle']:null, on=!!m&&!!cur();
     if(on&&m[1]!==PV.auto){ PV.auto=m[1]; PV.screen=m[1]; }   // a Now Playing page shows Now Playing, an Idle page Idle
     var u=cur(), reload=on&&(!PV.on||!PV.frame&&!PV.shut||(u&&u.id)!==PV.user);

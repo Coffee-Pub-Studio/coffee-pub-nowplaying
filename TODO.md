@@ -34,6 +34,8 @@ Living list of work for coffee-pub-nowplaying. Update it as items move. `[x]` = 
 
 - [x] Full + Crawls layout (tickers above and below one big area) and Quadrants layout
 - [x] Big Left + Split and Big Right + Split layouts (one big area, the other side split in two)
+- [x] Custom layout: drag, resize and split slots over a live preview, wide and tall, kept under My Layouts
+- [ ] Custom layout: check on the Shield, a Fire TV and the Pi, and tune the smallest slot sizes per widget (`MIN` in `public/widgets/layout-grid.js`, first guesses)
 - [x] News (RSS), Sports (ESPN scoreboards), Stocks (Finnhub) widgets with List / One at a Time / Ticker, sources under Connections
 - [ ] Check on the Shield/Pi (ticker smoothness) and with a real Finnhub key; ESPN and the news sites were only reached from the dev sandbox partly
 
